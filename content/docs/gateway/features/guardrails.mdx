@@ -1,7 +1,7 @@
 ---
 title: Guardrails
 seoTitle: "Langfuse AI Gateway guardrails: block, redact, or log PII and secrets (beta)"
-description: Block, redact, or log PII, secrets, prompt injection, and harmful content with built-in rules or external providers across AI Gateway requests and responses.
+description: Block, redact, or log PII, secrets, prompt injection, and harmful content with built-in rules, external providers, or decision models across AI Gateway requests and responses.
 ---
 
 import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
@@ -10,7 +10,7 @@ import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 
 <AiGatewayBetaCallout />
 
-Guardrails inspect model requests and responses against pattern rules or external providers to block, redact, or log sensitive content such as PII and secrets. Organization owners and admins manage guardrails under **AI Gateway → Guardrails**; other members with gateway access have a read-only view.
+Guardrails inspect model requests and responses against pattern rules, external providers, or decision models to block, redact, or log sensitive content such as PII and secrets. Organization owners and admins manage guardrails under **AI Gateway → Guardrails**; other members with gateway access have a read-only view.
 
 <Frame fullWidth>
   ![Guardrails page with the flagged requests chart over time and a table of PII, secrets, keyword, and custom regex guardrails showing their scope, action, targets, and 7-day flagged counts](/images/docs/ai-gateway/guardrails.png)
@@ -84,11 +84,20 @@ Choose what each guardrail inspects under **Runs on**:
 
 Connect an external guardrail under **AI Gateway → Guardrails → Add guardrail → Integrations**. Enforcing external guardrails (**Block**, or Bedrock **Enforce**) fail closed on provider errors, rate limits, or timeouts (3 seconds by default), returning `429` or `503` so unscreened traffic doesn't pass through.
 
-| Provider                                | Actions              | Regions                                                                                                           |
+| Integration                             | Actions              | Regions / connection                                                                                              |
 | --------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [Amazon Bedrock](#amazon-bedrock)       | **Enforce**, **Log** | Any AWS region                                                                                                    |
 | [OpenAI Moderation](#openai-moderation) | **Block**, **Log**   | **US** (`api.openai.com`, default), **EU** (`eu.api.openai.com`)                                                  |
 | [Lakera Guard](#lakera-guard)           | **Block**, **Log**   | **EU** (`eu.api.lakera.ai`, default), **US** (`us.api.lakera.ai`), **Singapore** (`ap-southeast-1.api.lakera.ai`) |
+| [Decision model](#decision-model)       | **Block**, **Log**   | Existing OpenAI or Vercel AI Gateway connection                                                                   |
+
+### Decision model [#decision-model]
+
+A decision-model guardrail evaluates up to 20 yes/no questions in a single `/v1/decisions` call using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed). Set optional criteria and a probability threshold (`0` to `1`, default `0.7`) per question; the guardrail triggers **Block** or **Log** when any question meets its threshold, and you can score sample text in the **Test** panel before saving. Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
+
+<Frame fullWidth>
+  ![Decision-model guardrail dialog showing a prompt-injection and off-topic check on typesafe-ai/jev with thresholds and test results in the side panel](/images/docs/ai-gateway/decision-model-guardrail.png)
+</Frame>
 
 ## Targets [#targets]
 
