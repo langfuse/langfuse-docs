@@ -91,9 +91,18 @@ const SNOWMAN_HITS_PER_LEVEL = 2;
 const SNOWBALL_IGNORE =
   "a, button, input, textarea, select, label, summary, [role='dialog'], [data-no-snowball]";
 
-type DoorState = "locked" | "today" | "open";
+/**
+ * Like a paper calendar, a door stays closed until the visitor opens it:
+ * "today" is the glowing door for the current date, "ready" is an earlier
+ * door the visitor hasn't opened yet.
+ */
+type DoorState = "locked" | "today" | "ready" | "open";
 
-/** Highest day that can be opened: 0 before December 1, 25 after December 24. */
+/**
+ * Highest day that can be opened, from the visitor's local clock, so door N
+ * unlocks at their local midnight on December N: 0 before December 1, 25
+ * after December 24.
+ */
 function getUnlockedDay(now: Date): number {
   const year = now.getFullYear();
   if (year < ADVENT_YEAR || (year === ADVENT_YEAR && now.getMonth() < 11)) {
@@ -103,10 +112,7 @@ function getUnlockedDay(now: Date): number {
   return now.getDate();
 }
 
-/**
- * In preview and dev builds, `?day=N` simulates any day, and before December door 1
- * is openable so the calendar can be reviewed.
- */
+/** In preview and dev builds, `?day=N` simulates any day. */
 function getPreviewDay(now: Date): number | null {
   if (
     process.env.NEXT_PUBLIC_VERCEL_ENV !== "preview" &&
@@ -115,7 +121,7 @@ function getPreviewDay(now: Date): number | null {
     return null;
   }
   const param = new URLSearchParams(window.location.search).get("day");
-  if (param === null) return getUnlockedDay(now) === 0 ? 1 : null;
+  if (param === null) return null;
   const day = Number(param);
   return Number.isInteger(day) && day >= 0 && day <= ALL_OPEN ? day : null;
 }
@@ -127,8 +133,8 @@ function getDoorState(
 ): DoorState {
   if (unlocked === null || day > unlocked || !getAdventDoor(day))
     return "locked";
-  if (day < unlocked || opened.has(day)) return "open";
-  return "today";
+  if (opened.has(day)) return "open";
+  return day === unlocked ? "today" : "ready";
 }
 
 function readStorage(key: string): string | null {
@@ -358,7 +364,9 @@ const DoorTile = memo(function DoorTile({
       ? `Door ${day}, locked`
       : state === "today"
         ? `Door ${day}, open today's door`
-        : `Door ${day}: ${door.title}`;
+        : state === "ready"
+          ? `Door ${day}, ready to open`
+          : `Door ${day}: ${door.title}`;
   return (
     <button
       type="button"
@@ -803,7 +811,9 @@ export function AdventCalendar() {
       );
     };
     update();
+    // A sleeping laptop pauses timers, so recheck the date when the tab returns.
     const id = setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
 
     try {
       const stored = JSON.parse(readStorage(OPENED_KEY) ?? "[]");
@@ -811,7 +821,10 @@ export function AdventCalendar() {
     } catch {
       // Ignore malformed storage and start with every door closed.
     }
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
 
   useEffect(() => {
@@ -822,7 +835,7 @@ export function AdventCalendar() {
     const day = match ? Number(match[1]) : null;
     if (!day || !getAdventDoor(day)) return;
     const state = getDoorState(day, unlocked, opened);
-    if (state === "today") {
+    if (state === "today" || state === "ready") {
       const next = new Set(opened).add(day);
       setOpened(next);
       writeStorage(OPENED_KEY, JSON.stringify([...next]));
