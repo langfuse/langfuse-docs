@@ -78,7 +78,7 @@ Trade Republic adopted Langfuse in 2024, running the open-source, [self-hosted](
 
 As a licensed bank, Trade Republic requires all third-party software to clear strict security requirements. Langfuse went through this before rollout, and today each upgrade to a newer version goes through security testing and sign-off.
 
-When the team first deployed Langfuse, it ran on Postgres. The platform later migrated to ClickHouse, which, as Paolo says, "made it super fast and way easier to manage." He notes that the current ClickHouse backend scales well with Trade Republic's traffic.
+When the team first deployed Langfuse, it ran on Postgres. The platform later migrated to [ClickHouse](/self-hosting/deployment/infrastructure/clickhouse), which, as Paolo says, "made it super fast and way easier to manage." He notes that the current ClickHouse backend scales well with Trade Republic's traffic.
 
 Within Paolo's team, Langfuse has since become central to how they build and evaluate LLM services.
 
@@ -133,11 +133,11 @@ For systems that are worth migrating, the hard part is doing it safely. "It's al
 Trade Republic's answer starts with what Paolo calls "the AI engineering flywheel," a feedback loop with a Langfuse feature behind each of its six steps:
 
 - **Trace:** [Tracing](/docs/observability/overview) records each process's execution, including intermediate steps, decisions, and reasoning.
-- **Score:** Each trace is [scored](/docs/evaluation/scores/overview) as a good or bad example, using human annotation, deterministic checks against ground-truth data, or an [LLM judge](/docs/evaluation/evaluation-methods/llm-as-a-judge).
+- **Score:** Each trace is [scored](/docs/evaluation/scores/overview) as a good or bad example, using [human annotation](/docs/evaluation/evaluation-methods/scores-via-ui), deterministic checks against ground-truth data, or an [LLM judge](/docs/evaluation/evaluation-methods/llm-as-a-judge).
 - **Fix:** A coding agent connects to Langfuse through the [MCP server](/docs/api-and-data-platform/features/mcp-server) or [CLI](/docs/api-and-data-platform/features/cli) and edits the prompt or code behind a faulty trace until it's fixed.
 - **Validate:** The faulty trace is rerun with the fix multiple times in the Langfuse [playground](/docs/prompt-management/features/playground).
 - **Collect:** The stable, verified example, along with its inputs and mocked API requests, goes into a [dataset](/docs/evaluation/experiments/datasets).
-- **Run:** Langfuse [experiments](/docs/evaluation/core-concepts#experiments) run every collected example in CI or locally.
+- **Run:** Langfuse [experiments](/docs/evaluation/core-concepts#experiments) run every collected example in [CI](/docs/evaluation/experiments/experiments-ci-cd) or locally.
 
 As Paolo notes, the fifth step is the one that's easy to forget.
 
@@ -154,9 +154,11 @@ Every fix adds a new example, and each fix has to pass all the examples that cam
 
 To migrate between architectures, the team extends the flywheel with two separate datasets, which Paolo calls the homework set and the exam set. "Everyone in machine learning talks about training and testing," he says. "Here we're not training anything."
 
+That flywheel is the [AI engineering loop](/academy/ai-engineering-loop): production traces become the examples, and a change has to pass them before it ships.
+
 The homework set holds dozens of messages with the same intent, all about a single scenario. It's what the agent's prompts are tuned on. The exam set is held out during tuning and mirrors the homework's intent with a different scenario, so it can't be memorized.
 
-The team runs the existing LLM process and the new ReAct agent side by side on the homework set, with the process as the baseline and the agent as the challenger. "Now you make them compete," Paolo says, "and then you can have a custom LLM judge on Langfuse that scores the trace." The judge flags regressions, where the process gets an answer right and the agent gets it wrong. For these, a second "Supreme Court" judge inspects the Langfuse traces to diagnose the problem. "This will tell you the tool is missing, the description of the tool is not correct, whatever the issue is," he says. A coding agent then pulls the trace data and the ReAct agent's reasoning through the Langfuse API and proposes a fix.
+The team runs the existing LLM process and the new ReAct agent side by side on the homework set, with the process as the baseline and the agent as the challenger. "Now you make them compete," Paolo says, "and then you can have a custom LLM judge on Langfuse that scores the trace." The judge flags regressions, where the process gets an answer right and the agent gets it wrong. For these, a second "Supreme Court" judge inspects the Langfuse traces to diagnose the problem. "This will tell you the tool is missing, the description of the tool is not correct, whatever the issue is," he says. A coding agent then pulls the trace data and the ReAct agent's reasoning through the [Langfuse API](/docs/api-and-data-platform/features/public-api) and proposes a fix.
 
 After that comes the exam. As Paolo warns, a coding agent can make the homework pass without improving anything by pasting the failing examples and their answers straight into the prompt, a shortcut known as few-shotting. "Any coding agent is smart," he says. "They can simply few-shot the thing." The exam set catches this, because its scenario never appears in the prompt. Only fixes that hold on both sets move forward to the team's standard review and release process. If a fix doesn't hold, it goes back to the homework.
 
@@ -166,7 +168,7 @@ The team used this approach to migrate a production LLM workflow to the new arch
 
 The new agent is leaner than the workflow it's replacing. "Each step in the process was its own prompt with its own validation, and there was all your code connecting these prompts, and all of that code is gone," Paolo says. In its place is a growing collection of examples. "You end up with something smaller, but it needs all these dataset examples to validate it."
 
-Cost needs watching, too. An agent can do more than a hard-coded process allows, but it may also make more calls than it needs to. Paolo notes that the old processes could reach a cache hit rate above 90% by ordering their inputs consistently, while an agent's varying paths and reasoning tend to lose the cache. Providers like Anthropic and OpenAI charge less for cached tokens, so "you need to keep an eye on how you edit the prompt during the trace so that you don't break this cache," he says. "And that's the game, right?"
+[Cost](/academy/experiments/cost-optimization) needs watching, too. An agent can do more than a hard-coded process allows, but it may also make more calls than it needs to. Paolo notes that the old processes could reach a cache hit rate above 90% by ordering their inputs consistently, while an agent's varying paths and reasoning tend to lose the cache. Providers like Anthropic and OpenAI charge less for cached tokens, so "you need to keep an eye on how you edit the prompt during the trace so that you don't break this cache," he says. "And that's the game, right?"
 
 <CustomerQuote
   quote="It's not just making something work, but making it cheap and fast."
