@@ -31,13 +31,9 @@ These principles aren’t just for AI, but using agents can make the effects of 
 
 Before we get into these boundaries, let's think about why we need shared components at all. If an agent can generate a select in seconds, why maintain a shared component?
 
-The first reason is consistent look and feel. Centralizing styling decisions lets us change them across the product rather than adjust each feature separately. Keyboard navigation, focus handling, and accessibility also need deliberate attention. With well-defined shared primitives, we can do that work once and apply those improvements to every feature that’s built on the primitive.
+The first reason is consistent look and feel. Keyboard navigation, focus handling, and accessibility also need deliberate attention. Centralizing those decisions in shared primitives lets us do that work once and apply changes across the product rather than adjusting each feature separately.
 
-You could argue that documentation could enforce these decisions without centralizing the code. The problem is that documentation cannot do this **reliably**, and changing instructions leaves existing code unchanged. Shared code lets us enforce decisions and apply changes to existing consumers.
-
-But shared code alone isn’t enough. A dropdown can provide shared items, icons, and shortcuts, yet still require every caller to assemble and style them. Those decisions need to be checked at every call site.
-
-We want callers to choose the menu’s actions instead of reconstructing its presentation. A typed `items` prop lets us do that. The feature supplies labels, icons, and callbacks while the menu owns their arrangement and interactions.
+You could argue that documentation could enforce these decisions without centralizing the code, but it cannot do so **reliably**, and changing instructions leaves existing code unchanged. Shared code isn’t enough on its own either: a dropdown can provide shared items, icons, and shortcuts, yet still require every caller to assemble and style them, leaving those decisions to be checked at every call site. If we instead have callers supply labels, icons, and callbacks through a typed `items` prop, the menu can own their arrangement and interactions.
 
 ## Deciding what belongs in a shared component
 
@@ -152,7 +148,7 @@ The package maps props to dimensions and theme tokens, and we reject ordinary `c
 
 ## Lean into composition
 
-Strict APIs also shouldn’t require putting everything into a single component, and leaning into composition helps here.
+Keeping APIs strict and code readable without cramming everything into one component requires good composition. We decouple unrelated responsibilities, wrap flexible primitives in narrow defaults for the common case, and keep states together when splitting them would let their layouts drift.
 
 ### Keep triggers separate from dialogs
 
@@ -161,8 +157,6 @@ Take a toolbar whose buttons open different dialogs. The toolbar owns how those 
 This is where Radix-style trigger APIs can get in the way. Assembling `Dialog.Trigger` and `Dialog.Content` under a single root is convenient when everything lives in one component. But as the feature grows, I want to move the button into a toolbar without bringing the dialog’s dependencies. The connection between them should be something I can pass through props.
 
 [Floating UI’s interaction hooks](https://floating-ui.com/docs/useInteractions) take an approach I like: they provide refs and prop getters that can be attached to caller-owned elements. Our `DropdownMenu` follows that pattern with `getTriggerProps`. For dialogs, our [`DialogController`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/DialogController/DialogController.tsx) owns the open state, renders the dialog through `renderDialog`, and gives its children an `openDialog` callback. The feature can pass that callback down to whichever button needs it. We still use Radix underneath; we don’t need to expose its trigger components to get its dialog behavior.
-
-The toolbar includes buttons and callbacks, so we can render it in Storybook without mocking dialog dependencies or changing its layout, even without touching forms.
 
 Keeping ownership separate also matters when a dropdown item opens a dialog. Closing the menu can unmount the item, but it shouldn’t unmount the dialog. A controller above the menu can keep the dialog alive after its trigger disappears.
 
@@ -256,17 +250,15 @@ Full-application previews need databases, seeded data, and authentication, so we
 
 Our [preview workflow](https://github.com/langfuse/langfuse/blob/main/.github/workflows/storybook-preview.yml) builds and deploys Storybook for pull requests labeled `storybook`, then posts a link in the PR. Trang and other reviewers can open the stories without setting up data or asking an engineer to walk them through the application.
 
-## Reviewing changes to the system
+## Review, migration, and adoption
 
-Currently, any changes to the design-system requires explicit approval.
+Currently, any change to the design system requires explicit approval.
 
 Does this prop add a visual variant we want to support? Does the layout belong to the parent? Can the feature compose existing components instead? I’d rather discuss those questions once than spend months reviewing the use of an unnecessary option. Sometimes a new feature shows that an earlier decision was wrong. That’s fine too.
 
-If a shared change would delay a feature, people can ship a one-off, and we can decide later whether it belongs in the system. But shared decisions only reach users when features adopt the components.
+If a shared change would delay a feature, people can ship a one-off, and we can decide later whether it belongs in the system.
 
-## Tracking progress and adoption
-
-Our internal frontend code health dashboard tracks adoption and where features still depend on legacy UI code.
+Reviewing new components only gets us halfway. Shared decisions only reach users when features adopt them, so we use an internal dashboard to track adoption and spot where features still depend on legacy UI code.
 
 <div className="my-8">
   <DesignSystemProgress />
