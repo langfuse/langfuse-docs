@@ -1,7 +1,7 @@
 ---
 title: When agents write the code, component APIs matter more
 date: 2026/11/20
-description: "How we built Langfuse's design system for agentic coding: APIs, composition, review rules and linting."
+description: "How we built Langfuse's design system for agentic coding: APIs, composition, review rules, and linting."
 tag: engineering
 author: Ben
 ---
@@ -21,7 +21,7 @@ import { ChartAdaptersDiagram } from "@/components/blog/ChartAdaptersDiagram";
   authors={["benbachem"]}
 />
 
-A few months ago, we set out to redesign Langfuse’s dark mode. But improving the colors and contrast meant changing how we built the UI, not just how it looked. Langfuse never had a rigorous design system, and [Trang had only just started as the team's first designer](/blog/2026-11-19-comfortable-with-being-uncomfortable). Styling decisions were scattered between shared components and individual features, so any change meant tracking down call sites across the product.
+A few months ago, we set out to redesign Langfuse’s dark mode. But improving the colors and contrast meant changing how we built the UI, not just how it looked. Langfuse never had a rigorous design system, and [Trang had only just started as the team’s first designer](/blog/2026-11-19-comfortable-with-being-uncomfortable). Styling decisions were scattered between shared components and individual features, so any change meant tracking down call sites across the product.
 
 AI coding tools made that drift worse. An overly flexible component API lets every caller add variations we never planned for, and agents multiply them faster than code review can catch. When agents write the code, component APIs become the guardrails.
 
@@ -41,7 +41,7 @@ Here are the principles we landed on.
 
 I started with small APIs covering known needs. If an option is exposed, people should be expected to use it; there shouldn’t be a need to tell them in the review that they weren’t supposed to. With agents, that option can spread quickly.
 
-Here's an example from our [legacy dropdown](https://github.com/langfuse/langfuse/blob/main/web/src/components/ui/dropdown-menu.stories.tsx) component:
+Here’s an example from our [legacy dropdown](https://github.com/langfuse/langfuse/blob/main/web/src/components/ui/dropdown-menu.stories.tsx) component:
 
 ```tsx
 <DropdownMenuItem className="text-xs" onSelect={handleCopyTraceId()}>
@@ -52,7 +52,7 @@ Here's an example from our [legacy dropdown](https://github.com/langfuse/langfus
 
 Even a copy action has to choose text sizing and icon spacing. If documentation is what tells callers where the shortcut belongs or how far the icon sits from its label, you still have to verify those decisions at every call site. Nothing stops someone from putting an element inside `DropdownMenuItem` that spills over its bounds. People have been asking to [restrict JSX composition at the type level for a decade](https://github.com/microsoft/TypeScript/issues/18357). Lint rules can help but can be brittle. Where we want to guarantee content structure, we’re replacing compound component APIs with strictly typed props.
 
-With our new DropdownMenu, callers pass a typed items array instead of assembling markup:
+With our new `DropdownMenu`, callers pass a typed `items` array instead of assembling markup:
 
 ```tsx
 <DropdownMenu
@@ -94,7 +94,7 @@ Starting narrow lets us learn before committing to a general abstraction. A focu
 
 If an input accepts arbitrary classes, how do I know what it looks like across the product without checking every call site? This was part of what made our initial styling changes difficult.
 
-Caller-supplied styles can conflict with the component’s own styles. This is why I believe using a library like [`tailwind-merge`](https://github.com/dcastil/tailwind-merge) or shadcn's [`cn`](https://github.com/shadcn-ui/cn) is an antipattern. It resolves conflicts by letting later conflicting classes win, but that makes overriding the component’s decisions an expected part of using it.
+Caller-supplied styles can conflict with the component’s own styles. This is why I believe using a library like [`tailwind-merge`](https://github.com/dcastil/tailwind-merge) or shadcn’s [`cn`](https://github.com/shadcn-ui/cn) is an antipattern. It resolves conflicts by letting later conflicting classes win, but that makes overriding the component’s decisions an expected part of using it.
 
 A `className` prop accepts any string; `variant` and `size` give us finite choices we can test and review. With `size="small"`, the component can adjust padding, text, icons, and gaps together. The component can’t reliably parse an arbitrary `className` string to determine which styling decisions it should adjust in response.
 
@@ -104,7 +104,7 @@ Therefore, we’ve banned `style` and `className` props and enforce this across 
 
 How should we handle layout and spacing when components can’t be styled directly by callers? What has worked well for me is making them generally fill the available width, constrained by a wrapper. Padding, height variants, borders, and focus treatment stay internal. Our [`no-margin-on-root-elements` lint rule](https://github.com/langfuse/langfuse/blob/main/packages/eslint-plugin/src/rules/no-margin-on-root-elements.ts) prevents components from adding margins to their root elements, keeping them composable. An input shouldn’t bring a bottom margin that suits one form but needs undoing in a toolbar.
 
-The parent sets the gap between its children's bounding boxes; each component controls the spacing within its own bounding box. The parent knows which components it contains, while the input doesn’t need to know which layout it’s in.
+The parent sets the gap between its children’s bounding boxes; each component controls the spacing within its own bounding box. The parent knows which components it contains, while the input doesn’t need to know which layout it’s in.
 
 <ComponentLayoutDiagram />
 
@@ -120,7 +120,7 @@ All eight components that use `InputControl` directly share that styling:
 
 ### From Tailwind classes to typed props
 
-It’s also important to use the right tool for the task. I'm a big fan of Tailwind but just like with any tool, you have to understand its limitations.
+It’s also important to use the right tool for the task. I’m a big fan of Tailwind, but just like with any tool, you have to understand its limitations.
 
 A few weeks ago, we wanted to standardize our icons so they all use a common size scale. We were using Lucide icons and simply passing ordinary Tailwind classes like `w-4`, `h-8`, or `size-3.5` to the components.
 
@@ -152,13 +152,13 @@ This is where Radix-style trigger APIs can get in the way. Assembling `Dialog.Tr
 
 Keeping ownership separate also matters when a dropdown item opens a dialog. Closing the menu can unmount the item, but it shouldn’t unmount the dialog. A controller above the menu can keep the dialog alive after its trigger disappears.
 
-Our [`DatasetActionButton` refactor](https://github.com/langfuse/langfuse/pull/15531) is a concrete example. One component handled dataset creation, updates, and deletion, including permissions, analytics, dialog state, forms, and text or icon triggers. Our old primitives pushed us there: because triggers couldn't be separated from popover or dialog elements, everything piled into one component. The resulting component was highly polymorphic, and the code was hard to grasp. Adding another place to invoke an operation meant adding another presentation option.
+Our [`DatasetActionButton` refactor](https://github.com/langfuse/langfuse/pull/15531) is a concrete example. One component handled dataset creation, updates, and deletion, including permissions, analytics, dialog state, forms, and text or icon triggers. Our old primitives pushed us there: because triggers couldn’t be separated from popover or dialog elements, everything piled into one component. The resulting component was highly polymorphic, and the code was hard to grasp. Adding another place to invoke an operation meant adding another presentation option.
 
 With the new APIs, we split it into operation-specific dialog content and controllers, and inlined the triggers at the call sites.
 
 <DialogCompositionDiagram />
 
-Often, this lets us verify styling just by reading the code. A list of three repeated `Button` elements that share the same size and variant values implies uniformity, whereas code like `DatasetCreateButton`, `DatasetDeleteActionButton`, and `DatasetDeleteConfirmationButton` next to one another will naturally abstract their internals; so, a reader cannot draw conclusions about their uniformity.
+Often, this lets us verify styling just by reading the code. A list of three repeated `Button` elements that share the same size and variant values implies uniformity, whereas code like `DatasetCreateButton`, `DatasetDeleteActionButton`, and `DatasetDeleteConfirmationButton` next to one another will naturally abstract their internals, so a reader cannot draw conclusions about their uniformity.
 
 Separating the dialog from its trigger doesn’t mean the feature has to render the trigger itself. It can pass a label and callback to a component like [`TabBar`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/TabBar/TabBar.tsx), which renders the button and its tooltip. Our [`SessionViewTabs`](https://github.com/langfuse/langfuse/blob/main/web/src/features/sessions/SessionViewTabs.tsx) does this with the label `"Create custom view"`. The callback ultimately calls `DialogController`’s `openDialog`, while `TabBar` uses the label for both the tooltip and the icon button’s accessible name. With intermediate feature components omitted, the wiring looks like this:
 
@@ -188,7 +188,7 @@ Our [`DropdownMenu`](https://github.com/langfuse/langfuse/blob/main/web/src/comp
 
 ### Headless components
 
-Headless components are another great way to lean into composition. When we can't own the presentation but still want to share common behavioral patterns, we rely on them. Our [`DropzoneController`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/DropzoneController/DropzoneController.tsx) exposes drag state, file-picker actions, and prop getters without rendering the upload UI. We also offer a presentational `Dropzone` that composes it, while features that require a different upload surface can reuse the controller without adding potentially complex variants to the `Dropzone` component.
+Headless components are another great way to lean into composition. When we can’t own the presentation but still want to share common behavioral patterns, we rely on them. Our [`DropzoneController`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/DropzoneController/DropzoneController.tsx) exposes drag state, file-picker actions, and prop getters without rendering the upload UI. We also offer a presentational `Dropzone` that composes it, while features that require a different upload surface can reuse the controller without adding potentially complex variants to the `Dropzone` component.
 
 ### Don’t make every caller handle the exceptional case
 
@@ -260,4 +260,4 @@ Between May 22 and [November 17, 2026](https://github.com/langfuse/langfuse/comm
 
 The dashboard helps us find callers to migrate. Agents can handle much of that once the replacement API is established, though some usages reveal missing capabilities or a need for a different abstraction.
 
-Ultimately, good component APIs don't eliminate code review, and migrating a live codebase is slow work. But every strict primitive we ship removes a whole class of mistakes that agents would otherwise multiply across the app, and frees us to spend review time on the feature instead of icon spacing. If you enjoy building tools that scale with both people and technology, [we’re hiring at Langfuse](/careers).
+Ultimately, good component APIs don’t eliminate code review, and migrating a live codebase is slow work. But every strict primitive we ship removes a whole class of mistakes that agents would otherwise multiply across the app, and frees us to spend review time on the feature instead of icon spacing. If you enjoy building tools that scale with both people and technology, [we’re hiring at Langfuse](/careers).
