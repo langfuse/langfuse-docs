@@ -172,7 +172,7 @@ With the new APIs, we could split it into operation-specific dialog content and 
 
 <DialogCompositionDiagram />
 
-In many cases, this also allows us to have confidence around styling without looking at the output. A list of three repeated `Button` elements that share the same size and variant values implies uniformity, whereas code like `DatasetCreateButton`, `DatasetDeleteActionButton`, and `DatasetDeleteConfirmationButton` next to one another will naturally abstract their internals; thus, a reader cannot draw conclusions about their uniformity.
+Often, this lets us verify styling just by reading the code. A list of three repeated `Button` elements that share the same size and variant values implies uniformity, whereas code like `DatasetCreateButton`, `DatasetDeleteActionButton`, and `DatasetDeleteConfirmationButton` next to one another will naturally abstract their internals; so, a reader cannot draw conclusions about their uniformity.
 
 Separating the dialog from its trigger doesn’t mean the feature has to render the trigger itself. It can pass a label and callback to a component like [`TabBar`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/TabBar/TabBar.tsx), which renders the button and its tooltip. Our [`SessionViewTabs`](https://github.com/langfuse/langfuse/blob/main/web/src/features/sessions/SessionViewTabs.tsx) does this with the label `"Create custom view"`. The callback ultimately calls `DialogController`’s `openDialog`, while `TabBar` uses the label for both the tooltip and the icon button’s accessible name. With intermediate feature components omitted, the wiring looks like this:
 
