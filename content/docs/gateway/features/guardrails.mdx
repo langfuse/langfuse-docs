@@ -138,7 +138,7 @@ Response guardrails run on successful (`2xx`) JSON and SSE responses from `/open
 <Details id="amazon-bedrock">
 <Summary>How do Amazon Bedrock guardrails work?</Summary>
 
-Calls [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) (`ApplyGuardrail`) using your Bedrock API key (`bedrock:ApplyGuardrail` permission), blocking or anonymizing matched text in **Enforce** mode. Use **Last turn** (or **Last turn & output**) rather than **Entire input**, because Bedrock enforces per-request size and text-unit limits and bills per text unit.
+Calls [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) (`ApplyGuardrail`) using a Bedrock API key or an [IAM role](/docs/gateway/features/models#bedrock-iam-role) (`bedrock:ApplyGuardrail` permission), blocking or anonymizing matched text in **Enforce** mode. Use **Last turn** (or **Last turn & output**) rather than **Entire input**, because Bedrock enforces per-request size and text-unit limits and bills per text unit.
 
 </Details>
 
