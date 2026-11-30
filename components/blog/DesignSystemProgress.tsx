@@ -2,7 +2,7 @@ import { MetricChart } from "./MetricChart";
 import snapshots from "./design-system-progress.json";
 
 // Weekly samples from the internal dashboard, plus its latest snapshot:
-// langfuse/langfuse@839b988a7433b0585daac6407743b60607b0f1ce.
+// langfuse/langfuse@59ac76e987d66740c72ace2ba41de295212ea3e4.
 const charts = [
   {
     title: "Design components",
@@ -86,7 +86,7 @@ export function DesignSystemProgress() {
       </div>
       <figcaption className="mt-3 text-center text-sm leading-relaxed text-text-tertiary">
         Last available snapshot every second month, May–November 2026 (through
-        November 17), from weekly samples. Imports count symbols, excluding
+        November 30), from weekly samples. Imports count symbols, excluding
         tests and Storybook stories. Design-system component counts exclude
         internal components; frontend totals include the design system. Each
         chart uses its own vertical scale. Change rates compare the latest
