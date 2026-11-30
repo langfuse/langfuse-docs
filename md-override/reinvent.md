@@ -25,8 +25,8 @@ Times are Pacific Time.
 - **Partners LIVE! (Tue, Dec 1, 11:20 am):** AWS Partners LIVE! AI segment. AWS Partner Zone, booth #1686-E, Venetian.
 - **Breakout (Tue, Dec 1, 3:00 pm):** Open source agent observability and evals with AgentCore and Langfuse. MGM Grand, session AIM278-S.
 - **Evening (Tue, Dec 1, 9:00 pm):** House Party with The Chainsmokers, by ClickHouse. Intrigue, Wynn. [Request a ticket](https://clickhouse.com/houseparty/reinvent).
-- **Community (Wed, Dec 2, 7:30 am):** Morning Traces in Las Vegas (Langfuse community run). The Campanile Tower at The Venetian (at the fountain). Relaxed 5km run. [Register on Luma](https://luma.com/fjoz7ymk).
 - **Workshop (Wed, Dec 2 and Thu, Dec 3):** Observability for AI agents: Strands, OpenTelemetry, and Langfuse. Session OPN304. Wednesday 12:30 pm at Caesars Forum, Forum 101. Thursday 3:00 pm at Wynn/Encore, Brahms 4.
+- **Community (Thu, Dec 3, 7:30 am):** Morning Traces in Las Vegas (Langfuse community run). The Campanile Tower at The Venetian (at the fountain). Relaxed 5km run. [Register on Luma](https://luma.com/fjoz7ymk).
 
 ## Langfuse works with the AWS stack you use [#integrations]
 
@@ -34,7 +34,9 @@ Start with Strands Box, Bedrock AgentCore, and Bedrock in the AI Gateway.
 
 ### Strands Box
 
-Coming soon. Run a Strands agent in Box and forward the trace through your own collector.
+New. Trace a Strands agent running in Strands Box, with the Langfuse credential kept outside the agent process.
+
+- [Strands Box guide](/integrations/frameworks/strands-box)
 
 ### Amazon Bedrock AgentCore
 
@@ -69,6 +71,12 @@ Data:
 
 - [Export to Amazon S3](/docs/api-and-data-platform/features/export-to-blob-storage)
 - [External S3 media](/docs/observability/features/multi-modality#external-s3-media)
+
+From AWS:
+
+- [Continuous evaluation with AgentCore and Langfuse (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/AgentOps-Langfuse)
+- [Langfuse tracing for AgentCore Runtime (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/3p-observability/langfuse)
+- [AgentCore Observability docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)
 
 ## Run Langfuse on AWS [#deploy]
 

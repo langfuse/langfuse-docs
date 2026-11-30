@@ -45,20 +45,20 @@ const events: {
     linkLabel: "Request a ticket",
   },
   {
-    when: "Wed, Dec 2, 7:30 am",
+    when: "Wed, Dec 2 and Thu, Dec 3",
+    kind: "Workshop",
+    title: "Observability for AI agents: Strands, OpenTelemetry, and Langfuse",
+    where:
+      "OPN304. Wed 12:30 pm at Caesars Forum, Forum 101. Thu 3:00 pm at Wynn/Encore, Brahms 4.",
+  },
+  {
+    when: "Thu, Dec 3, 7:30 am",
     kind: "Community",
     title: "Morning Traces in Las Vegas (Langfuse community run)",
     where:
       "The Campanile Tower at The Venetian (at the fountain). Relaxed 5km run.",
     href: "https://luma.com/fjoz7ymk",
     linkLabel: "Register on Luma",
-  },
-  {
-    when: "Wed, Dec 2 and Thu, Dec 3",
-    kind: "Workshop",
-    title: "Observability for AI agents: Strands, OpenTelemetry, and Langfuse",
-    where:
-      "OPN304. Wed 12:30 pm at Caesars Forum, Forum 101. Thu 3:00 pm at Wynn/Encore, Brahms 4.",
   },
 ];
 
@@ -68,13 +68,15 @@ const featuredIntegrations: {
   body: string;
   href?: string;
   linkLabel?: string;
-  comingSoon?: boolean;
+  isNew?: boolean;
 }[] = [
   {
     eyebrow: "Agents",
     title: "Strands Box",
-    body: "Run a Strands agent in Box and forward the trace through your own collector.",
-    comingSoon: true,
+    body: "Trace a Strands agent running in Strands Box, with the Langfuse credential kept outside the agent process.",
+    href: "/integrations/frameworks/strands-box",
+    linkLabel: "Strands Box guide",
+    isNew: true,
   },
   {
     eyebrow: "Agents",
@@ -141,6 +143,21 @@ const moreIntegrationGroups: {
         href: "/docs/observability/features/multi-modality#external-s3-media",
       },
     ],
+  },
+];
+
+const awsResources: { label: string; href: string }[] = [
+  {
+    label: "Continuous evaluation with AgentCore and Langfuse (sample)",
+    href: "https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/AgentOps-Langfuse",
+  },
+  {
+    label: "Langfuse tracing for AgentCore Runtime (sample)",
+    href: "https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/3p-observability/langfuse",
+  },
+  {
+    label: "AgentCore Observability docs",
+    href: "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html",
   },
 ];
 
@@ -442,8 +459,8 @@ function Integrations() {
           >
             <div className="flex items-center justify-between gap-3">
               <span className="rei-eyebrow">{item.eyebrow}</span>
-              {item.comingSoon ? (
-                <span className="rei-pill is-accent">Coming soon</span>
+              {item.isNew ? (
+                <span className="rei-pill is-accent">New</span>
               ) : null}
             </div>
             <div className="font-analog text-[22px] font-medium leading-[1.3] text-text-primary [text-wrap:balance]">
@@ -471,6 +488,23 @@ function Integrations() {
               <GuideLinks items={group.items} />
             </div>
           ))}
+        </div>
+        <div className="flex flex-col gap-2.5 border-t border-line-structure pt-5">
+          <div className="rei-eyebrow">From AWS</div>
+          <ul className="m-0 grid list-none gap-x-4 gap-y-2.5 p-0 md:grid-cols-3">
+            {awsResources.map((resource) => (
+              <li key={resource.href}>
+                <a
+                  href={resource.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border-b border-text-primary pb-px font-mono text-[12px] leading-snug text-text-primary"
+                >
+                  {resource.label} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
