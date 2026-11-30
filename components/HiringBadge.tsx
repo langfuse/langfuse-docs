@@ -200,8 +200,9 @@ export function HiringBadge({
     );
   };
 
+  const flyInProgress = goats.some((goat) => goat.kind === "fly");
   const goatOverlay =
-    isMounted && isHovered
+    isMounted && (isHovered || flyInProgress)
       ? createPortal(
           <div
             className="pointer-events-none fixed inset-0 z-[60] overflow-visible"
@@ -315,7 +316,7 @@ export function HiringBadge({
       onMouseLeave={() => {
         setIsHovered(false);
         sleighLaunchedRef.current = false;
-        setGoats([]);
+        setGoats((prev) => prev.filter((g) => g.kind === "fly"));
       }}
     >
       <div className="relative flex items-center p-1 group button-wrapper max-h-[34px]">
