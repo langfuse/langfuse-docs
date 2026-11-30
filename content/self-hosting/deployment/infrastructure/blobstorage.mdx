@@ -171,6 +171,13 @@ If you use versioned buckets, delete markers and non-current versions need to be
 
 #### Using AWS KMS Encryption [#using-aws-kms-encryption]
 
+<Callout type="info">
+  Server-side encryption lets the storage service decrypt objects. To keep
+  event data unreadable for storage administrators on any backend, use
+  [event upload bucket encryption](/self-hosting/configuration/encryption#event-upload-bucket-encryption)
+  (EE), which encrypts objects in Langfuse before upload.
+</Callout>
+
 Amazon S3 provides server-side encryption (SSE) options to encrypt your data at rest.
 Langfuse supports AWS KMS encryption for all S3 interactions through the following environment variables:
 
