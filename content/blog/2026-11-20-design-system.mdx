@@ -86,7 +86,7 @@ With our new DropdownMenu, callers pass a typed items array instead of assemblin
 </DropdownMenu>
 ```
 
-The caller still chooses the actions, labels, icons, and trigger. The menu owns how its items are rendered, including icon alignment and spacing.
+Callers choose the actions, labels, icons, and trigger. The menu owns how its items are rendered, including icon alignment and spacing.
 
 Now, a strict API can be annoying to use. You have to construct the exact object it expects, rather than just writing some JSX. With coding agents, I’m less concerned about the extra typing. I still need to read and debug the result, but I’d rather review an explicit list of actions than check whether someone put the shortcut in the right place again. I’m happy to make the call site more cumbersome if that’s what it takes to get those menus right.
 
