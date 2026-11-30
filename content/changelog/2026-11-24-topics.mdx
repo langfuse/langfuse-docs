@@ -44,7 +44,7 @@ A [live map](/docs/observability/features/topics#maps-and-snapshots) groups the 
 
 ## How Topics works [#how-it-works]
 
-After a matching trace goes idle, Topics analyzes its selected facets. It turns each summary into an embedding, a numeric representation of its meaning, and uses those embeddings to find clusters within each facet. Live maps refresh daily. A snapshot groups traces once for the selected time window.
+After a matching trace stops receiving observations for the configured delay, Topics writes one summary per active facet. It embeds each summary so traces with similar meanings can be grouped within that facet. Live maps rebuild and name these groups daily. Snapshots do this once for the selected time window.
 
 <TopicsArchitectureDiagram />
 
