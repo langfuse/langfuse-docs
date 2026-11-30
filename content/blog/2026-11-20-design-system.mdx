@@ -202,7 +202,7 @@ Our [`DropdownMenu`](https://github.com/langfuse/langfuse/blob/main/web/src/comp
 
 ### Headless components
 
-Headless components are another great way to lean into composition. In cases where we cannot own the presentation but still want to share common behavioral patterns, we rely on them. Our [`DropzoneController`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/DropzoneController/DropzoneController.tsx) exposes drag state, file-picker actions, and prop getters without rendering the upload UI. We also offer a presentational `Dropzone` that composes it, while features that require a different upload surface can reuse the controller without adding potentially complex variants to the `Dropzone` component.
+Headless components are another great way to lean into composition. When we can't own the presentation but still want to share common behavioral patterns, we rely on them. Our [`DropzoneController`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/DropzoneController/DropzoneController.tsx) exposes drag state, file-picker actions, and prop getters without rendering the upload UI. We also offer a presentational `Dropzone` that composes it, while features that require a different upload surface can reuse the controller without adding potentially complex variants to the `Dropzone` component.
 
 ### Don’t make every caller handle the exceptional case
 
