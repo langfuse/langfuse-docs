@@ -45,7 +45,7 @@ const faqs: FAQItem[] = [
   {
     question: "How can I reduce my Langfuse Cloud bill?",
     answer:
-      "You can reduce usage by sampling traces, filtering observations, or choosing fewer facets in Topics. See the [cost-cutting guide](/faq/all/cutting-costs) for examples. Graduated pricing also lowers the rate per 100,000 units as volume grows.",
+      "You can reduce usage by ingesting less traces and observations, creating fewer scores, or triggering fewer facet results in Topics. See the [cost-cutting guide](/faq/all/cutting-costs) for examples. Graduated pricing also lowers the rate per 100,000 units as volume grows.",
   },
   {
     question:
