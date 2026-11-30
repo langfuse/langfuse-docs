@@ -1,7 +1,7 @@
 ---
 title: Guardrails
 seoTitle: "Langfuse AI Gateway guardrails: block, redact, or log PII and secrets (beta)"
-description: Block, redact, or log PII, secrets, prompt injection patterns, keywords, and custom regexes across AI Gateway requests and responses.
+description: Block, redact, or log PII, secrets, prompt injection, and harmful content with built-in rules or external providers across AI Gateway requests and responses.
 ---
 
 import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
@@ -18,7 +18,7 @@ Guardrails inspect model requests and responses against pattern rules or externa
 
 ## Create a guardrail [#create-a-guardrail]
 
-Select **Add guardrail** under **AI Gateway → Guardrails**, pick a [built-in rule](#built-in-rules) or [Amazon Bedrock](#amazon-bedrock), and choose its [action](#actions), [evaluation scope](#scopes), and [targets](#targets).
+Select **Add guardrail** under **AI Gateway → Guardrails**, pick a [built-in rule](#built-in-rules) or an [external provider](#external-providers), and choose its [action](#actions), [evaluation scope](#scopes), and [targets](#targets).
 
 An organization can have up to 20 guardrails. Creating, editing, reassigning, and deleting guardrails are recorded in the [audit log](/docs/administration/audit-logs).
 
@@ -80,11 +80,27 @@ Choose what each guardrail inspects under **Runs on**:
   to **Log** so you can review matches before blocking.
 </Callout>
 
-## Amazon Bedrock guardrails [#amazon-bedrock]
+## External providers [#external-providers]
 
-You can connect an existing [Amazon Bedrock guardrail](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) from the **Integrations** tab. The gateway calls Bedrock's `ApplyGuardrail` API using your Bedrock API key (`bedrock:ApplyGuardrail` permission) and supports two actions: **Enforce** (block when Bedrock blocks, or anonymize matched text) and **Log**.
+Connect an external guardrail under **AI Gateway → Guardrails → Add guardrail → Integrations**. Enforcing external guardrails (**Block**, or Bedrock **Enforce**) fail closed on provider errors, rate limits, or timeouts (3 seconds by default), returning `429` or `503` so unscreened traffic doesn't pass through.
 
-We recommend using **Last turn** (or **Last turn & output**) scope rather than **Entire input** with Amazon Bedrock. Bedrock enforces per-request size and text-unit limits on `ApplyGuardrail` (and bills per text unit), so sending long conversation histories can hit Bedrock limits or trigger rate limits. Enforcing Bedrock guardrails fail closed on provider errors, rate limits, or timeouts (3 seconds by default), returning `429` or `503` so unscreened traffic does not pass through.
+| Provider                                | Actions              | Regions                                                                                                           |
+| --------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [Amazon Bedrock](#amazon-bedrock)       | **Enforce**, **Log** | Any AWS region                                                                                                    |
+| [OpenAI Moderation](#openai-moderation) | **Block**, **Log**   | **US** (`api.openai.com`, default), **EU** (`eu.api.openai.com`)                                                  |
+| [Lakera Guard](#lakera-guard)           | **Block**, **Log**   | **EU** (`eu.api.lakera.ai`, default), **US** (`us.api.lakera.ai`), **Singapore** (`ap-southeast-1.api.lakera.ai`) |
+
+### Amazon Bedrock [#amazon-bedrock]
+
+Calls [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) (`ApplyGuardrail`) using your Bedrock API key (`bedrock:ApplyGuardrail` permission), blocking or anonymizing matched text in **Enforce** mode. Use **Last turn** (or **Last turn & output**) rather than **Entire input**, because Bedrock enforces per-request size and text-unit limits and bills per text unit.
+
+### OpenAI Moderation [#openai-moderation]
+
+Calls OpenAI's free [Moderation API](https://platform.openai.com/docs/guides/moderation) (`POST /v1/moderations`, `omni-moderation-latest`) to flag harassment, hate, self-harm, sexual, violent, and illicit content. Scans text only (not images). The **EU** region requires an API key from an OpenAI project with [EU data residency](https://platform.openai.com/docs/guides/data-residency).
+
+### Lakera Guard [#lakera-guard]
+
+Calls [Lakera Guard](https://docs.lakera.ai/docs/api/guard) (`POST /v2/guard`) across [Lakera's processing regions](https://docs.lakera.ai/docs/data-regions) to flag prompt attacks, harmful content, PII, and malicious links. A [Lakera project](https://docs.lakera.ai/docs/projects) must be in **Enforce** mode for matches to trigger (Detect mode always returns `flagged: false`); without a **Project ID**, Lakera's default policy applies. The gateway preserves chat roles (`system`, `user`, `assistant`, `tool`) so Lakera trusts system prompts and screens tool outputs as untrusted, and caps requests at 1 MiB (larger payloads fail closed).
 
 ## Targets [#targets]
 
