@@ -197,7 +197,8 @@ function Hero() {
             coming to <span className="india-highlight">India.</span>
           </h1>
           <p className="india-body text-[17px] max-w-[46ch]">
-            LLM tracing, prompt management, evaluations, and metrics hosted on{" "}
+            LLM tracing, prompt management, evaluations, metrics, and the AI
+            Gateway hosted on{" "}
             <b className="text-text-primary font-medium">
               AWS and ClickHouse Cloud in Mumbai
             </b>
