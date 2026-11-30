@@ -44,12 +44,6 @@ Trace every model call, tool call, and agent step from agents running on AgentCo
 
 - [AgentCore guide](/integrations/frameworks/amazon-agentcore)
 
-From AWS:
-
-- [Continuous evaluation with AgentCore and Langfuse (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/AgentOps-Langfuse)
-- [Langfuse tracing for AgentCore Runtime (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/3p-observability/langfuse)
-- [AgentCore Observability docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)
-
 ### Bedrock in the AI Gateway
 
 Call Bedrock models through the Langfuse AI Gateway with your own credentials.
@@ -77,6 +71,12 @@ Data:
 
 - [Export to Amazon S3](/docs/api-and-data-platform/features/export-to-blob-storage)
 - [External S3 media](/docs/observability/features/multi-modality#external-s3-media)
+
+From AWS:
+
+- [Continuous evaluation with AgentCore and Langfuse (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/AgentOps-Langfuse)
+- [Langfuse tracing for AgentCore Runtime (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/3p-observability/langfuse)
+- [AgentCore Observability docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)
 
 ## Run Langfuse on AWS [#deploy]
 
