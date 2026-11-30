@@ -62,9 +62,9 @@ Here's an example from our [legacy dropdown](https://github.com/langfuse/langfus
 </DropdownMenuItem>
 ```
 
-The composite API requires even a copy action to decide on caller-owned text sizing and icon spacing. Nothing stops anyone from putting an element inside the `DropdownMenuItem` that would spill over its bounds. People have been asking to [restrict JSX composition at the type level for a decade](https://github.com/microsoft/TypeScript/issues/18357). Lint rules can help but can be brittle. Where we want to guarantee content structure, we’re replacing compound component APIs with strictly typed props.
+Even a copy action has to choose text sizing and icon spacing. If documentation is what tells callers where the shortcut belongs or how far the icon sits from its label, you still have to verify those decisions at every call site. Nothing stops someone from putting an element inside `DropdownMenuItem` that spills over its bounds. People have been asking to [restrict JSX composition at the type level for a decade](https://github.com/microsoft/TypeScript/issues/18357). Lint rules can help but can be brittle. Where we want to guarantee content structure, we’re replacing compound component APIs with strictly typed props.
 
-With the design system `DropdownMenu`, callers provide items rather than assembling their own markup. This excerpt shows the items API, with the second item and trigger omitted:
+With our new DropdownMenu, callers pass a typed items array instead of assembling markup:
 
 ```tsx
 <DropdownMenu
