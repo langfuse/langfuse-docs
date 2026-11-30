@@ -35,7 +35,7 @@ The first reason is consistent look and feel. Centralizing styling decisions let
 
 You could argue that documentation could enforce these decisions without centralizing the code. The problem is that documentation cannot do this **reliably**, and changing instructions leaves existing code unchanged. Shared code lets us enforce decisions and apply changes to existing consumers.
 
-But shared code alone isn’t enough. A dropdown can provide shared items, icons, and shortcuts while still asking every caller to assemble and style them. If documentation is what tells callers where the shortcut belongs or how far the icon is from its label, those decisions still need to be checked at every call site.
+But shared code alone isn’t enough. A dropdown can provide shared items, icons, and shortcuts, yet still require every caller to assemble and style them. Those decisions need to be checked at every call site.
 
 We want callers to choose the menu’s actions instead of reconstructing its presentation. A typed `items` prop lets us do that. The feature supplies labels, icons, and callbacks while the menu owns their arrangement and interactions.
 
