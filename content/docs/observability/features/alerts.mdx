@@ -59,11 +59,11 @@ Navigate to [**Alerts**](https://cloud.langfuse.com/project/~/monitors) in your 
 
 Choose what data the alert measures.
 
-| Field           | Description                                                                       |
-| --------------- | --------------------------------------------------------------------------------- |
-| **Data source** | `Observations`, `Scores (numeric)`, `Scores (categorical)`, or `Scores (boolean)` |
-| **Metric**      | Aggregation + measure — e.g. `avg latency`, `count`, `p95 cost`                   |
-| **Filters**     | Narrow the dataset (model name, tags, user ID, environment, Boolean value, etc.)  |
+| Field           | Description                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Data source** | `Observations`, `Scores (numeric)`, `Scores (categorical)`, `Scores (boolean)`, or [`Billable units`](/docs/administration/billable-units#usage-alerts) |
+| **Metric**      | Aggregation + measure — e.g. `avg latency`, `count`, `p95 cost`                                                                                         |
+| **Filters**     | Narrow the dataset (model name, tags, user ID, environment, Boolean value, etc.)                                                                        |
 
 For Boolean scores, the average value is the share of scores that are `true`. Use it to alert on rates such as policy-check passes or detected hallucinations.
 
