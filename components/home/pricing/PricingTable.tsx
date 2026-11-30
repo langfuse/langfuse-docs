@@ -68,6 +68,8 @@ type Tier = {
   featured: boolean;
   pillClassName?: string;
   description: string;
+  /** Stable in-page anchor, e.g. `government` for /pricing-self-host#government */
+  anchor?: string;
   pill?: React.ReactNode;
   price: string;
   priceUnit?: string;
@@ -104,6 +106,13 @@ type Tier = {
 const TEAMS_ADDON = "Teams add-on";
 const YEARLY_COMMITMENT = "Yearly Commitment";
 
+const yearlyCommitmentBenefits = [
+  "Custom volume pricing",
+  "Billing via AWS Marketplace",
+  "Billing via invoice",
+  "Vendor onboarding",
+] as const;
+
 const tiers: Record<DeploymentOption, Tier[]> = {
   cloud: [
     {
@@ -139,7 +148,7 @@ const tiers: Record<DeploymentOption, Tier[]> = {
         href: "/pricing#discounts",
       },
       calloutLink: {
-        text: "Discounts: Startups, EDU, OSS",
+        text: "Discounts: Startups, EDU",
         href: "/pricing#discounts",
       },
       mainFeatures: [
@@ -165,7 +174,7 @@ const tiers: Record<DeploymentOption, Tier[]> = {
       description:
         "For scaling projects. Unlimited history, high rate limits, all features.",
       calloutLink: {
-        text: "Discounts: Startups, EDU, OSS",
+        text: "Discounts: Startups, EDU",
         href: "/pricing#discounts",
       },
       mainFeatures: [
@@ -218,16 +227,6 @@ const tiers: Record<DeploymentOption, Tier[]> = {
         "Support SLA",
         "Named lead support engineer",
       ],
-      addOn: {
-        name: "Yearly Commitment",
-        mainFeatures: [
-          "Custom Volume Pricing",
-          "Architecture reviews",
-          "Billing via AWS Marketplace",
-          "Billing via Invoice",
-          "Vendor Onboarding",
-        ],
-      },
       cta: "Talk to sales",
     },
   ],
@@ -266,7 +265,6 @@ const tiers: Record<DeploymentOption, Tier[]> = {
         "Solutions architect support during evaluation and rollout",
         "Direct access to the product team for feedback",
         "SOC 2 Type II and ISO 27001 reports",
-        "Hardening for Government (in development)",
         "Support SLA",
         "Billing via AWS Marketplace or invoice",
       ],
@@ -275,6 +273,23 @@ const tiers: Record<DeploymentOption, Tier[]> = {
         text: "Enterprise FAQ",
         href: "/enterprise",
       },
+    },
+    {
+      name: "Government",
+      id: "tier-self-hosted-government",
+      href: "/talk-to-us?deployment=self-hosted",
+      featured: false,
+      anchor: "government",
+      description:
+        "Dedicated Langfuse deployment for government and regulated industries.",
+      price: "Custom Pricing",
+      mainFeatures: [
+        "Everything in Enterprise",
+        "Use of FIPS 140-3 validated modules",
+        "Hardened images",
+        "Air-gapped deployment",
+      ],
+      cta: "Talk to sales",
     },
   ],
 } as const;
@@ -311,7 +326,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -324,7 +343,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -337,7 +360,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -350,7 +377,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -360,7 +391,11 @@ const sections: Section[] = [
         href: "/integrations",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -368,7 +403,11 @@ const sections: Section[] = [
         href: "/docs/observability/sdk/overview",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -378,15 +417,23 @@ const sections: Section[] = [
         href: "/integrations/native/opentelemetry",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
-        name: "Proxy-based Logging (via LiteLLM)",
+        name: "Proxy-based Logging (via Langfuse AI Gateway, LiteLLM, etc.)",
         href: "/integrations/gateways/litellm",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -394,7 +441,11 @@ const sections: Section[] = [
         href: "/docs/api-and-data-platform/features/public-api",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -409,7 +460,11 @@ const sections: Section[] = [
             Pro: "100k units",
             Enterprise: "100k units",
           },
-          selfHosted: { "Open Source": "Unlimited", Enterprise: "Unlimited" },
+          selfHosted: {
+            "Open Source": "Unlimited",
+            Enterprise: "Unlimited",
+            Government: "Unlimited",
+          },
         },
       },
       {
@@ -427,14 +482,14 @@ const sections: Section[] = [
         },
       },
       {
-        name: "Custom Usage Pricing",
-        description: "Custom volume based pricing for large-scale projects.",
+        name: "Custom volume pricing",
+        description: "Custom volume-based pricing for committed contracts.",
         tiers: {
           cloud: {
             Hobby: false,
-            Core: false,
-            Pro: false,
-            Enterprise: "Available with " + YEARLY_COMMITMENT,
+            Core: YEARLY_COMMITMENT,
+            Pro: YEARLY_COMMITMENT,
+            Enterprise: YEARLY_COMMITMENT,
           },
         },
       },
@@ -448,7 +503,28 @@ const sections: Section[] = [
             Pro: "Free while in beta",
             Enterprise: "Free while in beta",
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "External media storage (S3)",
+        href: "/docs/observability/features/multi-modality#external-s3-media",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: false,
+            Pro: false,
+            Enterprise: true,
+          },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -484,22 +560,54 @@ const sections: Section[] = [
       {
         name: "Halo (in-app agent)",
         description:
-          "In-product AI assistant to explore your Langfuse project data and take selected actions with your approval. Available on Langfuse Cloud only.",
-        href: "/docs/halo",
+          "In-product AI assistant to explore your Langfuse project data and take selected actions with your approval.",
+        href: "/docs/api-and-data-platform/features/halo",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": false, Enterprise: false },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
         name: "Halo usage limits",
-        href: "/docs/halo",
+        href: "/docs/api-and-data-platform/features/halo",
         tiers: {
           cloud: {
             Hobby: "Low",
             Core: "Medium",
             Pro: "High",
             Enterprise: "High",
+          },
+        },
+      },
+      {
+        name: "MCP",
+        description:
+          "Native Model Context Protocol server so AI assistants can work with your Langfuse data.",
+        href: "/docs/api-and-data-platform/features/mcp-server",
+        tiers: {
+          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "CLI",
+        description:
+          "Command-line access to the full Langfuse API for coding agents and power users.",
+        href: "/docs/api-and-data-platform/features/cli",
+        tiers: {
+          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -515,7 +623,11 @@ const sections: Section[] = [
         href: "/docs/prompt-management/get-started",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -527,7 +639,11 @@ const sections: Section[] = [
             Pro: "Unlimited",
             Enterprise: "Unlimited",
           },
-          selfHosted: { "Open Source": "Unlimited", Enterprise: "Unlimited" },
+          selfHosted: {
+            "Open Source": "Unlimited",
+            Enterprise: "Unlimited",
+            Government: "Unlimited",
+          },
         },
       },
       {
@@ -536,7 +652,11 @@ const sections: Section[] = [
         href: "/docs/prompt-management/features/prompt-version-control",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -546,7 +666,11 @@ const sections: Section[] = [
         href: "/docs/prompt-management/features/composability",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -555,7 +679,11 @@ const sections: Section[] = [
         href: "/docs/prompt-management/features/caching",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -564,7 +692,11 @@ const sections: Section[] = [
         href: "/docs/prompt-management/features/playground",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -573,7 +705,11 @@ const sections: Section[] = [
         href: "/docs/evaluation/experiments/experiments-via-ui",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -583,7 +719,11 @@ const sections: Section[] = [
         href: "/docs/prompt-management/features/webhooks-slack-integrations",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -598,7 +738,11 @@ const sections: Section[] = [
             Pro: TEAMS_ADDON,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
     ],
@@ -613,7 +757,11 @@ const sections: Section[] = [
         href: "/docs/evaluation/experiments/datasets",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -623,7 +771,11 @@ const sections: Section[] = [
         href: "/docs/evaluation/experiments/experiments-via-sdk",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -633,7 +785,11 @@ const sections: Section[] = [
         href: "/docs/evaluation/experiments/experiments-via-ui",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -641,7 +797,11 @@ const sections: Section[] = [
         href: "/docs/evaluation/evaluation-methods/scores-via-sdk",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -649,7 +809,11 @@ const sections: Section[] = [
         href: "/docs/observability/features/user-feedback",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -657,7 +821,11 @@ const sections: Section[] = [
         href: "/guides/cookbook/example_external_evaluation_pipelines",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -672,7 +840,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -681,7 +853,11 @@ const sections: Section[] = [
         href: "/docs/evaluation/evaluation-methods/scores-via-ui",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -695,7 +871,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
     ],
@@ -709,7 +889,11 @@ const sections: Section[] = [
         href: "/docs/metrics/features/custom-dashboards",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -727,6 +911,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": "Langfuse v4+",
             Enterprise: "Langfuse v4+",
+            Government: "Langfuse v4+",
           },
         },
       },
@@ -744,7 +929,11 @@ const sections: Section[] = [
             Pro: "Unlimited",
             Enterprise: "Unlimited",
           },
-          selfHosted: { "Open Source": "Unlimited", Enterprise: "Unlimited" },
+          selfHosted: {
+            "Open Source": "Unlimited",
+            Enterprise: "Unlimited",
+            Government: "Unlimited",
+          },
         },
       },
       {
@@ -756,7 +945,28 @@ const sections: Section[] = [
             Pro: "Unlimited",
             Enterprise: "Unlimited",
           },
-          selfHosted: { "Open Source": "Unlimited", Enterprise: "Unlimited" },
+          selfHosted: {
+            "Open Source": "Unlimited",
+            Enterprise: "Unlimited",
+            Government: "Unlimited",
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: "AI Gateway",
+    href: "/docs/gateway/overview",
+    features: [
+      {
+        name: "AI Gateway",
+        tiers: {
+          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
     ],
@@ -775,7 +985,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -787,6 +1001,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": "Langfuse v4+",
             Enterprise: "Langfuse v4+",
+            Government: "Langfuse v4+",
           },
         },
       },
@@ -874,7 +1089,11 @@ const sections: Section[] = [
         href: "/docs/api-and-data-platform/features/export-from-ui",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -882,7 +1101,11 @@ const sections: Section[] = [
         href: "/integrations/analytics/posthog",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -890,7 +1113,11 @@ const sections: Section[] = [
         href: "/integrations/analytics/mixpanel",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -903,7 +1130,11 @@ const sections: Section[] = [
             Pro: TEAMS_ADDON,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
     ],
@@ -915,11 +1146,12 @@ const sections: Section[] = [
       {
         name: "ClickHouse deployment model",
         description:
-          "Open Source assumes you operate ClickHouse yourself. Enterprise is bundled with ClickHouse Cloud, ClickHouse BYOC, or ClickHouse Private.",
+          "Open Source assumes you operate ClickHouse yourself. Enterprise is bundled with ClickHouse Cloud, ClickHouse BYOC, or ClickHouse Private. Government requires ClickHouse Government.",
         tiers: {
           selfHosted: {
             "Open Source": "Self-managed ClickHouse OSS",
             Enterprise: "Bundled: ClickHouse Cloud / BYOC / Private",
+            Government: "ClickHouse Government",
           },
         },
       },
@@ -932,6 +1164,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -942,6 +1175,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -952,6 +1186,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -962,6 +1197,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -972,6 +1208,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -982,6 +1219,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -996,7 +1234,11 @@ const sections: Section[] = [
         href: "/docs/ask-ai",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1004,7 +1246,11 @@ const sections: Section[] = [
         href: "/support#community",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1012,7 +1258,11 @@ const sections: Section[] = [
         href: "/support#in-app",
         tiers: {
           cloud: { Hobby: false, Core: true, Pro: true, Enterprise: true },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1025,7 +1275,11 @@ const sections: Section[] = [
             Pro: TEAMS_ADDON,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1040,7 +1294,11 @@ const sections: Section[] = [
             Pro: false,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1049,13 +1307,39 @@ const sections: Section[] = [
         description:
           "Deployment, hosting, and rollout guidance for production self-hosted environments.",
         tiers: {
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "Onboarding support",
+        href: "/support#onboarding",
+        description:
+          "Onboarding workshops and best-practice setup for your team.",
+        tiers: {
           cloud: {
             Hobby: false,
             Core: false,
             Pro: false,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+        },
+      },
+      {
+        name: "Architecture reviews",
+        href: "/support#onboarding",
+        description:
+          "Architecture reviews when integrating Langfuse into your platform.",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: false,
+            Pro: false,
+            Enterprise: YEARLY_COMMITMENT,
+          },
         },
       },
       {
@@ -1066,6 +1350,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": false,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -1077,19 +1362,21 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": false,
             Enterprise: true,
+            Government: true,
           },
         },
       },
       {
-        name: "Response time SLO",
+        name: "Response time SLO (Severity 1)",
+        href: "https://clickhouse.com/legal/support-services-policy",
         description:
-          "Target response time for support requests via supported channels",
+          "Target initial response time for critical production issues. The 1-hour target applies 24/7 to committed Enterprise customers.",
         tiers: {
           cloud: {
-            Hobby: "n/a",
-            Core: "48h",
-            Pro: "48h, Teams add-on: 24h",
-            Enterprise: "Custom",
+            Hobby: "Best effort",
+            Core: "Best effort",
+            Pro: "Best effort",
+            Enterprise: "Committed: 1h (24/7); pay-as-you-go: Best effort",
           },
         },
       },
@@ -1103,7 +1390,11 @@ const sections: Section[] = [
             Pro: false,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
     ],
@@ -1147,14 +1438,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
-        },
-      },
-      {
-        name: "Hardening for Government (in development)",
-        href: "/self-hosting/configuration/hardening#hardening-for-government",
-        tiers: {
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1167,7 +1455,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1179,7 +1471,11 @@ const sections: Section[] = [
             Pro: TEAMS_ADDON,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1191,7 +1487,11 @@ const sections: Section[] = [
             Pro: TEAMS_ADDON,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1207,6 +1507,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": true,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -1217,6 +1518,7 @@ const sections: Section[] = [
           selfHosted: {
             "Open Source": false,
             Enterprise: true,
+            Government: true,
           },
         },
       },
@@ -1230,7 +1532,11 @@ const sections: Section[] = [
             Pro: TEAMS_ADDON,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1243,7 +1549,11 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1256,21 +1566,33 @@ const sections: Section[] = [
             Pro: false,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
         name: "Organization Creators",
         href: "/self-hosting/administration/organization-creators",
         tiers: {
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
         name: "UI Customization",
         href: "/self-hosting/administration/ui-customization",
         tiers: {
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1283,21 +1605,78 @@ const sections: Section[] = [
             Pro: false,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "IAM role authentication for Amazon S3",
+        href: "/docs/api-and-data-platform/features/export-to-blob-storage#iam-role-auth",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: false,
+            Pro: false,
+            Enterprise: true,
+          },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "IAM role authentication for Amazon Bedrock",
+        href: "/docs/administration/llm-connection#bedrock-iam-role",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: false,
+            Pro: false,
+            Enterprise: true,
+          },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
         name: "Admin API (project management, SCIM)",
         href: "/docs/administration/scim-and-org-api",
         tiers: {
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
         name: "Instance Management API",
         href: "/self-hosting/administration/instance-management-api",
         tiers: {
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "Use of FIPS 140-3 validated modules & hardened images",
+        href: "/self-hosting/configuration/hardening#hardening-for-government",
+        tiers: {
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: false,
+            Government: true,
+          },
         },
       },
     ],
@@ -1310,11 +1689,15 @@ const sections: Section[] = [
         tiers: {
           cloud: {
             Hobby: false,
-            Core: "Self-serve",
-            Pro: "Self-serve",
-            Enterprise: "Self-serve, Contact sales for " + YEARLY_COMMITMENT,
+            Core: "Self-serve, or contact sales for " + YEARLY_COMMITMENT,
+            Pro: "Self-serve, or contact sales for " + YEARLY_COMMITMENT,
+            Enterprise: "Self-serve, or contact sales for " + YEARLY_COMMITMENT,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1322,11 +1705,15 @@ const sections: Section[] = [
         tiers: {
           cloud: {
             Hobby: false,
-            Core: "Credit card",
-            Pro: "Credit card",
-            Enterprise: "Credit card, Invoice",
+            Core: "Credit card, Invoice (" + YEARLY_COMMITMENT + ")",
+            Pro: "Credit card, Invoice (" + YEARLY_COMMITMENT + ")",
+            Enterprise: "Credit card, Invoice (" + YEARLY_COMMITMENT + ")",
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1334,11 +1721,15 @@ const sections: Section[] = [
         tiers: {
           cloud: {
             Hobby: false,
-            Core: "Monthly",
-            Pro: "Monthly",
-            Enterprise: YEARLY_COMMITMENT,
+            Core: "Monthly or " + YEARLY_COMMITMENT,
+            Pro: "Monthly or " + YEARLY_COMMITMENT,
+            Enterprise: "Monthly or " + YEARLY_COMMITMENT,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1346,11 +1737,28 @@ const sections: Section[] = [
         tiers: {
           cloud: {
             Hobby: false,
-            Core: false,
-            Pro: false,
+            Core: YEARLY_COMMITMENT,
+            Pro: YEARLY_COMMITMENT,
             Enterprise: YEARLY_COMMITMENT,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "Vendor onboarding",
+        description:
+          "Support for vendor portals, procurement forms, and onboarding workflows.",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: YEARLY_COMMITMENT,
+            Pro: YEARLY_COMMITMENT,
+            Enterprise: YEARLY_COMMITMENT,
+          },
         },
       },
     ],
@@ -1368,7 +1776,11 @@ const sections: Section[] = [
             Pro: "Standard T&Cs & DPA",
             Enterprise: "Talk to Sales",
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
       {
@@ -1388,7 +1800,18 @@ const sections: Section[] = [
             Pro: true,
             Enterprise: true,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "ClickHouse ISO/IEC 27701:2025 certification coverage",
+        href: "/security/iso27701",
+        tiers: {
+          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
         },
       },
       {
@@ -1413,7 +1836,11 @@ const sections: Section[] = [
             Pro: false,
             Enterprise: YEARLY_COMMITMENT,
           },
-          selfHosted: { "Open Source": false, Enterprise: true },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
         },
       },
     ],
@@ -1488,8 +1915,8 @@ const FeatureCell = ({
               <InfoIcon className="inline-block ml-1 size-3" />
             </HoverCardTrigger>
             <HoverCardContent className="w-60">
-              Available when committing to a yearly contract on the Enterprise
-              plan.
+              Available when committing to a yearly contract (subject to a
+              minimum contract value).
             </HoverCardContent>
           </HoverCard>
         )}
@@ -1515,75 +1942,113 @@ const FeatureCell = ({
 // Pricing Plans component - renders the card grid
 export function PricingPlans({ variant }: { variant: DeploymentOption }) {
   const selectedTiers = tiers[variant];
+  const isGrid = selectedTiers.length > 1;
+  // Multi-column cards become row subgrids so header, price/CTA, "Trusted by"
+  // and feature list line up across cards. Breakpoints are container queries
+  // because the available width depends on the surrounding page layout.
+  const subgridClassName = cn(
+    variant === "cloud" ? "row-span-6" : "row-span-5",
+    "@2xl:grid @2xl:grid-rows-subgrid",
+  );
 
   return (
-    <div
-      className={cn(
-        "mt-12",
-        selectedTiers.length === 1
-          ? "flex justify-center"
-          : "grid grid-cols-1 gap-y-6 gap-x-6 md:grid-cols-2 md:gap-x-2 lg:gap-x-6 lg:items-stretch",
-        selectedTiers.length === 4 && "lg:grid-cols-4",
-        selectedTiers.length === 3 && "lg:grid-cols-3",
-        selectedTiers.length === 2 && "lg:grid-cols-2",
-      )}
-    >
-      {selectedTiers.map((tier) => {
-        return (
-          <Card
-            key={tier.id}
-            hoverStripes
-            className={cn(
-              "relative h-full flex flex-col",
-              selectedTiers.length === 1 && "w-full max-w-lg",
-            )}
-          >
-            {tier.pill && (
-              <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                <div
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-center whitespace-nowrap rounded-full",
-                    tier.pillClassName ?? "bg-primary text-primary-foreground",
-                  )}
-                >
-                  {tier.pill}
+    <div className="@container mt-6">
+      <div
+        className={cn(
+          isGrid
+            ? "grid grid-cols-1 gap-x-6 gap-y-0 items-stretch"
+            : "flex justify-center",
+          selectedTiers.length === 4 && "@2xl:grid-cols-2 @4xl:grid-cols-4",
+          selectedTiers.length === 3 && "@2xl:grid-cols-3",
+          selectedTiers.length === 2 && "@2xl:grid-cols-2",
+        )}
+      >
+        {selectedTiers.map((tier) => {
+          return (
+            <Card
+              key={tier.id}
+              id={tier.anchor}
+              hoverStripes
+              className={cn(
+                "relative mt-6 flex flex-col",
+                isGrid ? subgridClassName : "w-full max-w-lg",
+                tier.anchor && "scroll-mt-28",
+              )}
+            >
+              {tier.pill && (
+                <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                  <div
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-center whitespace-nowrap rounded-full",
+                      tier.pillClassName ??
+                        "bg-primary text-primary-foreground",
+                    )}
+                  >
+                    {tier.pill}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <CardHeader className="p-4 text-left lg:p-6">
-              <CardTitle className="text-lg font-semibold text-foreground">
-                {tier.name}
-              </CardTitle>
-              <CardDescription className="text-left max-w-[24ch]">
-                {tier.description}
-                {tier.learnMore && (
-                  <>
-                    {" "}
-                    <Link href={tier.learnMore} className="underline">
-                      Learn more
-                    </Link>
-                    .
-                  </>
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0 px-4 lg:px-6">
-              {/* Price information */}
-              <div className="h-[60px] flex items-baseline">
-                <span className="text-3xl font-bold">{tier.price}</span>
-                <span className="ml-1 text-sm leading-4">
-                  {tier.price.includes("$")
-                    ? tier.priceUnit
-                      ? `/ ${tier.priceUnit}`
-                      : "/ month"
-                    : ""}
-                </span>
-              </div>
+              <CardHeader className="p-4 text-left lg:p-6">
+                <CardTitle className="text-lg font-semibold text-foreground">
+                  {tier.name}
+                </CardTitle>
+                <CardDescription className="text-left max-w-[24ch]">
+                  {tier.description}
+                  {tier.learnMore && (
+                    <>
+                      {" "}
+                      <Link href={tier.learnMore} className="underline">
+                        Learn more
+                      </Link>
+                      .
+                    </>
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0 px-4 lg:px-6 row-span-3 @2xl:grid @2xl:grid-rows-subgrid">
+                {/* Price information */}
+                <div className="min-h-[60px] flex items-baseline">
+                  <span className="text-3xl font-bold">{tier.price}</span>
+                  <span className="ml-1 text-sm leading-4">
+                    {tier.price.includes("$")
+                      ? tier.priceUnit
+                        ? `/ ${tier.priceUnit}`
+                        : "/ month"
+                      : ""}
+                  </span>
+                </div>
 
-              <div>
-                {tier.ctaCallout ? (
-                  <div className="flex gap-2">
+                <div>
+                  {tier.ctaCallout ? (
+                    <div className="flex gap-2">
+                      <Button
+                        variant={tier.featured ? "primary" : "secondary"}
+                        size="default"
+                        href={tier.href}
+                        {...(isCloudAppHref(tier.href)
+                          ? { "data-launch-app-cta": "" }
+                          : {})}
+                        wrapperClassName="flex-1"
+                        className={cn(
+                          "justify-center!",
+                          !tier.featured &&
+                            "group-hover:border-line-structure hover:border-line-cta",
+                        )}
+                      >
+                        {tier.cta}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="default"
+                        href={tier.ctaCallout.href}
+                        wrapperClassName="flex-1"
+                        className="justify-center! group-hover:border-line-structure hover:border-line-cta"
+                      >
+                        {tier.ctaCallout.text}
+                      </Button>
+                    </div>
+                  ) : (
                     <Button
                       variant={tier.featured ? "primary" : "secondary"}
                       size="default"
@@ -1591,7 +2056,7 @@ export function PricingPlans({ variant }: { variant: DeploymentOption }) {
                       {...(isCloudAppHref(tier.href)
                         ? { "data-launch-app-cta": "" }
                         : {})}
-                      wrapperClassName="flex-1"
+                      wrapperClassName="w-full"
                       className={cn(
                         "justify-center!",
                         !tier.featured &&
@@ -1600,121 +2065,138 @@ export function PricingPlans({ variant }: { variant: DeploymentOption }) {
                     >
                       {tier.cta}
                     </Button>
-                    <Button
-                      variant="secondary"
-                      size="default"
-                      href={tier.ctaCallout.href}
-                      wrapperClassName="flex-1"
-                      className="justify-center! group-hover:border-line-structure hover:border-line-cta"
-                    >
-                      {tier.ctaCallout.text}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant={tier.featured ? "primary" : "secondary"}
-                    size="default"
-                    href={tier.href}
-                    {...(isCloudAppHref(tier.href)
-                      ? { "data-launch-app-cta": "" }
-                      : {})}
-                    className={cn(
-                      "justify-center!",
-                      !tier.featured &&
-                        "group-hover:border-line-structure hover:border-line-cta",
-                    )}
-                  >
-                    {tier.cta}
-                  </Button>
-                )}
-              </div>
-
-              {/* Callouts for different tiers - always render container for alignment */}
-              <div className="px-0 py-6 h-[30px] flex items-center justify-center">
-                {tier.calloutLink ? (
-                  <div className="text-xs text-center text-muted-foreground text-balance">
-                    <Link
-                      href={tier.calloutLink.href}
-                      className="underline underline-offset-2 decoration-auto text-muted-foreground hover:text-primary"
-                    >
-                      {tier.calloutLink.text}
-                    </Link>
-                  </div>
-                ) : null}
-              </div>
-            </CardContent>
-
-            {/* Trusted by section for cloud tiers */}
-            {variant === "cloud" && (
-              <>
-                <div className="border-t border-line-structure"></div>
-                <TrustedBy customers={trustedByData.cloud[tier.name]} />
-              </>
-            )}
-            <div className="border-t border-line-structure"></div>
-            <CardFooter className="flex-col gap-2 items-start p-4 lg:p-6">
-              <ul className="space-y-2.5 text-sm">
-                {tier.mainFeatures.map((feature, index) => (
-                  <li key={index} className="flex space-x-2">
-                    <Check className="shrink-0 mt-0.5 h-4 w-4 text-primary" />
-                    <span className="text-muted-foreground">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              {tier.addOn && (
-                <div className="relative mt-3 w-full">
-                  <div className="absolute top-0 left-1/2 z-10 px-2 text-xs -translate-x-1/2 -translate-y-1/2 bg-surface-bg text-muted-foreground">
-                    + optional
-                  </div>
-                  <CornerBox className="p-3 pt-4 w-full">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-bold text-primary">
-                        {tier.addOn.name}
-                      </span>
-                      {tier.addOn.price && (
-                        <span className="text-sm font-bold text-primary">
-                          {tier.addOn.price}
-                        </span>
-                      )}
-                    </div>
-                    <ul className="mt-1 space-y-1 text-sm">
-                      {tier.addOn.mainFeatures.map((feature) => (
-                        <li key={feature} className="flex space-x-2">
-                          <Check className="flex-shrink-0 mt-0.5 h-4 w-4 text-primary" />
-                          <span className="text-muted-foreground">
-                            {feature}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    {tier.addOn.cta && (
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        href={tier.addOn.cta.href}
-                        wrapperClassName="mt-3"
-                        className="justify-center! group-hover:border-line-structure hover:border-line-cta"
-                      >
-                        {tier.addOn.cta.text}
-                      </Button>
-                    )}
-                    {tier.addOn.calloutLink && (
-                      <div className="mt-2 text-xs text-center text-muted-foreground">
-                        <Link
-                          href={tier.addOn.calloutLink.href}
-                          className="underline hover:text-primary"
-                        >
-                          {tier.addOn.calloutLink.text}
-                        </Link>
-                      </div>
-                    )}
-                  </CornerBox>
+                  )}
                 </div>
+
+                {/* Callouts for different tiers - always render container for alignment */}
+                <div className="px-0 py-6 h-[30px] flex items-center justify-center">
+                  {tier.calloutLink ? (
+                    <div className="text-xs text-center text-muted-foreground text-balance">
+                      <Link
+                        href={tier.calloutLink.href}
+                        className="underline underline-offset-2 decoration-auto text-muted-foreground hover:text-primary"
+                      >
+                        {tier.calloutLink.text}
+                      </Link>
+                    </div>
+                  ) : null}
+                </div>
+              </CardContent>
+
+              {/* Trusted by section for cloud tiers */}
+              {variant === "cloud" && (
+                <TrustedBy
+                  customers={trustedByData.cloud[tier.name]}
+                  className="border-t border-line-structure"
+                />
               )}
-            </CardFooter>
-          </Card>
-        );
-      })}
+              <CardFooter className="flex-col gap-2 items-start p-4 lg:p-6 border-t border-line-structure">
+                <ul className="space-y-2.5 text-sm">
+                  {tier.mainFeatures.map((feature, index) => (
+                    <li key={index} className="flex space-x-2">
+                      <Check className="shrink-0 mt-0.5 h-4 w-4 text-primary" />
+                      <span className="text-muted-foreground">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                {tier.addOn && (
+                  <div className="relative mt-3 w-full">
+                    <div className="absolute top-0 left-1/2 z-10 px-2 text-xs -translate-x-1/2 -translate-y-1/2 bg-surface-bg text-muted-foreground">
+                      + optional
+                    </div>
+                    <CornerBox className="p-3 pt-4 w-full">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-bold text-primary">
+                          {tier.addOn.name}
+                        </span>
+                        {tier.addOn.price && (
+                          <span className="text-sm font-bold text-primary">
+                            {tier.addOn.price}
+                          </span>
+                        )}
+                      </div>
+                      <ul className="mt-1 space-y-1 text-sm">
+                        {tier.addOn.mainFeatures.map((feature) => (
+                          <li key={feature} className="flex space-x-2">
+                            <Check className="flex-shrink-0 mt-0.5 h-4 w-4 text-primary" />
+                            <span className="text-muted-foreground">
+                              {feature}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      {tier.addOn.cta && (
+                        <Button
+                          variant="secondary"
+                          size="small"
+                          href={tier.addOn.cta.href}
+                          wrapperClassName="mt-3"
+                          className="justify-center! group-hover:border-line-structure hover:border-line-cta"
+                        >
+                          {tier.addOn.cta.text}
+                        </Button>
+                      )}
+                      {tier.addOn.calloutLink && (
+                        <div className="mt-2 text-xs text-center text-muted-foreground">
+                          <Link
+                            href={tier.addOn.calloutLink.href}
+                            className="underline hover:text-primary"
+                          >
+                            {tier.addOn.calloutLink.text}
+                          </Link>
+                        </div>
+                      )}
+                    </CornerBox>
+                  </div>
+                )}
+              </CardFooter>
+            </Card>
+          );
+        })}
+      </div>
+      {variant === "cloud" && (
+        <Card
+          id="yearly-commitment"
+          hoverStripes
+          className="relative mt-6 scroll-mt-28"
+        >
+          <div className="flex flex-col gap-4 p-4 lg:p-6 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+            <div className="space-y-1 text-left">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-lg font-semibold text-foreground">
+                  Yearly commitment
+                </CardTitle>
+                <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-surface-1 border border-line-structure text-muted-foreground">
+                  Optional
+                </span>
+              </div>
+              <CardDescription className="text-left">
+                Available on any paid plan (Core, Pro, or Enterprise) starting
+                from a minimum contract value.
+              </CardDescription>
+            </div>
+            <Button
+              variant="secondary"
+              size="default"
+              href="/talk-to-us?deployment=cloud"
+              wrapperClassName="w-full shrink-0 @2xl:w-auto"
+              className="justify-center! group-hover:border-line-structure hover:border-line-cta"
+            >
+              Talk to sales
+            </Button>
+          </div>
+          <div className="border-t border-line-structure p-4 lg:px-6 lg:py-4">
+            <ul className="flex flex-col gap-y-2.5 text-sm @xl:flex-row @xl:flex-wrap @xl:gap-x-6 @4xl:gap-x-8">
+              {yearlyCommitmentBenefits.map((benefit) => (
+                <li key={benefit} className="flex items-start space-x-2">
+                  <Check className="shrink-0 mt-0.5 h-4 w-4 text-primary" />
+                  <span className="text-muted-foreground">{benefit}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
