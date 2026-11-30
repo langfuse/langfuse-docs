@@ -173,6 +173,7 @@ const IGNORED_SECTION_PATHS = new Set([
   "kr",
   "launch-week-5",
   "advent",
+  "reinvent",
   "customers",
   "community",
   "cookie-policy",

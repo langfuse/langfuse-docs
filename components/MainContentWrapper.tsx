@@ -59,6 +59,7 @@ const pathsWithoutFooterWidgets = [
   "/advent",
   "/kr",
   "/oss-friends",
+  "/reinvent",
   "/privacy",
   "/research",
   "/terms",
