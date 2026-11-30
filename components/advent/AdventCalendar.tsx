@@ -577,9 +577,11 @@ function DoorDialog({
 function StatusLine({
   unlocked,
   todayOpened,
+  allOpened,
 }: {
   unlocked: number | null;
   todayOpened: boolean;
+  allOpened: boolean;
 }) {
   if (unlocked === null) return <span>&nbsp;</span>;
   if (unlocked === 0) {
@@ -595,9 +597,11 @@ function StatusLine({
   if (unlocked === ALL_OPEN) {
     return (
       <span>
-        {LAST_ADVENT_DAY === 24
-          ? "All 24 doors are open. Merry Christmas!"
-          : "Merry Christmas! Explore the open doors."}
+        {!allOpened
+          ? "Merry Christmas! Every door is ready to open."
+          : LAST_ADVENT_DAY === 24
+            ? "All 24 doors are open. Merry Christmas!"
+            : "Merry Christmas! Explore the open doors."}
       </span>
     );
   }
@@ -1104,6 +1108,7 @@ export function AdventCalendar() {
   const activeDoor =
     ADVENT_DOORS.find((door) => door.day === activeDay) ?? null;
   const todayOpened = unlocked !== null && opened.has(unlocked);
+  const allOpened = openDays.length === ADVENT_DOORS.length;
 
   return (
     <div
@@ -1262,7 +1267,11 @@ export function AdventCalendar() {
 
       <section className="adv-calendar" aria-label="Advent calendar">
         <p className="adv-calendar-status" aria-live="polite">
-          <StatusLine unlocked={unlocked} todayOpened={todayOpened} />
+          <StatusLine
+            unlocked={unlocked}
+            todayOpened={todayOpened}
+            allOpened={allOpened}
+          />
         </p>
         <div className="adv-board overflow-hidden">
           <div className="adv-garland" aria-hidden>
