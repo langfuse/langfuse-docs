@@ -45,20 +45,20 @@ const events: {
     linkLabel: "Request a ticket",
   },
   {
-    when: "Wed, Dec 2, 7:30 am",
+    when: "Wed, Dec 2 and Thu, Dec 3",
+    kind: "Workshop",
+    title: "Observability for AI agents: Strands, OpenTelemetry, and Langfuse",
+    where:
+      "OPN304. Wed 12:30 pm at Caesars Forum, Forum 101. Thu 3:00 pm at Wynn/Encore, Brahms 4.",
+  },
+  {
+    when: "Thu, Dec 3, 7:30 am",
     kind: "Community",
     title: "Morning Traces in Las Vegas (Langfuse community run)",
     where:
       "The Campanile Tower at The Venetian (at the fountain). Relaxed 5km run.",
     href: "https://luma.com/fjoz7ymk",
     linkLabel: "Register on Luma",
-  },
-  {
-    when: "Wed, Dec 2 and Thu, Dec 3",
-    kind: "Workshop",
-    title: "Observability for AI agents: Strands, OpenTelemetry, and Langfuse",
-    where:
-      "OPN304. Wed 12:30 pm at Caesars Forum, Forum 101. Thu 3:00 pm at Wynn/Encore, Brahms 4.",
   },
 ];
 
