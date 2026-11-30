@@ -39,7 +39,7 @@ const CHRISTMAS_NAV_WORDMARK = {
   alt: "Langfuse",
   width: 1024,
   height: 297,
-  className: "h-11 w-auto sm:h-11",
+  className: "h-auto w-[113px] sm:w-[128px]",
 } as const;
 
 export function Logo({
