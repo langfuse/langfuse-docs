@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
+import posthog from "posthog-js";
 import { Button, controlTextClassName } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,14 @@ export function IndiaWaitlistCard() {
             "Could not register your email right now. Please try again.",
         );
         return;
+      }
+
+      try {
+        posthog.capture("india_cloud_waitlist:submitted", {
+          source: "india-landing",
+        });
+      } catch {
+        // Analytics must not block form confirmation.
       }
 
       setStatus("success");
