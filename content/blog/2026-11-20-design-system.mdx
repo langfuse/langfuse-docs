@@ -1,7 +1,7 @@
 ---
 title: When agents write the code, component APIs matter more
 date: 2026/11/20
-description: How we built Langfuse's design system for agentic coding: APIs, composition, review rules and linting.
+description: "How we built Langfuse's design system for agentic coding: APIs, composition, review rules and linting."
 tag: engineering
 author: Ben
 ---
@@ -21,27 +21,19 @@ import { ChartAdaptersDiagram } from "@/components/blog/ChartAdaptersDiagram";
   authors={["benbachem"]}
 />
 
-A few months ago, we set out to redesign Langfuse’s dark mode. But improving the colors and contrast meant changing how we built the UI, not just how it looked. Langfuse never had a rigorous design system, and [Trang had only just started as the team's first designer](/blog/2026-11-19-comfortable-with-being-uncomfortable). This meant styling decisions were scattered between shared components and individual features, so changes required tracking down callers across the product and applying them to each. Much of the code-writing already used AI tools, which added to the complexity.
+A few months ago, we set out to redesign Langfuse’s dark mode. But improving the colors and contrast meant changing how we built the UI, not just how it looked. Langfuse never had a rigorous design system, and [Trang had only just started as the team's first designer](/blog/2026-11-19-comfortable-with-being-uncomfortable). Styling decisions were scattered between shared components and individual features, so any change meant tracking down call sites across the product.
 
-Trang and I started building a design system to clean up the UI and streamline feature development and review. The main question was which decisions belong in the design system and which belong to individual features. Feature authors should focus on what's unique to their features, rather than redefining common interaction patterns. Component reuse should reflect shared design decisions, not merely code reuse.
+AI coding tools made that drift worse. An overly flexible component API lets every caller add variations we never planned for, and agents multiply them faster than code review can catch. When agents write the code, component APIs become the guardrails.
 
-These principles aren’t just for AI, but using agents can make the effects of our API choices more impactful. An overly flexible API lets each caller add variations we never planned for. As the codebase grows, keeping an eye on these cases gets harder.
+## Why cheap code makes component boundaries matter more
 
-## Cheap code makes good abstractions more important
+If an agent can generate a select in seconds, why maintain a shared component at all?
 
-Before we get into these boundaries, let's think about why we need shared components at all. If an agent can generate a select in seconds, why maintain a shared component?
+Consistent look and feel, keyboard navigation, focus handling, and accessibility all need deliberate attention. Centralizing those decisions in shared primitives lets us do that work once and apply changes across the product rather than adjusting each feature separately. You could argue that documentation could enforce these decisions without centralizing the code, but it cannot do so **reliably**, and changing instructions leaves existing code unchanged.
 
-The first reason is consistent look and feel. Keyboard navigation, focus handling, and accessibility also need deliberate attention. Centralizing those decisions in shared primitives lets us do that work once and apply changes across the product rather than adjusting each feature separately.
+Sharing code only helps if the component owns the right decisions. I initially tried to automatically clean up and migrate our existing components, which didn’t go well. Many of those APIs were awkward, with props bolted on over time, often because agents made shared-code changes optional instead of updating old uses to a new default. I get why: it lets them finish the feature without touching old code. Two badges might have different capitalization or padding because they serve different purposes, or simply because different people built them months apart. Preserving both with `uppercase={true}` or `padding="dense"` turns accidental history into a choice every future caller must make.
 
-You could argue that documentation could enforce these decisions without centralizing the code, but it cannot do so **reliably**, and changing instructions leaves existing code unchanged. Shared code isn’t enough on its own either: a dropdown can provide shared items, icons, and shortcuts, yet still require every caller to assemble and style them, leaving those decisions to be checked at every call site. If we instead have callers supply labels, icons, and callbacks through a typed `items` prop, the menu can own their arrangement and interactions.
-
-## Deciding what belongs in a shared component
-
-I initially experimented with automatically cleaning up and migrating existing components.
-
-This didn't go well. Many existing component APIs were awkward, with props bolted on over time. I think many of them happened because agents made shared-code changes optional instead of updating old uses to a new default. I get why: it lets them finish the feature without touching old code. Two badges might have different capitalization or padding because they serve different purposes, or simply because different people built them months apart. Preserving both with `uppercase={true}` or `padding="dense"` turns accidental history into a choice every future caller must make.
-
-Should the shared component keep all that functionality, split into several components, or leave an unusual variant as a one-off? I found coding agents didn’t always make good choices in these cases, especially since we had little documentation and the existing code wasn’t a good example. So, I decided to migrate some components myself first, planning to automate more once things were in better shape.
+Should the shared component keep all that functionality, split into several components, or leave an unusual variant as a one-off? Coding agents didn’t always make good choices in these cases, especially since we had little documentation and the existing code wasn’t a good example. So I migrated some components myself first, planning to automate more once things were in better shape.
 
 Here are the principles we landed on.
 
