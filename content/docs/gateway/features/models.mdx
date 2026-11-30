@@ -121,7 +121,52 @@ A model the provider just released is available right away only on connections t
 <Details id="bedrock-models">
 <Summary>Why doesn't my Amazon Bedrock connection list any models?</Summary>
 
-A Bedrock connection takes an [Amazon Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) and an AWS region. To list models, the key needs the `bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles` permissions. Otherwise, add custom models to the connection on its models page. For [cross-region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html), use the inference profile ID as the model, for example `bedrock-prod:global.<bedrock-model-id>`.
+A Bedrock connection takes an AWS region and either an [Amazon Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) or an [IAM role](#bedrock-iam-role). To list models, the credentials need the `bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles` permissions. Otherwise, add custom models to the connection on its models page. For [cross-region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html), use the inference profile ID as the model, for example `bedrock-prod:global.<bedrock-model-id>`.
+
+</Details>
+
+<Details id="bedrock-iam-role">
+<Summary>How do I authenticate Amazon Bedrock with an IAM role?</Summary>
+
+Organization owners and admins can authenticate an Amazon Bedrock connection or [Bedrock guardrail](/docs/gateway/features/guardrails#amazon-bedrock) by letting Langfuse assume an IAM role in your AWS account instead of storing a Bedrock API key.
+
+1. Open the Bedrock connection under **AI Gateway → Connections & Models → Connections** (or the Bedrock guardrail under **AI Gateway → Guardrails**), pick the **AWS region**, set **Authentication method** to **IAM role**, and copy the **Langfuse cross-account role** ARN and **External ID** shown in the dialog. Each connection or guardrail gets its own external ID, which stays the same if you change the role ARN later.
+2. In AWS IAM, create a role in the same AWS partition as your selected region with this trust policy:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": { "AWS": "<langfuse-cross-account-role-arn>" },
+         "Action": "sts:AssumeRole",
+         "Condition": {
+           "StringEquals": { "sts:ExternalId": "<external-id>" }
+         }
+       },
+       {
+         "Effect": "Allow",
+         "Principal": { "AWS": "<langfuse-cross-account-role-arn>" },
+         "Action": ["sts:TagSession", "sts:SetSourceIdentity"]
+       }
+     ]
+   }
+   ```
+
+   To reuse one role across multiple Bedrock connections or guardrails, pass their external IDs as an array under `StringEquals`: `"sts:ExternalId": ["<external-id-1>", "<external-id-2>"]`.
+
+3. Attach the required permissions policy (include both if one role serves connections and guardrails):
+   - **Bedrock connections:** `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`, plus `bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles` to list models automatically (optional if you add custom models manually).
+   - **Bedrock guardrails:** `bedrock:ApplyGuardrail`.
+4. Paste the role's ARN (for example `arn:aws:iam::123456789012:role/LangfuseGatewayBedrock`) into **Role ARN** in Langfuse and save.
+
+<Callout type="info">
+  On self-hosted deployments, set
+  [`LANGFUSE_CROSS_ACCOUNT_ROLE_ARN`](/self-hosting/configuration#cross-account-role)
+  on the web container to enable IAM role authentication. Without it, the **IAM
+  role** option is disabled.
+</Callout>
 
 </Details>
 

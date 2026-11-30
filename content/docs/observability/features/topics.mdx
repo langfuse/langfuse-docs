@@ -1,6 +1,6 @@
 ---
 title: Topics
-description: Continously surface topics in your traces to understand which traces matter most.
+description: Continuously surface topics in your traces to understand which traces matter most.
 ---
 
 import { Steps, Step } from "@/components/docs";
@@ -187,8 +187,6 @@ Examples:
 
 ## Get started [#get-started]
 
-The project setup is the same on Langfuse Cloud and self-hosted deployments. Self-hosted administrators should first check the [Topics infrastructure configuration](/self-hosting/configuration/topics).
-
 <Callout type="warning">
   The summary model receives full inputs/outputs and some metadata of selected traces. The embedding and grouping models receive generated summaries, which can still contain sensitive data. Apply [masking](/docs/observability/features/masking) before ingestion to keep sensitive content out of model requests.
 </Callout>
@@ -242,7 +240,7 @@ Review the selection and start processing. Setup reuses existing summaries and s
 | Live map | Analyzes new matching traces continuously and updates topics daily.         |
 | Snapshot | Groups traces from a selected time window once, without changing live maps. |
 
-To monitor incoming traces, choose **New live map** in the map picker. By default, Langfuse waits five minutes after a trace’s last observation before analyzing it. You can adjust this delay under **Topics > ⋮ > Settings > Trace readiness**.
+To monitor incoming traces, choose **New live map** in the map picker. Langfuse waits for the configured delay after a trace’s last observation before analyzing it. To view or change the delay, open **Topics > ⋮ > Settings > Trace readiness**.
 
 Use **Edit map** to change the live map’s filters, facets, or sampling rate. Turn off **Live updates** to pause processing and keep the results, or choose **Refresh map** in the map picker to rebuild topics before the next daily refresh.
 
@@ -278,14 +276,30 @@ Your model provider charges separately for summarization, embeddings, and topic 
 
 Open the map picker or a run in **Settings -> History** to see **Estimated costs**, which includes topic naming when pricing is available. Check your provider's invoice for actual charges.
 
-## Access results via API [#api]
+## Access results via API, MCP, and CLI [#api]
 
-Use the read-only [Topics API](https://api.reference.langfuse.com/#tag/unstabletopics) to retrieve current live-map topics, summaries, and assignments for your own analyses.
+Use the read-only [Topics API](https://api.reference.langfuse.com/#tag/unstabletopics) to retrieve current live-map topics, summaries, and assignments. The [Langfuse CLI](/docs/api-and-data-platform/features/cli) wraps those endpoints, and the [MCP server](/docs/api-and-data-platform/features/mcp-server) exposes them as tools, including to [Halo](/docs/api-and-data-platform/features/halo). Start from the topics, then load full traces only where you need them.
 
 <Callout type="info">
-  These endpoints use the `/api/public/unstable` namespace and may change between releases.
+  These endpoints and MCP tools use the `/api/public/unstable` namespace and may
+  change between releases.
 </Callout>
 
 ## Paused processing
 
 If Topics pauses because of a provider or billing error, resolve the error, then select **Turn back on** in the Topics banner and save. Updating model settings alone does not resume processing.
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="self-hosted-version">
+<Summary>Which version of self-hosted Langfuse do I need to use Topics?</Summary>
+
+Topics works on self-hosted Langfuse **v4.86.0 or later** with no extra configuration.
+
+Configure [blob storage lifecycle expiry for Topics transcripts](/self-hosting/deployment/infrastructure/blobstorage#topics-transcript-expiry) (or enable the worker cleaner), and confirm both web and worker can reach your [LLM provider endpoints](/self-hosting/security/networking). For troubleshooting or tuning worker concurrency, see [Troubleshoot self-hosted Topics](/faq/all/troubleshoot-self-hosted-topics).
+
+</Details>
+
+</FaqDetails>
