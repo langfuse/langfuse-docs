@@ -34,13 +34,21 @@ Start with Strands Box, Bedrock AgentCore, and Bedrock in the AI Gateway.
 
 ### Strands Box
 
-Coming soon. Run a Strands agent in Box and forward the trace through your own collector.
+New. Trace a Strands agent running in Strands Box, with the Langfuse credential kept outside the agent process.
+
+- [Strands Box guide](/integrations/frameworks/strands-box)
 
 ### Amazon Bedrock AgentCore
 
 Trace every model call, tool call, and agent step from agents running on AgentCore.
 
 - [AgentCore guide](/integrations/frameworks/amazon-agentcore)
+
+From AWS:
+
+- [Continuous evaluation with AgentCore and Langfuse (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/AgentOps-Langfuse)
+- [Langfuse tracing for AgentCore Runtime (sample)](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/3p-observability/langfuse)
+- [AgentCore Observability docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)
 
 ### Bedrock in the AI Gateway
 

@@ -68,13 +68,16 @@ const featuredIntegrations: {
   body: string;
   href?: string;
   linkLabel?: string;
-  comingSoon?: boolean;
+  isNew?: boolean;
+  awsResources?: { label: string; href: string }[];
 }[] = [
   {
     eyebrow: "Agents",
     title: "Strands Box",
-    body: "Run a Strands agent in Box and forward the trace through your own collector.",
-    comingSoon: true,
+    body: "Trace a Strands agent running in Strands Box, with the Langfuse credential kept outside the agent process.",
+    href: "/integrations/frameworks/strands-box",
+    linkLabel: "Strands Box guide",
+    isNew: true,
   },
   {
     eyebrow: "Agents",
@@ -82,6 +85,20 @@ const featuredIntegrations: {
     body: "Trace every model call, tool call, and agent step from agents running on AgentCore.",
     href: "/integrations/frameworks/amazon-agentcore",
     linkLabel: "AgentCore guide",
+    awsResources: [
+      {
+        label: "Continuous evaluation with AgentCore and Langfuse (sample)",
+        href: "https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/AgentOps-Langfuse",
+      },
+      {
+        label: "Langfuse tracing for AgentCore Runtime (sample)",
+        href: "https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/03-integrations/3p-observability/langfuse",
+      },
+      {
+        label: "AgentCore Observability docs",
+        href: "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html",
+      },
+    ],
   },
   {
     eyebrow: "AI Gateway",
@@ -442,14 +459,33 @@ function Integrations() {
           >
             <div className="flex items-center justify-between gap-3">
               <span className="rei-eyebrow">{item.eyebrow}</span>
-              {item.comingSoon ? (
-                <span className="rei-pill is-accent">Coming soon</span>
+              {item.isNew ? (
+                <span className="rei-pill is-accent">New</span>
               ) : null}
             </div>
             <div className="font-analog text-[22px] font-medium leading-[1.3] text-text-primary [text-wrap:balance]">
               {item.title}
             </div>
             <p className="rei-body-sm">{item.body}</p>
+            {item.awsResources ? (
+              <div className="flex flex-col gap-2.5">
+                <div className="rei-eyebrow">From AWS</div>
+                <ul className="m-0 flex list-none flex-col items-start gap-2.5 p-0">
+                  {item.awsResources.map((resource) => (
+                    <li key={resource.href}>
+                      <a
+                        href={resource.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="border-b border-text-primary pb-px font-mono text-[12px] leading-snug text-text-primary"
+                      >
+                        {resource.label} ↗
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {item.href && item.linkLabel ? (
               <Link
                 href={item.href}
