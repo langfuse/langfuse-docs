@@ -29,7 +29,7 @@ These principles aren’t just for AI, but using agents can make the effects of 
 
 ## Cheap code makes good abstractions more important
 
-Before getting into those boundaries, it’s worth asking why we need shared components at all. If an agent can generate a select in seconds, why maintain a shared component?
+Before we get into these boundaries, let's think about why we need shared components at all. If an agent can generate a select in seconds, why maintain a shared component?
 
 The first reason is consistent look and feel. Centralizing styling decisions lets us change them across the product rather than adjust each feature separately. Keyboard navigation, focus handling, and accessibility also need deliberate attention. With well-defined shared primitives, we can do that work once and apply those improvements to every feature that’s built on the primitive.
 
@@ -166,7 +166,7 @@ The toolbar includes buttons and callbacks, so we can render it in Storybook wit
 
 Keeping ownership separate also matters when a dropdown item opens a dialog. Closing the menu can unmount the item, but it shouldn’t unmount the dialog. A controller above the menu can keep the dialog alive after its trigger disappears.
 
-Our [`DatasetActionButton` refactor](https://github.com/langfuse/langfuse/pull/15531) is a concrete example. One component handled dataset creation, updates, and deletion, including permissions, analytics, dialog state, forms, and text or icon triggers. Given the primitives the code has access to, this was a natural consequence, since triggers could not easily be separated from modal elements. The resulting component was highly polymorphic, and the code was hard to grasp. Adding another place to invoke an operation meant adding another presentation option.
+Our [`DatasetActionButton` refactor](https://github.com/langfuse/langfuse/pull/15531) is a concrete example. One component handled dataset creation, updates, and deletion, including permissions, analytics, dialog state, forms, and text or icon triggers. Our old primitives pushed us there: because triggers couldn't be separated from popover or dialog elements, everything piled into one component. The resulting component was highly polymorphic, and the code was hard to grasp. Adding another place to invoke an operation meant adding another presentation option.
 
 With the new APIs, we split it into operation-specific dialog content and controllers, and inlined the triggers at the call sites.
 
@@ -194,7 +194,7 @@ The feature supplies the wording once, without assembling a tooltip or knowing h
 
 Instead of supporting both controlled and uncontrolled modes within the same component, we generally prefer to split the component. The uncontrolled variant can often be a simple wrapper around the controlled one, just holding and supplying state.
 
-Our [`AsyncSelectInput`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/AsyncSelectInput/AsyncSelectInput.tsx) allows the caller to manage selection and search state. This allows connecting selection to form state or search text to remote data fetching. Our [`SelectInput`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/SelectInput/SelectInput.tsx) wraps it, handling search text and filtering, simplifying use in most cases.
+Our [`AsyncSelectInput`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/AsyncSelectInput/AsyncSelectInput.tsx) allows the caller to manage selection and search state. This lets callers connect selection to form state or search text to remote data fetching. [`SelectInput`](https://github.com/langfuse/langfuse/blob/main/web/src/components/design-system/SelectInput/SelectInput.tsx) wraps it and handles search and filtering internally, which simplifies most cases.
 
 That doesn’t mean lifting every bit of state out of the component. `AsyncSelectInput` still owns whether its popover is open and which option is active during keyboard navigation. Those are interaction details it can handle internally. The boundary is about which state the caller needs to coordinate, not about making components stateless.
 
@@ -258,7 +258,7 @@ Our [preview workflow](https://github.com/langfuse/langfuse/blob/main/.github/wo
 
 ## Reviewing changes to the system
 
-Contributions are welcome, but given the wide-ranging impact, design-system changes require maintainer review, currently primarily mine.
+Currently, any changes to the design-system requires explicit approval.
 
 Does this prop add a visual variant we want to support? Does the layout belong to the parent? Can the feature compose existing components instead? I’d rather discuss those questions once than spend months reviewing the use of an unnecessary option. Sometimes a new feature shows that an earlier decision was wrong. That’s fine too.
 
