@@ -210,7 +210,7 @@ We don’t try to abstract everything; that would slow us down too much. Our [`T
 
 A feature needing a richer explanation can use `CustomTooltip` directly. Trying to own all presentational variants would not scale, and allowing every caller to use an open-ended content prop, even though only a few need one, would unnecessarily forfeit consistency. The constrained wrapper is what we want people to reach for first, without ruling out a different approach when there’s a reason.
 
-### Keep loading and loaded states together
+### Know when not to split: keep loading and loaded states together
 
 Composition doesn’t mean splitting every variation into a separate component. A user card and its skeleton should share dimensions. With separate components, someone or their agent can change one without updating the other. I’d rather make loading a state of the same component.
 
