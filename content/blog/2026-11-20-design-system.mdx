@@ -168,7 +168,7 @@ Keeping ownership separate also matters when a dropdown item opens a dialog. Clo
 
 Our [`DatasetActionButton` refactor](https://github.com/langfuse/langfuse/pull/15531) is a concrete example. One component handled dataset creation, updates, and deletion, including permissions, analytics, dialog state, forms, and text or icon triggers. Given the primitives the code has access to, this was a natural consequence, since triggers could not easily be separated from modal elements. The resulting component was highly polymorphic, and the code was hard to grasp. Adding another place to invoke an operation meant adding another presentation option.
 
-With the new APIs, we could split it into operation-specific dialog content and controllers, and could inline the triggers at the call sites.
+With the new APIs, we split it into operation-specific dialog content and controllers, and inlined the triggers at the call sites.
 
 <DialogCompositionDiagram />
 
