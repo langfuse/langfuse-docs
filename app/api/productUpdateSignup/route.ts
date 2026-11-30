@@ -9,18 +9,20 @@ const sourceSchema = z.string().max(100).optional();
 
 const eventNameSchema = z.enum(["india_cloud_waitlist"]).optional();
 
-const mailingListSchema = z.enum(["product", "oss", "gateway"]);
+const mailingListSchema = z.enum(["product", "oss", "gateway", "india"]);
 
-const listsSchema = z.array(mailingListSchema).min(1).max(3);
+const listsSchema = z.array(mailingListSchema).min(1).max(4);
 
 // Loops mailing list IDs.
 // - `product`: general monthly product update newsletter.
 // - `oss`: self-hosting / open source feature updates.
 // - `gateway`: Langfuse AI Gateway updates.
+// - `india`: Langfuse Cloud India region waitlist.
 const MAILING_LISTS: Record<z.infer<typeof mailingListSchema>, string> = {
   product: "cmbzj9z64074z0iyj7jj38ra6",
   oss: "cmrxmvmg80x8z0j40drdb1v3y",
   gateway: "cmwwalm1wbrfs0kvr8scubes7",
+  india: "cmx3gxztkqimc0kxw6ffadm3o",
 };
 
 // Self-hosted Langfuse instances call this route from the user's browser.

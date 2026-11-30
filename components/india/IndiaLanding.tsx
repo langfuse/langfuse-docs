@@ -354,7 +354,7 @@ function WaitlistSection() {
         body: JSON.stringify({
           email: trimmed,
           source: "india-cloud-waitlist",
-          list: "product",
+          list: "india",
           eventName: "india_cloud_waitlist",
         }),
       });
