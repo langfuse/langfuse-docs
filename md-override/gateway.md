@@ -3,17 +3,17 @@ title: Langfuse AI Gateway
 description: One open source entry point for all AI usage in your company. See every model call, who made it and what it cost, natively traced in Langfuse.
 ---
 
-# See and control all AI usage
+# Control all AI usage
 
 Langfuse AI Gateway (public beta)
 
-Route every model call through one gateway. Track spend, set budgets and manage access across your organization.
+Stop losing track of scattered keys and budgets. One gateway to monitor spend, manage access and improve AI usage across your organization.
 
-[Start free](/cloud), [Send your first request](/docs/gateway/get-started/first-request)
+[Get started for free](/cloud)
 
 Used by [Ramp](/users/ramp), [Canva](/users/canva), Expedia Group, Pigment, [Khan Academy](/users/khan-academy), [Hugging Face](/users/hugging-face), Intuit and [SumUp](/users/sumup).
 
-## One entry point for every model call, natively traced in Langfuse
+## One gateway for every AI call, so you know what it costs, who uses it, and what for
 
 Figure: AI Gateway overview.
 
@@ -22,27 +22,27 @@ Figure: AI Gateway overview.
 3. The AI Gateway calls the model provider (Anthropic, OpenAI, Google AI, Bedrock and more) and returns the response.
 4. Langfuse tracing captures every request, usage only or in full.
 
-## Control your company's AI usage
+## From AI spend to better AI usage
 
-- **See all spend.** The [spend dashboard](/docs/gateway/features/analytics) shows what AI costs by model, user and key, [attributed](/docs/gateway/features/api-keys#key-metadata) to a person, service or team.
+- **See all spend.** Monitor and govern all AI spend in real time, not when the monthly invoice arrives. The [spend dashboard](/docs/gateway/features/analytics) shows cost by model, user and key, [attributed](/docs/gateway/features/api-keys#key-metadata) to each person, service or team.
 - **Cap model costs.** Set daily, weekly or monthly [budgets](/docs/gateway/features/budgets). Requests stop at the limit, with [email warnings](/docs/gateway/features/budgets#email-alerts) at 85% and 95%.
 - **Govern access and data.** [Approve models](/docs/gateway/features/models#manage-models) centrally and limit each key to the models it needs. [Revoke keys](/docs/gateway/features/api-keys#key-types) instantly, and add [guardrails](/docs/gateway/features/guardrails) for PII and secrets.
-- **Improve AI usage.** Every call becomes a [Langfuse trace](/docs/gateway/features/tracing#ingestion-modes). Run [evals](/docs/evaluation/overview) on it, or [ask Halo](/docs/api-and-data-platform/features/halo) what drives cost and failures.
+- **Improve AI usage.** Learn what your teams use AI for, what works and what wastes money, so you can make it better. Every call becomes a [Langfuse trace](/docs/gateway/features/tracing#ingestion-modes) you can run [evals](/docs/evaluation/overview) on, or [ask Halo](/docs/api-and-data-platform/features/halo) about.
 
 ## Get everything you need in a gateway, included in Langfuse
 
 - **[Your providers, one endpoint](/docs/gateway/features/models#supported-providers):** Connect your own provider accounts, with no markup on tokens. Each provider keeps its own API format. Supported providers: OpenAI, Anthropic, Amazon Bedrock, Google AI Studio, Google Vertex AI, Microsoft Azure (Foundry), OpenRouter, Vercel AI Gateway and xAI.
-- **[Gateway keys](/docs/gateway/features/api-keys):** Hand out keys for people or services, labeled by team or cost center. Set expiration dates or revoke keys to stop traffic instantly.
-- **[Spend dashboard](/docs/gateway/features/analytics):** Spend by model, provider, user and key, with alerts on cost or request count and export to your data lake.
+- **[Gateway keys](/docs/gateway/features/api-keys):** Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.
+- **[Spend dashboard](/docs/gateway/features/analytics):** Real-time spend by model, provider, user and key, instead of a delayed monthly invoice. Get alerted when spend approaches or exceeds a threshold.
 - **[Budgets](/docs/gateway/features/budgets):** Avoid overspending by setting spend limits per key, per user, or for the whole organization. Get notified before hitting the limit.
 - **[Model controls](/docs/gateway/features/models):** Turn models on or off per provider connection and limit each gateway key to certain models.
 - **[Guardrails](/docs/gateway/features/guardrails):** Block, redact or log PII, secrets, prompt injection and custom patterns in requests and responses.
-- **[Native Langfuse integration](/docs/gateway/features/tracing):** Every call becomes a Langfuse trace, with no code changes. Run evals, search, or ask Halo what teams use AI for.
+- **[Native Langfuse integration](/docs/gateway/features/tracing):** Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.
 
 ## How it works: change the base URL, keep the rest
 
 1. **Connect your providers.** Add your own provider accounts. You keep your contracts and pricing, with no markup. [Read the docs](/docs/gateway/features/models)
-2. **Hand out gateway keys.** Give each person or service its own key, with its own models and budget. Revoke it anytime. [Read the docs](/docs/gateway/features/api-keys)
+2. **Create gateway keys.** Users create their own keys, without waiting on an admin. Each key gets its own models and budget, and you can revoke it anytime. [Read the docs](/docs/gateway/features/api-keys)
 3. **Change one URL.** Point your apps and coding agents at the gateway. Nothing else changes, and every call is traced in Langfuse. [Read the docs](/docs/gateway/get-started/first-request)
 
 ```diff
