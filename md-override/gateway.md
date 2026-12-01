@@ -13,7 +13,7 @@ AI now runs in every team, from coding agents to dozens of production apps. One 
 
 Used by [Ramp](/users/ramp), [Canva](/users/canva), Expedia Group, Pigment, [Khan Academy](/users/khan-academy), [Hugging Face](/users/hugging-face), Intuit and [SumUp](/users/sumup).
 
-## One gateway for every AI call, so you know what it costs, who uses it, and what for
+## Trace every AI call, so you know what it costs, who uses it, and what for
 
 Figure: AI Gateway overview.
 
