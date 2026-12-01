@@ -1,0 +1,49 @@
+---
+title: Why is my trace evaluator not running?
+description: If an evaluator attached to a trace rule produces no scores, check the idle time, the rule filters and sampling, the ingestion path, and the trace's messages.
+tags: [evaluation, trace-evaluations]
+---
+
+# Why is my trace evaluator not running?
+
+You've attached an evaluator to a trace rule, but no scores appear on your traces. Check these causes:
+
+1. [Is the trace still receiving observations?](#idle-time)
+2. [Does the rule match the trace?](#rule-filters-and-sampling)
+3. [Are you on a compatible SDK version or ingestion method?](#ingestion)
+4. [Does the trace have messages?](#no-messages)
+5. [Does the evaluator read trace data?](#scope-mismatch)
+6. [Is your code evaluator runtime up to date?](#code-evaluator-runtime)
+
+## The trace is still receiving observations [#idle-time]
+
+A trace rule scores a trace once it stops receiving observations. By default, Langfuse waits 10 minutes after the last observation arrives. To change the wait, edit **Idle time** in the rule's filter step. The setting applies to all trace rules in the project.
+
+## The rule does not match the trace [#rule-filters-and-sampling]
+
+A trace matches a rule if at least one of its observations matches all of the rule's filters. All filters must match the same observation, so trace-level attributes such as tags or user IDs need to be [propagated to observations](/faq/all/observation-eval-not-executing#trace-level-attributes-not-propagated-to-observations).
+
+The sampling rate is the percentage of matching traces that are evaluated. At a low rate, most matching traces receive no score.
+
+Langfuse never evaluates traces created by its own evaluators.
+
+## Incompatible SDK version or ingestion method [#ingestion]
+
+Trace evaluators only run on data ingested via the [OTEL endpoint](/integrations/native/opentelemetry), the same requirement as observation-level evaluators. See [how to check your SDK version and ingestion method](/faq/all/observation-eval-not-executing#incompatible-sdk-version-or-ingestion-method).
+
+## The trace has no messages [#no-messages]
+
+Trace evaluators read the trace's [messages](/docs/observability/features/messages). Langfuse skips a trace without messages, or one whose messages total more than 1 million characters. When you test the evaluator on such a trace, the sample shows **This trace cannot be evaluated**. See [Why does my trace have no messages?](/faq/all/trace-has-no-messages) for causes and fixes.
+
+## The evaluator reads observation data [#scope-mismatch]
+
+An evaluator tested on observations reads observation fields, which traces don't provide. If you attach it to a trace rule, the rule dialog shows a warning on the evaluator.
+
+- **LLM-as-a-Judge and decision models:** remap each listed variable to the trace's messages before you save the rule.
+- **Code evaluators:** the rule saves with the warning, but the evaluator fails on every trace unless the function reads `ctx.trace`.
+
+## The code evaluator runtime is out of date [#code-evaluator-runtime]
+
+If a Python trace evaluator fails with `This code evaluator runtime does not support trace evaluators`, your self-hosted code evaluator runners predate trace evaluation. Update them from the latest [runner source](/self-hosting/configuration/code-evaluators#lambda-runners).
+
+Still stuck? Reach out to [support](/support).

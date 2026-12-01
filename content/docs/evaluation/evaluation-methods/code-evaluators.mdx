@@ -1,7 +1,9 @@
 ---
 title: Code evaluators
-description: Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations and experiments.
+description: Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations, traces, and experiments.
 ---
+
+import { Details, Summary } from "@/components/Details";
 
 # Code evaluators
 
@@ -44,168 +46,111 @@ Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead
   description="Evaluators > “New evaluator” > browse templates, search for and pick “Detect User Frustration (ALL CAPS)” (TypeScript code evaluator). In “Test with sample observations”, filter to the support chatbot's generations, select one and click “Run test on this sample” to see the score and comment. “Create evaluator” at the bottom right saves it."
 />
 
-## How to use code evaluators?
+## Evaluation targets [#evaluation-targets]
 
-Code evaluators can run on two types of data: **Observations** (individual operations from live production traffic) or **Experiments** (controlled test datasets). Your choice depends on whether you're testing in development or
-monitoring production.
+<EvaluationTargetsTree />
 
-### Decision tree
+See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
 
-import { Details, Summary } from "@/components/Details";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-<div className="flex flex-col items-center gap-6 py-8 my-6">
-
-<Card className="border-2 border-primary">
-  <CardContent className="p-4 text-center font-semibold">
-    Which data needs deterministic evaluation?
-  </CardContent>
-</Card>
-
-<div className="text-2xl text-primary">↓</div>
-
-<div className="flex flex-col md:flex-row gap-12 w-full justify-center">
-
-{/* Live Production Branch */}
-
-<div className="flex flex-col items-center gap-4 flex-1 min-w-[280px]">
-  <Card className="border-2 border-primary w-full">
-    <CardHeader className="p-4">
-      <CardTitle className="text-base text-center">Live production data</CardTitle>
-      <CardDescription className="text-center text-xs">Monitor real-time traffic</CardDescription>
-    </CardHeader>
-  </Card>
-
-  <div className="text-xl text-primary">↓</div>
-
-  <Card className="border-2 border-primary w-full">
-    <CardContent className="p-3">
-      <div className="font-semibold text-sm">Observations</div>
-      <div className="text-xs text-muted-foreground mt-1">Individual operations: LLM calls, retrievals, tool calls</div>
-    </CardContent>
-  </Card>
-</div>
-
-{/* Offline Experiments Branch */}
-
-<div className="flex flex-col items-center gap-4 flex-1 min-w-[280px]">
-  <Card className="border-2 border-primary w-full">
-    <CardHeader className="p-4">
-      <CardTitle className="text-base text-center">Offline experiment data</CardTitle>
-      <CardDescription className="text-center text-xs">Test in controlled environment</CardDescription>
-    </CardHeader>
-  </Card>
-
-  <div className="text-xl text-primary">↓</div>
-
-  <Card className="border-2 border-primary w-full">
-    <CardContent className="p-3">
-      <div className="font-semibold text-sm">Experiments</div>
-      <div className="text-xs text-muted-foreground mt-1">Controlled test cases with datasets</div>
-    </CardContent>
-  </Card>
-</div>
-
-</div>
-
-</div>
-
-<Callout type="info">
-**Production pattern**: Teams typically use **Experiments** during development to validate deterministic checks, then deploy **Observation-level** evaluators in production for scalable monitoring.
-</Callout>
-
-### Understanding each evaluation target
-
-<Tabs items={["Live production data", "Offline experiment data"]}>
-<Tab>
-
-Run evaluators on individual observations within your traces, such as LLM calls, retrieval operations, embedding generations, or tool calls.
-
-Use the **Is Root Observation** filter to target logical roots: observations without a physical parent or observations explicitly marked as application roots by the SDK. A logical root may still have a physical parent; use a name or type filter when you need a specific operation instead.
-
-**Why target observations**
-
-- **Operation-level precision**: Filter by observation type to evaluate only the operations that matter, not complete traces.
-- **Deterministic production monitoring**: Check JSON validity, schema compliance, exact matches, or business rules on live traffic.
-- **Compositional evaluation**: Run different code evaluators on different operations within one trace.
-- **Combined filtering**: Stack observation filters with trace filters such as `userId`, `sessionId`, tags, version, and metadata.
-
-**Data flow**
-
-When an incoming observation matches a rule's filters, the rule triggers its attached code evaluators. Scores are attached to the specific observation.
-
-**Example use cases**
-
-- Validate that final LLM responses are parseable JSON
-- Check whether a tool call includes required arguments
-- Enforce custom business rules for selected model calls
-
-</Tab>
-
-<Tab>
-
-Run evaluators on controlled test datasets to compare model versions, prompt variations, or system configurations in a reproducible environment.
-
-**Why target experiments**
-
-- You need deterministic pass/fail checks for development workflows
-- You want to compare multiple prompt versions or model configurations
-- You have datasets with expected outputs or metadata that your evaluator should inspect
-
-**Data flow**
-
-Each experiment run generates traces and observations that can be scored by your selected evaluators. The evaluator receives observation data plus experiment item context, such as expected output and item metadata.
-
-1. Create a dataset with test inputs and, optionally, expected outputs.
-2. Run an experiment via UI or SDK. See [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui) or [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk).
-3. Select code evaluators to score the generated observations.
-4. Compare results across experiment runs to make data-driven decisions.
-
-**Example use case**
-
-- Compare two prompt versions on a dataset of support questions and check whether each response contains the required JSON fields
-
-</Tab>
-</Tabs>
-
-## Set up step-by-step
+## Set up step-by-step [#set-up-step-by-step]
 
 <Steps>
 
 ### Create a code evaluator
 
-Go to the Evaluators page and click **New evaluator**. In the template gallery, choose **Code evaluator**, then select Python or TypeScript.
+Go to the Evaluators page and click **New evaluator**. Under **Start from scratch**, choose **Code**, then select Python or TypeScript.
 
 <Frame fullWidth>
   ![Evaluators page with the New evaluator button](/images/docs/evaluation/create-evaluator.png)
 </Frame>
 
-### Define and test the evaluator
+### Write the evaluate function
 
-The evaluator definition contains the language and `evaluate` function that Langfuse runs. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations on which it runs.
+The evaluator definition contains the language and `evaluate` function that Langfuse runs. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations or traces on which it runs.
 
-Implement the `evaluate` function. Keep the code deterministic and within the [runtime constraints](#runtime-constraints).
+Implement the `evaluate` function and return one or more [scores](#score-fields). Keep the code deterministic and within the [runtime constraints](#runtime-constraints).
 
-On the right, filter to representative sample observations, select one, and run the evaluator. Use the test result to confirm that the observation and experiment fields passed to `ctx` match what your code expects.
+### Choose the scope [#choose-the-scope]
+
+On the right, under **Evaluate**, choose whether the evaluator scores single observations or whole traces, then filter to representative samples.
+
+<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tab>
+
+Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole agent run, choose **Traces**, or filter on **Is Root Observation** and record the run's input and output on the root observation.
+
+</Tab>
+<Tab>
+
+<AvailabilityBanner
+  availability={{
+    hobby: "public-beta",
+    core: "public-beta",
+    pro: "public-beta",
+    enterprise: "public-beta",
+    selfHosted: "not-available",
+  }}
+/>
+
+A trace evaluator reads the trace's [messages](/docs/observability/features/messages). A trace matches the filters if at least one of its observations matches all of them.
+
+</Tab>
+</Tabs>
+
+### Read data from `ctx`
 
 Unlike LLM-as-a-Judge, code evaluators do not have a separate variable-mapping step. Your code reads the data it needs directly from `ctx`.
+
+<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tab>
+
+Read the observation's input, output, metadata, and tool calls from `ctx.observation`. In experiments, `ctx.experiment` also holds the item's expected output and metadata. See [Observation context](#observation-context).
+
+</Tab>
+<Tab>
+
+Read the trace's messages from `ctx.trace.threads[0].messages`. In TypeScript, type the function as `evaluate(ctx: EvaluationContext<"trace">)`. If your agent runs several threads, see [Multi-threaded agents](#multi-threaded-agents). See [Trace context](#trace-context).
+
+</Tab>
+</Tabs>
+
+### Test the evaluator
+
+Select a sample and run the evaluator. Use the test result to confirm that the data passed to `ctx` matches what your code expects.
+
+<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tab>
 
 <Frame fullWidth>
   ![Testing a code evaluator with sample observations](/images/docs/evaluation/test-code-evaluator.png)
 </Frame>
 
+</Tab>
+<Tab>
+
+The sample shows the trace's messages, the same data the evaluator reads. A trace without messages shows **This trace cannot be evaluated**; see [Why does my trace have no messages?](/faq/all/trace-has-no-messages)
+
+{/* Screenshot: code evaluator test panel with a single-thread trace sample */}
+
+</Tab>
+</Tabs>
+
 ### Save the evaluator
 
 After saving, you can:
 
-- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations.
-- Continue without a rule. You can still use the evaluator for [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) or [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
 ## Function contract [#function-contract]
 
 Each evaluator exposes an `evaluate` function. Langfuse passes an `EvaluationContext` and expects an `EvaluationResult` with one or more scores.
+
+### Observation context [#observation-context]
+
+Observation and experiment evaluators receive the matched observation and, in experiments, the dataset item.
 
 <LangTabs items={["Python", "TypeScript"]}>
 <Tab>
@@ -246,9 +191,9 @@ class EvaluationContext:
 
 @dataclass
 class Score:
-    name: str
     value: int | float | str | bool
-    data_type: str
+    name: str
+    data_type: str | None = None
     comment: str | None = None
     config_id: str | None = None
     metadata: dict[str, Any] | None = None
@@ -313,25 +258,10 @@ type ScoreBase = {
   metadata?: Record<string, unknown>;
 };
 
-type NumericScore = ScoreBase & {
-  dataType: "NUMERIC";
-  value: number;
-};
-
-type BooleanScore = ScoreBase & {
-  dataType: "BOOLEAN";
-  value: boolean;
-};
-
-type CategoricalScore = ScoreBase & {
-  dataType: "CATEGORICAL";
-  value: string;
-};
-
-type TextScore = ScoreBase & {
-  dataType: "TEXT";
-  value: string;
-};
+type NumericScore = ScoreBase & { dataType: "NUMERIC"; value: number };
+type BooleanScore = ScoreBase & { dataType: "BOOLEAN"; value: boolean };
+type CategoricalScore = ScoreBase & { dataType: "CATEGORICAL"; value: string };
+type TextScore = ScoreBase & { dataType: "TEXT"; value: string };
 
 type Score = NumericScore | BooleanScore | CategoricalScore | TextScore;
 
@@ -373,8 +303,6 @@ function evaluate({
 </Tab>
 </LangTabs>
 
-### Context fields
-
 | Field                                                                                             | Description                                                                                         |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `ctx.observation.input`                                                                           | The input recorded on the observation selected by the evaluator target.                             |
@@ -384,6 +312,168 @@ function evaluate({
 | `ctx.experiment`                                                                                  | Present only when the evaluator runs on an experiment.                                              |
 | `ctx.experiment.item_expected_output` (Python) / `ctx.experiment.itemExpectedOutput` (TypeScript) | Expected output from the experiment item.                                                           |
 | `ctx.experiment.item_metadata` (Python) / `ctx.experiment.itemMetadata` (TypeScript)              | Metadata from the experiment item.                                                                  |
+
+### Trace context [#trace-context]
+
+Trace evaluators receive the trace's [messages](/docs/observability/features/messages), grouped into threads. `ctx.observation` and `ctx.experiment` are not set, so code written for observations fails on traces. `Score` and `EvaluationResult` are the same as in the [observation context](#observation-context).
+
+<LangTabs items={["Python", "TypeScript"]}>
+<Tab>
+
+```python
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class TraceContext:
+    threads: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class EvaluationContext:
+    observation: ObservationContext | None = None
+    experiment: ExperimentContext | None = None
+    trace: TraceContext | None = None
+    target_type: str = "observation"
+
+
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+    """Evaluates one trace transcript and returns one or more Langfuse scores."""
+    message_count = sum(len(thread["messages"]) for thread in ctx.trace.threads)
+
+    return EvaluationResult(
+        scores=[
+            Score(
+                name="Message count",
+                value=message_count,
+                data_type="NUMERIC",
+                comment="Messages across all threads of the trace transcript.",
+            )
+        ]
+    )
+```
+
+</Tab>
+<Tab>
+
+```ts
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
+type TextPart = { type: "text"; text: string; refusal?: true };
+
+type ReasoningPart = {
+  type: "reasoning";
+  content:
+    | { kind: "text"; text: string; signature?: string }
+    | { kind: "redacted"; data: string }
+    | { kind: "encrypted"; data: string }
+    | { kind: "data"; value: JsonValue };
+};
+
+type FilePart = {
+  type: "file";
+  mediaType?: string;
+  filename?: string;
+  reasoning?: true;
+  content:
+    | { kind: "url"; url: string }
+    | { kind: "base64"; data: string }
+    | { kind: "reference"; id: string };
+};
+
+type DataPart = { type: "data"; name?: string; value: JsonValue };
+
+type CustomPart = { type: "custom"; kind: string; value: JsonValue };
+
+type ToolCallPart = {
+  type: "tool-call";
+  toolCallId: string | null;
+  toolName: string;
+  input: JsonValue;
+  toolType?: string;
+  providerExecuted?: boolean;
+  invalid?: true;
+};
+
+type ToolResultPart = {
+  type: "tool-result";
+  toolCallId: string | null;
+  toolName?: string;
+  isError?: boolean;
+  output:
+    | { type: "text"; value: string }
+    | { type: "json"; value: JsonValue }
+    | {
+        type: "content";
+        value: (TextPart | ReasoningPart | FilePart | DataPart | CustomPart)[];
+      };
+};
+
+type MessagePart =
+  | TextPart
+  | ReasoningPart
+  | ToolCallPart
+  | ToolResultPart
+  | FilePart
+  | DataPart
+  | CustomPart;
+
+type TraceMessage = {
+  role: "system" | "user" | "assistant" | "tool";
+  parts: MessagePart[];
+};
+
+type TraceThread = { messages: TraceMessage[] };
+
+type TraceEvaluationContext = {
+  targetType: "trace";
+  trace: {
+    threads: TraceThread[];
+  };
+};
+
+// ObservationEvaluationContext is the observation context with targetType: "observation".
+type EvaluationContext<T extends "observation" | "trace" = "observation"> =
+  Extract<
+    ObservationEvaluationContext | TraceEvaluationContext,
+    { targetType: T }
+  >;
+
+function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
+  const messageCount = ctx.trace.threads.reduce(
+    (count, thread) => count + thread.messages.length,
+    0,
+  );
+
+  return {
+    scores: [
+      {
+        name: "Message count",
+        value: messageCount,
+        dataType: "NUMERIC",
+        comment: "Messages across all threads of the trace transcript.",
+      },
+    ],
+  };
+}
+```
+
+</Tab>
+</LangTabs>
+
+| Field                                                      | Description                                                                                                                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ctx.trace.threads`                                        | The trace's threads, ordered by when they started. Each thread has `messages`.                                                                                                        |
+| `role`                                                     | The message role: `system`, `user`, `assistant`, or `tool`.                                                                                                                           |
+| `parts`                                                    | The message content: `text`, `reasoning`, `tool-call`, `tool-result`, `file`, `data`, or `custom` parts. In Python, threads, messages, and parts are dictionaries with the same keys. |
+| `ctx.target_type` (Python) / `ctx.targetType` (TypeScript) | `"trace"` for trace evaluators.                                                                                                                                                       |
 
 ### Score fields
 
@@ -468,6 +558,26 @@ function evaluate({
 </Tab>
 </LangTabs>
 
+## Multi-threaded agents [#multi-threaded-agents]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "public-beta",
+    core: "public-beta",
+    pro: "public-beta",
+    enterprise: "public-beta",
+    selfHosted: "not-available",
+  }}
+/>
+
+Observation evaluators work the same in multi-threaded agents: each one scores a single step, such as one sub-agent's LLM call. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+
+{/* Screenshot: Messages tab of a three-thread agent trace */}
+
+`ctx.trace.threads` holds every thread. Loop over it to score all threads, as the [trace context](#trace-context) example does, or select one by index, for example `ctx.trace.threads[1]` for the second thread.
+
+See [Multi-threaded applications](/docs/observability/features/messages#multi-threaded) for how threads are built.
+
 ## Debug code evaluator executions [#debug-code-evaluator-executions]
 
 Every code evaluator execution creates a trace, giving you complete visibility into the evaluation process. This lets you inspect the selected inputs and outputs, experiment context, runtime latency, returned scores, logs, and errors.
@@ -488,7 +598,7 @@ You can show code evaluator execution traces by filtering for the environment `l
 
 </Details>
 
-Use the evaluator test run before enabling a new evaluator. It is the fastest way to validate the selected observation data, experiment context, score names, score values, and score data types.
+Use the evaluator test run before enabling a new evaluator. It is the fastest way to validate the selected observation or trace data, experiment context, score names, score values, and score data types.
 
 ## Runtime constraints [#runtime-constraints]
 
