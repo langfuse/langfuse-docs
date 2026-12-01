@@ -62,14 +62,6 @@ MIT-licensed, like the rest of Langfuse. Run it as a single 22 MB Docker image, 
 2. **Give it a public URL.** Serve it on its own host name over HTTPS. See [Public URL and TLS](/self-hosting/configuration/ai-gateway#public-url).
 3. **Connect providers and hand out keys.** Add provider accounts and create gateway keys. See [Admin setup](/docs/gateway/get-started/admin-setup).
 
-## Customers
-
-> “Building on Langfuse we saved 30% of external BPO cost by deflecting 50% of support conversations to AI.”
->
-> — Ana Casado, Head of Operations Data and AI at SumUp
-
-[Read the SumUp story](/users/sumup), [All customer stories](/users)
-
 ## Get Updates
 
 Get an email when we ship new features and providers. Gateway updates only, no spam. Subscribe on [the AI Gateway launch post](/blog/introducing-gateway).
