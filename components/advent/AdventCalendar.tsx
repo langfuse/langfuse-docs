@@ -675,6 +675,7 @@ export function AdventCalendar() {
     null,
   );
   const santaTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const santaFrame = useRef(0);
   const [snowmanBalls, setSnowmanBalls] = useState(0);
   const [crumbling, setCrumbling] = useState(false);
   const crumblingRef = useRef(false);
@@ -921,22 +922,32 @@ export function AdventCalendar() {
   /** Every hit restarts Santa's reaction from the splat. */
   const hitSanta = useCallback(() => {
     santaTimers.current.forEach(clearTimeout);
+    cancelAnimationFrame(santaFrame.current);
     interactions.record("santa_hit", {}, true);
     setSantaReaction(null);
-    requestAnimationFrame(() => setSantaReaction("splat"));
-    santaTimers.current = [
-      setTimeout(() => setSantaReaction("wipe"), SANTA_SPLAT_MS),
-      setTimeout(
-        () => setSantaReaction("angry"),
-        SANTA_SPLAT_MS + SANTA_WIPE_MS,
-      ),
-      setTimeout(
-        () => setSantaReaction(null),
-        SANTA_SPLAT_MS + SANTA_WIPE_MS + SANTA_ANGRY_MS,
-      ),
-    ];
+    // Hidden tabs pause frames but not timers, so the steps start with the splat.
+    santaFrame.current = requestAnimationFrame(() => {
+      setSantaReaction("splat");
+      santaTimers.current = [
+        setTimeout(() => setSantaReaction("wipe"), SANTA_SPLAT_MS),
+        setTimeout(
+          () => setSantaReaction("angry"),
+          SANTA_SPLAT_MS + SANTA_WIPE_MS,
+        ),
+        setTimeout(
+          () => setSantaReaction(null),
+          SANTA_SPLAT_MS + SANTA_WIPE_MS + SANTA_ANGRY_MS,
+        ),
+      ];
+    });
   }, [interactions]);
-  useEffect(() => () => santaTimers.current.forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      santaTimers.current.forEach(clearTimeout);
+      cancelAnimationFrame(santaFrame.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
