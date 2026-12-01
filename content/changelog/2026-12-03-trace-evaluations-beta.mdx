@@ -24,11 +24,17 @@ You can now evaluate whole traces. [LLM-as-a-Judge](/docs/evaluation/evaluation-
 
 ## Get started [#get-started]
 
-Create an evaluator, choose **Traces** under **Evaluate**, and test it on matching traces before you attach a rule. It reads the same messages as the trace's **Messages** tab.
+A trace's [messages](/docs/observability/features/messages) are the conversation behind its LLM calls: the system prompt, the user's messages, the assistant's replies, and every tool call and result. The trace's **Messages** tab shows each message once, even when every LLM call resends the history. A trace evaluator reads exactly these messages.
 
 <Frame fullWidth>
   ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
 </Frame>
+
+To score your traces, follow [Evaluate production traffic](/docs/evaluation/get-started/online#manual-setup):
+
+1. Create an evaluator with [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge#set-up-step-by-step), a [decision model](/docs/evaluation/evaluation-methods/decision-models#set-up-step-by-step), or [code](/docs/evaluation/evaluation-methods/code-evaluators#set-up-step-by-step).
+2. Under **Evaluate**, choose **Traces**, then test the evaluator on a matching trace.
+3. Attach a rule so Langfuse scores new matching traces.
 
 {/* Screenshot: evaluator test panel on the Traces scope with a single-thread trace sample */}
 
