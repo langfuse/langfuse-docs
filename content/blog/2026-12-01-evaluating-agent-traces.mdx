@@ -17,11 +17,13 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
   authors={["annabellschafer"]}
 />
 
-Most evals look at the final answer. That made sense when an LLM app was one prompt and one response.
+Today, we are launching trace-level evaluators in Langfuse. You can now run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run — every generation and tool call, in order — with scores landing directly on the trace.
 
-An agent is different. Its final answer is the last step in a chain of decisions: which tool to call, with which arguments, and what to do with the result. An agent can skip a verification step, loop on the same tool five times, or report an action that never succeeded, and an output eval will still pass it.
+Built on Langfuse v4's observations-first data model, Langfuse assembles the transcript once per finished trace and fans it out to every matching evaluator, so you can filter traces by score, track failure rates on [custom dashboards](/docs/metrics/features/custom-dashboards), and trigger [alerts](/docs/observability/features/alerts). (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
 
-Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ An output eval passes this. The trace tells a different story:
+## Why single-step evals aren't enough [#why-trace-level-evals]
+
+Scoring a single generation checks whether the final answer looks right on its own, not how the agent got there. Take a travel support agent that replies _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ An output eval passes it, but the trace shows two failures:
 
 ```text filename="Agent trace transcript"
 1. generation  -> decides to search flights
@@ -33,9 +35,7 @@ Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, 
 5. generation  -> "Done! I've rebooked you on LH 1236 ... and sent the confirmation"
 ```
 
-The rebooking returned a `409`, and `send_email` was never called. You cannot catch failures like this from the final answer alone. You have to evaluate the trace.
-
-Langfuse now runs [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run, with every generation and tool call in order. Scores land on the trace, ready for filtering, [custom dashboards](/docs/metrics/features/custom-dashboards), and [alerts](/docs/observability/features/alerts). Built on Langfuse v4's observations-first data model, Langfuse assembles the transcript once per finished trace and fans it out to every matching evaluator. (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
+The rebooking returned a `409`, and `send_email` was never called. Skipped verification steps, tool loops, and unverified claims all pass if you only grade the final output.
 
 ## The mental model: two decisions [#the-mental-model]
 
