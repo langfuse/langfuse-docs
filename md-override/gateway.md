@@ -7,7 +7,7 @@ description: One open source entry point for all AI usage in your company. See e
 
 Langfuse AI Gateway (public beta)
 
-AI now runs in every team, from coding agents to dozens of production apps. One entry point lets platform and finance teams govern all AI traffic, with every call traced in Langfuse.
+AI now runs in every team and across applications. Govern your AI traffic centrally, with every call traced in Langfuse.
 
 [Get started for free](/cloud), [Self-host](/self-hosting/configuration/ai-gateway)
 
