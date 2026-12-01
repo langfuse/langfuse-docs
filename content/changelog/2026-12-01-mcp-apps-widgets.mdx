@@ -16,7 +16,7 @@ Ask your coding agent for a Langfuse metric as a chart, and hosts that support [
 The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#mcp-apps) exposes a `renderWidget` tool that runs the same query a dashboard tile runs. Compatible hosts load the chart UI from Langfuse and pass the rows into it; you can change the time range or refresh from the chart toolbar when the host proxies tool calls.
 
 <Frame className="my-6" fullWidth>
-  ![Chat where Claude picks an interesting metric on its own and renders a Langfuse bar chart of average cost per call by model.](/images/changelog/2026-12-01-mcp-apps-widgets-avg-cost.png)
+  ![Chat where Claude answers a request for cost per model over the last 30 days with an interactive Langfuse line chart.](/images/changelog/2026-12-01-mcp-apps-widgets-cost-line.png)
 </Frame>
 
 Connect a project API key to your Langfuse host's `/api/public/mcp` endpoint in a host that supports MCP Apps, then ask for a chart in a new conversation. For Claude custom connectors and other clients, see [Inline charts (MCP Apps)](/docs/api-and-data-platform/features/mcp-server#mcp-apps).
