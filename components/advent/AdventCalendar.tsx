@@ -55,12 +55,16 @@ import {
 } from "./WinterCanvas";
 import { ReindeerFlight, type ReindeerHandle } from "./Reindeer";
 import {
+  SANTA_ANGRY_MS,
+  SANTA_SPLAT_MS,
+  SANTA_WIPE_MS,
   SNOWMAN_HAND,
   SNOWMAN_MAX_BALLS,
   SNOWMAN_RELEASE_MS,
   SNOWMAN_THROW_MS,
   Santa,
   Snowman,
+  type SantaReaction,
 } from "./HeroFigures";
 import {
   ADVENT_DOORS,
@@ -674,6 +678,11 @@ export function AdventCalendar() {
   const dialogOpenRef = useRef(false);
   const deepLinkHandled = useRef(false);
   const snowmanRef = useRef<HTMLDivElement>(null);
+  const santaRef = useRef<HTMLDivElement>(null);
+  const [santaReaction, setSantaReaction] = useState<SantaReaction | null>(
+    null,
+  );
+  const santaTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [snowmanBalls, setSnowmanBalls] = useState(0);
   const [crumbling, setCrumbling] = useState(false);
   const crumblingRef = useRef(false);
@@ -849,10 +858,10 @@ export function AdventCalendar() {
 
   /** Throws a snowball at a point and returns the ms until it lands. */
   const throwAt = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, splat = true) => {
       interactions.record("snowball_thrown", {}, true);
       if (slopRef.current > 0.5) shatterRef.current?.prepare();
-      canvasRef.current?.throwSnowball(x, y);
+      canvasRef.current?.throwSnowball(x, y, splat);
       return SNOWBALL_DURATION;
     },
     [interactions],
@@ -928,6 +937,26 @@ export function AdventCalendar() {
     }, CRUMBLE_MS);
   }, [throwBack, interactions]);
 
+  /** Every hit restarts Santa's reaction from the splat. */
+  const hitSanta = useCallback(() => {
+    santaTimers.current.forEach(clearTimeout);
+    interactions.record("santa_hit", {}, true);
+    setSantaReaction(null);
+    requestAnimationFrame(() => setSantaReaction("splat"));
+    santaTimers.current = [
+      setTimeout(() => setSantaReaction("wipe"), SANTA_SPLAT_MS),
+      setTimeout(
+        () => setSantaReaction("angry"),
+        SANTA_SPLAT_MS + SANTA_WIPE_MS,
+      ),
+      setTimeout(
+        () => setSantaReaction(null),
+        SANTA_SPLAT_MS + SANTA_WIPE_MS + SANTA_ANGRY_MS,
+      ),
+    ];
+  }, [interactions]);
+  useEffect(() => () => santaTimers.current.forEach(clearTimeout), []);
+
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 || dialogOpenRef.current) return;
@@ -936,7 +965,17 @@ export function AdventCalendar() {
       if (!target?.closest(".adv-page") || target.closest(SNOWBALL_IGNORE)) {
         return;
       }
-      const landsIn = throwAt(e.clientX, e.clientY);
+      // Santa ignores pointer events, so a hit is a throw at his box. He
+      // draws his own splat so he can wipe it off.
+      const santa = santaRef.current?.getBoundingClientRect();
+      const hitsSanta =
+        !!santa &&
+        e.clientX >= santa.left &&
+        e.clientX <= santa.right &&
+        e.clientY >= santa.top &&
+        e.clientY <= santa.bottom;
+      const landsIn = throwAt(e.clientX, e.clientY, !hitsSanta);
+      if (hitsSanta) setTimeout(hitSanta, landsIn);
       const rect = snowmanRef.current?.getBoundingClientRect();
       if (
         !target.closest("[data-snowman]") &&
@@ -951,7 +990,7 @@ export function AdventCalendar() {
     };
     window.addEventListener("pointerdown", onPointerDown);
     return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [throwAt, hitSnowman]);
+  }, [throwAt, hitSnowman, hitSanta]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1235,8 +1274,8 @@ export function AdventCalendar() {
         </div>
       </header>
       <div className="adv-figures">
-        <div className="adv-santa-figure" aria-hidden>
-          <Santa />
+        <div className="adv-santa-figure" aria-hidden ref={santaRef}>
+          <Santa reaction={santaReaction} />
         </div>
         <Snowman
           ref={snowmanRef}
