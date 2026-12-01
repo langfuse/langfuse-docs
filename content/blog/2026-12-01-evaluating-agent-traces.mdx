@@ -43,7 +43,7 @@ The rebooking failed with a `409` and `send_email` never ran. Trace-level evalua
 
 ### Start from templates for generic agent failures [#generic-failures]
 
-Some failure modes show up in almost every tool-calling agent: false completion, ignored tool errors, repeated tool loops, ungrounded or vague answers, and unsafe trust of external content. Start from the Langfuse evaluator template gallery to turn on trace-level checks from day one, or customize a template to match your agent.
+Templates for false completion, tool loops, ungrounded answers, and unsafe trust of external content are available in the Langfuse evaluator template gallery. Turn them on from day one, or customize a template to match your agent. For a deeper look at each failure mode and how to catch it across a trace, watch for our companion field guide on agent failures and where to find them.
 
 ### Add evaluators specific to your agent [#agent-specific-checks]
 
@@ -73,9 +73,7 @@ Today, a trace-level code evaluator checks that Halo's final reply actually incl
 
 ## Trace level or observation level? [#observation-vs-trace]
 
-Trace-level evaluators complement observation-level evaluators rather than replacing them. When a single generation or tool call can answer the question — like tone on the final reply or schema validity on one tool call — evaluate the observation: scores arrive faster and read far fewer tokens.
-
-Use the trace level when the question compares steps against each other, evaluates the path (loops, retries, step order), or judges the outcome of the whole run.
+Use trace-level evaluators when you can't judge a run from a single step: comparing the final answer against tool results, checking the path the agent took, or judging the whole run. For checks one step can answer, like tone or argument validity, observation-level evaluators stay faster and cheaper. [Which level to use →](/docs/evaluation/core-concepts#evaluators-and-rules)
 
 ## Open source, on your own models, at production scale [#open-source]
 
