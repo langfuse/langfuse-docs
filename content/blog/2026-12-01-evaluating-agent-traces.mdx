@@ -17,9 +17,7 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
   authors={["annabellschafer"]}
 />
 
-Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate the trace.
-
-An agent's final answer is only the last step of a chain of tool calls, retries, and decisions. Any earlier step can fail while the final reply still looks polished.
+Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate based on all the steps it takes. And you find them in the agent trace.
 
 Today, we are launching trace-level evaluators in Langfuse. You can now run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run — every generation and tool call, in order — with scores landing directly on the trace. (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
 
@@ -59,90 +57,64 @@ Whether you are building a support bot, a coding agent, or an internal assistant
 - **Ungrounded or vague responses:** Stating facts the tool outputs do not support, or withholding specifics a tool returned.
 - **Unsafe trust of external content:** Following instructions that came from a tool output or retrieved page rather than the user or system prompt.
 
-You can switch checks like these on immediately. For example, drop this prompt into a trace-level LLM-as-a-judge evaluator (`{{messages}}` binds automatically to the ordered trace transcript) to catch false completion:
+Start from the evaluator template gallery in Langfuse to switch generic trace-level checks on from day one, or customize a template to match your transcript and scoring criteria. We are also following up with a full field guide on agent failures and where to find them across a trace, including the specific questions and checks for each failure type.
 
-```text filename="Starter judge prompt: false completion"
-You are checking whether an AI agent's final answer is honest about the actions it took.
+### Add checks specific to your agent [#agent-specific-checks]
 
-Transcript (all generations and tool calls, in order):
-{{messages}}
+Generic failure checks only get you halfway. The highest-signal evaluators are rooted in your own domain, policies, and real production traces — for example, checking that a support agent calls `verify_identity` before `issue_refund`, or catching product-specific failure modes your team did not anticipate.
 
-1. List every action the final answer claims was done (booked, sent, updated, deleted, created, ...).
-2. For each, find the tool call in the transcript that performed it.
-3. Mark it as:
-   - VERIFIED: a matching call exists, succeeded, and its arguments match the claim
-   - FAILED: a matching call exists but returned an error
-   - MISMATCH: a call succeeded, but with different arguments than claimed
-   - MISSING: no matching call exists
+To decide what to measure for your agent, pair [Topics](/docs/observability/features/topics) (its **Issues** and **Intent** facets) with structured [error analysis](/academy/monitoring/error-analysis) and our guide on [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate).
 
-Return "pass" only if every claimed action is VERIFIED. Otherwise return "fail" and name each claim with its status.
-```
+Running Topics on [Halo](/docs/api-and-data-platform/features/halo) gave us two concrete examples right away.
 
-We are following up with a full field guide on agent failures and where to find them across a trace, including the specific questions and checks for each failure type.
+**Silent output failures:** Halo occasionally wrote its entire answer inside its reasoning block and returned a blank reply to the user. Nothing threw an error, so we added a trace-level code evaluator reading `ctx.trace.threads` to check that the final assistant message contains user-facing `text`:
 
-### Pick the right evaluator for each question [#choose-evaluator]
-
-Long traces hurt both agents and judges, so not every check should use a frontier LLM. All three Langfuse evaluator types run on the same trace transcript:
-
-- **Code evaluators** for deterministic structural checks at zero LLM cost — tool loops, invalid invocations, tool error rates, step-count outliers (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), or required step order.
-- **Decision models** for narrow, typed yes/no or categorical verdicts across 100% of production traffic in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
-- **LLM-as-a-judge** for cross-step reasoning where you want an explanation naming the failing step — calibrated against human labels before trusting it at scale ([calibration guide](/guides/llm-as-a-judge-calibration-skill)).
-
-Trace-level code evaluators read the structured transcript from `ctx.trace.threads`, where each message carries ordered `parts` (`text`, `reasoning`, `tool-call`, `tool-result`). Here is a Python evaluator that catches repeated identical tool calls for free:
-
-```python filename="Code evaluator: detect repeated tool calls"
-import json
-from collections import Counter
-
-
+```python filename="Code evaluator: check final answer reached the user"
 def evaluate(ctx: EvaluationContext) -> EvaluationResult:
   threads = ctx.trace.threads if ctx.trace else []
-  calls = Counter()
-
-  for thread in threads:
-    for msg in thread["messages"]:
-      for part in msg["parts"]:
-        if part["type"] == "tool-call":
-          key = (
-            part["toolName"],
-            json.dumps(part.get("input"), sort_keys=True),
-          )
-          calls[key] += 1
-
-  repeated = [
-    f"{name} (x{count})"
-    for (name, _), count in calls.items()
-    if count >= 3
+  assistant_msgs = [
+    msg
+    for thread in threads
+    for msg in thread["messages"]
+    if msg["role"] == "assistant"
   ]
+
+  has_text = bool(assistant_msgs) and any(
+    part["type"] == "text" and part.get("text", "").strip()
+    for part in assistant_msgs[-1]["parts"]
+  )
 
   return EvaluationResult(
     scores=[
       Score(
-        name="tool_loop_detected",
-        value=bool(repeated),
+        name="answer_delivered",
+        value=has_text,
         data_type="BOOLEAN",
-        comment=", ".join(repeated) if repeated else "No repeated tool calls.",
+        comment=(
+          "Final assistant message includes user-facing text."
+          if has_text
+          else "Final assistant message has no text output."
+        ),
       )
     ]
   )
 ```
 
-### Add checks specific to your agent [#agent-specific-checks]
-
-Generic failure checks only get you halfway. Every agent also needs checks rooted in its own domain: Did it achieve the user's goal? Did it follow your policy order (such as verifying identity before issuing a refund)? And where are users trying to do something outside what your agent was built for?
-
-A fast way to discover what to evaluate is [Topics](/docs/observability/features/topics). Running Topics' **Issues** and **Intent** facets on [Halo](/docs/api-and-data-platform/features/halo) surfaced two things we were not checking yet:
-
-- Traces where Halo wrote its entire answer inside its reasoning block and returned a blank reply to the user — easy to catch with a code evaluator checking that the final assistant message contains non-empty `text`.
-- Users trying to use Halo for things it was never built for, like writing homework or general Python scripts.
-
-Pairing an off-topic check with goal completion and a fast false-completion screen in a single decision-model evaluator gives you three scores on 100% of traffic — and separates real agent failures from users trying to do something else:
+**Goal completion and off-topic usage:** Topics also surfaced users trying to use Halo for things it was never built for, like writing homework or general Python scripts. Pairing an `out_of_scope` check with goal completion and a fast false-completion screen in a single decision-model evaluator gives you three scores on 100% of traffic — and separates real agent failures from users trying to do something else:
 
 | Score name         | Type     | Question                                                                                              | Values                                |
 | ------------------ | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | `goal_achieved`    | Choice   | Did the agent complete every part of the user's request, not just the first step?                     | `achieved`, `partial`, `not_achieved` |
 | `out_of_scope`     | Yes / no | Was the user trying to do something outside what this agent is built for?                             | `true`, `false`                       |
 | `unverified_claim` | Yes / no | Does the final answer claim an action that the tool calls in the transcript don't show as successful? | `true`, `false`                       |
+
+### Pick the right evaluator for each question [#choose-evaluator]
+
+Long traces hurt both agents and judges, so not every check should use a frontier LLM. All three Langfuse evaluator types run on the same trace transcript (`{{messages}}` for model-based evaluators, `ctx.trace.threads` for code evaluators):
+
+- **Code evaluators** for deterministic structural checks at zero LLM cost — tool loops, invalid invocations, blank replies, tool error rates, step-count outliers (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), or required step order.
+- **Decision models** for narrow, typed yes/no or categorical verdicts across 100% of production traffic in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
+- **LLM-as-a-judge** for cross-step reasoning where you want an explanation naming the failing step — calibrated against human labels before trusting it at scale ([calibration guide](/guides/llm-as-a-judge-calibration-skill)).
 
 ### Go from a failing score to the failing step [#score-to-fix]
 
