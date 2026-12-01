@@ -84,10 +84,18 @@ Set these variables on both the Langfuse Web and Langfuse Worker containers.
 | `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_REJECT_PLAINTEXT` | `false`            | Set to `true` to fail reads of unencrypted objects. Turn it on once no plaintext objects are left, or from the start on a fresh installation.                                              |
 | `ENCRYPTION_KEY`                                       | Required           | Key-encryption key. It wraps the data key that encrypts the objects. Already required for every deployment; see [configuration](/self-hosting/configuration).                              |
 
+<Callout type="warning">
+  Turn encryption on in its own rollout, after every Langfuse Web and Langfuse
+  Worker container runs a version that supports it. Older containers cannot
+  read encrypted objects, so jobs they pick up during a mixed rollout fail. For
+  the same reason, do not downgrade below that version while encrypted objects
+  remain in the bucket.
+</Callout>
+
 ### How it works
 
 - Each object is compressed with zstd and encrypted with AES-256-GCM under its own key, derived from one instance-wide data key. Encrypted objects start with `LFE1` and are stored as `application/octet-stream`.
-- The object key is authenticated with the content, so an object copied to another project's or entity's path fails to decrypt.
+- The full object key is authenticated with the content, so an object copied to another key, for example another project's path, fails to decrypt. Changing `LANGFUSE_S3_EVENT_UPLOAD_PREFIX` keeps existing objects readable at their original keys.
 - The data key is created on first use and stored in Postgres in the `encryption_keys` table, wrapped by `ENCRYPTION_KEY`. Langfuse keeps the unwrapped key only in memory.
 - Reads decrypt encrypted objects whether or not encryption is turned on or licensed, so data stays readable if you turn the setting off or a license lapses.
 - Unencrypted objects stay readable unless you reject them, so you can turn encryption on for an existing deployment without a migration.
