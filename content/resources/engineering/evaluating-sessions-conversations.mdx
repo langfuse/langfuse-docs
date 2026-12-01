@@ -30,4 +30,4 @@ You can either:
 
 In both cases, the score will be assigned to the matched observation.
 
-Alternatively, use a [trace evaluation](/docs/evaluation/core-concepts#evaluation-targets). It reads the trace's [messages](/docs/observability/features/messages), so no single observation needs to hold the full history.
+Alternatively, use a [trace evaluation](/docs/evaluation/core-concepts#evaluation-targets) when the trace's LLM calls receive the conversation history. It reads the trace's [messages](/docs/observability/features/messages), not other traces in the session, so no single observation needs to hold the full history.
