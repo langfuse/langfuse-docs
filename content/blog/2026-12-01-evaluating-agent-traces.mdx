@@ -44,6 +44,28 @@ Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, 
 
 The rebooking returned `409` and `send_email` never ran. All four blind spots share one cause: you cannot judge them from a single step.
 
+## Trace level or observation level? [#observation-vs-trace]
+
+Default to observation-level evaluation when one step is enough: scores arrive in seconds, read far fewer tokens, and pin the result to the exact step.
+
+Evaluate at the trace level when any of three conditions hold:
+
+1. **You are comparing steps against each other**, such as checking a final answer against earlier tool results.
+2. **You are evaluating the path, not one output**, such as tool loops, error recovery, or required step order.
+3. **You are judging the whole run**, such as whether the user's goal was achieved or whether they were trying to do something out of scope.
+
+The one-question test: _Can I answer this from a single generation or tool call?_ If yes, evaluate the observation. If no, evaluate the trace.
+
+| Question                                          | Level                          |
+| ------------------------------------------------- | ------------------------------ |
+| Is the final reply polite and on-brand?           | Observation (final generation) |
+| Were the arguments to `search_flights` valid?     | Observation (tool call)        |
+| Did the agent claim actions it never took?        | Trace                          |
+| Did it loop or skip a required verification step? | Trace                          |
+| Did it achieve the user's goal?                   | Trace                          |
+
+Two practical rules: **judge the quality of the path, not a fixed sequence of steps** (agents often find valid routes you did not script), and keep checks that must block a response in your application as guardrails — trace evaluators run after a trace finishes.
+
 ## What you can do with trace-level evals [#what-you-can-do]
 
 Trace evaluations split into two groups: **generic failures** that show up in almost any tool-calling agent, and **agent-specific checks** that only make sense in the context of your product.
@@ -116,33 +138,15 @@ Long traces hurt both agents and judges, so not every check should use a frontie
 - **Decision models** for narrow, typed yes/no or categorical verdicts across 100% of production traffic in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
 - **LLM-as-a-judge** for cross-step reasoning where you want an explanation naming the failing step — calibrated against human labels before trusting it at scale ([calibration guide](/guides/llm-as-a-judge-calibration-skill)).
 
-### Go from a failing score to the failing step [#score-to-fix]
+### Filter through the noise [#filter-and-dashboards]
 
-Trace scores attach directly to the trace alongside every observation. Filter the tracing table by a failing score, read the evaluator's reasoning or comment to locate the first step that went wrong, and send failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) to turn production failures into regression tests.
+Production generates far more traces than any team can read. Because trace scores attach directly to each trace, you can use the [filter search bar](/docs/observability/features/filter-search-bar) to surface only the runs where an evaluator flagged an issue, and read the evaluator's reasoning or comment to see why it failed.
 
-Track failure rates over time in [custom dashboards](/docs/metrics/features/custom-dashboards) and set [alerts](/docs/observability/features/alerts) when a failure spikes. Weight alerts by impact, not just frequency: rare destructive or unverified actions matter far more than common formatting slips.
+To track quality over time rather than trace by trace, chart failure rates in [custom dashboards](/docs/metrics/features/custom-dashboards) and trigger [alerts](/docs/observability/features/alerts) when a high-impact failure mode spikes.
 
-## Trace level or observation level? [#observation-vs-trace]
+### Turn failing traces into dataset items [#failing-traces-to-datasets]
 
-Default to observation-level evaluation when one step is enough: scores arrive in seconds, read far fewer tokens, and pin the result to the exact step.
-
-Evaluate at the trace level when any of three conditions hold:
-
-1. **You are comparing steps against each other**, such as checking a final answer against earlier tool results.
-2. **You are evaluating the path, not one output**, such as tool loops, error recovery, or required step order.
-3. **You are judging the whole run**, such as whether the user's goal was achieved or whether they were trying to do something out of scope.
-
-The one-question test: _Can I answer this from a single generation or tool call?_ If yes, evaluate the observation. If no, evaluate the trace.
-
-| Question                                          | Level                          |
-| ------------------------------------------------- | ------------------------------ |
-| Is the final reply polite and on-brand?           | Observation (final generation) |
-| Were the arguments to `search_flights` valid?     | Observation (tool call)        |
-| Did the agent claim actions it never took?        | Trace                          |
-| Did it loop or skip a required verification step? | Trace                          |
-| Did it achieve the user's goal?                   | Trace                          |
-
-Two practical rules: **judge the quality of the path, not a fixed sequence of steps** (agents often find valid routes you did not script), and keep checks that must block a response in your application as guardrails — trace evaluators run after a trace finishes.
+Catching a failure once only helps if you stop it from happening again. Add failing traces directly to a [dataset](/docs/evaluation/experiments/datasets) — or route ambiguous cases to an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) for human review — so you can run [experiments](/docs/evaluation/experiments/compare-experiments) against those real production failures before shipping your next prompt, model, or tool change.
 
 ## How to get started [#get-started]
 
