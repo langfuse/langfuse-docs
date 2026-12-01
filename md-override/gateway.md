@@ -37,7 +37,7 @@ Figure: AI Gateway overview.
 - **[Budgets](/docs/gateway/features/budgets):** Avoid overspending by setting spend limits per key, per user, or for the whole organization. Get notified before hitting the limit.
 - **[Model controls](/docs/gateway/features/models):** Turn models on or off per provider connection and limit each gateway key to certain models.
 - **[Guardrails](/docs/gateway/features/guardrails):** Block, redact or log PII, secrets, prompt injection and custom patterns in requests and responses.
-- **[Native Langfuse integration](/docs/gateway/features/tracing):** Every call becomes a Langfuse trace, with no code changes. Run evals and Topics on gateway traffic for real-time insight into how your teams use AI.
+- **[Native Langfuse integration](/docs/gateway/features/tracing):** Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.
 
 ## How it works: change the base URL, keep the rest
 

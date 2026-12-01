@@ -362,7 +362,7 @@ export const featureCardsBottom: FeatureCard[] = [
   {
     title: "Native Langfuse integration",
     description:
-      "Every call becomes a Langfuse trace, with no code changes. Run evals and Topics on gateway traffic for real-time insight into how your teams use AI.",
+      "Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.",
     href: "/docs/gateway/features/tracing",
     sketch: {
       kind: "tracing",
