@@ -41,13 +41,15 @@ A message that repeats on purpose, such as a user writing "Thanks" twice, stays.
 
 A trace has several threads when its LLM calls hold separate conversations, for example a guardrail check, sub-agents, or parallel calls.
 
-{/* Screenshot: Messages tab of a three-thread agent trace */}
+<Frame>
+  ![Messages of a trip-planner trace with three threads: 1.1 is a guardrail call, 1.2 is the main agent work, and 1.3 is a sub-agent it spawned. Nested threads such as 1.3 are hidden behind Show by default.](/images/docs/observability/messages-view-multi-thread.png)
+</Frame>
 
 These rules decide which thread a generation joins and which threads you see:
 
 - A generation continues the newest thread whose messages its input repeats. Otherwise, it starts a new thread. A generation whose input drops earlier messages, for example after context compaction, also starts a new thread.
 - The **Messages** tab shows the threads at the shallowest nesting level of the trace tree. Deeper threads, such as a sub-agent's, are behind **N nested threads hidden**. Click **Show** to see them.
-- Threads are ordered by when they started. **Thread N** labels count only the visible threads. Evaluators read all threads in that order, including nested ones, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+- Threads are ordered by when they started and numbered **1.1**, **1.2**, and so on. The numbers count only the visible threads. Evaluators read all threads in that order, including nested ones, so the first thread can be a guardrail or sub-agent rather than the main conversation.
 
 ## Supported message formats [#supported-formats]
 
