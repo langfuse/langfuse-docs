@@ -257,7 +257,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     const onConsentUpdate = () => {
       const granted = applyAnalyticsConsent();
       setAnalyticsGranted(granted);
-      if (holdingRef.current) {
+      // CookieYes also fires this on a first visit before the visitor acts,
+      // carrying the default rejected categories; that is not an answer.
+      if (holdingRef.current && readAnalyticsConsent() !== "unknown") {
         flushQueue();
       }
     };
