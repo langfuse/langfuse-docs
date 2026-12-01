@@ -180,7 +180,7 @@ Once done with a first draft, look at what you've written again and aim to cut 5
 - Use relative links to langfuse.com pages. Never link to preview deployments (`*.vercel.app`) or leave placeholder link targets. Do not leave a TODO in a published page.
 - App links from docs use `https://cloud.langfuse.com/project/~/[path]`. The `~` sentinel redirects to the reader's last-used project and region.
 - When embedding videos from YouTube, embed from `https://www.youtube-nocookie.com` and add `rel=0`.
-- Do not add Loom embeds, because they set cookies without consent. If Loom adds a cookieless embed option, use that instead.
+- Do not add Loom embeds, because they set cookies without consent. If Loom adds a cookieless embed option (check [Loom's embed docs](https://support.atlassian.com/loom/docs/embed-your-video-into-a-webpage/)), use that instead. Linking to a Loom video is fine; only embeds are not allowed.
 - Use `.mp4` files on `static.langfuse.com/docs-videos`. Do not use `.gif` files.
 - Do not set button or link labels in all caps (`uppercase` / `text-transform: uppercase`). Reuse `components/ui/button.tsx` for primary and secondary actions, including its shortcut chip, instead of restyling a one-off link. Do not use all caps eyebrows anywhere.
 - Never use the middle dot (U+00B7) as a separator, in copy, UI strings, eyebrows, or code (for example as the separator in `.join(...)`). Use a comma for lists, a colon or parentheses for a label and its qualifier (`Day 01: Monday`, `Optional (beta)`), and plain spacing or a divider element for purely visual separators. CI enforces this; see "Middle dot check" below.
