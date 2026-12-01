@@ -102,11 +102,11 @@ The user ID and session ID passed to the runner become the Langfuse [user](/docs
 
 ## Multi-agent workflows [#workflows]
 
-An ADK [`Workflow`](https://adk.dev/workflows/) runs several agents as a graph, and each node appears as its own span with its own model calls, token use and cost. The notebook has a [researcher and writer pipeline](/guides/cookbook/integration_google_adk#example-3-multi-agent-pipeline-with-workflow).
+An ADK [`Workflow`](https://adk.dev/workflows/) runs several agents as a graph, and each node appears as its own span with its own model calls, token use and cost. The notebook has a [researcher and writer pipeline](https://github.com/langfuse/langfuse-docs/blob/main/cookbook/integration_google_adk.ipynb).
 
 ## User feedback as scores [#scores]
 
-To attach a thumbs-up or an evaluation result to a run, create the trace ID upfront, run the agent inside a Langfuse span with that ID, and pass the same ID to `create_score`. See the [notebook example](/guides/cookbook/integration_google_adk#example-4-score-traces-with-user-feedback) and [Scores](/docs/evaluation/scores/overview).
+To attach a thumbs-up or an evaluation result to a run, create the trace ID upfront, run the agent inside a Langfuse span with that ID, and pass the same ID to `create_score`. See the [notebook example](https://github.com/langfuse/langfuse-docs/blob/main/cookbook/integration_google_adk.ipynb) and [Scores](/docs/evaluation/scores/overview).
 
 ## Troubleshooting [#troubleshooting]
 
@@ -132,4 +132,4 @@ The Gemini free tier has low rate limits. If a run fails with a rate-limit error
 
 - [Evaluate the agent's runs](/docs/evaluation/overview) with scores, LLM-as-a-judge and datasets.
 - Trace other agent frameworks: [OpenAI Agents SDK](/integrations/frameworks/openai-agents), [LangGraph](/integrations/frameworks/langgraph).
-- Run as a notebook: the [Google ADK notebook](/guides/cookbook/integration_google_adk) covers workflows and scores.
+- Run as a notebook: the [Google ADK notebook](https://github.com/langfuse/langfuse-docs/blob/main/cookbook/integration_google_adk.ipynb) covers workflows and scores.
