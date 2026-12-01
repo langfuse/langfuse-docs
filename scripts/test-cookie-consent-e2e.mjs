@@ -565,35 +565,79 @@ async function navigateDocsLink(page) {
   return targetPathname;
 }
 
+// Waits for the first-visit stub's initial events, so a test can answer the
+// banner only after CookieYes has reported its defaults, as a visitor would.
+async function waitForCookieYesFirstVisitEvents(page) {
+  await page.waitForFunction(() => window.__ckyFirstVisitPending !== true, {
+    timeout: 10_000,
+  });
+}
+
+// The visitor answers the banner (or edits it in the preference center):
+// CookieYes updates its API and cookie, then fires `cookieyes_consent_update`.
 async function dispatchConsentUpdate(page, { analytics }) {
+  await waitForCookieYesFirstVisitEvents(page);
   await page.evaluate((granted) => {
+    const optional = [
+      "functional",
+      "analytics",
+      "performance",
+      "advertisement",
+      "other",
+    ];
     window.getCkyConsent = () => ({
       activeLaw: "gdpr",
-      categories: {
-        necessary: true,
-        functional: granted,
-        analytics: granted,
-        advertisement: granted,
-      },
+      categories: Object.fromEntries([
+        ["necessary", true],
+        ...optional.map((category) => [category, granted]),
+      ]),
       isUserActionCompleted: true,
     });
-    document.dispatchEvent(new Event("cookieyes_consent_update"));
+    const flag = granted ? "yes" : "no";
+    document.cookie = `cookieyes-consent=consentid:test,consent:${flag},action:yes,necessary:yes,${optional.map((category) => `${category}:${flag}`).join(",")}; path=/`;
+    document.dispatchEvent(
+      new CustomEvent("cookieyes_consent_update", {
+        detail: {
+          accepted: granted ? ["necessary", ...optional] : ["necessary"],
+          rejected: granted ? [] : optional,
+        },
+      }),
+    );
   }, analytics);
 }
 
-const UNDECIDED_CONTEXT = {
-  cookieyesCookie:
-    "consentid:test,consent:no,action:no,necessary:yes,functional:no,analytics:no,advertisement:no",
-  initialConsent: {
+// Stub for the CookieYes banner script on a first visit, matching what the
+// real script does: it writes its cookie with an empty `action:`, reports the
+// default state (every optional category rejected, no user action), and about
+// 2s after load fires `cookieyes_consent_update` with those defaults, then
+// `cookieyes_banner_load`, before the visitor has done anything.
+const FIRST_VISIT_COOKIEYES_SCRIPT = `(() => {
+  const optional = ["functional", "analytics", "performance", "advertisement", "other"];
+  const categories = Object.fromEntries([
+    ["necessary", true],
+    ...optional.map((category) => [category, false]),
+  ]);
+  document.cookie = "cookieyes-consent=consentid:test,consent:no,action:,necessary:yes," + optional.map((category) => category + ":no").join(",") + "; path=/";
+  window.getCkyConsent = () => ({
     activeLaw: "gdpr",
-    categories: {
-      necessary: true,
-      functional: false,
-      analytics: false,
-      advertisement: false,
-    },
+    categories,
     isUserActionCompleted: false,
-  },
+  });
+  window.__ckyFirstVisitPending = true;
+  const fire = () => {
+    document.dispatchEvent(
+      new CustomEvent("cookieyes_consent_update", {
+        detail: { accepted: ["necessary"], rejected: optional },
+      }),
+    );
+    document.dispatchEvent(new CustomEvent("cookieyes_banner_load"));
+    window.__ckyFirstVisitPending = false;
+  };
+  window.addEventListener("load", () => setTimeout(fire, 2000));
+})();`;
+
+const FIRST_VISIT_CONTEXT = {
+  cookieyesScriptBody: FIRST_VISIT_COOKIEYES_SCRIPT,
 };
 
 const GRANTED_CONTEXT = {
@@ -669,9 +713,9 @@ async function run() {
         browser,
         baseUrl,
         {
-          ...UNDECIDED_CONTEXT,
           cookieyesScriptBody:
-            "window.__dataLayerAtCookieYesRun = Array.isArray(window.dataLayer) ? window.dataLayer.map((e) => Array.from(e)) : null;",
+            "window.__dataLayerAtCookieYesRun = Array.isArray(window.dataLayer) ? window.dataLayer.map((e) => Array.from(e)) : null;\n" +
+            FIRST_VISIT_COOKIEYES_SCRIPT,
         },
       );
       try {
@@ -768,7 +812,7 @@ async function run() {
       const { context, page, requestedUrls } = await createIsolatedContext(
         browser,
         baseUrl,
-        UNDECIDED_CONTEXT,
+        FIRST_VISIT_CONTEXT,
       );
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
@@ -803,7 +847,7 @@ async function run() {
       const { context, page, requestedUrls } = await createIsolatedContext(
         browser,
         baseUrl,
-        UNDECIDED_CONTEXT,
+        FIRST_VISIT_CONTEXT,
       );
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
@@ -972,18 +1016,19 @@ async function run() {
       }
     }
 
-    // 3. Accept within 10s: exactly one identified $pageview with original load timestamp and URL; no cookieless pageview.
+    // 3. Accept 5s after load, after CookieYes's initial default consent update: exactly one identified $pageview with original load timestamp and URL; no cookieless pageview.
     {
       const { context, page, capturedEvents } = await createIsolatedContext(
         browser,
         baseUrl,
-        UNDECIDED_CONTEXT,
+        FIRST_VISIT_CONTEXT,
       );
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         const loadEnd = Date.now();
-        await page.waitForTimeout(1_500);
+        await waitForCookieYesFirstVisitEvents(page);
+        await page.waitForTimeout(Math.max(0, loadEnd + 5_000 - Date.now()));
         assert.deepEqual(
           capturedEvents,
           [],
@@ -1023,24 +1068,25 @@ async function run() {
 
         const storage = await inspectStorage(page);
         assert.ok(storage.cookies.includes(POSTHOG_COOKIE_NAME));
-        console.log("PASS: accept within 10s");
+        console.log("PASS: accept 5s after load");
       } finally {
         await context.close();
       }
     }
 
-    // 4. Reject within 10s: exactly one cookieless $pageview with original timestamp and URL.
+    // 4. Reject 5s after load, after CookieYes's initial default consent update: exactly one cookieless $pageview, sent on the reject, with original timestamp and URL.
     {
       const { context, page, capturedEvents } = await createIsolatedContext(
         browser,
         baseUrl,
-        UNDECIDED_CONTEXT,
+        FIRST_VISIT_CONTEXT,
       );
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         const loadEnd = Date.now();
-        await page.waitForTimeout(1_500);
+        await waitForCookieYesFirstVisitEvents(page);
+        await page.waitForTimeout(Math.max(0, loadEnd + 5_000 - Date.now()));
         assert.deepEqual(capturedEvents, []);
 
         const rejectAt = Date.now();
@@ -1059,6 +1105,10 @@ async function run() {
         assert.equal(capturedEvents[0].distinct_id, "$posthog_cookieless");
         assert.equal(capturedEvents[0].current_url, `${baseUrl}/docs`);
         assert.equal(capturedEvents[0].pathname, "/docs");
+        assert.ok(
+          capturedEvents[0].receivedAt >= rejectAt,
+          `Expected the cookieless $pageview to be sent on the reject (${rejectAt}), got ${capturedEvents[0].receivedAt}`,
+        );
         const ts = Date.parse(capturedEvents[0].timestamp);
         assert.ok(
           ts >= loadStart - 500 &&
@@ -1067,7 +1117,7 @@ async function run() {
           `Expected original load timestamp before reject, got ${ts} vs reject ${rejectAt}`,
         );
         await assertNoPostHogStorage(page, "reject within 10s");
-        console.log("PASS: reject within 10s");
+        console.log("PASS: reject 5s after load");
       } finally {
         await context.close();
       }
@@ -1078,13 +1128,14 @@ async function run() {
       const { context, page, capturedEvents } = await createIsolatedContext(
         browser,
         baseUrl,
-        UNDECIDED_CONTEXT,
+        FIRST_VISIT_CONTEXT,
       );
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         const loadEnd = Date.now();
-        await page.waitForTimeout(1_200);
+        await waitForCookieYesFirstVisitEvents(page);
+        await page.waitForTimeout(500);
         assert.deepEqual(capturedEvents, []);
 
         const exitAt = Date.now();
@@ -1138,7 +1189,7 @@ async function run() {
       const { context, page, capturedEvents } = await createIsolatedContext(
         browser,
         baseUrl,
-        UNDECIDED_CONTEXT,
+        FIRST_VISIT_CONTEXT,
       );
       try {
         const loadStart = Date.now();
@@ -1300,7 +1351,7 @@ async function run() {
         const { context, page, capturedEvents } = await createIsolatedContext(
           browser,
           baseUrl,
-          UNDECIDED_CONTEXT,
+          FIRST_VISIT_CONTEXT,
         );
         try {
           const loadStart = Date.now();
@@ -1397,7 +1448,7 @@ async function run() {
         const { context, page, capturedEvents } = await createIsolatedContext(
           browser,
           baseUrl,
-          UNDECIDED_CONTEXT,
+          FIRST_VISIT_CONTEXT,
         );
         try {
           await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });

@@ -64,6 +64,12 @@ test("readAnalyticsConsent handles returning visitors, live API revokes, and unk
       isUserActionCompleted: false,
     });
     assert.equal(cookieConsent.readAnalyticsConsent(), "unknown");
+
+    // First visit as real CookieYes reports it at its initial
+    // `cookieyes_consent_update`: default rejections and an empty action
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:no,action:,necessary:yes,functional:no,analytics:no,performance:no,advertisement:no,other:no";
+    assert.equal(cookieConsent.readAnalyticsConsent(), "unknown");
   } finally {
     delete globalThis.window;
     delete globalThis.document;
@@ -208,6 +214,28 @@ function createMiniReact() {
   return { hooks, render, unmount };
 }
 
+const CKY_OPTIONAL_CATEGORIES = [
+  "functional",
+  "analytics",
+  "performance",
+  "advertisement",
+  "other",
+];
+
+function ckyCategories(yes) {
+  return Object.fromEntries([
+    ["necessary", true],
+    ...CKY_OPTIONAL_CATEGORIES.map((category) => [category, yes]),
+  ]);
+}
+
+function ckyCookie({ action, yes }) {
+  const categories = Object.entries(ckyCategories(yes)).map(
+    ([category, value]) => `${category}:${value ? "yes" : "no"}`,
+  );
+  return `cookieyes-consent=consentid:abc,consent:${yes ? "yes" : "no"},action:${action},${categories.join(",")}`;
+}
+
 function createPostHogHarness(
   t,
   {
@@ -225,7 +253,7 @@ function createPostHogHarness(
   const prevKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test_key";
 
-  let consentState = initialConsent;
+  let consentCookie = "";
   let currentPath = initialPath;
   let explicitStatus = initialConsent === "granted" ? "granted" : "pending";
   let initArgs = null;
@@ -324,7 +352,14 @@ function createPostHogHarness(
     },
   };
   globalThis.document = {
-    cookie: "",
+    // Only the CookieYes cookie is modelled; PostHog's cookie-expiry writes
+    // must not overwrite it.
+    get cookie() {
+      return consentCookie;
+    },
+    set cookie(value) {
+      if (value.startsWith("cookieyes-consent=")) consentCookie = value;
+    },
     referrer: initialReferrer,
     title: initialTitle,
     get visibilityState() {
@@ -373,9 +408,7 @@ function createPostHogHarness(
           },
         };
       }
-      if (name === "@/lib/cookie-consent") {
-        return { readAnalyticsConsent: () => consentState };
-      }
+      if (name === "@/lib/cookie-consent") return cookieConsent;
       throw Error(name);
     },
   );
@@ -389,14 +422,58 @@ function createPostHogHarness(
     render();
   }
 
+  // Sets what CookieYes would report: `getCkyConsent()` and the
+  // `cookieyes-consent` cookie. "unknown" means CookieYes has not loaded.
   function setConsent(next) {
-    consentState = next;
+    if (next === "unknown") {
+      delete globalThis.window.getCkyConsent;
+      consentCookie = "";
+      return;
+    }
+    const yes = next === "granted";
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories: ckyCategories(yes),
+      isUserActionCompleted: true,
+    });
+    consentCookie = ckyCookie({ action: "yes", yes });
   }
 
-  function dispatchDoc(type) {
-    for (const fn of [...(docListeners.get(type) ?? [])]) fn();
+  // Real CookieYes on a first visit: a `cookieyes_consent_update` carrying the
+  // default state (all optional categories rejected, no user action yet),
+  // then `cookieyes_banner_load`.
+  function cookieYesFirstVisitLoad() {
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories: ckyCategories(false),
+      isUserActionCompleted: false,
+    });
+    consentCookie = ckyCookie({ action: "", yes: false });
+    dispatchDoc("cookieyes_consent_update", {
+      accepted: ["necessary"],
+      rejected: CKY_OPTIONAL_CATEGORIES,
+    });
+    dispatchDoc("cookieyes_banner_load");
+  }
+
+  // The visitor clicks Accept all or Reject all in the banner.
+  function answerBanner(next) {
+    setConsent(next);
+    const accepted = next === "granted";
+    dispatchDoc("cookieyes_consent_update", {
+      accepted: accepted
+        ? ["necessary", ...CKY_OPTIONAL_CATEGORIES]
+        : ["necessary"],
+      rejected: accepted ? [] : CKY_OPTIONAL_CATEGORIES,
+    });
+  }
+
+  function dispatchDoc(type, detail) {
+    for (const fn of [...(docListeners.get(type) ?? [])]) fn({ type, detail });
     render();
   }
+
+  setConsent(initialConsent);
 
   function dispatchWin(type) {
     for (const fn of [...(winListeners.get(type) ?? [])]) fn();
@@ -448,6 +525,8 @@ function createPostHogHarness(
     mount,
     render,
     setConsent,
+    cookieYesFirstVisitLoad,
+    answerBanner,
     dispatchDoc,
     dispatchWin,
     navigate,
@@ -456,7 +535,7 @@ function createPostHogHarness(
   };
 }
 
-test("PostHogProvider: accept within 10s sends one identified $pageview with original timestamp and URL", (t) => {
+test("PostHogProvider: accept 5s after load, after CookieYes's initial default consent update, sends one identified $pageview with original timestamp and URL", (t) => {
   const loadTime = new Date("2026-11-26T12:00:00.000Z");
   const h = createPostHogHarness(t, {
     initialConsent: "unknown",
@@ -484,12 +563,9 @@ test("PostHogProvider: accept within 10s sends one identified $pageview with ori
     assert.equal(h.initArgs.options.capture_exceptions, false);
     assert.equal(h.initArgs.options.disable_surveys, true);
 
-    // Nothing sent while waiting; banner load with unknown keeps holding
     assert.equal(h.pageviews.length, 0);
     assert.equal(h.useCaseReady, false);
     assert.equal(h.sessionStore.size, 0);
-    h.dispatchDoc("cookieyes_banner_load");
-    assert.equal(h.pageviews.length, 0);
 
     // before_send drops non-pageview events while not granted
     const beforeSend = h.initArgs.options.before_send;
@@ -506,10 +582,15 @@ test("PostHogProvider: accept within 10s sends one identified $pageview with ori
       assert.equal(beforeSend({ event: "$autocapture" }), null);
     }
 
-    // Accept at t=3s
+    // CookieYes loads at t=2s and reports its defaults; that is not an answer
+    t.mock.timers.tick(2_000);
+    h.cookieYesFirstVisitLoad();
+    assert.equal(h.pageviews.length, 0);
+    assert.equal(h.useCaseReady, false);
+
+    // Accept at t=5s
     t.mock.timers.tick(3_000);
-    h.setConsent("granted");
-    h.dispatchDoc("cookieyes_consent_update");
+    h.answerBanner("granted");
 
     assert.equal(h.explicitStatus, "granted");
     assert.equal(h.fakePosthog.config.cookieless_mode, "on_reject");
@@ -548,7 +629,7 @@ test("PostHogProvider: accept within 10s sends one identified $pageview with ori
   }
 });
 
-test("PostHogProvider: reject within 10s sends one cookieless $pageview with no opt-out flag", (t) => {
+test("PostHogProvider: reject 5s after load, after CookieYes's initial default consent update, sends one cookieless $pageview on the reject with no opt-out flag", (t) => {
   const loadTime = new Date("2026-11-26T12:00:00.000Z");
   const h = createPostHogHarness(t, {
     initialConsent: "unknown",
@@ -562,8 +643,11 @@ test("PostHogProvider: reject within 10s sends one cookieless $pageview with no 
     assert.equal(h.pageviews.length, 0);
 
     t.mock.timers.tick(2_000);
-    h.setConsent("denied");
-    h.dispatchDoc("cookieyes_consent_update");
+    h.cookieYesFirstVisitLoad();
+    assert.equal(h.pageviews.length, 0);
+
+    t.mock.timers.tick(3_000);
+    h.answerBanner("denied");
 
     assert.equal(h.explicitStatus, "pending");
     assert.equal(h.fakePosthog.config.cookieless_mode, "always");
@@ -574,6 +658,10 @@ test("PostHogProvider: reject within 10s sends one cookieless $pageview with no 
     assert.equal(
       h.pageviews[0].options.timestamp.getTime(),
       loadTime.getTime(),
+    );
+    assert.equal(
+      h.pageviews[0].capturedAt.getTime() - loadTime.getTime(),
+      5_000,
     );
 
     // Timer cleared; no duplicate at 10s
@@ -596,9 +684,11 @@ test("PostHogProvider: no answer and CookieYes blocked flush one cookieless $pag
 
     try {
       h.mount();
-      if (bannerLoaded) h.dispatchDoc("cookieyes_banner_load");
+      t.mock.timers.tick(2_000);
+      if (bannerLoaded) h.cookieYesFirstVisitLoad();
+      assert.equal(h.pageviews.length, 0);
 
-      t.mock.timers.tick(9_999);
+      t.mock.timers.tick(7_999);
       assert.equal(h.pageviews.length, 0);
 
       t.mock.timers.tick(1);
@@ -633,7 +723,9 @@ test("PostHogProvider: page hidden or pagehide before 10s flushes cookieless via
 
     try {
       h.mount();
-      t.mock.timers.tick(2_500);
+      t.mock.timers.tick(2_000);
+      h.cookieYesFirstVisitLoad();
+      t.mock.timers.tick(500);
       assert.equal(h.pageviews.length, 0);
 
       if (trigger === "visibilitychange") {
@@ -709,7 +801,10 @@ test("PostHogProvider: client-side navigation during wait then accept sends both
     h.mount();
     assert.equal(h.pageviews.length, 0);
 
-    t.mock.timers.tick(3_000);
+    t.mock.timers.tick(2_000);
+    h.cookieYesFirstVisitLoad();
+
+    t.mock.timers.tick(1_000);
     const t1 = new Date(t0.getTime() + 3_000);
     h.navigate({
       path: "/pricing",
@@ -719,8 +814,7 @@ test("PostHogProvider: client-side navigation during wait then accept sends both
     assert.equal(h.pageviews.length, 0);
 
     t.mock.timers.tick(2_000);
-    h.setConsent("granted");
-    h.dispatchDoc("cookieyes_consent_update");
+    h.answerBanner("granted");
 
     assert.equal(h.pageviews.length, 2);
     assert.equal(h.pageviews[0].cookieless, false);
@@ -750,15 +844,16 @@ test("PostHogProvider: accept after timeout does not resend current page; next n
 
   try {
     h.mount();
-    t.mock.timers.tick(10_000);
+    t.mock.timers.tick(2_000);
+    h.cookieYesFirstVisitLoad();
+    t.mock.timers.tick(8_000);
     assert.equal(h.pageviews.length, 1);
     assert.equal(h.pageviews[0].cookieless, true);
     assert.equal(h.pageviews[0].url, "https://langfuse.com/docs");
 
     // Accept at t=12s: no second pageview for /docs
     t.mock.timers.tick(2_000);
-    h.setConsent("granted");
-    h.dispatchDoc("cookieyes_consent_update");
+    h.answerBanner("granted");
     assert.equal(h.pageviews.length, 1);
     assert.equal(h.useCaseReady, true);
 
