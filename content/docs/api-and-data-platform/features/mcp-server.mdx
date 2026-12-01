@@ -418,6 +418,8 @@ Hosts that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) 
 - In hosts that proxy tool calls back to the server, change the time range or refresh the chart from the toolbar without starting a new chat turn.
 - For tool schemas and examples, see the [MCP Reference](https://mcp.reference.langfuse.com).
 
+To try this in Claude (claude.ai or the desktop app), add Langfuse as a [custom connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): use your project's `/api/public/mcp` URL from [Set up](#set-up), choose no sign-in, and add an `Authorization` request header with the Basic token from that section. Start a new conversation after connecting, because hosts may cache the chart view per conversation. Claude Code uses the same MCP server over text tools and does not render the chart UI.
+
 ## Filter logical root observations [#logical-root-observations]
 
 The observation tools distinguish logical roots from physical parentage:
