@@ -410,16 +410,6 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 
 The MCP server bundles the official [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) (`langfuse`) and migration skill (`migrate-to-langfuse`) via the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`). Clients that support MCP skills, such as Claude Code 2.1.331 or later, discover and load them automatically once connected, and self-hosted deployments serve the skills matching their Langfuse version. If your client does not support MCP skills, [install the skill from GitHub](/docs/api-and-data-platform/features/agent-skill#install) instead.
 
-## Inline charts (MCP Apps) [#mcp-apps]
-
-Hosts that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) can render Langfuse charts inline in the chat. Ask for a metric as a chart, for example average cost this week or latency by model, and the model calls `renderWidget`. The host shows the dashboard chart next to the tool call; hosts without MCP Apps support still get a text summary of the same data.
-
-- Pass an ad-hoc widget definition in the same shape as `createDashboardWidget`, or pass `widgetId` for a saved dashboard widget.
-- In hosts that proxy tool calls back to the server, change the time range or refresh the chart from the toolbar without starting a new chat turn.
-- For tool schemas and examples, see the [MCP Reference](https://mcp.reference.langfuse.com).
-
-To try this in Claude (claude.ai or the desktop app), add Langfuse as a [custom connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): use your project's `/api/public/mcp` URL from [Set up](#set-up), choose no sign-in, and add an `Authorization` request header with the Basic token from that section. Start a new conversation after connecting, because hosts may cache the chart view per conversation. Claude Code uses the same MCP server over text tools and does not render the chart UI.
-
 ## Filter logical root observations [#logical-root-observations]
 
 The observation tools distinguish logical roots from physical parentage:
