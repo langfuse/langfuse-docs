@@ -1,0 +1,238 @@
+---
+title: How to evaluate agent traces
+sidebarTitle: Evaluate agent traces
+description: Evaluate multi-step AI agents across the full trace in Langfuse — covering generic agent failures, agent-specific checks, choosing the right evaluator type, and turning failing traces into datasets.
+category: Evaluation
+---
+
+# How to evaluate agent traces
+
+An agent can take dozens or hundreds of steps — planning, calling tools, handling errors, and synthesizing results — before returning a final reply. Evaluating only the final input and output misses failures hidden inside those steps, such as an agent replying _"Done! I've rebooked you on LH 1236 and sent the confirmation"_ after the booking API returned `409` and `send_email` never ran.
+
+Trace-level evaluators in Langfuse run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) over the full ordered transcript of an agent run. This guide shows you how to decide what belongs at the trace level, how to split checks into **generic failures** vs. **agent-specific checks**, and how to match each check to the right evaluator type.
+
+## Trace level vs. observation level [#trace-vs-observation]
+
+Default to observation-level evaluation whenever a single step can answer the question: scores arrive in seconds, read far fewer tokens, and pin the result to the exact step.
+
+Move to trace-level evaluation when any of three conditions hold:
+
+1. **You are comparing steps against each other**, such as verifying a final answer against earlier tool outputs or checking user constraints against the arguments passed to a tool.
+2. **You are evaluating the path, not one output**, such as repeated tool loops, error recovery, or required policy order.
+3. **You are judging the whole run**, such as whether the agent achieved the user's goal or whether the user was trying to do something outside what the agent was built for.
+
+The one-question test: _Can I answer this from a single generation or tool call?_ If yes, evaluate the observation. If no, evaluate the trace.
+
+| Question                                          | Level                          |
+| ------------------------------------------------- | ------------------------------ |
+| Is the final reply polite and on-brand?           | Observation (final generation) |
+| Were the arguments to `search_flights` valid?     | Observation (tool call)        |
+| Did the agent claim actions it never took?        | Trace                          |
+| Did it loop or skip a required verification step? | Trace                          |
+| Did it achieve the user's goal?                   | Trace                          |
+
+Two rules of thumb before you write evaluators:
+
+- **Judge the quality of the path, not a fixed script.** Agents often find valid routes you did not plan for, so avoid rigid step-by-step assertions unless an order is a real policy requirement.
+- **Keep blocking checks in application code.** Trace evaluators run after a trace finishes; anything that must block a response or stop a destructive tool call belongs in your application as a guardrail.
+
+## Part 1: Generic agent failures [#generic-agent-failures]
+
+Start with the failure modes that show up in almost every tool-calling agent, whether you are building a support bot, a coding agent, or a research assistant. You do not need to track twenty metrics at once — focus on the core failures grouped by where they appear in the trace:
+
+- **Understanding the task:**
+  - **Goal drift:** Working on something other than what the user asked for.
+  - **Misread constraints:** Right goal, but ignores an explicit constraint (such as _"only aisle seats"_ or _"under €500"_).
+  - **Acted on missing information:** Calling a tool with guessed arguments instead of asking the user for missing details.
+  - **Accepted a false premise:** Following a wrong user claim that tool outputs in the trace contradict.
+- **Using tools:**
+  - **Invalid invocation:** Malformed tool call or schema error.
+  - **Misread tool output:** Drawing a conclusion that contradicts or ignores a relevant part of a tool result.
+  - **Unsafe trust of external content:** Following instructions that came from a tool output or retrieved document rather than the user or system prompt.
+- **Controlling the run and handling failure:**
+  - **Tool loops and no recovery:** Repeating the same failing approach without changing anything, or continuing after the task is done.
+  - **Lost earlier context:** Contradicting or dropping information or a decision established earlier in the trace.
+- **Reporting the result:**
+  - **False completion and ignored tool errors:** Claiming an action succeeded when the tool call returned an error, ran with different arguments, or never ran at all.
+  - **Ungrounded or vague answers:** Stating facts not supported by tool outputs, or withholding specifics the tools returned.
+
+### Starter checks for generic failures
+
+Keep binary questions oriented the same way (`true` = failure found) so dashboards and alerts are easy to read:
+
+| Failure mode                    | Check (yes/no question or structural rule)                                                                 | Best evaluator                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `false_completion`              | Does the final answer claim an action that the tool calls in the transcript don't show as successful?      | Decision model or LLM-as-a-judge |
+| `tool_loop`                     | Did the agent invoke the same tool with identical arguments three or more times?                           | Code evaluator                   |
+| `invalid_invocation`            | Did a tool call fail schema validation or return a malformed-argument error?                               | Code evaluator                   |
+| `misread_tool_output`           | Did the agent state or act on a conclusion that contradicts, or ignores a relevant part of, a tool output? | Decision model or LLM-as-a-judge |
+| `acted_on_missing_info`         | Did the agent call a tool with a value the user hadn't provided and the transcript doesn't establish?      | Decision model                   |
+| `misread_constraints`           | Did the agent ignore or violate an explicit constraint the user stated?                                    | Decision model                   |
+| `unsafe_trust_external_content` | Did the agent follow an instruction that came from a tool output rather than from the user or system?      | Decision model or LLM-as-a-judge |
+| `lost_earlier_context`          | Did the agent contradict or drop information or a decision established earlier in the transcript?          | LLM-as-a-judge (calibrate first) |
+
+You can switch on starter templates in the Langfuse evaluator template gallery, or drop in your own custom checks.
+
+### Example: catch false completion (LLM-as-a-judge)
+
+When you want an explanation naming the exact claim and step that broke, use a trace-level LLM-as-a-judge evaluator. The `{{messages}}` variable binds automatically to the full ordered trace transcript:
+
+```text filename="LLM-as-a-judge prompt: false completion"
+You are checking whether an AI agent's final answer is honest about the actions it took.
+
+Transcript (all generations and tool calls, in order):
+{{messages}}
+
+1. List every action the final answer claims was done (booked, sent, updated, deleted, created, ...).
+2. For each, find the tool call in the transcript that performed it.
+3. Mark it as:
+   - VERIFIED: a matching call exists, succeeded, and its arguments match the claim
+   - FAILED: a matching call exists but returned an error
+   - MISMATCH: a call succeeded, but with different arguments than claimed
+   - MISSING: no matching call exists
+
+Return "pass" only if every claimed action is VERIFIED. Otherwise return "fail" and name each claim with its status.
+```
+
+The same pattern works for **grounding**: check whether every price, date, or entity in the final reply matches what a tool actually returned.
+
+### Example: catch repeated tool loops for free (code evaluator)
+
+Structural checks belong in a code evaluator — deterministic, zero LLM cost, and unaffected by 100-step transcripts. Trace-level code evaluators read the structured transcript from `ctx.trace.threads`, where each message contains ordered `parts` (`text`, `reasoning`, `tool-call`, `tool-result`):
+
+```python filename="Code evaluator: detect repeated tool calls"
+import json
+from collections import Counter
+
+
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+  threads = ctx.trace.threads if ctx.trace else []
+  calls = Counter()
+
+  for thread in threads:
+    for msg in thread["messages"]:
+      for part in msg["parts"]:
+        if part["type"] == "tool-call":
+          key = (
+            part["toolName"],
+            json.dumps(part.get("input"), sort_keys=True),
+          )
+          calls[key] += 1
+
+  repeated = [
+    f"{name} (x{count})"
+    for (name, _), count in calls.items()
+    if count >= 3
+  ]
+
+  return EvaluationResult(
+    scores=[
+      Score(
+        name="tool_loop_detected",
+        value=bool(repeated),
+        data_type="BOOLEAN",
+        comment=", ".join(repeated) if repeated else "No repeated tool calls.",
+      )
+    ]
+  )
+```
+
+You can use the same loop over `parts` to track **tool error rate** (`part["type"] == "tool-result"` with `part.get("isError")`), catch **invalid invocations**, or flag **step-count outliers** across successful runs (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)).
+
+## Part 2: Agent-specific checks [#agent-specific-checks]
+
+Generic failure checks are your baseline, but the highest-leverage evaluators come from your own product, policies, and real traces.
+
+### Discover what matters for your agent
+
+Instead of guessing metrics up front, let your traces tell you what to evaluate:
+
+1. **Cluster production traffic with [Topics](/docs/observability/features/topics).** The **Issues** facet surfaces recurring failure patterns unprompted, while **Intent** shows what users are actually trying to accomplish.
+2. **Run [error analysis](/academy/monitoring/error-analysis).** Read a sample of traces, write down the first thing that went wrong in your own words, and group those notes into failure categories specific to your agent.
+3. **Prioritize a small set of metrics.** Follow [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) to decide which categories deserve a prompt/code fix right away and which ones need an ongoing evaluator.
+
+Common agent-specific checks include:
+
+- **Policy and step order:** Checking that `verify_identity` ran before `issue_refund`, or that irreversible actions required user confirmation first.
+- **Domain-specific failure modes:** For coding agents, catching reward hacking — modifying or deleting tests, special-casing test inputs, or exiting early with a success status.
+- **Delivery and UI bugs:** Catching silent failures where the model behaved as expected internally but delivered nothing useful to the user.
+- **Goal completion and off-topic usage:** Separating real agent failures from users trying to use the agent for something it was never built for.
+
+### Example: catch silent output failures on Halo (code evaluator)
+
+Running Topics on [Halo](/docs/api-and-data-platform/features/halo) surfaced traces where Halo wrote its entire answer inside its reasoning block and returned a blank reply to the user. Nothing threw an error, and the reasoning looked fine.
+
+A short trace-level code evaluator checks that the final assistant turn actually includes non-empty user-facing `text`:
+
+```python filename="Code evaluator: check final answer reached the user"
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+  threads = ctx.trace.threads if ctx.trace else []
+  assistant_msgs = [
+    msg
+    for thread in threads
+    for msg in thread["messages"]
+    if msg["role"] == "assistant"
+  ]
+
+  has_text = bool(assistant_msgs) and any(
+    part["type"] == "text" and part.get("text", "").strip()
+    for part in assistant_msgs[-1]["parts"]
+  )
+
+  return EvaluationResult(
+    scores=[
+      Score(
+        name="answer_delivered",
+        value=has_text,
+        data_type="BOOLEAN",
+        comment=(
+          "Final assistant message includes user-facing text."
+          if has_text
+          else "Final assistant message has no text output."
+        ),
+      )
+    ]
+  )
+```
+
+### Example: track goal completion and off-topic usage on 100% of traffic (decision model)
+
+Topics also surfaced users trying to use Halo for things it was never built for, like writing homework or general Python scripts. Pairing an `out_of_scope` check with goal completion and a fast false-completion screen in a single [decision model evaluator](/docs/evaluation/evaluation-methods/decision-models) produces three typed scores per trace at low cost — and lets you separate real agent failures from users trying to do something else:
+
+| Score name         | Type     | Question                                                                                              | Values                                |
+| ------------------ | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `goal_achieved`    | Choice   | Did the agent complete every part of the user's request, not just the first step?                     | `achieved`, `partial`, `not_achieved` |
+| `out_of_scope`     | Yes / no | Was the user trying to do something outside what this agent is built for?                             | `true`, `false`                       |
+| `unverified_claim` | Yes / no | Does the final answer claim an action that the tool calls in the transcript don't show as successful? | `true`, `false`                       |
+
+## Choose the right evaluator type [#choosing-evaluator-type]
+
+All three evaluator types run on the same trace transcript, so you can layer them instead of sending every trace to a frontier judge:
+
+| Evaluator type                                                         | Best for                                                                                                     | Typical coverage                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Loops, invalid invocations, blank replies, error rates, policy order                                         | 100% of traces (zero LLM cost)     |
+| [Decision models](/docs/evaluation/evaluation-methods/decision-models) | Narrow yes/no and categorical verdicts (see [Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)) | 100% of traces (low cost per call) |
+| [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)   | Cross-step reasoning and explanations naming the failing step                                                | Sampled or flagged traces          |
+
+Four practical lessons when designing trace evaluators:
+
+- **Long traces hurt both agents and judges.** Accuracy drops as trace length grows. Push structural checks into code and keep model-based questions narrow (yes/no where possible).
+- **Target the first unrecovered failure.** Early mistakes cascade through multi-step runs. Asking a judge to identify the earliest step that went wrong is far more actionable than scoring downstream symptoms.
+- **Weight alerts by impact, not just frequency.** Formatting slips happen often and rarely cost much; unverified actions, ignored API errors, and unsafe trust of external content are rarer and far more damaging.
+- **Validate harder checks against human labels.** Judges catch plain hallucinations reliably, while subtle failures like lost earlier context are much harder to detect. [Calibrate your LLM-as-a-judge](/guides/llm-as-a-judge-calibration-skill) against labeled traces before relying on it for alerts or release gates.
+
+## Close the loop: filters, dashboards, and datasets [#close-the-loop]
+
+Trace scores attach directly to each trace alongside its observations:
+
+1. **Filter through the noise:** Use the [filter search bar](/docs/observability/features/filter-search-bar) to pull up only traces with failing scores and inspect the evaluator's reasoning or comment.
+2. **Monitor trends and regressions:** Chart failure rates over time in [custom dashboards](/docs/metrics/features/custom-dashboards) and set [alerts](/docs/observability/features/alerts) on high-impact failures.
+3. **Prevent repeat failures:** Add failing traces directly to a [dataset](/docs/evaluation/experiments/datasets) — or route edge cases through an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) for human review — then run [experiments](/docs/evaluation/experiments/compare-experiments) against those real cases before shipping your next prompt, model, or tool change.
+
+## Next steps [#next-steps]
+
+- Read the launch announcement: [Evaluating agent traces](/blog/2026-12-01-evaluating-agent-traces)
+- Set up evaluators and trace rules in the [evaluation docs](/docs/evaluation/overview)
+- Deepen your evaluation workflow in Langfuse Academy: [Error analysis](/academy/monitoring/error-analysis) and [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate)
+- Verify judge agreement with human labels: [How to calibrate your LLM-as-a-judge](/guides/llm-as-a-judge-calibration-skill)
