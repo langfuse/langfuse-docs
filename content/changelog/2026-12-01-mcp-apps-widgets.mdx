@@ -14,13 +14,13 @@ import { Book } from "lucide-react";
 Ask your coding agent for a Langfuse metric as a chart, and hosts that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) now draw it inline next to the tool call. Use it to check spend by model before a release, compare latency across versions in the chat you already have open, or pull up a saved dashboard widget without leaving the conversation. Hosts without MCP Apps support still get a text summary of the same query.
 
 <Frame className="my-6" fullWidth>
-  ![Chat session where Claude answers a cost-by-model question with an interactive Langfuse horizontal bar chart rendered by the MCP renderWidget tool.](/images/changelog/2026-12-01-mcp-apps-widgets.png)
+  ![Chat where Claude answers a request for model distribution per day with an interactive Langfuse stacked bar chart, with a tooltip showing per-model counts for one day.](/images/changelog/2026-12-01-mcp-apps-widgets.png)
 </Frame>
 
 The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#mcp-apps) exposes a `renderWidget` tool that runs the same query a dashboard tile runs. Compatible hosts load the chart UI from Langfuse and pass the rows into it; you can change the time range or refresh from the chart toolbar when the host proxies tool calls.
 
 <Frame className="my-6" fullWidth>
-  ![Chat session where Claude answers an observation-count question with an interactive Langfuse line chart for the past seven days.](/images/changelog/2026-12-01-mcp-apps-widgets-line.png)
+  ![Chat where Claude picks an interesting metric on its own and renders a Langfuse bar chart of average cost per call by model.](/images/changelog/2026-12-01-mcp-apps-widgets-avg-cost.png)
 </Frame>
 
 Connect a project API key to your Langfuse host's `/api/public/mcp` endpoint in a host that supports MCP Apps, then ask for a chart in a new conversation. For Claude custom connectors and other clients, see [Inline charts (MCP Apps)](/docs/api-and-data-platform/features/mcp-server#mcp-apps).
