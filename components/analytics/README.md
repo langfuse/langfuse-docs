@@ -22,7 +22,7 @@ There is no tag manager. Every tag lives in code and is added through a PR.
 
 In `app/layout.tsx`, `#consent-defaults` must come directly before the CookieYes script, and the CookieYes script must stay synchronous (no `async` or `defer`). CookieYes then finds Google's denied defaults in `dataLayer` and sends the Consent Mode update itself, and it can block embeds (YouTube, Loom, Google Docs) in the server-rendered HTML before they load.
 
-Visitors change their choice with the **Cookie settings** button in the footer (`components/layout/CookieSettingsButton.tsx`), which opens the CookieYes preference center. CookieYes's floating revisit button is not needed.
+Visitors change their choice with the **Cookie Settings** button in the footer (`components/layout/CookieSettingsButton.tsx`), which opens the CookieYes preference center. CookieYes's floating revisit button is not needed.
 
 ## Rules
 

@@ -26,12 +26,12 @@ export function CookieSettingsButton({
       type="button"
       onClick={handleClick}
       className={cn(
-        "cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+        "inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
         className,
       )}
     >
-      <Text size="s" as="span" className={textClassName}>
-        Cookie settings
+      <Text size="s" as="span" className={cn("block", textClassName)}>
+        Cookie Settings
       </Text>
     </button>
   );
