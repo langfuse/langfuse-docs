@@ -7,13 +7,13 @@ description: One open source entry point for all AI usage in your company. See e
 
 Langfuse AI Gateway (public beta)
 
-Stop losing track of scattered keys and budgets. One gateway to monitor spend, manage access and improve AI usage across your organization.
+AI now runs in every team and across applications. Govern your AI traffic centrally, with every call traced in Langfuse.
 
 [Get started for free](/cloud), [Self-host](/self-hosting/configuration/ai-gateway)
 
 Used by [Ramp](/users/ramp), [Canva](/users/canva), Expedia Group, Pigment, [Khan Academy](/users/khan-academy), [Hugging Face](/users/hugging-face), Intuit and [SumUp](/users/sumup).
 
-## One gateway for every AI call, so you know what it costs, who uses it, and what for
+## Trace every AI call, so you know what it costs, who uses it, and what for
 
 Figure: AI Gateway overview.
 
