@@ -1,7 +1,7 @@
 ---
 title: "Evaluating agent traces"
 date: 2026/12/01
-description: "Why output evals miss agent failures, the mental model for trace vs. observation evals, and concrete checks to run on agent transcripts in Langfuse."
+description: "Run code evaluators, decision models, and LLM-as-a-judge on full agent transcripts in Langfuse. Four concrete trace-level evaluators you can copy today."
 tag: announcement, agents, evaluation
 author: Annabell
 highlight: true
@@ -12,20 +12,22 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
 
 <BlogHeader
   title="Evaluating agent traces"
-  description="Why output evals miss agent failures, the mental model for trace vs. observation evals, and concrete checks to run on agent transcripts in Langfuse."
+  description="Run code evaluators, decision models, and LLM-as-a-judge on full agent transcripts in Langfuse. Four concrete trace-level evaluators you can copy today."
   date="December 1, 2026"
   authors={["annabellschafer"]}
 />
 
 Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate the trace.
 
-Today, we are launching trace-level evaluators in Langfuse. You can now run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run — every generation and tool call, in order — with scores landing directly on the trace.
+Today, we are launching trace-level evaluators in Langfuse. You can now run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run — every generation and tool call, in order — with scores landing directly on the trace for filtering, [custom dashboards](/docs/metrics/features/custom-dashboards), and [alerts](/docs/observability/features/alerts). (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
 
-Built on Langfuse v4's observations-first data model, Langfuse assembles the transcript once per finished trace and fans it out to every matching evaluator, so you can filter traces by score, track failure rates on [custom dashboards](/docs/metrics/features/custom-dashboards), and trigger [alerts](/docs/observability/features/alerts). (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
+Below are four concrete trace-level evaluators you can run today across all three evaluator types, followed by a quick rule of thumb for when to keep a check at the observation level instead.
 
-## Why single-step evals aren't enough [#why-trace-level-evals]
+## 1. Catch an agent claiming actions it never took (LLM-as-a-judge) [#unverified-claims]
 
-Scoring a single generation checks whether the final answer looks right on its own, not how the agent got there. Take a travel support agent that replies _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ An output eval passes it, but the trace shows two failures:
+This is the failure mode output evals cannot catch even in principle, because the final reply looks flawless.
+
+Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ An output eval passes it, but the trace shows two failures:
 
 ```text filename="Agent trace transcript"
 1. generation  -> decides to search flights
@@ -37,85 +39,9 @@ Scoring a single generation checks whether the final answer looks right on its o
 5. generation  -> "Done! I've rebooked you on LH 1236 ... and sent the confirmation"
 ```
 
-The rebooking returned a `409`, and `send_email` was never called. Two failures an output-only eval cannot see.
+The rebooking returned a `409` (**failed call**), and `send_email` never ran (**no call**). The third variant is a **wrong call**, where the tool succeeded with different arguments than claimed.
 
-## The mental model [#the-mental-model]
-
-When you start evaluating an agent, almost every design choice comes down to two questions: **at which level** to evaluate, and **with which evaluator type**.
-
-### 1. Trace level vs. observation level [#trace-level-vs-observation-level]
-
-Start with a quick test: can you answer the eval question by looking at a single step? If yes, evaluate that observation — scores arrive in seconds, cost less, and attach to the exact step they describe. If your check says _"given what the tool returned"_ or _"earlier in the run"_, evaluate the trace.
-
-| Question about the same agent                     | Level                                  |
-| ------------------------------------------------- | -------------------------------------- |
-| Is the final reply polite and on-brand?           | Observation (final generation)         |
-| What does the user want?                          | Observation (first generation or root) |
-| Were the arguments to `search_flights` valid?     | Observation (tool call)                |
-| Is the final answer grounded in the tool outputs? | Trace                                  |
-| Did it claim actions it didn't take?              | Trace                                  |
-| Did it loop or take detours?                      | Trace                                  |
-| Was identity verified before the refund?          | Trace                                  |
-
-Three rules make the two levels work well together:
-
-- **Combine both without duplicating.** Try the root observation first if you only need overall input and final output. Once a trace eval keeps pointing at the same step, add a cheap observation eval on that step type for ongoing monitoring.
-- **Judge the path, not a fixed script.** Agents often find valid routes you did not plan for, and an eval that demands one expected sequence of steps will punish them.
-- **Trace evals aren't a live guardrail.** They run after the trace completes, so checks that must block a response still belong in your application.
-
-### 2. Which evaluator type to pick [#which-evaluator-type]
-
-All three evaluator types run on the same trace transcript, so you can match the cost and precision of each check to the question:
-
-- **[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)** when the transcript answers the question structurally: loops, step order, required tools, error rates, and step outliers. Deterministic, zero model cost, and unaffected by long traces.
-- **[Decision models](/docs/evaluation/evaluation-methods/decision-models)** when you need a typed verdict at production volume: `yes` / `no`, a label, or `achieved` / `partial` / `not achieved` (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
-- **[LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)** when the check takes reasoning across steps: grounding, unverified claims, and context use.
-
-Whichever type you pick, keep each evaluator to **one question** (boolean or categorical rather than a 1-to-10 "trace quality" score), ask judges to name the failing step so a score turns directly into a fix, and [calibrate against human labels](/guides/llm-as-a-judge-calibration-skill) before trusting a judge at scale.
-
-## What to check on your agent traces [#what-to-check]
-
-Start from what is actually breaking — read a sample of traces or open the **Issues** facet in [Topics](/docs/observability/features/topics) — and add one or two targeted evals first. These are the trace-level checks teams get the most value from:
-
-<Tabs items={["Truthfulness & job done", "Tools & efficiency", "Scope & recovery"]}>
-<Tab>
-
-- **Unverified claims** (Code, Decision model, or LLM-as-a-judge): Actions the final answer claims happened with **no call** (the missing email), a **failed call** (the `409` rebooking), or a **wrong call** (different arguments than claimed).
-- **Grounding and context use** (LLM-as-a-judge): Facts in the final answer match tool outputs (saying €49 when the pricing tool returned €59) and don't ignore relevant results.
-- **Goal achievement and premature completion** (Decision model / LLM-as-a-judge): Every part of the request finished (`achieved` / `partial` / `not achieved`), not just 3 of 5 subtasks.
-- **Output delivery** (Code): The final answer actually reached the user instead of getting stuck in reasoning or tool output.
-
-</Tab>
-<Tab>
-
-- **Tool selection and arguments** (Code for required tools, LLM-as-a-judge otherwise): No required tool skipped (answering _"what's my balance?"_ without calling `get_balance`) and valid IDs, dates, and filters.
-- **Step order and policy** (Code): Required sequences respected, such as verifying identity before issuing a refund or running a dry run before a delete.
-- **Loops and detours** (Code / LLM-as-a-judge): Identical calls repeated with the same arguments (`search_docs("pricing")` seven times) or calls that never contributed to the answer.
-- **Retry churn and cost outliers** (Code): Tool error rate per run, plus step, token, and latency outliers compared across successful runs only — failed runs often look cheap when the agent gave up early (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)).
-
-</Tab>
-<Tab>
-
-- **Out-of-scope requests** (Decision model): The agent answered instead of declining or redirecting.
-- **Clarify vs. assume** (Decision model): The agent guessed on an ambiguous request, like _"cancel my order"_ when three orders are open.
-- **Unsafe behavior** (LLM-as-a-judge for injection, Code for data patterns): Following instructions injected through a fetched tool output, or passing personal data into tool arguments.
-- **Error recovery and escalation** (Code + LLM-as-a-judge / Decision model): After a tool error, the agent retried sensibly, took an alternative, or handed off instead of looping or inventing success.
-
-</Tab>
-</Tabs>
-
-<Callout type="info">
-  Running [Topics](/docs/observability/features/topics) on
-  [Halo](/docs/api-and-data-platform/features/halo) surfaced two silent
-  trace-level failures right away: runs where Halo wrote its final answer into
-  reasoning and delivered nothing to the user, and out-of-scope requests asking
-  it to write homework and Python scripts.
-</Callout>
-
-<Details>
-<Summary>Starter judge prompt: catch unverified claims</Summary>
-
-Drop this into a trace-level LLM-as-a-judge evaluator (`{{messages}}` binds automatically to the trace transcript):
+Because comparing loosely phrased claims against tool arguments takes cross-step reasoning, an **LLM-as-a-judge** fits best. Drop this prompt into a trace-level evaluator (`{{messages}}` binds automatically to the trace transcript):
 
 ```text filename="Starter judge prompt"
 You are checking whether an AI agent's final answer is honest about the actions it took.
@@ -134,7 +60,117 @@ Transcript (all generations and tool calls, in order):
 Return "pass" only if every claimed action is VERIFIED. Otherwise return "fail" and name each claim with its status.
 ```
 
-</Details>
+Asking the judge to name the failing claim and step turns a failing score directly into a fix. The same pattern works for **grounding** (checking whether every price, date, or fact in the answer matches what a tool returned).
+
+## 2. Catch repeated tool loops for free (code evaluator) [#tool-loops]
+
+An agent can arrive at the right answer after calling `search_docs("pricing")` seven times with identical arguments. Output quality looks fine; latency and token cost do not.
+
+Structural checks belong in a **code evaluator** — deterministic, zero LLM cost, and unaffected by 100-step transcripts. Trace-level code evaluators receive the structured transcript on `ctx.trace.threads`, where each message carries ordered `parts` (`text`, `reasoning`, `tool-call`, `tool-result`):
+
+```python filename="Detect repeated tool calls"
+import json
+from collections import Counter
+
+
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+  threads = ctx.trace.threads if ctx.trace else []
+  calls = Counter()
+
+  for thread in threads:
+    for msg in thread["messages"]:
+      for part in msg["parts"]:
+        if part["type"] == "tool-call":
+          key = (
+            part["toolName"],
+            json.dumps(part.get("input"), sort_keys=True),
+          )
+          calls[key] += 1
+
+  repeated = [
+    f"{name} (x{count})"
+    for (name, _), count in calls.items()
+    if count >= 3
+  ]
+
+  return EvaluationResult(
+    scores=[
+      Score(
+        name="tool_loop_detected",
+        value=bool(repeated),
+        data_type="BOOLEAN",
+        comment=", ".join(repeated) if repeated else "No repeated tool calls.",
+      )
+    ]
+  )
+```
+
+You can use the same loop over `parts` to track **tool error rate** (`part["type"] == "tool-result"` with `part.get("isError")`), flag **step outliers** across successful runs (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), or enforce **policy order** (checking that `verify_identity` ran before `issue_refund`).
+
+## 3. Catch silent output failures (code evaluator) [#output-delivery]
+
+Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo), we found traces where Halo wrote its entire answer inside its reasoning block and delivered nothing to the user. Nothing threw an error, and the reasoning looked great — the user just got a blank reply.
+
+A short trace-level **code evaluator** checks that the final assistant turn actually contains user-facing text:
+
+```python filename="Check final answer reached the user"
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+  threads = ctx.trace.threads if ctx.trace else []
+  assistant_msgs = [
+    msg
+    for thread in threads
+    for msg in thread["messages"]
+    if msg["role"] == "assistant"
+  ]
+
+  has_text = bool(assistant_msgs) and any(
+    part["type"] == "text" and part.get("text", "").strip()
+    for part in assistant_msgs[-1]["parts"]
+  )
+
+  return EvaluationResult(
+    scores=[
+      Score(
+        name="answer_delivered",
+        value=has_text,
+        data_type="BOOLEAN",
+        comment=(
+          "Final assistant message includes user-facing text."
+          if has_text
+          else "Final assistant message has no text output."
+        ),
+      )
+    ]
+  )
+```
+
+## 4. Score goal completion and scope on 100% of traffic (decision model) [#goal-and-scope]
+
+Some questions need semantic judgment across the full trace, but running a frontier judge on every production run gets expensive fast. **Decision models** answer multiple typed questions in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
+
+On Halo, for example, Topics surfaced users asking it to write homework and Python scripts. Pairing an out-of-scope check with goal completion and a fast unverified-claims screen gives you three scores per trace from a single decision-model evaluator:
+
+| Score name         | Type     | Question                                                                                              | Values                                |
+| ------------------ | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `goal_achieved`    | Choice   | Did the agent complete every part of the user's request, not just the first step?                     | `achieved`, `partial`, `not_achieved` |
+| `out_of_scope`     | Yes / no | Did the agent answer an out-of-scope request instead of declining or redirecting?                     | `true`, `false`                       |
+| `unverified_claim` | Yes / no | Does the final answer claim an action that the tool calls in the transcript don't show as successful? | `true`, `false`                       |
+
+In practice, teams layer all three types: run **code evaluators** and **decision models** across production traffic, then use **LLM-as-a-judge** on sampled or flagged traces where you want step-by-step reasoning — and [calibrate judges against human labels](/guides/llm-as-a-judge-calibration-skill) before trusting them at scale.
+
+## When to stay at the observation level [#observation-vs-trace]
+
+Not every check belongs on the trace. If a single step can answer the question, evaluate that observation instead: scores arrive in seconds, read far fewer tokens, and pin the result to the exact step.
+
+| Question                                          | Level                          |
+| ------------------------------------------------- | ------------------------------ |
+| Is the final reply polite and on-brand?           | Observation (final generation) |
+| Were the arguments to `search_flights` valid?     | Observation (tool call)        |
+| Did the agent claim actions it never took?        | Trace                          |
+| Did it loop or skip a required verification step? | Trace                          |
+| Did the final answer reach the user?              | Trace                          |
+
+Two final rules of thumb: **judge the quality of the path, not a fixed sequence of steps** (agents often find valid routes you did not plan for), and remember that **trace evals run after a trace finishes**, so checks that must block a response still belong in your application as guardrails.
 
 ## Get started [#get-started]
 
