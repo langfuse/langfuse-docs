@@ -17,7 +17,7 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
   authors={["annabellschafer"]}
 />
 
-Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job — and didn't skip a check, loop on a tool, or claim an action that never succeeded — you can't just look at the final answer. You have to evaluate the trace.
+Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate the trace.
 
 Today, we are launching trace-level evaluators in Langfuse. You can now run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run — every generation and tool call, in order — with scores landing directly on the trace.
 
@@ -37,9 +37,9 @@ Scoring a single generation checks whether the final answer looks right on its o
 5. generation  -> "Done! I've rebooked you on LH 1236 ... and sent the confirmation"
 ```
 
-The rebooking returned a `409`, and `send_email` was never called — two failures an output-only eval cannot see.
+The rebooking returned a `409`, and `send_email` was never called. Two failures an output-only eval cannot see.
 
-## The mental model: two decisions [#the-mental-model]
+## The mental model [#the-mental-model]
 
 When you start evaluating an agent, almost every design choice comes down to two questions: **at which level** to evaluate, and **with which evaluator type**.
 
@@ -136,10 +136,9 @@ Return "pass" only if every claimed action is VERIFIED. Otherwise return "fail" 
 
 </Details>
 
-## Get started and what's next [#get-started]
+## Get started [#get-started]
 
-- **Set up your first trace-level eval:** Follow the [evaluation docs](/docs/evaluation/overview) for evaluator setup, trace rules, limits, and billing, then send failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) as regression tests.
-- **What's next:** We are extending the same observations-first transcript pipeline to session-level evals across multi-trace conversations (see [catching conversation signals](/blog/2026-09-23-catching-conversation-signals-in-langfuse)), more built-in templates for common agent checks, and judges that query the trace instead of reading the full transcript.
+Follow the [evaluation docs](/docs/evaluation/overview) for evaluator setup, trace rules, limits, and billing, then send failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) as regression tests.
 
 Share feedback and tell us what you want to evaluate next in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
 
