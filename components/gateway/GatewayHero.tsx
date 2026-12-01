@@ -41,7 +41,6 @@ function HeroCopy() {
           href="/self-hosting/configuration/ai-gateway"
           variant="secondary"
           size="default"
-          shortcutKey="h"
           className="w-auto"
           wrapperClassName="w-fit"
         >
