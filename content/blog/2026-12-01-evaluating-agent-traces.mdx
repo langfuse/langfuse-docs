@@ -1,7 +1,7 @@
 ---
 title: "Evaluating agent traces"
 date: 2026/12/01
-description: "Run code evaluators, decision models, and LLM-as-a-judge on full agent transcripts in Langfuse to catch generic agent failures and domain-specific issues."
+description: "Run code evaluators, decision models, and LLM-as-a-judge on full agent traces in Langfuse to catch multi-step failures, filter production noise, and turn failing traces into datasets."
 tag: announcement, agents, evaluation
 author: Annabell
 highlight: true
@@ -12,7 +12,7 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
 
 <BlogHeader
   title="Evaluating agent traces"
-  description="Run code evaluators, decision models, and LLM-as-a-judge on full agent transcripts in Langfuse to catch generic agent failures and domain-specific issues."
+  description="Run code evaluators, decision models, and LLM-as-a-judge on full agent traces in Langfuse to catch multi-step failures, filter production noise, and turn failing traces into datasets."
   date="December 1, 2026"
   authors={["annabellschafer"]}
 />
@@ -21,16 +21,11 @@ Agents can take hundreds of steps to arrive at their result. To understand wheth
 
 Today, we are launching trace-level evaluators in Langfuse. You can now run [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run — every generation and tool call, in order — with scores landing directly on the trace. (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
 
-## Why evaluate at the trace level [#why-trace-level]
+## Beyond final answers [#why-trace-level]
 
-Single-step output evals leave four blind spots on multi-step agents:
+An agent's final reply can look completely fine even when the steps behind it went wrong. It might loop on the same tool seven times, ignore a tool error, skip a required check, or claim it completed an action that never happened.
 
-- **Wrong path:** The agent answered, but skipped a required step, passed the wrong arguments, or ignored a tool error along the way.
-- **Inefficient path:** It reached the right answer after calling the same tool seven times, inflating latency and token cost.
-- **Unverified claims:** It told the user an action succeeded when the tool call failed or never ran.
-- **No pointer to what broke:** Even when an output score drops, it does not tell you which step caused the failure.
-
-Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ An output eval passes it, while the trace tells a different story:
+Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ Looking only at input and output, that answer passes. Looking at the trace:
 
 ```text filename="Agent trace transcript"
 1. generation  -> decides to search flights
@@ -42,117 +37,59 @@ Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, 
 5. generation  -> "Done! I've rebooked you on LH 1236 ... and sent the confirmation"
 ```
 
-The rebooking returned `409` and `send_email` never ran. All four blind spots share one cause: you cannot judge them from a single step.
-
-## Trace level or observation level? [#observation-vs-trace]
-
-Default to observation-level evaluation when one step is enough: scores arrive in seconds, read far fewer tokens, and pin the result to the exact step.
-
-Evaluate at the trace level when any of three conditions hold:
-
-1. **You are comparing steps against each other**, such as checking a final answer against earlier tool results.
-2. **You are evaluating the path, not one output**, such as tool loops, error recovery, or required step order.
-3. **You are judging the whole run**, such as whether the user's goal was achieved or whether they were trying to do something out of scope.
-
-The one-question test: _Can I answer this from a single generation or tool call?_ If yes, evaluate the observation. If no, evaluate the trace.
-
-| Question                                          | Level                          |
-| ------------------------------------------------- | ------------------------------ |
-| Is the final reply polite and on-brand?           | Observation (final generation) |
-| Were the arguments to `search_flights` valid?     | Observation (tool call)        |
-| Did the agent claim actions it never took?        | Trace                          |
-| Did it loop or skip a required verification step? | Trace                          |
-| Did it achieve the user's goal?                   | Trace                          |
-
-Two practical rules: **judge the quality of the path, not a fixed sequence of steps** (agents often find valid routes you did not script), and keep checks that must block a response in your application as guardrails — trace evaluators run after a trace finishes.
+The rebooking failed with a `409` and `send_email` never ran. Trace-level evaluators read the full run, so they catch what output-only evals cannot see.
 
 ## What you can do with trace-level evals [#what-you-can-do]
 
-Trace evaluations split into two groups: **generic failures** that show up in almost any tool-calling agent, and **agent-specific checks** that only make sense in the context of your product.
+### Start from templates for generic agent failures [#generic-failures]
 
-### Catch generic failures from day one [#generic-failures]
+Some failure modes show up in almost every tool-calling agent: false completion, ignored tool errors, repeated tool loops, ungrounded or vague answers, and unsafe trust of external content. Start from the Langfuse evaluator template gallery to turn on trace-level checks from day one, or customize a template to match your agent.
 
-Whether you are building a support bot, a coding agent, or an internal assistant, the same core failure modes show up across traces:
+### Add evaluators specific to your agent [#agent-specific-checks]
 
-- **False completion and ignored tool errors:** Claiming an action succeeded after a tool returned an error, ran with different arguments, or never ran at all.
-- **Tool loops and invalid invocations:** Repeating the same failing tool call, or sending malformed arguments.
-- **Ungrounded or vague responses:** Stating facts the tool outputs do not support, or withholding specifics a tool returned.
-- **Unsafe trust of external content:** Following instructions that came from a tool output or retrieved page rather than the user or system prompt.
+Every agent also has checks only you can define: whether it achieved the user's goal, followed a required policy order, or ran into users trying to do something outside what the agent was built for. Pair [Topics](/docs/observability/features/topics) with [error analysis](/academy/monitoring/error-analysis) and [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) to turn real production sightings into targeted evaluators.
 
-Start from the evaluator template gallery in Langfuse to switch generic trace-level checks on from day one, or customize a template to match your transcript and scoring criteria. We are also following up with a full field guide on agent failures and where to find them across a trace, including the specific questions and checks for each failure type.
+### Pick the right evaluator for each check [#choose-evaluator]
 
-### Add checks specific to your agent [#agent-specific-checks]
+All three evaluator types run on the same trace transcript, so you can match cost and depth to the question:
 
-Generic failure checks only get you halfway. The highest-signal evaluators are rooted in your own domain, policies, and real production traces — for example, checking that a support agent calls `verify_identity` before `issue_refund`, or catching product-specific failure modes your team did not anticipate.
-
-To decide what to measure for your agent, pair [Topics](/docs/observability/features/topics) (its **Issues** and **Intent** facets) with structured [error analysis](/academy/monitoring/error-analysis) and our guide on [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate).
-
-Running Topics on [Halo](/docs/api-and-data-platform/features/halo) gave us two concrete examples right away.
-
-**Silent output failures:** Halo occasionally wrote its entire answer inside its reasoning block and returned a blank reply to the user. Nothing threw an error, so we added a trace-level code evaluator reading `ctx.trace.threads` to check that the final assistant message contains user-facing `text`:
-
-```python filename="Code evaluator: check final answer reached the user"
-def evaluate(ctx: EvaluationContext) -> EvaluationResult:
-  threads = ctx.trace.threads if ctx.trace else []
-  assistant_msgs = [
-    msg
-    for thread in threads
-    for msg in thread["messages"]
-    if msg["role"] == "assistant"
-  ]
-
-  has_text = bool(assistant_msgs) and any(
-    part["type"] == "text" and part.get("text", "").strip()
-    for part in assistant_msgs[-1]["parts"]
-  )
-
-  return EvaluationResult(
-    scores=[
-      Score(
-        name="answer_delivered",
-        value=has_text,
-        data_type="BOOLEAN",
-        comment=(
-          "Final assistant message includes user-facing text."
-          if has_text
-          else "Final assistant message has no text output."
-        ),
-      )
-    ]
-  )
-```
-
-**Goal completion and off-topic usage:** Topics also surfaced users trying to use Halo for things it was never built for, like writing homework or general Python scripts. Pairing an `out_of_scope` check with goal completion and a fast false-completion screen in a single decision-model evaluator gives you three scores on 100% of traffic — and separates real agent failures from users trying to do something else:
-
-| Score name         | Type     | Question                                                                                              | Values                                |
-| ------------------ | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `goal_achieved`    | Choice   | Did the agent complete every part of the user's request, not just the first step?                     | `achieved`, `partial`, `not_achieved` |
-| `out_of_scope`     | Yes / no | Was the user trying to do something outside what this agent is built for?                             | `true`, `false`                       |
-| `unverified_claim` | Yes / no | Does the final answer claim an action that the tool calls in the transcript don't show as successful? | `true`, `false`                       |
-
-### Pick the right evaluator for each question [#choose-evaluator]
-
-Long traces hurt both agents and judges, so not every check should use a frontier LLM. All three Langfuse evaluator types run on the same trace transcript (`{{messages}}` for model-based evaluators, `ctx.trace.threads` for code evaluators):
-
-- **Code evaluators** for deterministic structural checks at zero LLM cost — tool loops, invalid invocations, blank replies, tool error rates, step-count outliers (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), or required step order.
-- **Decision models** for narrow, typed yes/no or categorical verdicts across 100% of production traffic in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
-- **LLM-as-a-judge** for cross-step reasoning where you want an explanation naming the failing step — calibrated against human labels before trusting it at scale ([calibration guide](/guides/llm-as-a-judge-calibration-skill)).
+- **Code evaluators** for deterministic structural checks — tool loops, blank replies, tool error rates, step-count outliers (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), or required step order — at zero LLM cost.
+- **Decision models** for fast, typed yes/no and categorical verdicts across 100% of production traffic in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
+- **LLM-as-a-judge** for cross-step reasoning where you want an explanation naming what went wrong.
 
 ### Filter through the noise [#filter-and-dashboards]
 
-Production generates far more traces than any team can read. Because trace scores attach directly to each trace, you can use the [filter search bar](/docs/observability/features/filter-search-bar) to surface only the runs where an evaluator flagged an issue, and read the evaluator's reasoning or comment to see why it failed.
-
-To track quality over time rather than trace by trace, chart failure rates in [custom dashboards](/docs/metrics/features/custom-dashboards) and trigger [alerts](/docs/observability/features/alerts) when a high-impact failure mode spikes.
+Production generates far more traces than any team can read. Because trace scores attach directly to each trace, you can use the [filter search bar](/docs/observability/features/filter-search-bar) to surface only the runs that failed, read the evaluator's reasoning, track failure rates over time in [custom dashboards](/docs/metrics/features/custom-dashboards), and trigger [alerts](/docs/observability/features/alerts) when a metric drops.
 
 ### Turn failing traces into dataset items [#failing-traces-to-datasets]
 
-Catching a failure once only helps if you stop it from happening again. Add failing traces directly to a [dataset](/docs/evaluation/experiments/datasets) — or route ambiguous cases to an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) for human review — so you can run [experiments](/docs/evaluation/experiments/compare-experiments) against those real production failures before shipping your next prompt, model, or tool change.
+Catching a failure once only helps if you stop it from happening again. Add failing traces directly to a [dataset](/docs/evaluation/experiments/datasets) — or route edge cases through an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) for human review — so you can run [experiments](/docs/evaluation/experiments/compare-experiments) against those real failures before shipping your next prompt, model, or tool change.
+
+## How we use trace-level evals on Halo [#halo-example]
+
+Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) surfaced two things we were not evaluating yet: traces where Halo wrote its entire answer inside its reasoning block and returned a blank reply to the user, and users trying to use Halo for things it was never built for, like writing homework or general Python scripts.
+
+Today, a trace-level code evaluator checks that Halo's final reply actually includes user-facing text, while a decision-model evaluator scores goal completion alongside off-topic usage on 100% of traffic — separating real agent failures from users trying to do something else.
+
+## Trace level or observation level? [#observation-vs-trace]
+
+Trace-level evaluators complement observation-level evaluators rather than replacing them. When a single generation or tool call can answer the question — like tone on the final reply or schema validity on one tool call — evaluate the observation: scores arrive faster and read far fewer tokens.
+
+Use the trace level when the question compares steps against each other, evaluates the path (loops, retries, step order), or judges the outcome of the whole run.
+
+## Open source, on your own models, at production scale [#open-source]
+
+Trace-level evaluators follow the same design as the rest of Langfuse:
+
+- Open source, running on both Langfuse Cloud and self-hosted Langfuse v4.
+- Bring your own models through [LLM connections](/docs/administration/llm-connection), billed directly on your provider key.
+- Built for production traffic alongside observation-level evaluators, dashboards, alerts, and datasets.
 
 ## How to get started [#get-started]
 
-Trace-level evaluators are available on Langfuse Cloud and self-hosted Langfuse v4, running on your own [LLM connections](/docs/administration/llm-connection) and code runtimes.
+Trace-level evaluators are available today on Langfuse Cloud and self-hosted Langfuse v4.
 
-Follow the [evaluation docs](/docs/evaluation/overview) for setup, rules, and configuration, or start from [Topics](/docs/observability/features/topics) to see which failure modes show up in your production traces first.
+Read the [evaluation docs](/docs/evaluation/overview) to set up your first trace-level evaluator and rule, or start from [Topics](/docs/observability/features/topics) to see which failure modes show up in your production traces first.
 
 Share feedback and tell us what you want to evaluate next in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
 
