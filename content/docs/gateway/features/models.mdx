@@ -18,17 +18,18 @@ As an admin, you can manage which models are allowed to be used. This page expla
 
 ## Supported providers [#supported-providers]
 
-| Provider                                                    | API formats                                                                                                                                   |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OpenAI](https://openai.com)                                | OpenAI Responses, OpenAI Chat Completions, OpenAI Decisions, OpenAI Embeddings                                                                |
-| [Anthropic](https://www.anthropic.com)                      | Anthropic Messages                                                                                                                            |
-| [Amazon Bedrock](https://aws.amazon.com/bedrock/)           | Anthropic Messages for Claude models; OpenAI Responses or Chat Completions for other models                                                   |
-| [Google AI Studio](https://aistudio.google.com)             | OpenAI Chat Completions, OpenAI Embeddings                                                                                                    |
-| [Google Vertex AI](https://cloud.google.com/vertex-ai)      | OpenAI Chat Completions for Gemini and open models, see [Vertex AI models](#vertex-models)                                                    |
-| [Microsoft Azure](https://ai.azure.com) (Microsoft Foundry) | Anthropic Messages for Claude models; OpenAI Chat Completions and OpenAI Embeddings for other models, plus OpenAI Responses for OpenAI models |
-| [OpenRouter](https://openrouter.ai)                         | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings                                                              |
-| [Vercel AI Gateway](https://vercel.com/ai-gateway)          | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Decisions, OpenAI Embeddings                                            |
-| [xAI](https://x.ai)                                         | OpenAI Responses, OpenAI Chat Completions                                                                                                     |
+| Provider                                                                           | API formats                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OpenAI](https://openai.com)                                                       | OpenAI Responses, OpenAI Chat Completions, OpenAI Decisions, OpenAI Embeddings                                                                |
+| [Anthropic](https://www.anthropic.com)                                             | Anthropic Messages                                                                                                                            |
+| [Alibaba Cloud](https://www.alibabacloud.com/help/en/model-studio/) (Model Studio) | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings, see [Alibaba Cloud setup](#alibaba-cloud)                   |
+| [Amazon Bedrock](https://aws.amazon.com/bedrock/)                                  | Anthropic Messages for Claude models; OpenAI Responses or Chat Completions for other models                                                   |
+| [Google AI Studio](https://aistudio.google.com)                                    | OpenAI Chat Completions, OpenAI Embeddings                                                                                                    |
+| [Google Vertex AI](https://cloud.google.com/vertex-ai)                             | OpenAI Chat Completions for Gemini and open models, see [Vertex AI models](#vertex-models)                                                    |
+| [Microsoft Azure](https://ai.azure.com) (Microsoft Foundry)                        | Anthropic Messages for Claude models; OpenAI Chat Completions and OpenAI Embeddings for other models, plus OpenAI Responses for OpenAI models |
+| [OpenRouter](https://openrouter.ai)                                                | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings                                                              |
+| [Vercel AI Gateway](https://vercel.com/ai-gateway)                                 | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Decisions, OpenAI Embeddings                                            |
+| [xAI](https://x.ai)                                                                | OpenAI Responses, OpenAI Chat Completions                                                                                                     |
 
 ## Available models [#available-models]
 
@@ -223,6 +224,38 @@ The connection lists Gemini models as `google/<model>`, for example `vertex-prod
 <Callout type="info">
   Claude on Vertex AI isn't served by the Chat Completions endpoint, so a Vertex
   AI connection can't call Claude models.
+</Callout>
+
+</Details>
+
+<Details id="alibaba-cloud">
+<Summary>How do I set up an Alibaba Cloud connection?</Summary>
+
+Organization owners and admins can add an Alibaba Cloud (Model Studio) connection under **AI Gateway → Connections & Models → Connections**.
+
+1. Complete Alibaba Cloud account verification and add a payment method before running inference. Standard models require no deployment.
+2. In [Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/get-api-key), select your [region](https://www.alibabacloud.com/help/en/model-studio/regions) and create a pay-as-you-go API key (`sk-...`). Keys are region-specific; Token Plan and Coding Plan keys (`sk-sp-...`) aren't supported.
+3. Copy your [Workspace ID](https://www.alibabacloud.com/help/en/model-studio/obtain-the-app-id-and-workspace-id) to use a workspace-dedicated host (`<workspace-id>.<region>.maas.aliyuncs.com`). A Workspace ID is required for Germany (Frankfurt) and Japan (Tokyo), and optional for regions with a legacy DashScope host.
+4. Add an **Alibaba Cloud** connection in Langfuse with the matching region, Workspace ID (if used), and API key, then save.
+
+| Region              | Region ID        | Workspace-dedicated host                          | Legacy DashScope host                |
+| ------------------- | ---------------- | ------------------------------------------------- | ------------------------------------ |
+| Singapore (default) | `ap-southeast-1` | `<workspace-id>.ap-southeast-1.maas.aliyuncs.com` | `dashscope-intl.aliyuncs.com`        |
+| US (Virginia)       | `us-east-1`      | `<workspace-id>.us-east-1.maas.aliyuncs.com`      | `dashscope-us.aliyuncs.com`          |
+| Germany (Frankfurt) | `eu-central-1`   | `<workspace-id>.eu-central-1.maas.aliyuncs.com`   | Not supported                        |
+| Japan (Tokyo)       | `ap-northeast-1` | `<workspace-id>.ap-northeast-1.maas.aliyuncs.com` | Not supported                        |
+| China (Hong Kong)   | `cn-hongkong`    | `<workspace-id>.cn-hongkong.maas.aliyuncs.com`    | `cn-hongkong.dashscope.aliyuncs.com` |
+| China (Beijing)     | `cn-beijing`     | `<workspace-id>.cn-beijing.maas.aliyuncs.com`     | `dashscope.aliyuncs.com`             |
+
+Alibaba Cloud connections route OpenAI Responses, OpenAI Chat Completions, and OpenAI Embeddings to `/compatible-mode/v1` and Anthropic Messages to `/apps/anthropic/v1` ([Base URL overview](https://www.alibabacloud.com/help/en/model-studio/base-url)). Model discovery queries [`GET /api/v1/models`](https://docs.modelstudio.console.alibabacloud.com/en/model-studio/list-models) for active text, reasoning, vision, and text-embedding models (Qwen and hosted third-party models, excluding retired models and Model Studio decision models).
+
+<Callout type="info">
+  Langfuse includes default Singapore (International) USD prices for 32 current
+  Qwen text and embedding models ([Model Studio
+  pricing](https://www.alibabacloud.com/help/en/model-studio/model-pricing)).
+  Prices vary by region and deployment scope, and hosted third-party models have
+  no default prices yet. Add or override custom [model
+  prices](/docs/observability/features/token-and-cost-tracking) when needed.
 </Callout>
 
 </Details>
