@@ -16,7 +16,8 @@ function HeroCopy() {
       <h2
         id="control-ai-usage"
         data-toc-title="Langfuse AI Gateway"
-        className="mt-4 text-balance text-[40px] leading-[1.02] tracking-[-0.02em] text-text-primary sm:text-[60px]"
+        // The offset is taller than the page above the heading, so its "On this page" link returns to the top.
+        className="mt-4 scroll-mt-[100vh] text-balance text-[40px] leading-[1.02] tracking-[-0.02em] text-text-primary sm:text-[60px]"
       >
         <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">
           Control

@@ -47,7 +47,7 @@ export function GatewayUpdateSignup() {
           <h2
             id="updates"
             data-toc-title="Updates"
-            className="text-[34px] leading-[1.08] text-text-primary sm:text-[42px]"
+            className="scroll-mt-36 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]"
           >
             Get Updates
           </h2>
