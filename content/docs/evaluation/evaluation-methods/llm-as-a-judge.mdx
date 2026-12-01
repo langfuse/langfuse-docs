@@ -79,6 +79,8 @@ An evaluator defines how data is scored: its [judge prompt](/academy/evaluate/wr
 
 ### Choose the scope [#choose-the-scope]
 
+<span id="observation-evaluator-context" />
+
 On the right, under **Evaluate**, choose whether the evaluator scores single observations or whole traces, then filter to representative samples.
 
 <Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
@@ -122,6 +124,8 @@ Map each variable to the trace's messages. A blank evaluator starts with a `{{me
 </Tabs>
 
 ### Test the evaluator
+
+<span id="test-evaluator" />
 
 Select a sample and run the evaluator. Inspect the score and reasoning, then iterate on the model, prompt, score definition, or mappings until the result is useful.
 
@@ -272,6 +276,8 @@ You can show the LLM-as-a-Judge execution traces by filtering for the environmen
 </Details>
 
 ### Evaluator not running
+
+<span id="troubleshooting-observation-level-evaluators" />
 
 If an evaluator produces no scores, see [Why is my observation-level evaluator not executing?](/faq/all/observation-eval-not-executing) or [Why is my trace evaluator not running?](/faq/all/trace-evaluation-not-running) for common causes and solutions.
 

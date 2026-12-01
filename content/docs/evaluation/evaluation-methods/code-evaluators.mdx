@@ -48,6 +48,8 @@ Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead
 
 ## Evaluation targets [#evaluation-targets]
 
+<span id="understanding-each-evaluation-target" />
+
 <EvaluationTargetsTree />
 
 See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
@@ -65,6 +67,8 @@ Go to the Evaluators page and click **New evaluator**. Under **Start from scratc
 </Frame>
 
 ### Write the evaluate function
+
+<span id="define-and-test-the-evaluator" />
 
 The evaluator definition contains the language and `evaluate` function that Langfuse runs. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations or traces on which it runs.
 
@@ -149,6 +153,8 @@ After saving, you can:
 Each evaluator exposes an `evaluate` function. Langfuse passes an `EvaluationContext` and expects an `EvaluationResult` with one or more scores.
 
 ### Observation context [#observation-context]
+
+<span id="context-fields" />
 
 Observation and experiment evaluators receive the matched observation and, in experiments, the dataset item.
 
