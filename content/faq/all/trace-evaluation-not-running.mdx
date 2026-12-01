@@ -13,7 +13,6 @@ You've attached an evaluator to a trace rule, but no scores appear on your trace
 3. [Are you on a compatible SDK version or ingestion method?](#ingestion)
 4. [Does the trace have messages?](#no-messages)
 5. [Does the evaluator read trace data?](#scope-mismatch)
-6. [Is your code evaluator runtime up to date?](#code-evaluator-runtime)
 
 ## The trace is still receiving observations [#idle-time]
 
@@ -41,9 +40,5 @@ An evaluator tested on observations reads observation fields, which traces don't
 
 - **LLM-as-a-Judge and decision models:** remap each listed variable to the trace's messages before you save the rule.
 - **Code evaluators:** the rule saves with the warning, but the evaluator fails on every trace unless the function reads `ctx.trace`.
-
-## The code evaluator runtime is out of date [#code-evaluator-runtime]
-
-If a Python trace evaluator fails with `This code evaluator runtime does not support trace evaluators`, your self-hosted code evaluator runners predate trace evaluation. Update them from the latest [runner source](/self-hosting/configuration/code-evaluators#lambda-runners).
 
 Still stuck? Reach out to [support](/support).

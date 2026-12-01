@@ -315,7 +315,7 @@ function evaluate({
 
 ### Trace context [#trace-context]
 
-Trace evaluators receive the trace's [messages](/docs/observability/features/messages), grouped into threads. `ctx.observation` and `ctx.experiment` are not set, so code written for observations fails on traces. `Score` and `EvaluationResult` are the same as in the [observation context](#observation-context).
+Trace evaluators receive the trace's [messages](/docs/observability/features/messages), grouped into threads. `ctx.observation` and `ctx.experiment` are not set, so code written for observations fails on traces. Types not defined below, such as `Score` and `EvaluationResult`, are the same as in the [observation context](#observation-context).
 
 <LangTabs items={["Python", "TypeScript"]}>
 <Tab>
@@ -439,7 +439,22 @@ type TraceEvaluationContext = {
   };
 };
 
-// ObservationEvaluationContext is the observation context with targetType: "observation".
+type ObservationEvaluationContext = {
+  targetType: "observation";
+  observation: {
+    input: any;
+    output: any;
+    metadata: any;
+    toolCalls: ToolCall[];
+  };
+  experiment:
+    | {
+        itemExpectedOutput: any;
+        itemMetadata: any;
+      }
+    | undefined;
+};
+
 type EvaluationContext<T extends "observation" | "trace" = "observation"> =
   Extract<
     ObservationEvaluationContext | TraceEvaluationContext,
