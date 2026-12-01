@@ -8,6 +8,10 @@ sidebarTitle: Messages
 
 The **Messages** tab of a trace shows the conversation behind its LLM calls: the system, user, assistant, and tool messages the model received and returned, each listed once. Messages contain text, tool calls and results, reasoning, and files. Evaluators that run on a whole trace read the same messages.
 
+<Frame fullWidth>
+  ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
+</Frame>
+
 Most traces hold one conversation, called a thread. Traces with sub-agents, guardrails, or parallel LLM calls can hold several; see [multi-threaded applications](#multi-threaded).
 
 ## How messages are built [#assembly]
