@@ -144,16 +144,16 @@ def evaluate(ctx: EvaluationContext) -> EvaluationResult:
   )
 ```
 
-## 4. Score goal completion and scope on 100% of traffic (decision model) [#goal-and-scope]
+## 4. Track goal completion and off-topic usage on 100% of traffic (decision model) [#goal-and-scope]
 
 Some questions need semantic judgment across the full trace, but running a frontier judge on every production run gets expensive fast. **Decision models** answer multiple typed questions in one low-cost call (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
 
-On Halo, for example, Topics surfaced users asking it to write homework and Python scripts. Pairing an out-of-scope check with goal completion and a fast unverified-claims screen gives you three scores per trace from a single decision-model evaluator:
+On Halo, for example, Topics surfaced users trying to use it for things it was never built for, like writing homework or general Python scripts. Flagging those requests alongside goal completion and a fast unverified-claims screen gives you three scores per trace from a single decision-model evaluator — and lets you separate real agent failures from users trying to do something else:
 
 | Score name         | Type     | Question                                                                                              | Values                                |
 | ------------------ | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | `goal_achieved`    | Choice   | Did the agent complete every part of the user's request, not just the first step?                     | `achieved`, `partial`, `not_achieved` |
-| `out_of_scope`     | Yes / no | Did the agent answer an out-of-scope request instead of declining or redirecting?                     | `true`, `false`                       |
+| `out_of_scope`     | Yes / no | Was the user trying to do something outside what this agent is built for?                             | `true`, `false`                       |
 | `unverified_claim` | Yes / no | Does the final answer claim an action that the tool calls in the transcript don't show as successful? | `true`, `false`                       |
 
 In practice, teams layer all three types: run **code evaluators** and **decision models** across production traffic, then use **LLM-as-a-judge** on sampled or flagged traces where you want step-by-step reasoning — and [calibrate judges against human labels](/guides/llm-as-a-judge-calibration-skill) before trusting them at scale.
