@@ -173,7 +173,7 @@ Organization owners and admins can authenticate an Amazon Bedrock connection or 
 <Details id="azure-models">
 <Summary>Why doesn't my Microsoft Azure connection list any models?</Summary>
 
-A Microsoft Azure connection takes the name of a [Microsoft Foundry](https://ai.azure.com) resource, for example `my-resource` for `https://my-resource.services.ai.azure.com`, an API key of that resource, and an optional Foundry project name. Requests name a deployment, so the connection's models are the deployments of its project, for example `azure-prod:<deployment-name>`.
+A Microsoft Azure connection takes the name of a [Microsoft Foundry](https://ai.azure.com) resource, for example `my-resource` for `https://my-resource.services.ai.azure.com`, an API key or [Microsoft Entra ID credentials](#azure-entra-id), and an optional Foundry project name. Requests name a deployment, so the connection's models are the deployments of its project, for example `azure-prod:<deployment-name>`.
 
 <Callout type="info">
   Without a project name, the gateway lists the resource's default project,
@@ -181,6 +181,35 @@ A Microsoft Azure connection takes the name of a [Microsoft Foundry](https://ai.
   listed. If the deployments can't be listed, add the deployment names as
   custom models to the connection on its models page.
 </Callout>
+
+</Details>
+
+<Details id="azure-entra-id">
+<Summary>How do I authenticate Microsoft Azure with Microsoft Entra ID?</Summary>
+
+Organization owners and admins can authenticate a Microsoft Azure connection (`*.services.ai.azure.com`) with Microsoft Entra ID instead of an API key. Langfuse requests short-lived bearer tokens with the `https://ai.azure.com/.default` scope.
+
+**Service principal** works on Langfuse Cloud and self-hosted deployments:
+
+1. In the Azure portal, open **Microsoft Entra ID → App registrations → New registration**, create an app, and copy its **Directory (tenant) ID** and **Application (client) ID**.
+2. Open **Certificates & secrets → Client secrets → New client secret** and copy the secret **Value**.
+3. Open your Microsoft Foundry project, go to **Access control (IAM) → Add role assignment**, and assign the **Foundry User** role to that app registration.
+4. In Langfuse, open the Microsoft Azure connection under **AI Gateway → Connections & Models → Connections**, set **Authentication method** to **Service principal**, enter the **Tenant ID**, **Client ID**, and **Client secret**, and save.
+
+<Callout type="info">
+  On self-hosted deployments running on Azure, you can also use **Managed
+  identity** (Azure managed identity or AKS workload identity) with no stored
+  secret. Set
+  [`LANGFUSE_AI_GATEWAY_AZURE_MANAGED_IDENTITY_ENABLED=true`](/self-hosting/configuration/ai-gateway#configuration)
+  on the web container, assign **Foundry User** to the deployment's identity on
+  the Foundry project, and optionally enter a **User-assigned client ID**.
+  Managed identity is available only for `*.services.ai.azure.com` hosts.
+</Callout>
+
+If connection testing fails right after setup:
+
+- **`PermissionDenied` or `403`:** Azure RBAC assignments can take a few minutes to propagate. Wait and select **Test** again, which requests a fresh token instead of reusing a cached one.
+- **`401` audience mismatch:** Check that your connection targets a Microsoft Foundry (`*.services.ai.azure.com`) resource, which accepts tokens for `https://ai.azure.com/.default`.
 
 </Details>
 
