@@ -37,6 +37,16 @@ function HeroCopy() {
         >
           Get started for free
         </Button>
+        <Button
+          href="/self-hosting/configuration/ai-gateway"
+          aria-label="Self-host"
+          variant="secondary"
+          size="default"
+          className="w-auto"
+          wrapperClassName="w-fit"
+        >
+          Self-host
+        </Button>
       </div>
     </>
   );

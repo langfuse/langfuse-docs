@@ -9,7 +9,7 @@ Langfuse AI Gateway (public beta)
 
 Stop losing track of scattered keys and budgets. One gateway to monitor spend, manage access and improve AI usage across your organization.
 
-[Get started for free](/cloud)
+[Get started for free](/cloud), [Self-host](/self-hosting/configuration/ai-gateway)
 
 Used by [Ramp](/users/ramp), [Canva](/users/canva), Expedia Group, Pigment, [Khan Academy](/users/khan-academy), [Hugging Face](/users/hugging-face), Intuit and [SumUp](/users/sumup).
 
@@ -20,7 +20,7 @@ Figure: AI Gateway overview.
 1. Coding agents such as Claude Code, Codex and OpenCode, and your own apps, send requests to the AI Gateway, which runs in Langfuse.
 2. The AI Gateway authorizes the gateway key and maps the model to a provider request.
 3. The AI Gateway calls the model provider (Anthropic, OpenAI, Google AI, Bedrock and more) and returns the response.
-4. Langfuse tracing captures every request, usage only or in full.
+4. On the Langfuse Platform, you apply evals, Topics, alerts and more on your traces.
 
 ## From AI spend to better AI usage
 

@@ -156,8 +156,10 @@ function TracingCard({ className }: { className?: string }) {
         className,
       )}
     >
-      <Title>Langfuse tracing</Title>
-      <p className={DETAIL}>Captures every request (usage only or full)</p>
+      <Title>Langfuse Platform</Title>
+      <p className={DETAIL}>
+        Apply evals, Topics, alerts and more on your traces
+      </p>
     </CornerBox>
   );
 }
@@ -260,8 +262,9 @@ export function GatewayFlowDiagram() {
           Coding agents such as Claude Code, Codex and OpenCode, and your own
           apps, send requests to the AI Gateway inside Langfuse. The gateway
           authorizes the gateway key, maps the model to a provider and calls the
-          model provider, such as Anthropic, OpenAI, Google AI or Bedrock.
-          Langfuse tracing captures every request, usage only or in full.
+          model provider, such as Anthropic, OpenAI, Google AI or Bedrock. On
+          the Langfuse Platform, you apply evals, Topics, alerts and more on
+          your traces.
         </figcaption>
       </figure>
     </CornerBox>
