@@ -20,7 +20,7 @@ import { FileTree } from "@/components/docs";
   authors={["lotteverheyden"]}
 />
 
-Agent skills are great: they enable you to give nuanced instructions to your agent, in a structured way. But when it comes to skills, how do you start evaluating them?
+Agent skills are great, they enable you to give nuanced instructions to your agent, in a structured way. But when it comes to skills, how do you evaluate them?
 
 It is tempting to evaluate a skill the same way you evaluate a system prompt. But skills are not prompts, and skill evals are not prompt evals. Let's walk through what that means for your skill eval setup.
 
@@ -40,7 +40,7 @@ This means that, unlike for prompts, you **can't just blindly evaluate assuming 
 
 The decision to put something into a skill implies that it was too complex to fit everything into one long string that's always completely in the agent's context.
 
-Evaluating a skill therefore means **evaluating more complex behavior**. This shifts the focus to a specific kind of evals.
+Evaluating a skill therefore means **evaluating more complex behavior**. This shifts the focus to a specific kind of eval.
 
 ## Separate skill routing from skill quality [#separate-routing-from-quality]
 
@@ -100,11 +100,11 @@ Loading of these sub-files into context needs to be tested individually. Here's 
 
 ## Evaluating skill quality [#evaluating-skill-quality]
 
-Next to skill routing, also test whether using the skill actually improves your agent.
+Alongside skill routing, also test whether using the skill actually improves your agent.
 
 To isolate skill quality from routing, **force the agent to use the skill** during the run, and **compare the results against a baseline** (either no skill, or the previous version of the skill). This is similar to any form of agent testing in general.
 
-Once you run these experiments, how do you decide what to evaluate? There isn't one true-for-all answer. But there are two categories of eval metrics that we often see when people are evaluating skills:
+Once you run these experiments, how do you decide what to evaluate? There isn't a one-size-fits-all answer. But there are two categories of eval metrics that we often see when people are evaluating skills:
 
 - outcome & trajectory (quality) metrics
 - trajectory efficiency metrics
@@ -148,7 +148,7 @@ Some tips:
 
 Quality evals can still hide severe friction, because strong frontier models often recover from broken instructions. Try to track whether your agent gets the job done efficiently as well:
 
-**Tool error rate:** non-zero exit codes, `4xx` responses, failed tool spans, etc. per run.
+**Tool error rate:** Non-zero exit codes, `4xx` responses, failed tool spans, etc. per run.
 
 <Callout type="info">
   In our own CLI skill iterations, tracking CLI error rate caught a 25% hallucinated-flag rate and a `No server URL found` retry loop hitting 90% of runs. Both were fixed with two-line edits to `SKILL.md`.
@@ -156,7 +156,7 @@ Quality evals can still hide severe friction, because strong frontier models oft
 
 **Workaround rate:** Track when the agent abandons the skill's recommended path (for example, dropping from your CLI to raw `curl`, or falling back to web search).
 
-**Token cost, turns, and wall-clock time (passing runs only):** for these metrics, make a distinction between successful vs. failed runs (failed runs often look cheap because the agent gave up early).
+**Token cost, turns, and wall-clock time (passing runs only):** For these metrics, make a distinction between successful vs. failed runs (failed runs often look cheap because the agent gave up early).
 
 <Callout type="info">
   **In production, you can also track the cost of misrouted skills.** When an agent loads the wrong skill or misses a needed one, the extra tokens, latency, and degraded outcomes add up quickly and show which routing failures are worth fixing first.
@@ -166,7 +166,9 @@ Quality evals can still hide severe friction, because strong frontier models oft
 
 Looking at routing, trajectory efficiency, and multi-constraint outcome graders together, it is easy to over-engineer your evaluation suite, or worse, optimize against a flawed metric.
 
-As covered in [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering), your metric set should emerge from observing your agent's traces:
+First of all, make sure you are recording skill usage on your agent's traces. Always track which skills are available, when a skill gets loaded into context, and which files get loaded exactly. [Skill management in Langfuse](/docs/skill-management/overview) does this for you.
+
+Then, as covered in [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering), your metric set should emerge from observing your agent's traces:
 
 1. **Start by reading traces.** You will learn a lot from just observing how your agent is behaving and form an opinion on how you'd prefer things to go.
 2. **Add routing evals first.** Everything else is noise if the skill never gets loaded.
