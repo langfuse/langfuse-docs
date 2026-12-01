@@ -288,7 +288,7 @@ export const featureCardsTop: FeatureCard[] = [
   {
     title: "Gateway keys",
     description:
-      "Users create their own keys, with no admin bottleneck. Every token traces back to its owner and key changes are audited. Keys expire or can be revoked to stop traffic instantly.",
+      "Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.",
     href: "/docs/gateway/features/api-keys",
     sketch: {
       kind: "keys",

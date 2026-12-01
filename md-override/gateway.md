@@ -32,7 +32,7 @@ Figure: AI Gateway overview.
 ## Get everything you need in a gateway, included in Langfuse
 
 - **[Your providers, one endpoint](/docs/gateway/features/models#supported-providers):** Connect your own provider accounts, with no markup on tokens. Each provider keeps its own API format. Supported providers: OpenAI, Anthropic, Amazon Bedrock, Google AI Studio, Google Vertex AI, Microsoft Azure (Foundry), OpenRouter, Vercel AI Gateway and xAI.
-- **[Gateway keys](/docs/gateway/features/api-keys):** Users create their own keys, with no admin bottleneck. Every token traces back to its owner and key changes are audited. Keys expire or can be revoked to stop traffic instantly.
+- **[Gateway keys](/docs/gateway/features/api-keys):** Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.
 - **[Spend dashboard](/docs/gateway/features/analytics):** Real-time spend by model, provider, user and key, instead of a delayed monthly invoice. Get alerted when spend approaches or exceeds a threshold.
 - **[Budgets](/docs/gateway/features/budgets):** Avoid overspending by setting spend limits per key, per user, or for the whole organization. Get notified before hitting the limit.
 - **[Model controls](/docs/gateway/features/models):** Turn models on or off per provider connection and limit each gateway key to certain models.
