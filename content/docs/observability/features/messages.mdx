@@ -37,20 +37,6 @@ Messages:     User: Refund order 123.
 
 A message that repeats on purpose, such as a user writing "Thanks" twice, stays. A changed system prompt shows as a new system message.
 
-## Multi-threaded applications [#multi-threaded]
-
-A trace has several threads when its LLM calls hold separate conversations, for example a guardrail check, sub-agents, or parallel calls.
-
-<Frame>
-  ![Messages of a trip-planner trace with three threads: 1.1 is a guardrail call, 1.2 is the main agent work, and 1.3 is a sub-agent it spawned. Nested threads such as 1.3 are hidden behind Show by default.](/images/docs/observability/messages-view-multi-thread.png)
-</Frame>
-
-These rules decide which thread a generation joins and which threads you see:
-
-- A generation continues the newest thread whose messages its input repeats. Otherwise, it starts a new thread. A generation whose input drops earlier messages, for example after context compaction, also starts a new thread.
-- The **Messages** tab shows the threads at the shallowest nesting level of the trace tree. Deeper threads, such as a sub-agent's, are behind **N nested threads hidden**. Click **Show** to see them.
-- Threads are ordered by when they started and numbered **1.1**, **1.2**, and so on. The numbers count only the visible threads. Evaluators read all threads in that order, including nested ones, so the first thread can be a guardrail or sub-agent rather than the main conversation.
-
 ## Supported message formats [#supported-formats]
 
 Langfuse reads messages from generation input and output in these formats. The **Formatted** view of an observation's input and output uses the same formats.
@@ -71,18 +57,6 @@ Langfuse reads messages from generation input and output in these formats. The *
 Providers without their own format, such as Amazon Bedrock, Mistral, and Cohere, are read by generic detection.
 
 Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first format that recognizes the conversation reads it. If none does, a string becomes a text message, and other values are kept as structured data.
-
-### OpenTelemetry attributes [#otel-attributes]
-
-During OpenTelemetry ingestion, Langfuse maps common message attributes to the observation's input and output, for example:
-
-- `langfuse.observation.input` and `langfuse.observation.output`, which take precedence over all others
-- `gen_ai.input.messages` and `gen_ai.output.messages`
-- `gen_ai.prompt.*` and `gen_ai.completion.*`
-- `llm.input_messages.*` and `llm.output_messages.*`
-- `ai.prompt.messages` from the Vercel AI SDK
-
-See [attribute mapping](/integrations/native/opentelemetry#observation-level-attributes) for the other observation attributes.
 
 ### Normalized messages [#normalized-messages]
 
@@ -106,6 +80,32 @@ becomes:
 
 Roles are `system`, `user`, `assistant`, or `tool`. Part types are `text`, `reasoning`, `tool-call`, `tool-result`, and `file`, with `data` and `custom` for content no format maps.
 
+### OpenTelemetry attributes [#otel-attributes]
+
+During OpenTelemetry ingestion, Langfuse maps common message attributes to the observation's input and output, for example:
+
+- `langfuse.observation.input` and `langfuse.observation.output`, which take precedence over all others
+- `gen_ai.input.messages` and `gen_ai.output.messages`
+- `gen_ai.prompt.*` and `gen_ai.completion.*`
+- `llm.input_messages.*` and `llm.output_messages.*`
+- `ai.prompt.messages` from the Vercel AI SDK
+
+See [attribute mapping](/integrations/native/opentelemetry#observation-level-attributes) for the other observation attributes.
+
+## Multi-threaded applications [#multi-threaded]
+
+A trace has several threads when its LLM calls hold separate conversations, for example a guardrail check, sub-agents, or parallel calls.
+
+<Frame>
+  ![Messages of a trip-planner trace with three threads: 1.1 is a guardrail call, 1.2 is the main agent work, and 1.3 is a sub-agent it spawned. Nested threads such as 1.3 are hidden behind Show by default.](/images/docs/observability/messages-view-multi-thread.png)
+</Frame>
+
+These rules decide which thread a generation joins and which threads you see:
+
+- A generation continues the newest thread whose messages its input repeats. Otherwise, it starts a new thread. A generation whose input drops earlier messages, for example after context compaction, also starts a new thread.
+- The **Messages** tab shows the threads at the shallowest nesting level of the trace tree. Deeper threads, such as a sub-agent's, are behind **N nested threads hidden**. Click **Show** to see them.
+- Threads are ordered by when they started and numbered **1.1**, **1.2**, and so on. The numbers count only the visible threads. Evaluators read all threads in that order, including nested ones, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+
 ## No messages [#no-messages]
 
 If the **Messages** tab is empty or incomplete, or trace evaluations skip a trace, check these causes. See [Why does my trace have no messages?](/faq/all/trace-has-no-messages) for details.
@@ -115,3 +115,9 @@ If the **Messages** tab is empty or incomplete, or trace evaluations skip a trac
 | No `generation` observations                                                                     | Log each LLM call as a generation                |
 | Generation input and output are empty                                                            | Set them on the generation, not on a parent span |
 | More than 1,000 generation and tool observations, or messages over 1 million characters in total | Split the work into smaller traces               |
+
+## GitHub Discussions
+
+import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
+
+<GhDiscussionsPreview labels={["feat-tracing"]} />
