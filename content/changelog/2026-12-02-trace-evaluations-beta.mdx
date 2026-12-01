@@ -23,7 +23,7 @@ You can now evaluate whole traces, not just single observations. [LLM-as-a-Judge
 
 - **Choose the scope.** When you set up an evaluator, choose **Observations** or **Traces** under **Evaluate**. With **Traces**, the sample list shows the traces that match your filters, so you can test the evaluator on real traces before you attach a rule.
 - **Map the messages.** LLM-as-a-Judge and decision model evaluators map their variables to the trace's messages. Code evaluators read them from `ctx.trace.threads`.
-- **Pick a thread.** Messages are grouped into threads, ordered by when each thread started. A variable reads the first thread by default. In the variable picker, choose a thread by index, such as `$[1].messages` for the second thread, or select every thread (`[*]`) or the last one (`last`).
+- **Pick a thread.** Messages are grouped into threads, ordered by when each thread started. A variable reads the first thread by default. To evaluate another one, open the variable's mapping and choose an entry under **Threads**: an index such as `[1]` for the second thread, `[*]` for every thread, or `last`. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents).
 - **See what the evaluator reads.** The **Messages** tab of a trace shows the same messages. If it is empty, see [Why does my trace have no messages?](/faq/all/trace-has-no-messages)
 
 A trace rule scores a trace once it stops receiving observations, 10 minutes after the last one by default. See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how trace evaluations compare with observation and experiment evaluations.
