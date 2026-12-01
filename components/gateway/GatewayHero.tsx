@@ -24,8 +24,9 @@ function HeroCopy() {
         all AI usage
       </h2>
       <p className="mt-4 max-w-[52ch] text-[18px] leading-[1.4] text-text-secondary">
-        Stop losing track of scattered keys and budgets. One gateway to monitor
-        spend, manage access and improve AI usage across your organization.
+        AI now runs in every team, from coding agents to dozens of production
+        apps. One entry point lets platform and finance teams govern all AI
+        traffic, with every call traced in Langfuse.
       </p>
       <div className="-mx-1 -mb-1 mt-6 flex flex-wrap gap-3">
         <Button
