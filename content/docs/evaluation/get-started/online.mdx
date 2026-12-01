@@ -162,6 +162,10 @@ On the right, under **Evaluate**, choose **Observations** to score one operation
 
 After you save the evaluator, create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used while testing, or attach the evaluator to an existing rule.
 
+<Frame fullWidth>
+  ![Evaluator saved dialog that reuses the testing filters as a rule, with sampling and the estimated weekly cost](/images/docs/evaluation/attach-evaluator-rule.png)
+</Frame>
+
 A rule defines **which** incoming observations or traces are scored: filters, sampling rate, and one or more evaluators. Review the matching volume from the past seven days. For LLM-as-a-Judge, also review the estimated cost and lower the sampling rate if needed.
 
 A trace rule scores a trace once it stops receiving observations, after 10 minutes of inactivity by default. The wait is [configurable per project](/faq/all/trace-evaluation-not-running#idle-time).
