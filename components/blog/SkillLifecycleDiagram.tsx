@@ -13,11 +13,11 @@ interface LifecycleStage {
 
 const COVERED_STAGES: LifecycleStage[] = [
   {
-    step: "01",
+    step: "1",
     name: "Installed or fetched",
     detail: "Skill files sit on disk or are fetched from the registry.",
     badge: (
-      <span className="font-mono text-[11px] text-text-secondary">
+      <span className="text-[11px] text-text-secondary">
         Install via{" "}
         <Link
           href="/docs/skill-management/get-started#cli-install"
@@ -38,48 +38,44 @@ const COVERED_STAGES: LifecycleStage[] = [
     ),
   },
   {
-    step: "02",
+    step: "2",
     name: "Available",
     detail:
       "Skill name and description appear in the system prompt or tool list.",
     badge: (
-      <span className="font-mono text-[11px] text-text-primary">
+      <span className="text-[11px] text-text-primary">
         Recorded on GENERATION
       </span>
     ),
     accent: true,
   },
   {
-    step: "03",
+    step: "3",
     name: "Requested (intent)",
     detail: "Model calls a skill-loading tool in its output.",
     badge: (
-      <span className="font-mono text-[11px] text-text-tertiary">
+      <span className="text-[11px] text-text-tertiary">
         Computed in trace UI
       </span>
     ),
   },
   {
-    step: "04",
+    step: "4",
     name: "Loaded",
     detail: "Tool call succeeds and returns non-null output.",
     badge: (
-      <span className="font-mono text-[11px] text-text-primary">
-        Recorded on TOOL
-      </span>
+      <span className="text-[11px] text-text-primary">Recorded on TOOL</span>
     ),
     accent: true,
   },
 ];
 
 const UNCOVERED_STAGE: LifecycleStage = {
-  step: "05",
+  step: "5",
   name: "Evicted or compacted",
   detail: "Session compacts context; skill may be dropped or re-attached.",
   badge: (
-    <span className="font-mono text-[11px] text-text-tertiary">
-      Not covered today
-    </span>
+    <span className="text-[11px] text-text-tertiary">Not covered today</span>
   ),
 };
 
@@ -88,12 +84,6 @@ export function SkillLifecycleDiagram() {
     <figure className={`not-prose my-8 ${styles.figure}`}>
       <div className="flex flex-col items-center">
         <div className="w-full border border-line-cta bg-surface-1 p-4 text-left">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-mono text-[11px] font-medium text-text-primary">
-              End-to-end coverage by Langfuse Skill Management
-            </span>
-          </div>
-
           <div className="flex flex-col">
             {COVERED_STAGES.map((stage, index) => (
               <div key={stage.step} className="flex flex-col items-center">
@@ -105,7 +95,7 @@ export function SkillLifecycleDiagram() {
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="flex items-baseline gap-2">
-                      <span className="font-mono text-xs text-text-tertiary">
+                      <span className="text-xs text-text-tertiary">
                         {stage.step}
                       </span>
                       <span className="text-sm font-medium text-text-primary">
@@ -135,7 +125,7 @@ export function SkillLifecycleDiagram() {
         <div className="w-full border border-dashed border-line-structure bg-surface-1/50 px-4 py-3 text-left">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-xs text-text-tertiary">
+              <span className="text-xs text-text-tertiary">
                 {UNCOVERED_STAGE.step}
               </span>
               <span className="text-sm font-medium text-text-primary">
