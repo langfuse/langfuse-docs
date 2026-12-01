@@ -231,12 +231,9 @@ The connection lists Gemini models as `google/<model>`, for example `vertex-prod
 <Details id="alibaba-cloud">
 <Summary>How do I set up an Alibaba Cloud connection?</Summary>
 
-Organization owners and admins can add an Alibaba Cloud (Model Studio) connection under **AI Gateway → Connections & Models → Connections**.
+Before adding an Alibaba Cloud (Model Studio) connection, finish Alibaba Cloud account verification and add a payment method so inference works. Standard models require no separate deployment.
 
-1. Complete Alibaba Cloud account verification and add a payment method before running inference. Standard models require no deployment.
-2. In [Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/get-api-key), select your [region](https://www.alibabacloud.com/help/en/model-studio/regions) and create a pay-as-you-go API key (`sk-...`). Keys are region-specific; Token Plan and Coding Plan keys (`sk-sp-...`) aren't supported.
-3. Copy your [Workspace ID](https://www.alibabacloud.com/help/en/model-studio/obtain-the-app-id-and-workspace-id) to use a workspace-dedicated host (`<workspace-id>.<region>.maas.aliyuncs.com`). A Workspace ID is required for Germany (Frankfurt) and Japan (Tokyo), and optional for regions with a legacy DashScope host.
-4. Add an **Alibaba Cloud** connection in Langfuse with the matching region, Workspace ID (if used), and API key, then save.
+Create a region-specific pay-as-you-go API key (`sk-...`) in [Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/get-api-key). Token Plan and Coding Plan keys (`sk-sp-...`) aren't supported. Copy your [Workspace ID](https://www.alibabacloud.com/help/en/model-studio/obtain-the-app-id-and-workspace-id) from the Model Studio console to use a workspace-dedicated host ([regions and endpoints](https://www.alibabacloud.com/help/en/model-studio/regions)); it's required for Germany (Frankfurt) and Japan (Tokyo), and optional for regions with a legacy DashScope host:
 
 | Region              | Region ID        | Workspace-dedicated host                          | Legacy DashScope host                |
 | ------------------- | ---------------- | ------------------------------------------------- | ------------------------------------ |
@@ -247,7 +244,7 @@ Organization owners and admins can add an Alibaba Cloud (Model Studio) connectio
 | China (Hong Kong)   | `cn-hongkong`    | `<workspace-id>.cn-hongkong.maas.aliyuncs.com`    | `cn-hongkong.dashscope.aliyuncs.com` |
 | China (Beijing)     | `cn-beijing`     | `<workspace-id>.cn-beijing.maas.aliyuncs.com`     | `dashscope.aliyuncs.com`             |
 
-Alibaba Cloud connections route OpenAI Responses, OpenAI Chat Completions, and OpenAI Embeddings to `/compatible-mode/v1` and Anthropic Messages to `/apps/anthropic/v1` ([Base URL overview](https://www.alibabacloud.com/help/en/model-studio/base-url)). Model discovery queries [`GET /api/v1/models`](https://docs.modelstudio.console.alibabacloud.com/en/model-studio/list-models) for active text, reasoning, vision, and text-embedding models (Qwen and hosted third-party models, excluding retired models and Model Studio decision models).
+Connections discover active text, reasoning, vision, and text-embedding models (Qwen and hosted third-party models). Retired models and Model Studio decision models aren't listed.
 
 <Callout type="info">
   Langfuse includes default Singapore (International) USD prices for 32 current
