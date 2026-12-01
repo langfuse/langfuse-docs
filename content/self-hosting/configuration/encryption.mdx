@@ -97,8 +97,11 @@ Set these variables on both the Langfuse Web and Langfuse Worker containers.
 - Each object is compressed with zstd and encrypted with AES-256-GCM under its own key, derived from one instance-wide data key. Encrypted objects start with `LFE1` and are stored as `application/octet-stream`.
 - The full object key is authenticated with the content, so an object copied to another key, for example another project's path, fails to decrypt. Changing `LANGFUSE_S3_EVENT_UPLOAD_PREFIX` keeps existing objects readable at their original keys.
 - The data key is created on first use and stored in Postgres in the `encryption_keys` table, wrapped by `ENCRYPTION_KEY`. Langfuse keeps the unwrapped key only in memory.
-- Reads decrypt encrypted objects whether or not encryption is turned on or licensed, so data stays readable if you turn the setting off or a license lapses.
 - Unencrypted objects stay readable unless you reject them, so you can turn encryption on for an existing deployment without a migration.
+
+### Turning it off
+
+Langfuse decrypts objects only while `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED` is `true`. With the setting off, encrypted objects cannot be read, and jobs that still reference them fail. Turn it off only after your [lifecycle rule](#lifecycle-rules) has expired all encrypted objects. With the setting on, Langfuse also needs a valid Enterprise license to start.
 
 ### Keys and backups
 
