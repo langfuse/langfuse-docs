@@ -667,6 +667,34 @@ test("PostHogProvider: page hidden or pagehide before 10s flushes cookieless via
   }
 });
 
+test("PostHogProvider: pagehide right after PostHog loads, before the next render, still sends the landing $pageview once", (t) => {
+  const h = createPostHogHarness(t, {
+    initialConsent: "unknown",
+    initialPath: "/docs",
+    initialHref: "https://langfuse.com/docs",
+  });
+
+  try {
+    // First render runs posthog.init -> loaded (holding starts); the page then
+    // unloads before React renders again, so the `ready` effect never runs.
+    h.render();
+    for (const fn of [...(h.winListeners.get("pagehide") ?? [])]) fn();
+
+    assert.equal(h.pageviews.length, 1);
+    assert.equal(h.pageviews[0].cookieless, true);
+    assert.equal(h.pageviews[0].url, "https://langfuse.com/docs");
+    assert.equal(h.pageviews[0].options.transport, "sendBeacon");
+
+    // If the page survives after all, the next render must not resend it
+    h.render();
+    h.render();
+    t.mock.timers.tick(10_000);
+    assert.equal(h.pageviews.length, 1);
+  } finally {
+    h.cleanup();
+  }
+});
+
 test("PostHogProvider: client-side navigation during wait then accept sends both identified pageviews in order", (t) => {
   const t0 = new Date("2026-11-26T12:00:00.000Z");
   const h = createPostHogHarness(t, {

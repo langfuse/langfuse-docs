@@ -166,6 +166,8 @@ function createQueuedPageView(pathname: string): QueuedPageView {
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
   const isInitialPageView = useRef(true);
   const [ready, setReady] = useState(false);
   const [analyticsGranted, setAnalyticsGranted] = useState(false);
@@ -318,6 +320,14 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           const consent = readAnalyticsConsent();
           setAnalyticsGranted(applyAnalyticsConsent());
           if (consent === "unknown") {
+            // Queue the landing page now rather than in the `ready` effect: a
+            // pagehide before that effect runs would otherwise flush an empty
+            // queue and the landing pageview would never be sent.
+            const landingPath = pathnameRef.current;
+            if (landingPath) {
+              lastCapturedPath.current = landingPath;
+              queueRef.current.push(createQueuedPageView(landingPath));
+            }
             startHolding();
           } else {
             holdingRef.current = false;
