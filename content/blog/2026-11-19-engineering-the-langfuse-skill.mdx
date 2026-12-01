@@ -1,0 +1,208 @@
+---
+title: "How we stopped vibe-editing our agent skill"
+date: 2026/11/19
+description: "External agent skills run on other people's machines, where you cannot trace them. Here is how we engineer the Langfuse skill across 22k biweekly clones using Modal sandboxes, Skill Management, and Halo."
+tag: engineering, agents, evaluation
+author: Lotte
+---
+
+import { Frame } from "@/components/Frame";
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { SkillBoundaryDiagram } from "@/components/blog/SkillBoundaryDiagram";
+import { SkillDatasetItemDiagram } from "@/components/blog/SkillDatasetItemDiagram";
+import { SkillEngineeringLoopDiagram } from "@/components/blog/SkillEngineeringLoopDiagram";
+import { SkillOperationArchitectureDiagram } from "@/components/blog/SkillOperationArchitectureDiagram";
+import { SkillTestingHarnessDiagram } from "@/components/blog/SkillTestingHarnessDiagram";
+import { SkillTraceDiagram } from "@/components/blog/SkillTraceDiagram";
+import { SkillUniqueClonersChart } from "@/components/blog/SkillUniqueClonersChart";
+
+<BlogHeader
+  title="How we stopped vibe-editing our agent skill"
+  description="External agent skills run on other people's machines, where you cannot trace them. Here is how we engineer the Langfuse skill across 22k biweekly clones using Modal sandboxes, Skill Management, and Halo."
+  date="November 19, 2026"
+  authors={["lotteverheyden"]}
+/>
+
+<p className="bg-surface-cta-primary px-2 py-1 italic text-text-primary">Alternative title under consideration: "How to engineer an agent skill (instead of vibe-editing it)"</p>
+
+We started writing the [Langfuse skill](https://github.com/langfuse/skills/tree/main/skills/langfuse) earlier this year as part of our mission of [making Langfuse accessible to external coding agents](/blog/2026-02-13-will-you-be-my-cli).
+
+I remember when this all started. [skills.sh](https://skills.sh) was big, and we were refreshing the page to see how many people had downloaded our skill, because that download counter was the full extent of the data we had on how users were interacting with it.
+
+By now, a lot has changed, and our setup has matured significantly. We now have much more observability into how agents use it, plus a good setup for testing and measuring the skill's quality. And it's paying off: today, the `langfuse/skills` repository gets an average of 2,129 unique clones a day, with a steady upward trend, week over week.
+
+<SkillUniqueClonersChart />
+
+**How do we, as an AI observability and evals company, measure and improve our agent skill?** We introduced small improvements, then big ones, over the last months. 
+
+Following our own best practices, we wanted to get as close as possible to the [AI engineering loop](/academy/ai-engineering-loop), which is not always as straightforward when you work with a skill setup. We combine different mechanisms to mimic this loop as closely as possible:
+
+<SkillEngineeringLoopDiagram mode="internal" />
+
+<Callout type="info">
+This post talks about the setup of our setup and experimentation processes. If you're interested in what kinds of evals you should prioritize, see [How to evaluate an agent skill](/blog/2026-11-20-what-to-evaluate-in-an-agent-skill).
+</Callout>
+
+## Skills for your own agent vs. someone else's [#own-agent-vs-distributed]
+
+To understand _why_ getting to this [AI engineering loop](/academy/ai-engineering-loop) was not straightforward, we should talk about the different kinds of skills, since this influences how you can evaluate them.  We positioned the langfuse skill as a combination of both, see [more on that below](#bringing-everything-together). 
+
+### 1. Skills for an agent you own
+
+In this case, skills act like a more complex, modular system prompt for an agent you own.
+
+<SkillBoundaryDiagram variant="own-agent" />
+
+Because you control the agent harness, tools, and environment, you can trace every run, so you have good observability into how the skill is used, and you can act on what you see. Your evals are informed by real usage, and you can reliably measure improvements with the exact harness the agent will use in production.
+
+### 2. Distributed skills
+
+Distributed skills are shipped for other people to install into their own coding agents. Every time someone says _"use my skill to make your agent better at X"_, they are talking about this category. 
+
+<SkillBoundaryDiagram variant="distributed" />
+
+Once a user clones the skill on their machine, you (as the builder) have no control over the harness and no direct observability into how the agent runs. Without this observability, you can only evaluate and improve the skill through the offline half of the loop: curating datasets of representative user tasks to the best of your abilities and running different coding agents against them.
+
+<SkillEngineeringLoopDiagram mode="offline" />
+
+**One way to gather feedback on distributed skills** is to expose an endpoint for agents to provide feedback, and explicitly add instructions to the skill to submit feedback that way.
+
+We added both a `submitFeedback` MCP tool and an API endpoint to submit these. The feedback ends up in a Slack channel we monitor.
+
+<Frame fullWidth>
+  ![Langfuse Feedback Intake Slack message showing skill feedback submitted via the public API](/images/blog/2026-11-19-engineering-the-langfuse-skill/skill-feedback-slack.png)
+</Frame>
+
+<Callout type="warning">
+Be careful about users accidentally leaking information to you. We added instructions to ask the user for explicit permission before submitting feedback to us.
+
+```markdown filename="langfuse/skills/langfuse/references/skill-feedback.md"
+...
+Show every submitted field exactly as it will be sent and ask for explicit
+permission. Do not submit without approval.
+...
+```
+</Callout>
+
+## Bringing everything together in one loop [#bringing-everything-together]
+
+The Langfuse skill is used both as a skill for an agent we own ([Halo](/blog/2026-10-23-halo), who lives in the langfuse app) and as a [distributed skill for external coding agents](https://github.com/langfuse/skills). Because of this setup, we can actually complete the loop quite well.
+
+Everything starts from a single source of truth in [`langfuse/skills`](https://github.com/langfuse/skills) on GitHub, which ships to both Halo and external coding agents:
+
+<SkillOperationArchitectureDiagram />
+
+Both contribute value to the overall loop: Halo feeds live production traces (tracing & monitoring), while external coding agents are used more broadly and can give feedback through the feedback endpoints, although this is less frequent. These then feed into the evals used for measuring experiment results.
+
+<Callout type="info">
+We make heavy use of [Langfuse Skill Management](/docs/skill-management/overview) for the tracing and monitoring steps of Halo.
+</Callout>
+
+## Online observability and choosing what to improve (tracing & monitoring) [#online-observability]
+
+Every time Halo uses the skill, traces will show skill interactions through tool observations like `skill` and `skill_read`.
+
+<SkillTraceDiagram />
+
+On each generation, you see which skill versions were **Available** to the model and whether it **Requested** a skill.
+
+<Tabs items={["Skill available", "Skill requested"]}>
+<Tab>
+
+<Frame fullWidth>
+  ![Langfuse generation preview showing the langfuse v1 skill as available](/images/blog/2026-11-19-engineering-the-langfuse-skill/skill-generation-available.png)
+</Frame>
+
+</Tab>
+<Tab>
+
+<Frame fullWidth>
+  ![Langfuse generation preview showing the langfuse v1 skill requested with SKILL.md](/images/blog/2026-11-19-engineering-the-langfuse-skill/skill-generation-requested.png)
+</Frame>
+
+</Tab>
+</Tabs>
+
+<Callout type="info">
+**Why is this distinction between available and loaded files important?** 
+
+TODO: link to other post about this
+</Callout>
+
+On the `skill_read` tool call, you see the skill version and which specific skill files were loaded into context.
+
+<Frame fullWidth>
+  ![Langfuse skill_read tool observation showing 1 loaded skill and references/setting-up-evals.md loaded into context](/images/blog/2026-11-19-engineering-the-langfuse-skill/skill-tool-read.png)
+</Frame>
+
+To decide what to improve next, we combine these live traces with 
+- explicit feedback submitted through our feedback endpoints 
+- implicit [conversation signals](/academy/monitoring/capturing-signals#conversation-signals) such as users correcting or rephrasing their request
+
+## Offline evaluation & experimentation setup (datasets, experiment, evaluate) [#offline-test-harness]
+
+At a high level, our offline evaluation setup consists of a Langfuse project, Modal to spin up coding agents, and a [GitHub repo](https://github.com/langfuse/coding-agent-testing) for the code and test environment files we use to simulate realistic scenarios.
+
+<SkillTestingHarnessDiagram />
+
+### 1. Langfuse project with datasets, skills, and experiment results
+
+We maintain our datasets alongside versioned skills in [Langfuse Skill Management](/docs/skill-management/version-control), in a dedicated project. There are **datasets for specific use cases** (e.g., a dataset per skill sub-file), and two **routing datasets**:
+
+1. One to test whether the Langfuse skill gets invoked at all.
+2. One that tests invocation of specific reference files, mainly checking whether reference file descriptions are competing for the same use cases.
+
+Each dataset item follows a simple structure:
+
+- **Input:** the user prompt handed to the coding agent.
+- **Expected output:** varies depending on what we are evaluating (for example, a reference file the agent should load or criteria for a workflow).
+- **Metadata:** an optional `env_folder` field when we want the agent to spin up inside a specific starter environment from our [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing) repository.
+
+<SkillDatasetItemDiagram />
+
+We bake these `env_folder` starter environments into our Modal sandbox image so every run starts from an identical, realistic codebase.
+
+### 2. Triggering an experiment from Langfuse
+
+To test a change, we trigger a [remote experiment](/docs/evaluation/experiments/experiments-via-sdk#configure-webhook) directly from a dataset in the Langfuse UI. Langfuse sends a webhook `POST` to Modal with the dataset name, the coding agents to test, and which skill version to use:
+
+```json
+{
+  "run_configs": ["claude-code", "codex"],
+  "run_name": "skill-eval-v12",
+  "skill": {
+    "name": "langfuse",
+    "version": 12
+  }
+}
+```
+
+Triggering runs from the Langfuse UI means **anyone on the team can launch an experiment** without local scripts or credentials. 
+
+### 3. Running agents in isolated Modal sandboxes
+
+Modal's orchestrator fetches the dataset items and spins up an isolated sandbox for each `(dataset item × coding agent)` pair. Before an agent starts, the sandbox loads the item's starter codebase (if any) and installs the requested skill version from Langfuse.
+
+Because many test prompts ask the coding agent to create prompts, datasets, or traces in Langfuse, we optionally provide a **Langfuse scratch project** they can perform actions on.
+
+### 4. Collecting traces and comparing results in Langfuse
+
+Each sandbox sends traces to our coding-agent-testing Langfuse project via our observability plugins (e.g. [Claude Code](https://github.com/langfuse/claude-observability-plugin), [Codex](https://github.com/langfuse/codex-observability-plugin)), these are linked to their respective dataset items so we can score and compare runs side by side.
+
+## Putting the loop into practice [#putting-the-loop-into-practice]
+
+Combining the things above turns skill engineering back into standard AI engineering:
+
+- **Online tracing and monitoring** of Halo traces show us how the agent uses (or doesn't use) the skill in real life, and how it impacts the outcome for our users ([conversation signals](/academy/monitoring/capturing-signals#conversation-signals)). This step is rich in data, but does not cover our total audience
+- **Offline dataset building and experimentation** is inspired by what we learn from looking at Halo traces, and here we can test and evaluate candidate skill fixes in a structured manner. 
+- **Deployment** means publishing a verified change to `langfuse/skills` on GitHub for external coding agents and syncing the new version to Halo.
+
+## Ready to get started? [#how-to-engineer-your-own-skills]
+
+If you take anything away from this for engineering your skills, let it be this:
+
+**1. Manage skills as versioned artifacts and link them to traces.** The single biggest unlock for reliable skill improvement is linking skill changes to trace data, so you can measure the impact of your change. This is why we built [Skill Management](/docs/skill-management/overview) and why it's so powerful. Once these are linked, you can apply many [AI engineering best practices](/academy) to get to a killer setup. 
+
+**2. Test coding-agent workflows in isolated sandboxes.** And test many variants. Coding agents from different providers behave very differently, so it's important to test this. Also, ideally you test this in their own coding agent harness. 
+
+For a deeper look at what we actually evaluate and measure inside this harness, see [How to evaluate an agent skill](/blog/2026-11-20-what-to-evaluate-in-an-agent-skill).
