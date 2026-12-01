@@ -156,9 +156,7 @@ After saving, you can:
 
 Observation evaluators work the same in multi-threaded agents: each one scores a single step, such as one sub-agent's LLM call. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
 
-{/* Screenshot: Messages tab of a three-thread agent trace */}
-
-The `messages` key reads the first thread by default. To evaluate another thread, map the key to that thread's messages, for example `$[1].messages` for the second thread.
+The `messages` key reads the first thread by default. To evaluate another thread, map the key to that thread's messages, for example `$[1].messages` for the second thread. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents) for how each entry under **Threads** maps to a thread in the trace preview.
 
 See [Multi-threaded applications](/docs/observability/features/messages#multi-threaded) for how threads are built.
 

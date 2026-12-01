@@ -204,9 +204,29 @@ The selected LLM-as-a-Judge model and provider must support the media type. Lang
 
 Observation evaluators work the same in multi-threaded agents: each one scores a single step, such as one sub-agent's LLM call. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
 
-{/* Screenshot: Messages tab of a three-thread agent trace */}
+A trace variable reads the first thread by default. To evaluate another thread, open the variable's mapping and choose an entry under **Threads**:
 
-A trace variable reads the first thread by default. To evaluate another thread, map the variable to that thread's messages, for example `$[1].messages` for the second thread.
+- `[0]`, `[1]`, `[2]`, and so on: one thread, counted from `[0]` in the order the threads started.
+- `[*]`: every thread.
+- `last`: the last thread.
+
+In this `trip-planner` trace, one agent run produces three threads:
+
+<Frame fullWidth>
+  ![LLM-as-a-Judge Map variables step with the Threads list expanded. The entries [0], [1], and [2] point to threads 1.1, 1.2, and 1.3 of a trip-planner trace.](/images/docs/evaluation/llm-as-a-judge-multi-thread-mapping.png)
+</Frame>
+
+- **`[0]` is thread 1.1**, a guardrail call that checks the user's request and returns `{"intent": "plan_trip", "budget_usd": 2000}`.
+- **`[1]` is thread 1.2**, the main agent's work. It calls tools such as `search_activities`, `loadSkill`, and `get_restaurants`, then answers.
+- **`[2]` is thread 1.3**, a sub-agent that the main agent spawned to draft the day-by-day itinerary.
+
+The default mapping, `$[0].messages`, scores the guardrail call. To score the main agent's answer instead, expand `[1]` and press **Use** on `messages`, which maps the variable to `$[1].messages`.
+
+The trace preview first shows only the top-level threads. Thread 1.3 is nested under the main agent, so the preview hides it behind **1 nested thread hidden** until you click **Show**. The evaluator still reads it as `[2]`.
+
+<Frame fullWidth>
+  ![Trace preview with 1 nested thread hidden above threads 1.1 and 1.2](/images/docs/evaluation/llm-as-a-judge-nested-thread-hidden.png)
+</Frame>
 
 See [Multi-threaded applications](/docs/observability/features/messages#multi-threaded) for how threads are built.
 
