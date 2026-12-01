@@ -83,7 +83,6 @@ const DOOR_ORDER = [
 ];
 const DOOR_STYLES = ["adv-door-paper", "adv-door-red", "adv-door-forest"];
 const ORNAMENTS = [Snowflake, Star, Gift, TreePine];
-const OPENED_KEY = `langfuse-advent-${ADVENT_YEAR}-opened`;
 const VOLUME_KEY = "langfuse-advent-volume";
 
 const ALL_OPEN = 25;
@@ -96,11 +95,10 @@ const SNOWBALL_IGNORE =
   "a, button, input, textarea, select, label, summary, [role='dialog'], [data-no-snowball]";
 
 /**
- * Like a paper calendar, a door stays closed until the visitor opens it:
- * "today" is the glowing door for the current date, "ready" is an earlier
- * door the visitor hasn't opened yet.
+ * "today" is the glowing door for the current date. It is closed on every
+ * visit that day until the visitor opens it; from the next day it is open.
  */
-type DoorState = "locked" | "today" | "ready" | "open";
+type DoorState = "locked" | "today" | "open";
 
 /**
  * Highest day that can be opened, from the visitor's local clock, so door N
@@ -130,15 +128,15 @@ function getPreviewDay(now: Date): number | null {
   return Number.isInteger(day) && day >= 0 && day <= ALL_OPEN ? day : null;
 }
 
+/** `today` is the real calendar day, so past doors open even without content today. */
 function getDoorState(
   day: number,
-  unlocked: number | null,
+  today: number | null,
   opened: Set<number>,
 ): DoorState {
-  if (unlocked === null || day > unlocked || !getAdventDoor(day))
-    return "locked";
-  if (opened.has(day)) return "open";
-  return day === unlocked ? "today" : "ready";
+  if (today === null || day > today || !getAdventDoor(day)) return "locked";
+  if (day < today || opened.has(day)) return "open";
+  return "today";
 }
 
 function readStorage(key: string): string | null {
@@ -368,9 +366,7 @@ const DoorTile = memo(function DoorTile({
       ? `Door ${day}, locked`
       : state === "today"
         ? `Door ${day}, open today's door`
-        : state === "ready"
-          ? `Door ${day}, ready to open`
-          : `Door ${day}: ${door.title}`;
+        : `Door ${day}: ${door.title}`;
   return (
     <button
       type="button"
@@ -581,11 +577,9 @@ function DoorDialog({
 function StatusLine({
   unlocked,
   todayOpened,
-  allOpened,
 }: {
   unlocked: number | null;
   todayOpened: boolean;
-  allOpened: boolean;
 }) {
   if (unlocked === null) return <span>&nbsp;</span>;
   if (unlocked === 0) {
@@ -601,13 +595,9 @@ function StatusLine({
   if (unlocked === ALL_OPEN) {
     return (
       <span>
-        {LAST_ADVENT_DAY < 24
-          ? allOpened
-            ? "Merry Christmas! Explore the open doors."
-            : "Merry Christmas! Explore the available doors."
-          : allOpened
-            ? "All 24 doors are open. Merry Christmas!"
-            : "Merry Christmas! Every door is ready to open."}
+        {LAST_ADVENT_DAY === 24
+          ? "All 24 doors are open. Merry Christmas!"
+          : "Merry Christmas! Explore the open doors."}
       </span>
     );
   }
@@ -829,13 +819,6 @@ export function AdventCalendar() {
     // A sleeping laptop pauses timers, so recheck the date when the tab returns.
     const id = setInterval(update, 60_000);
     document.addEventListener("visibilitychange", update);
-
-    try {
-      const stored = JSON.parse(readStorage(OPENED_KEY) ?? "[]");
-      if (Array.isArray(stored)) setOpened(new Set(stored.map(Number)));
-    } catch {
-      // Ignore malformed storage and start with every door closed.
-    }
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", update);
@@ -849,14 +832,10 @@ export function AdventCalendar() {
     const match = /^#day-(\d+)$/.exec(window.location.hash);
     const day = match ? Number(match[1]) : null;
     if (!day || !getAdventDoor(day)) return;
-    const state = getDoorState(day, unlocked, opened);
-    if (state === "today" || state === "ready") {
-      const next = new Set(opened).add(day);
-      setOpened(next);
-      writeStorage(OPENED_KEY, JSON.stringify([...next]));
-    }
+    const state = getDoorState(day, calendarDay, opened);
+    if (state === "today") setOpened(new Set(opened).add(day));
     if (state !== "locked") setActiveDay(day);
-  }, [unlocked, opened, experience]);
+  }, [unlocked, calendarDay, opened, experience]);
 
   /** Throws a snowball at a point and returns the ms until it lands. */
   const throwAt = useCallback(
@@ -1019,7 +998,7 @@ export function AdventCalendar() {
         begin();
         return;
       }
-      const state = getDoorState(day, unlocked, opened);
+      const state = getDoorState(day, calendarDay, opened);
       trackAdvent("door_selected", {
         day,
         locked: state === "locked",
@@ -1052,11 +1031,7 @@ export function AdventCalendar() {
         const reveal = () => {
           if (revealed) return;
           revealed = true;
-          if (state !== "open") {
-            const next = new Set(opened).add(day);
-            setOpened(next);
-            writeStorage(OPENED_KEY, JSON.stringify([...next]));
-          }
+          if (state !== "open") setOpened(new Set(opened).add(day));
           showDoor(day);
         };
         const berlin = music.getFrame().mix > 0.5;
@@ -1144,12 +1119,13 @@ export function AdventCalendar() {
   };
 
   const openDays = ADVENT_DOORS.filter(
-    (door) => getDoorState(door.day, unlocked, opened) === "open",
+    (door) => getDoorState(door.day, calendarDay, opened) === "open",
   ).map((door) => door.day);
   const activeDoor =
     ADVENT_DOORS.find((door) => door.day === activeDay) ?? null;
-  const todayOpened = unlocked !== null && opened.has(unlocked);
-  const allOpened = openDays.length === ADVENT_DOORS.length;
+  // `unlocked` is the latest door with content, which may be a past day.
+  const todayOpened =
+    unlocked !== null && getDoorState(unlocked, calendarDay, opened) === "open";
 
   return (
     <div
@@ -1308,11 +1284,7 @@ export function AdventCalendar() {
 
       <section className="adv-calendar" aria-label="Advent calendar">
         <p className="adv-calendar-status" aria-live="polite">
-          <StatusLine
-            unlocked={unlocked}
-            todayOpened={todayOpened}
-            allOpened={allOpened}
-          />
+          <StatusLine unlocked={unlocked} todayOpened={todayOpened} />
         </p>
         <div className="adv-board overflow-hidden">
           <div className="adv-garland" aria-hidden>
@@ -1328,7 +1300,7 @@ export function AdventCalendar() {
                   day={day}
                   door={getAdventDoor(day)}
                   index={index}
-                  state={getDoorState(day, unlocked, opened)}
+                  state={getDoorState(day, calendarDay, opened)}
                   wiggle={wiggleDay === day}
                   onSelect={handleSelect}
                   onHover={hoverDoor}
