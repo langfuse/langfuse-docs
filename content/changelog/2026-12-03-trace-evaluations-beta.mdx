@@ -1,0 +1,60 @@
+---
+date: 2026-12-03
+title: Evaluate whole traces
+seoTitle: Langfuse trace evaluations beta
+description: Score whole agent runs. LLM-as-a-Judge, decision model, and code evaluators can now read a trace's messages.
+badge: Beta
+author: Marlies Mayerhofer
+ogImage: /images/docs/observability/messages-view-single-thread.png
+showOgInHeader: false
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, CircleHelp, MessagesSquare } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now evaluate whole traces. [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision model](/docs/evaluation/evaluation-methods/decision-models), and [code](/docs/evaluation/evaluation-methods/code-evaluators) evaluators read a trace's [messages](/docs/observability/features/messages) and score the whole agent run.
+
+{/* Launch video: once it is on static.langfuse.com/docs-videos, add a 16:9 gifStyle Video component here with a title and description, as in the skill management changelog. */}
+
+- **Judge a whole agent run.** Score whether the agent solved the user's task, with every tool call and intermediate answer in view.
+- **Check the messages in code.** Count tool calls, confirm that a required step ran, or validate the final answer with a code evaluator.
+- **Classify every conversation with a decision model.** Label how each run ended, such as `resolved`, `escalated`, or `abandoned`, as a categorical score you can filter and chart.
+
+## Get started [#get-started]
+
+Create an evaluator, choose **Traces** under **Evaluate**, and test it on matching traces before you attach a rule. It reads the same messages as the trace's **Messages** tab.
+
+<Frame fullWidth>
+  ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
+</Frame>
+
+{/* Screenshot: evaluator test panel on the Traces scope with a single-thread trace sample */}
+
+Trace evaluations are in open beta on Langfuse Cloud.
+
+{/* Replace the link below with the trace evaluations GitHub Discussion URL once it is published. */}
+
+Share feedback in the [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
+
+<Cards num={3}>
+  <Card
+    title="Evaluation targets"
+    href="/docs/evaluation/core-concepts#evaluation-targets"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Messages"
+    href="/docs/observability/features/messages"
+    icon={<MessagesSquare />}
+    arrow
+  />
+  <Card
+    title="Why does my trace have no messages?"
+    href="/faq/all/trace-has-no-messages"
+    icon={<CircleHelp />}
+    arrow
+  />
+</Cards>
