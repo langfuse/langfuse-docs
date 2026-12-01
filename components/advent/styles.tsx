@@ -815,6 +815,33 @@ export function AdventStyles() {
         animation: adv-wave 1.6s ease-in-out infinite;
       }
       @keyframes adv-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-18deg); } }
+      /* Santa hit by a snowball: splat, wipe it off, shake a fist. */
+      .adv-santa-body { transform-box: view-box; transform-origin: 70px 186px; }
+      .adv-figures .adv-santa:is(.is-splat, .is-wipe, .is-angry) { animation: none; }
+      .adv-figures .adv-santa:is(.is-splat, .is-wipe) .adv-santa-wave { animation-play-state: paused; }
+      .adv-santa.is-splat .adv-santa-body { animation: adv-santa-recoil .25s ease-out forwards; }
+      @keyframes adv-santa-recoil {
+        40% { transform: rotate(4deg) scale(1.04, .95); }
+        100% { transform: rotate(2deg); }
+      }
+      .adv-santa-wiper { transform-box: view-box; transform-origin: 36px 108px; animation: adv-santa-wipe .6s ease-in-out both; }
+      @keyframes adv-santa-wipe {
+        0% { transform: rotate(-8deg); }
+        45% { transform: rotate(24deg); }
+        100% { transform: rotate(-6deg); }
+      }
+      .adv-santa.is-wipe .adv-santa-splat circle { animation: adv-santa-snow-off .08s linear calc(var(--adv-wipe-at) * .6s) both; }
+      @keyframes adv-santa-snow-off { to { opacity: 0; transform: translateY(3px); } }
+      .adv-santa-crumbs circle { animation: adv-santa-crumb .45s ease-in calc(.12s + var(--adv-crumb) * .09s) both; }
+      @keyframes adv-santa-crumb {
+        0% { opacity: 0; }
+        20% { opacity: .9; }
+        100% { opacity: 0; transform: translateY(16px); }
+      }
+      .adv-figures .adv-santa.is-angry .adv-santa-wave { transform-origin: 104px 108px; animation: adv-santa-fist .16s ease-in-out infinite alternate; }
+      @keyframes adv-santa-fist { from { transform: rotate(-10deg); } to { transform: rotate(8deg); } }
+      .adv-santa-fume { stroke: color-mix(in srgb, #b3262e, #f2c14e calc(var(--adv-scene, 0) * 100%)); animation: adv-santa-fume .32s steps(2) infinite; }
+      @keyframes adv-santa-fume { 50% { opacity: .35; } }
       .adv-snowman-target { width: 100%; position: relative; border-radius: 12px; outline-offset: 4px; }
       .adv-snowman-target:focus-visible { outline: 2px solid var(--adv-accent-text); }
       .adv-snowman-score { position: absolute; top: 0; left: 0; width: 100%; font: 11px/1.5 var(--font-geist-mono), monospace; color: var(--adv-accent-text); }

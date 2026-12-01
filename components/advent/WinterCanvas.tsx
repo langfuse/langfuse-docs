@@ -5,7 +5,8 @@ import { canvasScale } from "./render-budget";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 export type WinterCanvasHandle = {
-  throwSnowball: (x: number, y: number) => void;
+  /** `splat: false` when the target draws its own splat, such as Santa. */
+  throwSnowball: (x: number, y: number, splat?: boolean) => void;
   /** A snowball thrown at the viewer: it grows on the way and splats on the screen. */
   throwBack: (fromX: number, fromY: number, toX: number, toY: number) => void;
   burst: (x: number, y: number) => void;
@@ -22,6 +23,7 @@ type Snowball = {
   duration: number;
   spin: number;
   incoming: boolean;
+  splat: boolean;
   seed: number;
 };
 
@@ -67,7 +69,7 @@ export const WinterCanvas = forwardRef<
   const wakeRef = useRef(() => {});
 
   useImperativeHandle(ref, () => ({
-    throwSnowball(x, y) {
+    throwSnowball(x, y, splat = true) {
       if (!active) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -86,6 +88,7 @@ export const WinterCanvas = forwardRef<
         duration: SNOWBALL_DURATION,
         spin: fromRight ? -1 : 1,
         incoming: false,
+        splat,
         seed: Math.random(),
       });
       wakeRef.current();
@@ -104,6 +107,7 @@ export const WinterCanvas = forwardRef<
         duration: THROW_BACK_DURATION,
         spin: toX < fromX ? -1 : 1,
         incoming: true,
+        splat: true,
         seed: Math.random(),
       });
       wakeRef.current();
@@ -240,15 +244,16 @@ export const WinterCanvas = forwardRef<
         if (raw >= 1) {
           impactRef.current?.(b.ex, b.ey);
           if (splats.current.length >= 16) splats.current.shift();
-          splats.current.push({
-            x: b.ex,
-            y: b.ey,
-            start: now,
-            seed: Math.random(),
-            scale: (b.incoming ? 2.6 : 1) * (1 + power * power * 1.2),
-            color,
-            duration: b.incoming ? SCREEN_SPLAT_DURATION : SPLAT_DURATION,
-          });
+          if (b.splat)
+            splats.current.push({
+              x: b.ex,
+              y: b.ey,
+              start: now,
+              seed: Math.random(),
+              scale: (b.incoming ? 2.6 : 1) * (1 + power * power * 1.2),
+              color,
+              duration: b.incoming ? SCREEN_SPLAT_DURATION : SPLAT_DURATION,
+            });
           const spread = (b.incoming ? 2 : 1) * (1 + power * 0.8);
           for (
             let i = 0;

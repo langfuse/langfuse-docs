@@ -55,12 +55,16 @@ import {
 } from "./WinterCanvas";
 import { ReindeerFlight, type ReindeerHandle } from "./Reindeer";
 import {
+  SANTA_ANGRY_MS,
+  SANTA_SPLAT_MS,
+  SANTA_WIPE_MS,
   SNOWMAN_HAND,
   SNOWMAN_MAX_BALLS,
   SNOWMAN_RELEASE_MS,
   SNOWMAN_THROW_MS,
   Santa,
   Snowman,
+  type SantaReaction,
 } from "./HeroFigures";
 import {
   ADVENT_DOORS,
@@ -79,7 +83,6 @@ const DOOR_ORDER = [
 ];
 const DOOR_STYLES = ["adv-door-paper", "adv-door-red", "adv-door-forest"];
 const ORNAMENTS = [Snowflake, Star, Gift, TreePine];
-const OPENED_KEY = `langfuse-advent-${ADVENT_YEAR}-opened`;
 const VOLUME_KEY = "langfuse-advent-volume";
 
 const ALL_OPEN = 25;
@@ -92,11 +95,10 @@ const SNOWBALL_IGNORE =
   "a, button, input, textarea, select, label, summary, [role='dialog'], [data-no-snowball]";
 
 /**
- * Like a paper calendar, a door stays closed until the visitor opens it:
- * "today" is the glowing door for the current date, "ready" is an earlier
- * door the visitor hasn't opened yet.
+ * "today" is the glowing door for the current date. It is closed on every
+ * visit that day until the visitor opens it; from the next day it is open.
  */
-type DoorState = "locked" | "today" | "ready" | "open";
+type DoorState = "locked" | "today" | "open";
 
 /**
  * Highest day that can be opened, from the visitor's local clock, so door N
@@ -126,15 +128,15 @@ function getPreviewDay(now: Date): number | null {
   return Number.isInteger(day) && day >= 0 && day <= ALL_OPEN ? day : null;
 }
 
+/** `today` is the real calendar day, so past doors open even without content today. */
 function getDoorState(
   day: number,
-  unlocked: number | null,
+  today: number | null,
   opened: Set<number>,
 ): DoorState {
-  if (unlocked === null || day > unlocked || !getAdventDoor(day))
-    return "locked";
-  if (opened.has(day)) return "open";
-  return day === unlocked ? "today" : "ready";
+  if (today === null || day > today || !getAdventDoor(day)) return "locked";
+  if (day < today || opened.has(day)) return "open";
+  return "today";
 }
 
 function readStorage(key: string): string | null {
@@ -364,9 +366,7 @@ const DoorTile = memo(function DoorTile({
       ? `Door ${day}, locked`
       : state === "today"
         ? `Door ${day}, open today's door`
-        : state === "ready"
-          ? `Door ${day}, ready to open`
-          : `Door ${day}: ${door.title}`;
+        : `Door ${day}: ${door.title}`;
   return (
     <button
       type="button"
@@ -670,6 +670,12 @@ export function AdventCalendar() {
   const dialogOpenRef = useRef(false);
   const deepLinkHandled = useRef(false);
   const snowmanRef = useRef<HTMLDivElement>(null);
+  const santaRef = useRef<HTMLDivElement>(null);
+  const [santaReaction, setSantaReaction] = useState<SantaReaction | null>(
+    null,
+  );
+  const santaTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const santaFrame = useRef(0);
   const [snowmanBalls, setSnowmanBalls] = useState(0);
   const [crumbling, setCrumbling] = useState(false);
   const crumblingRef = useRef(false);
@@ -814,13 +820,6 @@ export function AdventCalendar() {
     // A sleeping laptop pauses timers, so recheck the date when the tab returns.
     const id = setInterval(update, 60_000);
     document.addEventListener("visibilitychange", update);
-
-    try {
-      const stored = JSON.parse(readStorage(OPENED_KEY) ?? "[]");
-      if (Array.isArray(stored)) setOpened(new Set(stored.map(Number)));
-    } catch {
-      // Ignore malformed storage and start with every door closed.
-    }
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", update);
@@ -834,21 +833,17 @@ export function AdventCalendar() {
     const match = /^#day-(\d+)$/.exec(window.location.hash);
     const day = match ? Number(match[1]) : null;
     if (!day || !getAdventDoor(day)) return;
-    const state = getDoorState(day, unlocked, opened);
-    if (state === "today" || state === "ready") {
-      const next = new Set(opened).add(day);
-      setOpened(next);
-      writeStorage(OPENED_KEY, JSON.stringify([...next]));
-    }
+    const state = getDoorState(day, calendarDay, opened);
+    if (state === "today") setOpened(new Set(opened).add(day));
     if (state !== "locked") setActiveDay(day);
-  }, [unlocked, opened, experience]);
+  }, [unlocked, calendarDay, opened, experience]);
 
   /** Throws a snowball at a point and returns the ms until it lands. */
   const throwAt = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, splat = true) => {
       interactions.record("snowball_thrown", {}, true);
       if (slopRef.current > 0.5) shatterRef.current?.prepare();
-      canvasRef.current?.throwSnowball(x, y);
+      canvasRef.current?.throwSnowball(x, y, splat);
       return SNOWBALL_DURATION;
     },
     [interactions],
@@ -924,6 +919,36 @@ export function AdventCalendar() {
     }, CRUMBLE_MS);
   }, [throwBack, interactions]);
 
+  /** Every hit restarts Santa's reaction from the splat. */
+  const hitSanta = useCallback(() => {
+    santaTimers.current.forEach(clearTimeout);
+    cancelAnimationFrame(santaFrame.current);
+    interactions.record("santa_hit", {}, true);
+    setSantaReaction(null);
+    // Hidden tabs pause frames but not timers, so the steps start with the splat.
+    santaFrame.current = requestAnimationFrame(() => {
+      setSantaReaction("splat");
+      santaTimers.current = [
+        setTimeout(() => setSantaReaction("wipe"), SANTA_SPLAT_MS),
+        setTimeout(
+          () => setSantaReaction("angry"),
+          SANTA_SPLAT_MS + SANTA_WIPE_MS,
+        ),
+        setTimeout(
+          () => setSantaReaction(null),
+          SANTA_SPLAT_MS + SANTA_WIPE_MS + SANTA_ANGRY_MS,
+        ),
+      ];
+    });
+  }, [interactions]);
+  useEffect(
+    () => () => {
+      santaTimers.current.forEach(clearTimeout);
+      cancelAnimationFrame(santaFrame.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 || dialogOpenRef.current) return;
@@ -932,7 +957,17 @@ export function AdventCalendar() {
       if (!target?.closest(".adv-page") || target.closest(SNOWBALL_IGNORE)) {
         return;
       }
-      const landsIn = throwAt(e.clientX, e.clientY);
+      // Santa ignores pointer events, so a hit is a throw at his box. He
+      // draws his own splat so he can wipe it off.
+      const santa = santaRef.current?.getBoundingClientRect();
+      const hitsSanta =
+        !!santa &&
+        e.clientX >= santa.left &&
+        e.clientX <= santa.right &&
+        e.clientY >= santa.top &&
+        e.clientY <= santa.bottom;
+      const landsIn = throwAt(e.clientX, e.clientY, !hitsSanta);
+      if (hitsSanta) setTimeout(hitSanta, landsIn);
       const rect = snowmanRef.current?.getBoundingClientRect();
       if (
         !target.closest("[data-snowman]") &&
@@ -947,7 +982,7 @@ export function AdventCalendar() {
     };
     window.addEventListener("pointerdown", onPointerDown);
     return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [throwAt, hitSnowman]);
+  }, [throwAt, hitSnowman, hitSanta]);
 
   useEffect(() => {
     if (!toast) return;
@@ -974,7 +1009,7 @@ export function AdventCalendar() {
         begin();
         return;
       }
-      const state = getDoorState(day, unlocked, opened);
+      const state = getDoorState(day, calendarDay, opened);
       trackAdvent("door_selected", {
         day,
         locked: state === "locked",
@@ -1007,11 +1042,7 @@ export function AdventCalendar() {
         const reveal = () => {
           if (revealed) return;
           revealed = true;
-          if (state !== "open") {
-            const next = new Set(opened).add(day);
-            setOpened(next);
-            writeStorage(OPENED_KEY, JSON.stringify([...next]));
-          }
+          if (state !== "open") setOpened(new Set(opened).add(day));
           showDoor(day);
         };
         const berlin = music.getFrame().mix > 0.5;
@@ -1099,11 +1130,13 @@ export function AdventCalendar() {
   };
 
   const openDays = ADVENT_DOORS.filter(
-    (door) => getDoorState(door.day, unlocked, opened) === "open",
+    (door) => getDoorState(door.day, calendarDay, opened) === "open",
   ).map((door) => door.day);
   const activeDoor =
     ADVENT_DOORS.find((door) => door.day === activeDay) ?? null;
-  const todayOpened = unlocked !== null && opened.has(unlocked);
+  // `unlocked` is the latest door with content, which may be a past day.
+  const todayOpened =
+    unlocked !== null && getDoorState(unlocked, calendarDay, opened) === "open";
 
   return (
     <div
@@ -1230,8 +1263,8 @@ export function AdventCalendar() {
         </div>
       </header>
       <div className="adv-figures">
-        <div className="adv-santa-figure" aria-hidden>
-          <Santa />
+        <div className="adv-santa-figure" aria-hidden ref={santaRef}>
+          <Santa reaction={santaReaction} />
         </div>
         <Snowman
           ref={snowmanRef}
@@ -1278,7 +1311,7 @@ export function AdventCalendar() {
                   day={day}
                   door={getAdventDoor(day)}
                   index={index}
-                  state={getDoorState(day, unlocked, opened)}
+                  state={getDoorState(day, calendarDay, opened)}
                   wiggle={wiggleDay === day}
                   onSelect={handleSelect}
                   onHover={hoverDoor}
