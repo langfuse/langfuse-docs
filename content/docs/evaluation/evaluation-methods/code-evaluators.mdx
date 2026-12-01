@@ -86,17 +86,9 @@ Filter observations by type, name, metadata, or trace attributes such as tags. A
 </Tab>
 <Tab>
 
-<AvailabilityBanner
-  availability={{
-    hobby: "public-beta",
-    core: "public-beta",
-    pro: "public-beta",
-    enterprise: "public-beta",
-    selfHosted: "not-available",
-  }}
-/>
+Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
 
-A trace evaluator reads the trace's [messages](/docs/observability/features/messages). A trace matches the filters if at least one of its observations matches all of them.
+A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
 
 </Tab>
 </Tabs>
@@ -117,6 +109,8 @@ Read the trace's messages from `ctx.trace.threads[0].messages`. In TypeScript, t
 
 </Tab>
 </Tabs>
+
+To score observations and traces with the same evaluator, branch on the target type. See [Observations and traces in one evaluator](#observations-and-traces).
 
 ### Test the evaluator
 
@@ -321,7 +315,7 @@ function evaluate({
 
 ### Trace context [#trace-context]
 
-Trace evaluators receive the trace's [messages](/docs/observability/features/messages), grouped into threads. `ctx.observation` and `ctx.experiment` are not set, so code written for observations fails on traces. Types not defined below, such as `Score` and `EvaluationResult`, are the same as in the [observation context](#observation-context).
+Trace evaluators receive the trace's [messages](/docs/observability/features/messages), grouped into threads. `ctx.observation` and `ctx.experiment` are not set, so code written only for observations fails on traces; to handle both, see [Observations and traces in one evaluator](#observations-and-traces). Types not defined below, such as `Score` and `EvaluationResult`, are the same as in the [observation context](#observation-context).
 
 <LangTabs items={["Python", "TypeScript"]}>
 <Tab>
@@ -496,6 +490,69 @@ function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
 | `parts`                                                    | The message content: `text`, `reasoning`, `tool-call`, `tool-result`, `file`, `data`, or `custom` parts. In Python, threads, messages, and parts are dictionaries with the same keys. |
 | `ctx.target_type` (Python) / `ctx.targetType` (TypeScript) | `"trace"` for trace evaluators.                                                                                                                                                       |
 
+### Observations and traces in one evaluator [#observations-and-traces]
+
+One code evaluator can score both observations and traces. Check `ctx.target_type` (Python) or `ctx.targetType` (TypeScript), then read `ctx.observation` or `ctx.trace`. The value is `"trace"` on trace rules and `"observation"` on observation rules and in experiments, and only that target's context is set. In TypeScript, type the function as `evaluate(ctx: EvaluationContext<"observation" | "trace">)` so the check narrows `ctx`.
+
+<LangTabs items={["Python", "TypeScript"]}>
+<Tab>
+
+```python
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+    """Scores an observation or a trace, depending on the rule that runs it."""
+    if ctx.target_type == "trace":
+        has_answer = any(
+            message["role"] == "assistant"
+            for thread in ctx.trace.threads
+            for message in thread["messages"]
+        )
+    else:
+        has_answer = ctx.observation.output is not None
+
+    return EvaluationResult(
+        scores=[
+            Score(
+                name="Has answer",
+                value=has_answer,
+                data_type="BOOLEAN",
+                comment=f"Scored one {ctx.target_type}.",
+            )
+        ]
+    )
+```
+
+</Tab>
+<Tab>
+
+```ts
+function evaluate(
+  ctx: EvaluationContext<"observation" | "trace">,
+): EvaluationResult {
+  const hasAnswer =
+    ctx.targetType === "trace"
+      ? ctx.trace.threads.some((thread) =>
+          thread.messages.some((message) => message.role === "assistant"),
+        )
+      : ctx.observation.output != null;
+
+  return {
+    scores: [
+      {
+        name: "Has answer",
+        value: hasAnswer,
+        dataType: "BOOLEAN",
+        comment: `Scored one ${ctx.targetType}.`,
+      },
+    ],
+  };
+}
+```
+
+</Tab>
+</LangTabs>
+
+Attach the evaluator to an observation rule and a trace rule. To test both branches, switch between **Observations** and **Traces** under **Evaluate**.
+
 ### Score fields
 
 | Field                    | Description                                                                                                                                     |
@@ -581,17 +638,7 @@ function evaluate({
 
 ## Multi-threaded agents [#multi-threaded-agents]
 
-<AvailabilityBanner
-  availability={{
-    hobby: "public-beta",
-    core: "public-beta",
-    pro: "public-beta",
-    enterprise: "public-beta",
-    selfHosted: "not-available",
-  }}
-/>
-
-Observation evaluators work the same in multi-threaded agents: each one scores a single step, such as one sub-agent's LLM call. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
 
 `ctx.trace.threads` holds every thread, including nested threads that the trace preview hides by default. Loop over it to score all threads, as the [trace context](#trace-context) example does, or select one by index, for example `ctx.trace.threads[1]` for the second thread. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents) for how indices map to the threads in the trace preview.
 

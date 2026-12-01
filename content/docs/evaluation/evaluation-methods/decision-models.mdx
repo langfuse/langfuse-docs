@@ -76,17 +76,9 @@ Filter observations by type, name, metadata, or trace attributes such as tags. A
 </Tab>
 <Tab>
 
-<AvailabilityBanner
-  availability={{
-    hobby: "public-beta",
-    core: "public-beta",
-    pro: "public-beta",
-    enterprise: "public-beta",
-    selfHosted: "not-available",
-  }}
-/>
+Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
 
-A trace evaluator reads the trace's [messages](/docs/observability/features/messages). A trace matches the filters if at least one of its observations matches all of them.
+A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
 
 </Tab>
 </Tabs>
@@ -144,17 +136,7 @@ After saving, you can:
 
 ## Multi-threaded agents [#multi-threaded-agents]
 
-<AvailabilityBanner
-  availability={{
-    hobby: "public-beta",
-    core: "public-beta",
-    pro: "public-beta",
-    enterprise: "public-beta",
-    selfHosted: "not-available",
-  }}
-/>
-
-Observation evaluators work the same in multi-threaded agents: each one scores a single step, such as one sub-agent's LLM call. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
 
 The `messages` key reads the first thread by default. To evaluate another thread, map the key to that thread's messages, for example `$[1].messages` for the second thread. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents) for how each entry under **Threads** maps to a thread in the trace preview.
 

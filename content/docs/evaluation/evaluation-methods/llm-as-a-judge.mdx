@@ -74,7 +74,7 @@ Go to the Evaluators page and click **New evaluator**. Under **Start from scratc
 An evaluator defines how data is scored: its [judge prompt](/academy/evaluate/writing-evaluators#writing-a-good-llm-as-a-judge), model, score definition, and default variable mappings. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations or traces on which it runs.
 
 1. Select the model to use: the project default model or a dedicated model for this evaluator.
-2. Write or edit the evaluation prompt with `{{variables}}` for the data the judge needs, such as `{{input}}`, `{{output}}`, or `{{ground_truth}}`. See [Judge prompt](#judge-prompt) for message roles and media.
+2. Write or edit the evaluation prompt with `{{variables}}` for the data the judge needs, such as `{{input}}`, `{{output}}`, or `{{ground_truth}}`. See [Judge prompt](#judge-prompt) for prompt roles and media.
 3. Choose a [score type](/docs/evaluation/scores/overview#score-types): Numeric for values such as helpfulness from `0` to `1`, Categorical for labels, or Boolean for `true` / `false` decisions. For Categorical scores, define the allowed categories. You can allow multiple matches when more than one category may apply.
 
 ### Choose the scope [#choose-the-scope]
@@ -91,17 +91,9 @@ Filter observations by type, name, metadata, or trace attributes such as tags. A
 </Tab>
 <Tab>
 
-<AvailabilityBanner
-  availability={{
-    hobby: "public-beta",
-    core: "public-beta",
-    pro: "public-beta",
-    enterprise: "public-beta",
-    selfHosted: "not-available",
-  }}
-/>
+Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
 
-A trace evaluator reads the trace's [messages](/docs/observability/features/messages). A trace matches the filters if at least one of its observations matches all of them.
+A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
 
 </Tab>
 </Tabs>
@@ -166,19 +158,23 @@ After saving, you can:
   evaluator](/docs/evaluation/evaluation-methods/decision-models).
 </Callout>
 
-## Judge prompt [#judge-prompt]
+## Deep dive [#deep-dive]
 
-### Prompt message roles [#prompt-message-roles]
+### Judge prompt [#judge-prompt]
 
-Messages are sent to the LLM-as-a-Judge model in order. You do not need every role; a single **User** message is enough for a simple evaluator.
+#### Prompt roles [#prompt-roles]
 
-| Role          | When to use it                                                                                                                                                          | Example                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **System**    | Set stable evaluator instructions, its rubric, and constraints that apply to every case. A system message must be the first message.                                    | `You are a strict evaluator. Check whether the answer is grounded.`     |
-| **User**      | Provide the evaluation task and changing data through mapped variables.                                                                                                 | `Evaluate {{output}} against {{ground_truth}}.`                         |
-| **Assistant** | Add a few-shot example of how the LLM-as-a-Judge evaluator should respond, or represent an assistant turn before a follow-up user message in a multi-turn conversation. | `The answer is not grounded because it contradicts the reference text.` |
+<span id="prompt-message-roles" />
 
-### Multi-modal evaluation [#multi-modal-evaluation]
+A judge prompt is a sequence of turns, each with a role, that Langfuse sends to the LLM-as-a-Judge model in order. The turns belong to the evaluator itself; data from the scored observation or trace reaches the judge only through mapped `{{variables}}`. You do not need every role; a single **User** turn is enough for a simple evaluator.
+
+| Role          | When to use it                                                                                                                   | Example                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **System**    | Set stable evaluator instructions, its rubric, and constraints that apply to every case. A **System** turn must come first.      | `You are a strict evaluator. Check whether the answer is grounded.`     |
+| **User**      | Provide the evaluation task and changing data through mapped variables.                                                          | `Evaluate {{output}} against {{ground_truth}}.`                         |
+| **Assistant** | Add a few-shot example of how the LLM-as-a-Judge evaluator should respond, or an earlier reply before a follow-up **User** turn. | `The answer is not grounded because it contradicts the reference text.` |
+
+#### Multi-modal evaluation [#multi-modal-evaluation]
 
 LLM-as-a-Judge evaluators can score observations that contain images, audio, documents, and other media. Add a variable such as `{{input}}` or `{{output}}` to the evaluator prompt, then map it to an observation field that contains [Langfuse media](/docs/observability/features/multi-modality). Langfuse resolves the media reference and sends the attachment to the LLM-as-a-Judge model together with the surrounding text.
 
@@ -190,19 +186,9 @@ For example, use multi-modal evaluators to:
 
 The selected LLM-as-a-Judge model and provider must support the media type. Langfuse returns an evaluator error if the media cannot be sent to that model. Self-hosters can configure media delivery and attachment size limits with the [`LANGFUSE_EVALUATOR_MEDIA_*` environment variables](/self-hosting/configuration#llm-as-a-judge-media).
 
-## Multi-threaded agents [#multi-threaded-agents]
+### Multi-threaded agents [#multi-threaded-agents]
 
-<AvailabilityBanner
-  availability={{
-    hobby: "public-beta",
-    core: "public-beta",
-    pro: "public-beta",
-    enterprise: "public-beta",
-    selfHosted: "not-available",
-  }}
-/>
-
-Observation evaluators work the same in multi-threaded agents: each one scores a single step, such as one sub-agent's LLM call. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
 
 A trace variable reads the first thread by default. To evaluate another thread, open the variable's mapping and choose an entry under **Threads**:
 
@@ -230,13 +216,13 @@ The trace preview first shows only the top-level threads. Thread 1.3 is nested u
 
 See [Multi-threaded applications](/docs/observability/features/messages#multi-threaded) for how threads are built.
 
-## Where evaluators run [#where-evaluators-run]
+### Where evaluators run [#where-evaluators-run]
 
 LLM-as-a-Judge evaluators are executed by the Langfuse **worker**: it picks up each matching observation or trace from a queue, renders the evaluation prompt, calls the model through the project's [LLM connection](/docs/administration/llm-connection), and writes the resulting score back. Nothing runs inside your application or in the browser.
 
 For self-hosted deployments this means the worker container — not the web container and not your instrumented application — needs network egress to the LLM provider or gateway configured in the LLM connection, and the [SSRF allowlist variables](/docs/administration/llm-connection#blocked-ip-address) apply to that call. Scale the LLM-as-a-Judge execution queue with `LANGFUSE_LLM_AS_JUDGE_EXECUTION_WORKER_CONCURRENCY` (default `5`); the legacy evaluation queue uses `LANGFUSE_EVAL_EXECUTION_WORKER_CONCURRENCY`. On Langfuse Cloud, evaluators run in Langfuse's infrastructure. [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) use a separate worker queue and sandbox.
 
-## Programmatic setup via API [#api]
+### Programmatic setup via API [#api]
 
 Beyond the UI, you can set up and manage LLM-as-a-Judge evaluation programmatically through the public API. This is useful for version-controlling your evaluation setup, replicating it across projects, or automating rollouts from a deployment pipeline.
 

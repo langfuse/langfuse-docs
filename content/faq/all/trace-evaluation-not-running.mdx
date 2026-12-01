@@ -16,7 +16,7 @@ You've attached an evaluator to a trace rule, but no scores appear on your trace
 
 ## The trace is still receiving observations [#idle-time]
 
-A trace rule scores a trace once it stops receiving observations. By default, Langfuse waits 10 minutes after the last observation arrives. To change the wait, edit **Idle time** in the rule's filter step. The setting applies to all trace rules in the project.
+A trace rule scores a trace once it stops receiving observations. By default, Langfuse waits 10 minutes after the last observation arrives. To change the wait, edit **Idle time** in the rule's filter step, from 60 to 3,600 seconds. The setting applies to all trace rules in the project.
 
 ## The rule does not match the trace [#rule-filters-and-sampling]
 
@@ -36,9 +36,9 @@ Trace evaluators read the trace's [messages](/docs/observability/features/messag
 
 ## The evaluator reads observation data [#scope-mismatch]
 
-An evaluator tested on observations reads observation fields, which traces don't provide. If you attach it to a trace rule, the rule dialog shows a warning on the evaluator.
+An evaluator tested on observations reads observation fields, which traces don't provide.
 
-- **LLM-as-a-Judge and decision models:** remap each listed variable to the trace's messages before you save the rule.
-- **Code evaluators:** the rule saves with the warning, but the evaluator fails on every trace unless the function reads `ctx.trace`.
+- **LLM-as-a-Judge and decision models:** if you attach the evaluator to a trace rule, the rule dialog shows a warning on it. Remap each listed variable to the trace's messages before you save the rule.
+- **Code evaluators:** the rule dialog shows no warning, because code evaluators have no variable mapping. The evaluator fails on every trace unless the function reads `ctx.trace`. To use one evaluator for both, [branch on the target type](/docs/evaluation/evaluation-methods/code-evaluators#observations-and-traces).
 
 Still stuck? Reach out to [support](/support).
