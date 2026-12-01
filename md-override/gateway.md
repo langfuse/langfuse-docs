@@ -22,7 +22,7 @@ Figure: AI Gateway overview.
 3. The AI Gateway calls the model provider (Anthropic, OpenAI, Google AI, Bedrock and more) and returns the response.
 4. Langfuse tracing captures every request, usage only or in full.
 
-## Control your company's AI usage
+## From AI spend to better AI usage
 
 - **See all spend.** Monitor and govern all AI spend in real time, not when the monthly invoice arrives. The [spend dashboard](/docs/gateway/features/analytics) shows cost by model, user and key, [attributed](/docs/gateway/features/api-keys#key-metadata) to each person, service or team.
 - **Cap model costs.** Set daily, weekly or monthly [budgets](/docs/gateway/features/budgets). Requests stop at the limit, with [email warnings](/docs/gateway/features/budgets#email-alerts) at 85% and 95%.
