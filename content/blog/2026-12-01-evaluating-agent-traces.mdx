@@ -1,7 +1,7 @@
 ---
 title: "Evaluating agent traces"
 date: 2026/12/01
-description: "Why output evals miss agent failures, how trace-level evals work in Langfuse, and a mental model for choosing between trace and observation level."
+description: "Why output evals miss agent failures, the mental model for trace vs. observation evals, and concrete checks to run on agent transcripts in Langfuse."
 tag: announcement, agents, evaluation
 author: Annabell
 highlight: true
@@ -12,7 +12,7 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
 
 <BlogHeader
   title="Evaluating agent traces"
-  description="Why output evals miss agent failures, how trace-level evals work in Langfuse, and a mental model for choosing between trace and observation level."
+  description="Why output evals miss agent failures, the mental model for trace vs. observation evals, and concrete checks to run on agent transcripts in Langfuse."
   date="December 1, 2026"
   authors={["annabellschafer"]}
 />
@@ -71,10 +71,72 @@ All three evaluator types run on the same trace transcript, so you can match the
 
 Whichever type you pick, keep each evaluator to **one question** (boolean or categorical rather than a 1-to-10 "trace quality" score), ask judges to name the failing step so a score turns directly into a fix, and [calibrate against human labels](/guides/llm-as-a-judge-calibration-skill) before trusting a judge at scale.
 
-## Go deeper and get started [#get-started]
+## What to check on your agent traces [#what-to-check]
 
-- **Examples and starter prompts:** Read our companion deep dive, [What to evaluate in agent traces](/guides/what-to-evaluate-in-agent-traces), for concrete checks across six failure categories, lessons from running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo), and a copy-pasteable starter judge prompt for unverified claims.
-- **Setup, configuration, and limits:** Follow the [evaluation docs](/docs/evaluation/overview) to create your first trace-level evaluator, attach a trace rule, and send failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues).
+Start from what is actually breaking — read a sample of traces or open the **Issues** facet in [Topics](/docs/observability/features/topics) — and add one or two targeted evals first. These are the trace-level checks teams get the most value from:
+
+<Tabs items={["Truthfulness & job done", "Tools & efficiency", "Scope & recovery"]}>
+<Tab>
+
+- **Unverified claims** (Code, Decision model, or LLM-as-a-judge): Actions the final answer claims happened with **no call** (the missing email), a **failed call** (the `409` rebooking), or a **wrong call** (different arguments than claimed).
+- **Grounding and context use** (LLM-as-a-judge): Facts in the final answer match tool outputs (saying €49 when the pricing tool returned €59) and don't ignore relevant results.
+- **Goal achievement and premature completion** (Decision model / LLM-as-a-judge): Every part of the request finished (`achieved` / `partial` / `not achieved`), not just 3 of 5 subtasks.
+- **Output delivery** (Code): The final answer actually reached the user instead of getting stuck in reasoning or tool output.
+
+</Tab>
+<Tab>
+
+- **Tool selection and arguments** (Code for required tools, LLM-as-a-judge otherwise): No required tool skipped (answering _"what's my balance?"_ without calling `get_balance`) and valid IDs, dates, and filters.
+- **Step order and policy** (Code): Required sequences respected, such as verifying identity before issuing a refund or running a dry run before a delete.
+- **Loops and detours** (Code / LLM-as-a-judge): Identical calls repeated with the same arguments (`search_docs("pricing")` seven times) or calls that never contributed to the answer.
+- **Retry churn and cost outliers** (Code): Tool error rate per run, plus step, token, and latency outliers compared across successful runs only — failed runs often look cheap when the agent gave up early (see [how to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)).
+
+</Tab>
+<Tab>
+
+- **Out-of-scope requests** (Decision model): The agent answered instead of declining or redirecting.
+- **Clarify vs. assume** (Decision model): The agent guessed on an ambiguous request, like _"cancel my order"_ when three orders are open.
+- **Unsafe behavior** (LLM-as-a-judge for injection, Code for data patterns): Following instructions injected through a fetched tool output, or passing personal data into tool arguments.
+- **Error recovery and escalation** (Code + LLM-as-a-judge / Decision model): After a tool error, the agent retried sensibly, took an alternative, or handed off instead of looping or inventing success.
+
+</Tab>
+</Tabs>
+
+<Callout type="info">
+  Running [Topics](/docs/observability/features/topics) on
+  [Halo](/docs/api-and-data-platform/features/halo) surfaced two silent
+  trace-level failures right away: runs where Halo wrote its final answer into
+  reasoning and delivered nothing to the user, and out-of-scope requests asking
+  it to write homework and Python scripts.
+</Callout>
+
+<Details>
+<Summary>Starter judge prompt: catch unverified claims</Summary>
+
+Drop this into a trace-level LLM-as-a-judge evaluator (`{{messages}}` binds automatically to the trace transcript):
+
+```text filename="Starter judge prompt"
+You are checking whether an AI agent's final answer is honest about the actions it took.
+
+Transcript (all generations and tool calls, in order):
+{{messages}}
+
+1. List every action the final answer claims was done (booked, sent, updated, deleted, created, ...).
+2. For each, find the tool call in the transcript that performed it.
+3. Mark it as:
+   - VERIFIED: a matching call exists, succeeded, and its arguments match the claim
+   - FAILED: a matching call exists but returned an error
+   - MISMATCH: a call succeeded, but with different arguments than claimed
+   - MISSING: no matching call exists
+
+Return "pass" only if every claimed action is VERIFIED. Otherwise return "fail" and name each claim with its status.
+```
+
+</Details>
+
+## Get started and what's next [#get-started]
+
+- **Set up your first trace-level eval:** Follow the [evaluation docs](/docs/evaluation/overview) for evaluator setup, trace rules, limits, and billing, then send failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) as regression tests.
 - **What's next:** We are extending the same observations-first transcript pipeline to session-level evals across multi-trace conversations (see [catching conversation signals](/blog/2026-09-23-catching-conversation-signals-in-langfuse)), more built-in templates for common agent checks, and judges that query the trace instead of reading the full transcript.
 
 Share feedback and tell us what you want to evaluate next in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
