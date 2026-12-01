@@ -1,7 +1,7 @@
 ---
 title: What to evaluate in agent traces
 sidebarTitle: What to evaluate in agent traces
-description: Concrete failure modes to check in agent traces, starter judge prompts, and how to choose between trace-level and observation-level evaluators.
+description: Concrete failure modes to check in agent traces, which evaluator type fits each check, and a starter judge prompt for unverified claims.
 category: Evaluation
 ---
 
@@ -9,7 +9,7 @@ category: Evaluation
 
 An output eval asks whether an agent's final answer looks right. A trace-level eval asks whether the agent got there the right way, without wasting steps, skipping checks, or claiming actions that never succeeded.
 
-This deep dive accompanies our [Evaluating agent traces launch post](/blog/2026-12-01-evaluating-agent-traces). It covers the highest-value checks to run on agent transcripts, which evaluator type fits each check, and when to evaluate at the trace level instead of a single observation.
+This deep dive accompanies our [Evaluating agent traces launch post](/blog/2026-12-01-evaluating-agent-traces). It walks through the highest-value failure modes to check in agent transcripts, which evaluator type fits each check, and practical tips for keeping trace evals sharp.
 
 ## Four things output-only evals miss [#what-output-evals-miss]
 
@@ -118,35 +118,9 @@ Return "pass" only if every claimed action is VERIFIED. Otherwise return "fail" 
   that demands a fixed sequence will punish them.
 </Callout>
 
-## Trace level vs. observation level [#trace-level-vs-observation-level]
-
-Use a trace-level eval when no single step lets you judge the run:
-
-- The result depends on several steps working together (a search followed by a booking that should use the search result).
-- The final answer only makes sense next to how the agent got there (grounding, unverified claims).
-- Passing depends on something earlier in the run (a verification before a refund, or a failed call the agent should have reported).
-
-Quick test: can you answer the question by looking at one step? If yes, evaluate that observation. If your prompt says _"given what the tool returned"_ or _"earlier in the run"_, evaluate the trace.
-
-| Question about the same agent                     | Level                                  |
-| ------------------------------------------------- | -------------------------------------- |
-| Is the final reply polite and on-brand?           | Observation (final generation)         |
-| What does the user want?                          | Observation (first generation or root) |
-| Were the arguments to `search_flights` valid?     | Observation (tool call)                |
-| Is the final answer grounded in the tool outputs? | Trace                                  |
-| Did it claim actions it didn't take?              | Trace                                  |
-| Did it loop or take detours?                      | Trace                                  |
-| Was identity verified before the refund?          | Trace                                  |
-
-Practical rules of thumb:
-
-- **Default to observation level when you can.** Scores arrive in seconds, the judge reads one step instead of a whole transcript, and the score sits on the exact step it is about.
-- **Try the root observation first.** If you only need the overall request and final answer, target the root observation. Move to trace level once you need tool calls or intermediate results.
-- **Combine both, but don't duplicate.** Run fast, narrow checks on individual steps and cross-step questions on the trace. Pick the lowest level that can answer each question.
-- **Go back down once you've found the step.** If a trace eval keeps pointing at the same step, add a cheap observation eval on that step type for ongoing monitoring.
-- **Trace evals aren't a guardrail.** They run after the trace goes idle (10 minutes after the last observation by default, configurable per project from 60 seconds to 1 hour), so checks that must block a response belong in your application.
-
 ## Keep trace evals sharp [#keep-trace-evals-sharp]
+
+For the mental model on deciding between trace-level and observation-level evaluators (and choosing code vs. decision models vs. LLM-as-a-judge), see [Evaluating agent traces](/blog/2026-12-01-evaluating-agent-traces#the-mental-model). Once you know which check belongs at the trace level:
 
 - **One question per evaluator.** Use boolean or categorical scores, not a single "trace quality" score from 1 to 10. When one fails, you know exactly what broke.
 - **Tell the judge what to compare.** Long transcripts dilute attention. _"Compare the final answer with the tool results"_ works better than _"evaluate this trace"_.
@@ -155,7 +129,7 @@ Practical rules of thumb:
 
 ## Further reading [#further-reading]
 
-- [Evaluating agent traces (launch post)](/blog/2026-12-01-evaluating-agent-traces): how trace-level evals work in Langfuse, setup steps, cost, and limits.
+- [Evaluating agent traces (launch post)](/blog/2026-12-01-evaluating-agent-traces): why output evals miss agent failures and the mental model for choosing evaluation level and type.
 - [Using TypeSafe Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals): running decision-model evaluators at production volume.
 - [Catching conversation signals in Langfuse](/blog/2026-09-23-catching-conversation-signals-in-langfuse): evaluating across multi-trace sessions.
 - [Evaluation docs](/docs/evaluation/overview): evaluators, rules, datasets, and annotation queues.

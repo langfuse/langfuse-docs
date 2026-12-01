@@ -1,7 +1,7 @@
 ---
 title: "Evaluating agent traces"
 date: 2026/12/01
-description: "Run code evaluators, decision models, and LLM-as-a-judge on full agent transcripts in Langfuse to catch unverified claims, tool loops, and broken steps."
+description: "Why output evals miss agent failures, how trace-level evals work in Langfuse, and a mental model for choosing between trace and observation level."
 tag: announcement, agents, evaluation
 author: Annabell
 highlight: true
@@ -12,7 +12,7 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
 
 <BlogHeader
   title="Evaluating agent traces"
-  description="Run code evaluators, decision models, and LLM-as-a-judge on full agent transcripts in Langfuse to catch unverified claims, tool loops, and broken steps."
+  description="Why output evals miss agent failures, how trace-level evals work in Langfuse, and a mental model for choosing between trace and observation level."
   date="December 1, 2026"
   authors={["annabellschafer"]}
 />
@@ -33,52 +33,50 @@ Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, 
 5. generation  -> "Done! I've rebooked you on LH 1236 ... and sent the confirmation"
 ```
 
-The rebooking returned a `409`, and `send_email` was never called. To catch failures like this, you have to evaluate the trace.
+The rebooking returned a `409`, and `send_email` was never called. You cannot catch failures like this from the final answer alone. You have to evaluate the trace.
 
-Langfuse now runs [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run, with every generation and tool call in order.
+Langfuse now runs [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on the full transcript of an agent run, with every generation and tool call in order. Scores land on the trace, ready for filtering, [custom dashboards](/docs/metrics/features/custom-dashboards), and [alerts](/docs/observability/features/alerts). Built on Langfuse v4's observations-first data model, Langfuse assembles the transcript once per finished trace and fans it out to every matching evaluator. (Migrating from legacy v3 trace-level evaluators? See the [migration guide](/faq/all/llm-as-a-judge-migration).)
 
-## How trace-level evals work [#how-trace-level-evals-work]
+## The mental model: two decisions [#the-mental-model]
 
-A trace-level evaluator runs once per trace, after the trace goes idle (10 minutes after the last observation by default, configurable per project from 60 seconds to 1 hour). Langfuse builds a deduplicated transcript from the trace's `GENERATION` and matching `TOOL` observations, then fans that transcript out to every matching evaluator:
+When you start evaluating an agent, almost every design choice comes down to two questions: **at which level** to evaluate, and **with which evaluator type**.
 
-- **[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)** for structural checks: loops, step order, required tools, and error rates. Deterministic, free in model calls, and unaffected by long traces.
-- **[Decision models](/docs/evaluation/evaluation-methods/decision-models)** for typed verdicts (`yes` / `no`, labels, or rubrics) at production volume (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
-- **[LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)** for reasoning across steps: grounding, unverified claims, and context use.
+### 1. Trace level vs. observation level [#trace-level-vs-observation-level]
 
-Scores land on the trace, so you can filter traces by them, build [custom dashboards](/docs/metrics/features/custom-dashboards), and set [alerts](/docs/observability/features/alerts). Running on Langfuse v4's observations-first data model, Langfuse builds the transcript once per trace instead of re-querying for every evaluator. If you are migrating from legacy v3 trace-level evaluators, see the [migration guide](/faq/all/llm-as-a-judge-migration).
+Start with a quick test: can you answer the eval question by looking at a single step? If yes, evaluate that observation — scores arrive in seconds, cost less, and attach to the exact step they describe. If your check says _"given what the tool returned"_ or _"earlier in the run"_, evaluate the trace.
 
-## What to evaluate, and at which level [#what-to-evaluate]
+| Question about the same agent                     | Level                                  |
+| ------------------------------------------------- | -------------------------------------- |
+| Is the final reply polite and on-brand?           | Observation (final generation)         |
+| What does the user want?                          | Observation (first generation or root) |
+| Were the arguments to `search_flights` valid?     | Observation (tool call)                |
+| Is the final answer grounded in the tool outputs? | Trace                                  |
+| Did it claim actions it didn't take?              | Trace                                  |
+| Did it loop or take detours?                      | Trace                                  |
+| Was identity verified before the refund?          | Trace                                  |
 
-Default to observation-level evals whenever a single step can answer the question (tone, user intent, or tool argument shape): scores arrive in seconds, cost less, and attach to the exact step. Move to trace level when passing depends on multiple steps working together — unverified claims, grounding against tool outputs, tool loops, policy order, silent delivery failures, or error recovery.
+Three rules make the two levels work well together:
 
-For a full breakdown of what to check in agent traces — including real examples from [Halo](/docs/api-and-data-platform/features/halo) and [Topics](/docs/observability/features/topics), a copy-pasteable starter judge prompt for unverified claims, and a trace-vs-observation decision table — read our companion guide: [What to evaluate in agent traces](/guides/what-to-evaluate-in-agent-traces).
+- **Combine both without duplicating.** Try the root observation first if you only need overall input and final output. Once a trace eval keeps pointing at the same step, add a cheap observation eval on that step type for ongoing monitoring.
+- **Judge the path, not a fixed script.** Agents often find valid routes you did not plan for, and an eval that demands one expected sequence of steps will punish them.
+- **Trace evals aren't a live guardrail.** They run after the trace completes, so checks that must block a response still belong in your application.
 
-## Get started [#get-started]
+### 2. Which evaluator type to pick [#which-evaluator-type]
 
-Start from what is breaking — read a sample of traces or open the **Issues** facet in [Topics](/docs/observability/features/topics) — and add one or two targeted evals first.
+All three evaluator types run on the same trace transcript, so you can match the cost and precision of each check to the question:
 
-1. Go to **Evaluators → New evaluator** and choose **LLM-as-a-Judge**, **Decision model**, or **Code evaluator**.
-2. In the test panel, switch the target toggle from **Observations** to **Traces**. Blank judge prompts switch to `{{messages}}` bound to the trace transcript; code evaluators receive structured threads on `ctx.trace.threads`.
-3. Pick a template from the gallery or write your own prompt, typed questions, or code.
-4. Click **Run test** on sample traces and inspect both the score and the reasoning.
-5. Save with a **Trace** rule: filter by agent, environment, or tag, set a sampling rate, and adjust **Idle time** if needed.
+- **[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)** when the transcript answers the question structurally: loops, step order, required tools, error rates, and step outliers. Deterministic, zero model cost, and unaffected by long traces.
+- **[Decision models](/docs/evaluation/evaluation-methods/decision-models)** when you need a typed verdict at production volume: `yes` / `no`, a label, or `achieved` / `partial` / `not achieved` (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals)).
+- **[LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)** when the check takes reasoning across steps: grounding, unverified claims, and context use.
 
-Filter the tracing table by failing scores, add those traces to a [dataset](/docs/evaluation/experiments/datasets) or [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) as regression tests, and [calibrate your judges against human labels](/guides/llm-as-a-judge-calibration-skill) before relying on them at scale.
+Whichever type you pick, keep each evaluator to **one question** (boolean or categorical rather than a 1-to-10 "trace quality" score), ask judges to name the failing step so a score turns directly into a fix, and [calibrate against human labels](/guides/llm-as-a-judge-calibration-skill) before trusting a judge at scale.
 
-<Callout type="info">
-  **Two things to keep in mind:** Transcripts include only `GENERATION` and
-  matching `TOOL` observations (plain `SPAN`, `EVENT`, `RETRIEVER`, and
-  `GUARDRAIL` spans, root span I/O, and unmatched tool calls are excluded).
-  Because trace evals run after a trace goes idle, they are for monitoring and
-  improvement rather than live guardrails.
-</Callout>
+## Go deeper and get started [#get-started]
 
-## Cost, limits, and what's next [#cost-limits-and-whats-next]
+- **Examples and starter prompts:** Read our companion deep dive, [What to evaluate in agent traces](/guides/what-to-evaluate-in-agent-traces), for concrete checks across six failure categories, lessons from running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo), and a copy-pasteable starter judge prompt for unverified claims.
+- **Setup, configuration, and limits:** Follow the [evaluation docs](/docs/evaluation/overview) to create your first trace-level evaluator, attach a trace rule, and send failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues).
+- **What's next:** We are extending the same observations-first transcript pipeline to session-level evals across multi-trace conversations (see [catching conversation signals](/blog/2026-09-23-catching-conversation-signals-in-langfuse)), more built-in templates for common agent checks, and judges that query the trace instead of reading the full transcript.
 
-- **Cost and billing:** Judge and decision-model token costs scale with transcript length on your own [LLM connection](/docs/administration/llm-connection), and every judge run is traced (`langfuse-llm-as-a-judge`). Use filters, sampling, and code evaluators on high-volume agents. On Langfuse Cloud, each score and execution trace counts toward [billable units](/docs/administration/billable-units).
-- **Context window and size limits:** Transcripts are not silently truncated. If a transcript exceeds your judge model's context window, the provider rejects that call and Langfuse records an error without affecting other traces. Traces over 50 MiB of events or serialized transcripts over 1,000,000 characters are skipped; code evaluators keep the standard 5.5 MB payload and 2-second timeout.
-- **What's next:** Session-level evals across multi-trace conversations (see [catching conversation signals](/blog/2026-09-23-catching-conversation-signals-in-langfuse)), more built-in agent templates, and judges that query the trace instead of reading the full transcript.
-
-Read the [evaluation docs](/docs/evaluation/overview) for full setup details, and share feedback in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
+Share feedback and tell us what you want to evaluate next in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
 
 <CustomerStoryCTA />
