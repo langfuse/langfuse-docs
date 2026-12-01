@@ -1,23 +1,31 @@
 Hi {firstName},
 
-November was launch month. The AI Gateway and Topics both went into public beta, the trace view got a redesign, and audit logs now cover reads. Here's what's new:
+November was launch month. The AI Gateway and Topics both went into public beta, traces and sessions got a new UI, and audit logs now cover reads. Here's what's new:
 
-- **AI Gateway public beta:** one entry point for your apps and coding agents, now with nine providers, budgets, and per-key model restrictions.
+- **AI Gateway public beta:** one entry point for your apps and coding agents, now with nine providers, budgets, and guardrails that block or redact PII and secrets.
 - **Topics public beta:** your production traces clustered by intent, sentiment, outcome, and issues.
-- **Redesigned trace view:** large agent traces are easier to read, in the full page, the side peek, and on small screens.
+- **New UI for traces and sessions:** redesigned trace and session views, built for large agent traces and long conversations.
 - **Read-access audit logs:** record who read traces, scores, sessions, and experiments, not only who changed them.
 - **Langfuse skills via MCP:** one MCP connection gives your agent live project tools and the official Langfuse playbooks.
 - **Organization-level model definitions:** define model prices once for every project.
+
+**Langfuse is at AWS re:Invent this week.** Find us at the ClickHouse booth #706 on the Venetian expo floor through Thursday, December 3, with live demos of tracing and evaluations for agents on AWS. We also run the workshop "Observability for AI agents: Strands, OpenTelemetry, and Langfuse" (OPN304) on Wednesday and Thursday, and a community run on Thursday morning.
+
+→ See where to find us (https://langfuse.com/reinvent?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=reinvent)
+
+→ Join the morning run (https://luma.com/fjoz7ymk)
 
 ## Langfuse AI Gateway public beta
 
 ![Langfuse AI Gateway](images/1-ai-gateway.png)
 
-Point your app or coding agent at Langfuse instead of the provider: change the base URL and the API key, nothing else. Every teammate gets their own gateway key, the provider key stays in Langfuse, and every call is recorded as a trace with cost per user, key, and model.
+Point your app or coding agent at Langfuse instead of the provider: change the base URL and the API key, nothing else. Every teammate or service gets their own gateway key, the provider key stays in Langfuse, and every call is recorded as a trace with cost per user, key, and model.
 
-Since the launch we added [1] Amazon Bedrock, OpenRouter, Vercel AI Gateway, xAI, Microsoft Azure, Google AI Studio, and Google Vertex AI as providers, [2] budgets per key, per user, and for the whole organization, with email warnings at 85% and 95%, [3] model restrictions per gateway key, and [4] the OpenAI Embeddings and Decisions APIs.
+Since the launch we added [1] Amazon Bedrock, OpenRouter, Vercel AI Gateway, xAI, Microsoft Azure, Google AI Studio, and Google Vertex AI as providers, [2] budgets per key, per user, and for the whole organization, with email warnings at 85% and 95%, [3] model restrictions per gateway key, [4] the OpenAI Embeddings and Decisions APIs, and [5] guardrails that block, redact, or log PII, secrets, prompt injection, and custom patterns in requests and responses. Guardrails can also call Amazon Bedrock Guardrails, OpenAI Moderation, Lakera Guard, or a decision model.
 
 → Read more (https://langfuse.com/docs/gateway/overview?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=ai_gateway)
+
+→ Set up guardrails (https://langfuse.com/docs/gateway/features/guardrails?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=ai_gateway)
 
 → Connect Claude Code, Codex, GitHub Copilot, OpenCode, or pi (https://langfuse.com/changelog/2026-11-04-ai-gateway-public-beta?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=ai_gateway#coding-agents)
 
@@ -33,13 +41,25 @@ Topics runs on your own LLM connections, and the first topics appear about five 
 
 → Set up Topics in your project (https://cloud.langfuse.com/project/~/topics)
 
-## Redesigned trace view
+## New UI for traces and sessions
 
-We rebuilt the trace view in many small steps over the past months, so you may not have noticed each one. Side by side, the difference is large: the Timeline and graph view show the shape of a big agent trace at a glance, the observation you are debugging gets the space, and the layout is the same in the full page, the side peek, and on small screens.
+![Trace view before and after](images/3-new-ui-timeline.png)
 
-→ Watch the before and after (https://langfuse.com/changelog/2026-11-20-redesigned-trace-view?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=trace_view)
+Langfuse looks different than it did a few months ago. We redesigned the trace view and the session view in many small steps, so you may not have noticed each one. Side by side, the difference is large.
 
-→ Read how we approached the redesign (https://langfuse.com/blog/2026-11-19-comfortable-with-being-uncomfortable?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=trace_view)
+**Trace view:** the Timeline and graph view show the shape of a large agent trace at a glance, the observation you are debugging gets the space, and the layout is the same in the full page, the side peek, and on small screens.
+
+![Session view before and after](images/3-new-ui-session.png)
+
+**Session view:** user and assistant messages across traces read as one continuous conversation. A sidebar navigates messages, traces, and tool usage, search jumps to the turn you need, and any trace opens in a side panel without leaving the session.
+
+Both are live on Langfuse Cloud. If you self-host, upgrade to the latest v4 release to get them.
+
+→ Watch the before and after (https://langfuse.com/changelog/2026-11-20-redesigned-trace-view?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=new_ui)
+
+→ Explore the session view (https://langfuse.com/changelog/2026-10-13-redesigned-session-view?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=new_ui)
+
+→ Read how we approached the redesign (https://langfuse.com/blog/2026-11-19-comfortable-with-being-uncomfortable?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=new_ui)
 
 ## Read-access audit logs
 
@@ -75,10 +95,14 @@ The MCP server also gained tools to set a project's default evaluation model and
 
 - Cost: Define model prices once at the organization level; matching goes project, then organization, then Langfuse defaults (https://langfuse.com/changelog/2026-11-27-organization-model-definitions?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - Cost: Automatic tokenization is retired; generations with missing usage now say so in the header and link to the fix (https://langfuse.com/changelog/2026-11-06-retiring-tokenization?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
+- Usage: Chart, alert on, and query your project's billable units in custom dashboards, alerts, the Metrics API, and MCP (https://langfuse.com/changelog/2026-11-30-billable-units-dashboards-alerts?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - Evals: Decision-model evaluators run on Google's gemini-decision-1 (https://langfuse.com/changelog/2026-11-13-gemini-decision-model-evaluators?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements) and can be managed through the stable evaluators API (https://langfuse.com/changelog/2026-11-25-decision-model-evaluators-api?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - Evals: Self-hosted deployments can run code evaluators on an HTTP executor you operate, without AWS Lambda (https://langfuse.com/changelog/2026-11-10-code-evaluators-on-your-own-executor?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - Filters: Compare metadata values as numbers with >, <, >=, and <= in the observations table, dashboards, alerts, the API, and MCP (https://langfuse.com/changelog/2026-11-26-numeric-metadata-filters?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - Filters: The filter search bar suggests field values while you type (https://github.com/langfuse/langfuse/releases/tag/v4.84.0)
+- Traces: Packed layout for the trace Timeline (https://github.com/langfuse/langfuse/releases/tag/v4.89.0)
+- Dashboards: Break down observation charts by skill file and version (https://github.com/langfuse/langfuse/releases/tag/v4.89.0)
+- AI Gateway: Connect Amazon Bedrock with an IAM role instead of an API key, for connections and guardrails (https://langfuse.com/changelog/2026-11-30-ai-gateway-bedrock-iam-role?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - API: Observations API pages can return a continuation cursor so expensive queries make progress across requests; keep paging until meta.cursor is absent (https://langfuse.com/changelog/2026-11-03-observations-api-continuation?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=fixes_improvements)
 - API keys: New Developer preset, and the Ingestion preset is now called Application (https://github.com/langfuse/langfuse/releases/tag/v4.82.0)
 - Sessions: Chronological session list view and a session tab in the trace peek (https://github.com/langfuse/langfuse/releases/tag/v4.76.0)
@@ -102,6 +126,8 @@ Criteo, the commerce intelligence platform, built a shared evaluation framework 
 
 ## Blog
 
+- Build a simple "software factory" loop for your agent: a scheduled coding agent checks your production traces daily, brings you the gray areas, and turns approved fixes into PRs (https://langfuse.com/blog/2026-11-24-simplest-software-factory-loop?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=blog)
+- How to evaluate an agent skill: a framework for setting up your skill evals (https://langfuse.com/blog/2026-12-01-how-to-evaluate-an-agent-skill?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=blog)
 - Designing the Langfuse AI Gateway: why the runtime matters for this workload, why we picked Rust, and why we pass provider APIs through without translating them (https://langfuse.com/blog/2026-11-11-building-the-langfuse-ai-gateway?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=blog)
 - Evaluating proactive agents: trace the decision to act, measure it like a classifier, and build a dataset of moments to evaluate it (https://langfuse.com/blog/2026-11-19-evaluating-proactive-agents?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=blog)
 - How teams in regulated industries get AI agents into production: evidence, compliance checks, and human oversight at every step (https://langfuse.com/blog/2026-11-04-regulated-industries-ai-agents-production?utm_source=langfuse&utm_medium=email&utm_campaign=product_update_2026_11&utm_content=blog)

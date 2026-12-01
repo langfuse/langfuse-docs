@@ -11,7 +11,9 @@ Thematic alternative:
 
 5. Product Update: AI Gateway and Topics are in public beta  (56)
 
-Recommended: option 1. It names the two launches readers already heard about and adds the one thing they have not seen yet.
+In use in the Loops draft (updated Dec 1): `Langfuse November Update: AI Gateway, Topics & a New UI for Traces and Sessions`
+
+Earlier recommendation: option 1. It names the two launches readers already heard about and adds the one thing they have not seen yet.
 
 Preview text suggestion (Loops "preview text" field, matches the October edition's style):
 
