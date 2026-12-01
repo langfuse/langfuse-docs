@@ -601,11 +601,13 @@ function StatusLine({
   if (unlocked === ALL_OPEN) {
     return (
       <span>
-        {!allOpened
-          ? "Merry Christmas! Every door is ready to open."
-          : LAST_ADVENT_DAY === 24
+        {LAST_ADVENT_DAY < 24
+          ? allOpened
+            ? "Merry Christmas! Explore the open doors."
+            : "Merry Christmas! Explore the available doors."
+          : allOpened
             ? "All 24 doors are open. Merry Christmas!"
-            : "Merry Christmas! Explore the open doors."}
+            : "Merry Christmas! Every door is ready to open."}
       </span>
     );
   }
