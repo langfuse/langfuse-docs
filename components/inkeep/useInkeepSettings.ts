@@ -9,10 +9,7 @@ import type {
 } from "@inkeep/cxkit-react";
 import { useTheme } from "next-themes";
 import { type PostHog, usePostHog } from "posthog-js/react";
-import {
-  readAnalyticsConsent,
-  readFunctionalConsent,
-} from "@/lib/cookie-consent";
+import { readAnalyticsConsent } from "@/lib/cookie-consent";
 
 const customAnalyticsCallback = (
   event: InkeepCallbackEvent,
@@ -40,7 +37,6 @@ const useInkeepSettings = (): InkeepSharedSettings | null => {
   const { resolvedTheme } = useTheme();
   const posthog = usePostHog();
   const [analyticsGranted, setAnalyticsGranted] = useState(false);
-  const [functionalGranted, setFunctionalGranted] = useState(false);
 
   useEffect(() => {
     if (!process.env.NEXT_PUBLIC_INKEEP_API_KEY) {
@@ -51,7 +47,6 @@ const useInkeepSettings = (): InkeepSharedSettings | null => {
   useEffect(() => {
     const sync = () => {
       setAnalyticsGranted(readAnalyticsConsent() === "granted");
-      setFunctionalGranted(readFunctionalConsent() === "granted");
     };
 
     sync();
@@ -74,8 +69,13 @@ const useInkeepSettings = (): InkeepSharedSettings | null => {
     colorMode: {
       forcedColorMode: resolvedTheme,
     },
+    // Chat session state (`inkeepUsagePreferences_*`) is strictly necessary for
+    // search and Ask AI. The `userId` cookie and Inkeep's usage analytics are
+    // not, so they follow analytics consent. Inkeep only uses a cookie for the
+    // session state once all analytics are allowed; until then it keeps it in
+    // sessionStorage.
     privacyPreferences: {
-      optOutFunctionalCookies: !functionalGranted,
+      optOutFunctionalCookies: false,
       optOutAnalyticalCookies: !analyticsGranted,
       optOutAllAnalytics: !analyticsGranted,
     },

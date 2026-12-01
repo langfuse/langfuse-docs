@@ -26,30 +26,26 @@ const cookieConsent = load(compile("lib/cookie-consent.ts"), () => {
   throw Error("Unexpected import");
 });
 
-test("readAnalyticsConsent and readFunctionalConsent handle returning visitors, live API revokes, and unknown states", () => {
+test("readAnalyticsConsent handles returning visitors, live API revokes, and unknown states", () => {
   try {
     globalThis.window = {};
     globalThis.document = { cookie: "" };
     assert.equal(cookieConsent.readAnalyticsConsent(), "unknown");
-    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
 
     // Pre-answer cookie written by CookieYes before the visitor chooses
     globalThis.document.cookie =
       "cookieyes-consent=consentid:abc,consent:no,action:no,necessary:yes,functional:no,analytics:no,advertisement:no";
     assert.equal(cookieConsent.readAnalyticsConsent(), "unknown");
-    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
 
     // Returning visitor who accepted earlier, before CookieYes script loads
     globalThis.document.cookie =
       "cookieyes-consent=consentid:abc,consent:yes,action:yes,necessary:yes,functional:yes,analytics:yes,advertisement:yes";
     assert.equal(cookieConsent.readAnalyticsConsent(), "granted");
-    assert.equal(cookieConsent.readFunctionalConsent(), "granted");
 
     // Independent category answers from persisted cookie
     globalThis.document.cookie =
       "cookieyes-consent=consentid:abc,consent:yes,action:yes,necessary:yes,functional:yes,analytics:no,advertisement:no";
     assert.equal(cookieConsent.readAnalyticsConsent(), "denied");
-    assert.equal(cookieConsent.readFunctionalConsent(), "granted");
 
     // Live API revocation wins over stale cookie
     globalThis.window.getCkyConsent = () => ({
@@ -58,7 +54,6 @@ test("readAnalyticsConsent and readFunctionalConsent handle returning visitors, 
       isUserActionCompleted: true,
     });
     assert.equal(cookieConsent.readAnalyticsConsent(), "denied");
-    assert.equal(cookieConsent.readFunctionalConsent(), "denied");
 
     // Live API before user action in opt-in region still reads "unknown" if cookie has no prior grant
     globalThis.document.cookie =
@@ -69,7 +64,6 @@ test("readAnalyticsConsent and readFunctionalConsent handle returning visitors, 
       isUserActionCompleted: false,
     });
     assert.equal(cookieConsent.readAnalyticsConsent(), "unknown");
-    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
   } finally {
     delete globalThis.window;
     delete globalThis.document;
@@ -1110,11 +1104,10 @@ test("CookieSettingsButton invokes revisitCkyConsent or falls back to /cookie-po
   }
 });
 
-test("Inkeep settings disable Google Fonts, gate functional and analytical privacy preferences on consent, and InkeepSearchBar preserves base theme settings", () => {
+test("Inkeep settings disable Google Fonts, treat functional storage as necessary, gate analytical privacy preferences on consent, and InkeepSearchBar preserves base theme settings", () => {
   const prevKey = process.env.NEXT_PUBLIC_INKEEP_API_KEY;
   process.env.NEXT_PUBLIC_INKEEP_API_KEY = "inkeep_test_key";
   let analyticsState = "unknown";
-  let functionalState = "unknown";
   const listeners = {};
 
   try {
@@ -1130,7 +1123,6 @@ test("Inkeep settings disable Google Fonts, gate functional and analytical priva
         if (name === "@/lib/cookie-consent") {
           return {
             readAnalyticsConsent: () => analyticsState,
-            readFunctionalConsent: () => functionalState,
           };
         }
         throw Error(name);
@@ -1146,8 +1138,9 @@ test("Inkeep settings disable Google Fonts, gate functional and analytical priva
 
     const settings = mini.render(() => useInkeepSettings());
     assert.equal(settings.baseSettings.theme?.disableLoadingDefaultFont, true);
+    // Before consent: functional storage stays on, analytics are opted out
     assert.deepEqual(settings.baseSettings.privacyPreferences, {
-      optOutFunctionalCookies: true,
+      optOutFunctionalCookies: false,
       optOutAnalyticalCookies: true,
       optOutAllAnalytics: true,
     });
@@ -1156,17 +1149,17 @@ test("Inkeep settings disable Google Fonts, gate functional and analytical priva
       /var\(--font-inter\)/,
     );
 
-    // Granting only functional enables functional cookies while keeping analytics opted out
-    functionalState = "granted";
+    // Denied analytics keeps analytics opted out
+    analyticsState = "denied";
     listeners.cookieyes_consent_update();
-    const functionalOnly = mini.render(() => useInkeepSettings());
-    assert.deepEqual(functionalOnly.baseSettings.privacyPreferences, {
+    const denied = mini.render(() => useInkeepSettings());
+    assert.deepEqual(denied.baseSettings.privacyPreferences, {
       optOutFunctionalCookies: false,
       optOutAnalyticalCookies: true,
       optOutAllAnalytics: true,
     });
 
-    // Granting analytics as well enables analytical cookies and Inkeep analytics
+    // Granting analytics enables analytical cookies and Inkeep analytics
     analyticsState = "granted";
     listeners.cookieyes_consent_update();
     const bothGranted = mini.render(() => useInkeepSettings());
