@@ -163,6 +163,16 @@ jobs:
           )
           client_setup=$(jq -r '"- Client setup: " + ([.pages[] | capture("^(?:external:)?\\[(?<n>.+?)(?:\\s*↗)?\\]\\((?<p>/[^)#]+)\\)$") | "[\(.n)](https://langfuse.com\(.p).md)"] | join(", ")) + "."' \
             content/docs/gateway/integrations/meta.json 2> /dev/null || true)
+          # Link targets are free text too, so they must name a content page or an llms file the generator writes.
+          page_exists() {
+            local p="content${1%.md}"
+            [[ "$1" == /*.md && "$1" != *..* ]] || return 1
+            [ -f "$p.mdx" ] || [ -f "$p.md" ] || [ -f "$p/index.mdx" ] || [ -f "$p/index.md" ]
+          }
+          link_ok() {
+            [ -n "${reviewed["$1"]:-}" ] && { [ -z "$3" ] || [ -n "${reviewed["$3"]:-}" ]; } || return 1
+            page_exists "$2" || { [[ "$2" == /llms-*.txt ]] && [ -n "${reviewed["${2#/}"]:-}" ]; }
+          }
           # Rebuilds the line like lib/compare-labels.js; each label is a frontmatter value or the title-cased slug.
           comparisons_ok() {
             local rest=$1 links=() label slug words title w
@@ -172,6 +182,7 @@ jobs:
               IFS=- read -ra words <<< "$slug"
               title=""
               for w in "${words[@]}"; do title+="${title:+ }${w^}"; done
+              page_exists "/compare/$slug.md" || return 1
               [ -n "${reviewed["$label"]:-}" ] || [ "$label" = "$title" ] || return 1
               links+=("[$label](https://langfuse.com/compare/$slug.md)")
               rest=${rest#, }; rest=${rest#and }; rest=${rest# and }
@@ -195,8 +206,7 @@ jobs:
               :
             elif [[ "$line" =~ $text_re ]] && [ -n "${reviewed["${BASH_REMATCH[2]}"]:-}" ]; then
               :
-            elif [[ "$line" =~ $link_line_re ]] && [ -n "${reviewed["${BASH_REMATCH[1]}"]:-}" ] \
-                && { [ -z "${BASH_REMATCH[3]}" ] || [ -n "${reviewed["${BASH_REMATCH[4]}"]:-}" ]; }; then
+            elif [[ "$line" =~ $link_line_re ]] && link_ok "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[4]}"; then
               [[ "${BASH_REMATCH[2]}" != *.md ]] || pages=$((pages + 1))
             elif [[ "$line" =~ $comparisons_re ]] && comparisons_ok "${BASH_REMATCH[1]}"; then
               :
@@ -204,7 +214,7 @@ jobs:
               dropped=$((dropped + 1))
               continue
             fi
-            printf '%s\n' "${line//https:\/\/langfuse.com/}"
+            printf '%s\n' "${line//](https:\/\/langfuse.com\//](/}"
           done < "$src/llms-combined.txt" >> "$RUNNER_TEMP/rule"
           [ "$dropped" = 0 ] || echo "::warning::Dropped $dropped unverified lines from $rule"
           [ "$pages" -ge 200 ] || fail "only $pages verified pages for $rule"
