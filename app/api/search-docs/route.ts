@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   searchLangfuseDocsWithInkeep,
   isNonEmptyString,
+  MAX_SEARCH_QUERY_CHARS,
 } from "@/lib/inkeep-search-backend";
 import { PostHog } from "posthog-node";
 import { waitUntil } from "@vercel/functions";
@@ -27,7 +28,7 @@ export async function OPTIONS() {
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("query");
 
-  if (!isNonEmptyString(query)) {
+  if (!isNonEmptyString(query) || query.length > MAX_SEARCH_QUERY_CHARS) {
     return NextResponse.json(
       { error: "Missing or invalid 'query' parameter" },
       { status: 400, headers: corsHeaders },

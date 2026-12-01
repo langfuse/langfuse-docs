@@ -4,7 +4,10 @@ import type { McpServerOptions } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod/v3";
 import { PostHog } from "posthog-node";
 import { waitUntil } from "@vercel/functions";
-import { searchLangfuseDocsWithInkeep } from "@/lib/inkeep-search-backend";
+import {
+  MAX_SEARCH_QUERY_CHARS,
+  searchLangfuseDocsWithInkeep,
+} from "@/lib/inkeep-search-backend";
 import {
   buildDocsMcpFeedbackMessage,
   sendFeedbackToSlack,
@@ -196,7 +199,10 @@ export const mcpHandler = createMcpHandler(
       "searchLangfuseDocs",
       `${SEARCH_LANGFUSE_DOCS_DESCRIPTION} The raw provider response is included in _meta.`,
       {
-        query: z.string().describe(SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION),
+        query: z
+          .string()
+          .max(MAX_SEARCH_QUERY_CHARS)
+          .describe(SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION),
       },
       { readOnlyHint: true },
       async ({ query }) => {
@@ -233,7 +239,10 @@ export const mcpHandler = createMcpHandler(
       "getLangfuseDocsPage",
       GET_LANGFUSE_DOCS_PAGE_DESCRIPTION,
       {
-        pathOrUrl: z.string().describe(GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION),
+        pathOrUrl: z
+          .string()
+          .max(2048)
+          .describe(GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION),
       },
       { readOnlyHint: true },
       async ({ pathOrUrl }: { pathOrUrl: string }) => {

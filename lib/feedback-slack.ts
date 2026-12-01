@@ -32,6 +32,12 @@ const truncateForSlack = (value: string, maxLength: number): string => {
   return `${value.slice(0, Math.max(0, maxLength - 14))}\n[truncated]`;
 };
 
+// The top-level `text` of a webhook message is parsed as mrkdwn, so escape
+// Slack's control characters to keep user input from creating mentions
+// (`<!channel>`) or disguised links (`<https://example.com|label>`).
+const escapeSlackText = (value: string): string =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 const plainText = (value: string, maxLength: number): SlackTextObject => ({
   type: "plain_text",
   text: truncateForSlack(value, maxLength),
@@ -142,7 +148,7 @@ export const buildDocsWebsiteFeedbackMessage = (input: {
   if (!input.comment) {
     return {
       text: truncateForSlack(
-        `${ratingEmoji} Docs page rating: ${input.page} (Langfuse Docs Website)`,
+        `${ratingEmoji} Docs page rating: ${escapeSlackText(input.page)} (Langfuse Docs Website)`,
         SLACK_SECTION_TEXT_LIMIT,
       ),
       unfurl_links: false,

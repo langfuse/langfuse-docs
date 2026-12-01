@@ -13,6 +13,40 @@ import { getActiveTraceId } from "@langfuse/tracing";
 import { after } from "next/server";
 import { flush } from "@/src/instrumentation";
 import { trace } from "@opentelemetry/api";
+import { z } from "zod";
+import { rateLimit } from "@/lib/rateLimit";
+
+const MAX_QUESTION_CHARS = 4_000;
+const MAX_HISTORY_CHARS = 100_000;
+
+const idSchema = z.string().min(1).max(64);
+const bodySchema = z.object({
+  messages: z
+    .array(
+      z
+        .object({
+          role: z.enum(["user", "assistant"]),
+          parts: z.array(z.object({ type: z.string() }).passthrough()),
+        })
+        .passthrough(),
+    )
+    .min(1)
+    .max(50),
+  chatId: idSchema,
+  userId: idSchema,
+});
+
+const textOf = (message: UIMessage) =>
+  message.parts
+    .filter((part) => part.type === "text")
+    .map((part) => part.text)
+    .join("");
+
+const badRequest = (error: string, status = 400) =>
+  new Response(JSON.stringify({ error }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 const langfuseClient = new LangfuseClient({
   baseUrl: process.env.NEXT_PUBLIC_EU_LANGFUSE_BASE_URL,
@@ -26,16 +60,23 @@ const tracedGetPrompt = observe(
 );
 
 export const handler = async (req: Request) => {
-  const {
-    messages,
-    chatId,
-    userId,
-  }: { messages: UIMessage[]; chatId: string; userId: string } =
-    await req.json();
+  if (!rateLimit(req, { limit: 20, windowMs: 60_000 }).success) {
+    return badRequest("Rate limit exceeded. Please try again later.", 429);
+  }
 
-  const inputText = messages[messages.length - 1].parts.find(
-    (part) => part.type === "text",
-  )?.text;
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return badRequest("Invalid request.");
+  const { chatId, userId } = parsed.data;
+  const messages = parsed.data.messages as unknown as UIMessage[];
+
+  const inputText = textOf(messages[messages.length - 1]);
+  if (
+    inputText.length > MAX_QUESTION_CHARS ||
+    messages.reduce((total, message) => total + textOf(message).length, 0) >
+      MAX_HISTORY_CHARS
+  ) {
+    return badRequest("Message is too long.");
+  }
 
   return propagateAttributes(
     {
@@ -69,10 +110,7 @@ export const handler = async (req: Request) => {
 
       const chatHistory = messages.map((msg) => ({
         role: msg.role,
-        content: msg.parts
-          .filter((part) => part.type === "text")
-          .map((part) => part.text)
-          .join(""),
+        content: textOf(msg),
       }));
 
       const compiledPrompt = prompt.compile({}, { chat_history: chatHistory });
@@ -97,7 +135,9 @@ export const handler = async (req: Request) => {
         },
       );
 
-      const tools = await mcpClient.tools();
+      // Never expose the MCP's submitFeedback tool to this public endpoint.
+      const { submitFeedback: _submitFeedback, ...tools } =
+        await mcpClient.tools();
 
       const result = streamText({
         model: openai(String(prompt.config.model)),

@@ -3,10 +3,18 @@ import {
   buildDocsWebsiteFeedbackMessage,
   sendFeedbackToSlack,
 } from "@/lib/feedback-slack";
+import { rateLimit } from "@/lib/rateLimit";
+
+const MAX_PAGE_LENGTH = 300;
+const MAX_COMMENT_LENGTH = 3000;
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  if (!rateLimit(request, { limit: 10, windowMs: 60_000 }).success) {
+    return NextResponse.json({}, { status: 429 });
+  }
+
   try {
     const body = (await request.json()) as {
       page?: unknown;
@@ -21,7 +29,13 @@ export async function POST(request: NextRequest) {
         ? body.comment
         : undefined;
 
-    if (!page || !["positive", "negative"].includes(rating)) {
+    // `page` is the pathname of the rated page, sent by the feedback widget.
+    if (
+      !page.startsWith("/") ||
+      page.length > MAX_PAGE_LENGTH ||
+      (comment?.length ?? 0) > MAX_COMMENT_LENGTH ||
+      !["positive", "negative"].includes(rating)
+    ) {
       return NextResponse.json({}, { status: 400, statusText: "Bad Request" });
     }
 

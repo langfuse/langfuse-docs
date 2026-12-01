@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { rateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -44,6 +45,13 @@ export async function OPTIONS() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!rateLimit(request, { limit: 5, windowMs: 60_000 }).success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: corsHeaders },
+    );
+  }
+
   try {
     const body = await request.json();
     const { email, source, list, lists } = body;

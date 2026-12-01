@@ -136,3 +136,6 @@ Think carefully about sarcasm, mixed signals, and ambiguous wording before decid
 export const LLM_SENTIMENT_SYSTEM_PROMPT = llmSystemPrompt(
   CLASSIFIERS.sentiment,
 );
+
+export const MAX_SENTIMENT_TEXT_CHARS = 5_000;
+export const SENTIMENT_TEXT_ERROR = `Text of up to ${MAX_SENTIMENT_TEXT_CHARS} characters is required.`;

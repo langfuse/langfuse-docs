@@ -1,6 +1,7 @@
 const INKEEP_CHAT_COMPLETIONS_URL =
   "https://api.inkeep.com/v1/chat/completions";
 const INKEEP_MODEL = "inkeep-rag";
+export const MAX_SEARCH_QUERY_CHARS = 1_000;
 
 export type InkeepSearchResponse = {
   answer: string;

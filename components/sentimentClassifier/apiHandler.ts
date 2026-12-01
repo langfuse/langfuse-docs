@@ -8,6 +8,7 @@ import {
 import { after } from "next/server";
 import { flush } from "@/src/instrumentation";
 import { rateLimit } from "@/lib/rateLimit";
+import { MAX_SENTIMENT_TEXT_CHARS, SENTIMENT_TEXT_ERROR } from "./criteria";
 import {
   JEV_PRICE_USD_PER_MTOK,
   computeCostDetails,
@@ -72,11 +73,19 @@ const handler = async (req: Request) => {
     );
   }
 
-  const body = await req.json();
-  const { text, userId }: { text: string; userId: string } = body;
+  const body = (await req.json().catch(() => null)) ?? {};
+  const text: unknown = body.text;
+  const userId: string | undefined =
+    typeof body.userId === "string" && body.userId.length <= 64
+      ? body.userId
+      : undefined;
 
-  if (!text || text.trim().length === 0) {
-    return new Response(JSON.stringify({ error: "Text is required." }), {
+  if (
+    typeof text !== "string" ||
+    text.trim().length === 0 ||
+    text.length > MAX_SENTIMENT_TEXT_CHARS
+  ) {
+    return new Response(JSON.stringify({ error: SENTIMENT_TEXT_ERROR }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
     });

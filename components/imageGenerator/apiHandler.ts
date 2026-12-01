@@ -15,6 +15,9 @@ import { buildDemoTraceUrl } from "@/lib/demo-trace";
 let _openai: OpenAI | null = null;
 const getOpenAI = () => (_openai ??= new OpenAI());
 
+const MAX_PROMPT_CHARS = 1_000;
+const PROMPT_ERROR = `A prompt of up to ${MAX_PROMPT_CHARS} characters is required.`;
+
 const handler = async (req: Request) => {
   const { success } = rateLimit(req, { limit: 3, windowMs: 60_000 });
   if (!success) {
@@ -27,11 +30,19 @@ const handler = async (req: Request) => {
     );
   }
 
-  const { prompt, userId }: { prompt: string; userId: string } =
-    await req.json();
+  const body = await req.json().catch(() => null);
+  const prompt: unknown = body?.prompt;
+  const userId: string | undefined =
+    typeof body?.userId === "string" && body.userId.length <= 64
+      ? body.userId
+      : undefined;
 
-  if (!prompt || prompt.trim().length === 0) {
-    return new Response(JSON.stringify({ error: "Prompt is required." }), {
+  if (
+    typeof prompt !== "string" ||
+    prompt.trim().length === 0 ||
+    prompt.length > MAX_PROMPT_CHARS
+  ) {
+    return new Response(JSON.stringify({ error: PROMPT_ERROR }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
     });
