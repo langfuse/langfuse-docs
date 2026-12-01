@@ -1,0 +1,43 @@
+---
+date: 2026-12-01
+title: Charts in chat with MCP Apps
+description: The Langfuse MCP server can render interactive dashboard charts inline in hosts that support MCP Apps, so metric answers show up as charts next to the tool call.
+author: tobiasklesel
+ogImage: /images/changelog/2026-12-01-mcp-apps-widgets.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+Ask your coding agent for a Langfuse metric as a chart, and hosts that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) now draw it inline next to the tool call. Use it to check spend by model before a release, compare latency across versions in the chat you already have open, or pull up a saved dashboard widget without leaving the conversation. Hosts without MCP Apps support still get a text summary of the same query.
+
+<Frame className="my-6" fullWidth>
+  ![Chat session where Claude answers a cost-by-model question with an interactive Langfuse horizontal bar chart rendered by the MCP renderWidget tool.](/images/changelog/2026-12-01-mcp-apps-widgets.png)
+</Frame>
+
+The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#mcp-apps) exposes a `renderWidget` tool that runs the same query a dashboard tile runs. Compatible hosts load the chart UI from Langfuse and pass the rows into it; you can change the time range or refresh from the chart toolbar when the host proxies tool calls.
+
+<Frame className="my-6" fullWidth>
+  ![Chat session where Claude answers an observation-count question with an interactive Langfuse line chart for the past seven days.](/images/changelog/2026-12-01-mcp-apps-widgets-line.png)
+</Frame>
+
+Connect a project API key to your Langfuse host's `/api/public/mcp` endpoint in a client that supports MCP Apps (for example Claude or ChatGPT), then ask for a chart in a new conversation. Setup details are in the [MCP server docs](/docs/api-and-data-platform/features/mcp-server#set-up).
+
+## Learn more
+
+<Cards num={2}>
+  <Card
+    title="Inline charts (MCP Apps)"
+    href="/docs/api-and-data-platform/features/mcp-server#mcp-apps"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="MCP Reference"
+    href="https://mcp.reference.langfuse.com"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
