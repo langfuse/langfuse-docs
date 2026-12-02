@@ -13,7 +13,7 @@ On Langfuse Cloud, use the [pricing calculator](/pricing#pricing-calculator) to 
 
 ## Monitor usage [#monitor-usage]
 
-The organization view shows all four unit types across projects. The project dashboard shows trace, observation, and score counts. Both views are available on Langfuse Cloud and self-hosted deployments.
+The organization view shows all four unit types across projects. Within a project, dashboards, alerts, and the Metrics API count them as one billable units metric.
 
 Start with the organization overview when investigating a usage increase, then open the relevant project's dashboard for more detail. If you already know which project to inspect, go directly to its dashboard.
 
@@ -42,19 +42,15 @@ In **Organization Settings**, open the page for your deployment. Its **Usage bre
 
 ### Inspect usage within a project [#project-usage]
 
-Open a project you have access to, go to **Dashboards**, and select **Langfuse Usage Management**, one of Langfuse's [curated dashboards](/docs/metrics/features/custom-dashboards). This view counts units for that project only.
+Open a project, go to **Dashboards**, and create a [widget](/docs/metrics/features/custom-dashboards) with the **Billable Units** data source. It counts units for that project only; break it down by **Unit type** or **Environment** to see what drives usage. To pull the same numbers into your own reporting, query the `billable-units` view of the [Metrics API](/docs/metrics/features/metrics-api#v2).
 
-To estimate a month of usage, select the last 30 days and add **Total Trace Count**, **Total Observation Count**, and **Total Score Count** (including both numeric and categorical score widgets). If the project uses Topics, include its facet summaries from the organization usage breakdown for the same period.
-
-<Frame>
-  ![Langfuse Usage Management dashboard showing total trace, observation, and score counts](/images/docs/self-hosted-usage-management-dashboard.png)
-</Frame>
-
-For example, a project with no facet summaries would count the following units:
-
-`Units` = `20,070 Traces` + `119,500 Observations` + `561 Scores` = `140,131 units / month` (≈ `1,681,572 units / year`)
+Units are counted when Langfuse ingests them, so deleting data or data retention does not lower them. A unit counts once in every time bucket it receives data in, so totals can differ slightly from your invoice, which counts a unit again only after 24 hours.
 
 </Steps>
+
+## Alert on usage [#usage-alerts]
+
+Create an [alert](/docs/observability/features/alerts) with the **Billable units** data source to get notified in Slack, PagerDuty, or a webhook when a project's units in a window cross a threshold.
 
 On Langfuse Cloud, you can also configure [spend alerts](/docs/administration/spend-alerts) to receive email notifications when your organization's bill crosses a monetary threshold.
 
@@ -80,6 +76,13 @@ Yes. Traces, observations, and scores count whether your application sends them 
 <Summary>How can I optimize my Langfuse Cloud usage to reduce cost?</Summary>
 
 If your application scales and you want to optimize Langfuse Cloud cost, please check out [this guide](/faq/all/cutting-costs).
+
+</Details>
+
+<Details>
+<Summary>Why does the Billable Units data source show no usage for older dates?</Summary>
+
+Billable units are counted from the time your deployment started recording them; earlier usage is not backfilled. Self-hosted deployments record them from v4.84.0 and need v4.90.0 or later for the data source, which is not available in the `legacy` [write mode](/faq/all/check-if-on-langfuse-v4).
 
 </Details>
 

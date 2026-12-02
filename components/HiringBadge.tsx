@@ -3,13 +3,86 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import NextLink from "next/link";
+import { CHRISTMAS_MODE } from "@/lib/christmas";
 import { cn } from "@/lib/utils";
 import { HoverCorners } from "@/components/ui/corner-box";
 
 const FULL_LABEL = "Hiring remotely";
 const COMPACT_LABEL = "Hiring";
-const HOVER_LABEL = "Looking for GOATS!";
-const COMPACT_HOVER_LABEL = "GOATS!";
+const HOVER_LABEL = CHRISTMAS_MODE ? "Looking for Santa" : "Looking for GOATS!";
+const COMPACT_HOVER_LABEL = CHRISTMAS_MODE ? "Hiring" : "GOATS!";
+const REINDEER_SLEIGH = "🦌🛷";
+const FLY_FALL_PX = 120;
+const FLY_SPEED_PX_PER_S = 160;
+const FLY_EXIT = { x: -90, y: -70 };
+
+type FallingParticle = {
+  id: number;
+  x: number;
+  y: number;
+  duration: number;
+  kind?: "snow" | "sleigh" | "fly";
+  drift?: number;
+  size?: number;
+  opacity?: number;
+  /** Viewport left/top captured at launch. Snow and falling sleighs stay badge-relative. */
+  viewport?: boolean;
+};
+
+function FlyingSleigh({
+  x,
+  y,
+  onDone,
+}: {
+  x: number;
+  y: number;
+  onDone: () => void;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const flyDistance = Math.hypot(
+      FLY_EXIT.x - x,
+      FLY_EXIT.y - (y + FLY_FALL_PX),
+    );
+    const total = FLY_FALL_PX + flyDistance;
+    const animation = el.animate(
+      [
+        { transform: "translate3d(0px, 0px, 0) rotate(0deg)", offset: 0 },
+        {
+          transform: `translate3d(0px, ${FLY_FALL_PX}px, 0) rotate(0deg)`,
+          offset: FLY_FALL_PX / total,
+        },
+        {
+          transform: `translate3d(${FLY_EXIT.x - x}px, ${FLY_EXIT.y - y}px, 0) rotate(0deg)`,
+          offset: 1,
+        },
+      ],
+      {
+        duration: (total / FLY_SPEED_PX_PER_S) * 1000,
+        easing: "linear",
+        fill: "forwards",
+      },
+    );
+    animation.onfinish = () => onDoneRef.current();
+    return () => animation.cancel();
+  }, [x, y]);
+
+  return (
+    <span
+      ref={ref}
+      className="absolute whitespace-nowrap text-lg"
+      style={{ left: `${x}px`, top: `${y}px` }}
+    >
+      {REINDEER_SLEIGH}
+    </span>
+  );
+}
 
 export function HiringBadge({
   className,
@@ -26,16 +99,76 @@ export function HiringBadge({
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [goats, setGoats] = useState<
-    Array<{ id: number; x: number; y: number; duration: number }>
-  >([]);
+  const [goats, setGoats] = useState<FallingParticle[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const goatIdRef = useRef(0);
   const lastSpawnTimeRef = useRef(0);
+  const sleighLaunchedRef = useRef(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const spawnSnow = (rect: DOMRect, count: number) => {
+    const flakes: FallingParticle[] = [];
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        id: goatIdRef.current++,
+        x: Math.random() * rect.width,
+        y: Math.random() * rect.height,
+        duration: 2.4 + Math.random() * 1.6,
+        kind: "snow",
+        drift: Math.round((Math.random() - 0.5) * 72),
+        size: 3 + Math.round(Math.random() * 4),
+        opacity: 0.8 + Math.random() * 0.2,
+      });
+    }
+    return flakes;
+  };
+
+  const spawnFallingSleigh = (x: number, y: number): FallingParticle => ({
+    id: goatIdRef.current++,
+    x,
+    y,
+    duration: 1.5 + Math.random() * 0.6,
+    kind: "sleigh",
+  });
+
+  const releaseParticles = (particles: FallingParticle[]) => {
+    setGoats((prev) => [...prev, ...particles]);
+    for (const particle of particles) {
+      setTimeout(
+        () => {
+          setGoats((prev) => prev.filter((g) => g.id !== particle.id));
+        },
+        (particle.duration + 0.5) * 1000,
+      );
+    }
+  };
+
+  const launchFlyingSleigh = (x: number, y: number) => {
+    if (sleighLaunchedRef.current) return;
+    sleighLaunchedRef.current = true;
+    const sleigh: FallingParticle = {
+      id: goatIdRef.current++,
+      x,
+      y,
+      duration: 0,
+      kind: "fly",
+      viewport: true,
+    };
+    setGoats((prev) => [...prev, sleigh]);
+  };
+
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    setIsHovered(true);
+    if (!CHRISTMAS_MODE || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    releaseParticles([...spawnSnow(rect, 8), spawnFallingSleigh(x, y)]);
+    launchFlyingSleigh(e.clientX, e.clientY);
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !isHovered) return;
@@ -44,6 +177,14 @@ export function HiringBadge({
     lastSpawnTimeRef.current = now;
 
     const rect = containerRef.current.getBoundingClientRect();
+
+    if (CHRISTMAS_MODE) {
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      releaseParticles([...spawnSnow(rect, 3), spawnFallingSleigh(x, y)]);
+      return;
+    }
+
     const newGoat = {
       id: goatIdRef.current++,
       x: e.clientX - rect.left,
@@ -59,28 +200,83 @@ export function HiringBadge({
     );
   };
 
+  const flyInProgress = goats.some((goat) => goat.kind === "fly");
   const goatOverlay =
-    isMounted && isHovered
+    isMounted && (isHovered || flyInProgress)
       ? createPortal(
           <div
             className="pointer-events-none fixed inset-0 z-[60] overflow-visible"
             aria-hidden="true"
           >
             {goats.map((goat) => {
+              if (goat.kind === "fly" && goat.viewport) {
+                return (
+                  <FlyingSleigh
+                    key={goat.id}
+                    x={goat.x}
+                    y={goat.y}
+                    onDone={() =>
+                      setGoats((prev) =>
+                        prev.filter((item) => item.id !== goat.id),
+                      )
+                    }
+                  />
+                );
+              }
+
               if (!containerRef.current) return null;
               const rect = containerRef.current.getBoundingClientRect();
+
+              if (goat.kind === "sleigh") {
+                return (
+                  <span
+                    key={goat.id}
+                    className="absolute whitespace-nowrap text-lg animate-fall"
+                    style={{
+                      left: `${rect.left + goat.x}px`,
+                      top: `${rect.top + goat.y}px`,
+                      animationDuration: `${goat.duration}s`,
+                    }}
+                  >
+                    {REINDEER_SLEIGH}
+                  </span>
+                );
+              }
+
+              if (!CHRISTMAS_MODE || goat.kind == null) {
+                return (
+                  <span
+                    key={goat.id}
+                    className="absolute text-lg animate-fall"
+                    style={{
+                      left: `${rect.left + goat.x}px`,
+                      top: `${rect.top + goat.y}px`,
+                      animationDuration: `${goat.duration}s`,
+                    }}
+                  >
+                    🐐
+                  </span>
+                );
+              }
+
               return (
                 <span
                   key={goat.id}
-                  className="absolute text-lg animate-fall"
-                  style={{
-                    left: `${rect.left + goat.x}px`,
-                    top: `${rect.top + goat.y}px`,
-                    animationDuration: `${goat.duration}s`,
-                  }}
-                >
-                  🐐
-                </span>
+                  className="absolute rounded-full bg-white animate-hiring-snow"
+                  style={
+                    {
+                      left: `${rect.left + goat.x}px`,
+                      top: `${rect.top + goat.y}px`,
+                      width: `${goat.size ?? 4}px`,
+                      height: `${goat.size ?? 4}px`,
+                      animationDuration: `${goat.duration}s`,
+                      boxShadow:
+                        "0 0 0 1px rgba(150,170,190,0.5), 0 1px 2px rgba(0,0,0,0.12)",
+                      "--snow-drift": `${goat.drift ?? 0}px`,
+                      "--snow-opacity": String(goat.opacity ?? 0.9),
+                    } as React.CSSProperties
+                  }
+                />
               );
             })}
           </div>,
@@ -116,10 +312,11 @@ export function HiringBadge({
         !adaptive && className,
       )}
       onMouseMove={handleMouseMove}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={() => {
         setIsHovered(false);
-        setGoats([]);
+        sleighLaunchedRef.current = false;
+        setGoats((prev) => prev.filter((g) => g.kind === "fly"));
       }}
     >
       <div className="relative flex items-center p-1 group button-wrapper max-h-[34px]">
@@ -138,7 +335,7 @@ export function HiringBadge({
           )}
         >
           <span className="text-xs shrink-0" aria-hidden>
-            🐐
+            {CHRISTMAS_MODE ? REINDEER_SLEIGH : "🐐"}
           </span>
           <span className="text-left">
             <span className="block whitespace-nowrap">
