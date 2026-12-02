@@ -347,7 +347,7 @@ await langfuse.flush();
 </Tab>
 <Tab>
 
-You can also create scores directly via the [REST API](https://api.reference.langfuse.com/#tag/scores/POST/api/public/scores). Authenticate using HTTP Basic Auth with your Langfuse Public Key as username and Secret Key as password.
+You can also create scores directly via the [REST API](https://api.reference.langfuse.com/#tag/scores/POST/api/public/scores). [Authenticate](/docs/api-and-data-platform/features/public-api#authentication) with your secret key and project ID.
 
 <Tabs items={["Numeric", "Categorical", "Boolean", "Text"]}>
 <Tab>
@@ -355,7 +355,8 @@ Numeric score values must be provided as float.
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -375,7 +376,8 @@ Categorical score values must be provided as strings.
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -395,7 +397,8 @@ Boolean scores must be provided as a float, where `1` is true and `0` is false. 
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -415,7 +418,8 @@ Text score values must be provided as strings between 1 and 500 characters.
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -510,7 +514,8 @@ await langfuse.flush();
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -800,7 +805,8 @@ When ingesting numeric scores, you can provide the value as a float. If you prov
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -822,7 +828,8 @@ Categorical scores are used to evaluate data that falls into specific categories
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -844,7 +851,8 @@ When ingesting boolean scores, you can provide the value as a float. If you prov
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -866,7 +874,8 @@ When ingesting text scores, provide the value as a string (1–500 characters). 
 
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
