@@ -53,6 +53,10 @@ The plugin sends each trial when it ends. To send a job that already ran, use `h
 
 Each job appears as one experiment run per agent and model on a dataset named after the Harbor dataset, for example `terminal-bench/terminal-bench-2-1`. Each trial is the run's result for its task: a trace with a generation per model call and a tool observation per tool call, scored with the verifier's rewards, such as `reward`, with the test results as the score's comment. Because the dataset item for a task is the same in every job, you can [compare runs](/docs/evaluation/experiments/compare-experiments) task by task.
 
+<Frame fullWidth>
+  ![Two Harbor runs compared task by task in Langfuse, Claude Code against Terminus-2 on Terminal-Bench 2.1, with each task's reward and the agent's final output](/images/docs/harbor/harbor-compare-runs.webp)
+</Frame>
+
 <Callout type="info">
   With several attempts per task (`harbor run -k`), every attempt is part of the run and its scores, but the comparison view shows only the latest attempt per task. Showing every attempt is on the roadmap.
 </Callout>
