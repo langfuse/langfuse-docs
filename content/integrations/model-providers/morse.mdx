@@ -19,7 +19,7 @@ This guide shows how to trace calls to the **Morse** inference API in **Langfuse
 ### Install dependencies
 
 ```bash
-pip install langfuse openai
+pip install langfuse openai python-dotenv
 ```
 
 ### Configure credentials
@@ -37,11 +37,16 @@ MORSE_API_KEY = "..."
 
 ### Call a Morse model
 
-Import `openai` from `langfuse.openai` instead of `openai`, and set `base_url` to `https://inference.trymorse.ai/v1`. Each call creates a trace with the model, messages, response, token usage and latency.
+Import `openai` from `langfuse.openai` instead of `openai`, and set `base_url` to `https://inference.trymorse.ai/v1`. `load_dotenv()` reads the `.env` file from the previous step. Each call creates a trace with the model, messages, response, token usage and latency.
 
 ```python
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv()  # reads the .env file above
+
+from langfuse import get_client
 from langfuse.openai import openai
 
 client = openai.OpenAI(
@@ -59,6 +64,9 @@ response = client.chat.completions.create(
 )
 
 print(response.choices[0].message.content)
+
+# Send buffered traces before a short-lived job (serverless, cron) exits
+get_client().flush()
 ```
 
 ### See the trace in Langfuse
