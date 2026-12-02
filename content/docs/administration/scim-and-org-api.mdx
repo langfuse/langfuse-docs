@@ -227,7 +227,13 @@ Okta is the source of truth for roles it manages: if you change a user's role in
 
 Use Okta **Push Groups** to sync Okta groups and their members to Langfuse, then assign each group a role in Langfuse. See [Group Management via SCIM](#scim-groups) for how group roles combine.
 
-{/* Video: Okta push groups walkthrough, to be added */}
+<Video
+  src="https://static.langfuse.com/docs-videos/langfuse_okta.mov"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Push Okta groups to Langfuse"
+  description="Okta Admin Console: enable Push Groups on the SCIM connection, then push a group from the Push Groups tab. In Langfuse, the group appears under Organization Settings > “Groups”, where you assign it a role."
+/>
 
 1. **Enable group push**: In the **Provisioning** tab, edit the **SCIM Connection** and make sure `Push Groups` is selected under **Supported provisioning actions**.
 2. **Assign the group members to the application**: Every member of a pushed group must also be assigned to the Langfuse SCIM application (individually or through a group assignment), so that Okta provisions them as users first.
