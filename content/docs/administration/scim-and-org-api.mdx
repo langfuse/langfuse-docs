@@ -120,7 +120,7 @@ This lets you manage access by team (for example, "everyone in `Langfuse-Enginee
 - **Groups only add access.** A user's effective role is the highest of their direct role and the roles of every group they belong to. For example, a user in one group with `VIEWER` and another with `ADMIN` on the same project is an `ADMIN` there. A direct project role of `NONE` does not remove access that a group grants. To lower access, remove the user from the group in your IdP.
 - **Membership changes apply immediately.** When your IdP adds or removes a member, the user gains or loses the access the group grants on the next request.
 - **Renaming a group keeps its roles.** Langfuse updates the name; role assignments and members are unchanged.
-- **Deleting a group removes the access it grants.** When your IdP deletes the group, or unlinks it with the option to delete it in the target app, Langfuse deletes the group and its role assignments. Users keep their organization membership and any direct roles.
+- **Deleting a group removes the access it grants.** When your IdP deletes the group, or unlinks it with the option to delete it in the target app, Langfuse deletes the group and its role assignments. Users keep their organization membership and any direct role assignments.
 - **Deprovisioning a user removes them from all groups.** When a user is deactivated or unassigned in the IdP, Langfuse removes their organization membership and, with it, their group memberships. If the user is provisioned again, the IdP's next group push restores their memberships.
 
 Group changes made via SCIM are recorded in the [audit log](/docs/administration/audit-logs), attributed to the organization API key used by your IdP.
