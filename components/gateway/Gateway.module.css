@@ -38,6 +38,12 @@
   background: repeating-linear-gradient(135deg, #eeeee9 0 1px, #f4f4f0 1px 7px);
 }
 
+/* /gateway forces light mode; docs pages also render the diagram in dark mode. */
+:global(.dark) .flowFrame {
+  --flow-panel: #1c1c19;
+  background: repeating-linear-gradient(135deg, #1b1b18 0 1px, #121210 1px 7px);
+}
+
 /* Flow diagram connectors: dots that move from the source to the target. */
 .flowLine {
   stroke: var(--line-cta);
