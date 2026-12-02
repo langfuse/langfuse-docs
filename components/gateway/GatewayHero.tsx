@@ -60,7 +60,7 @@ const SEAM_REACH = 24;
  * Ends the hero on the nearest edge between two left sidebar panels, so the
  * logo band's top line continues that line when the page is at the top.
  */
-function useSidebarSeam(ref: RefObject<HTMLElement | null>) {
+export function useSidebarSeam(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const hero = ref.current;
     if (!hero) return;
@@ -89,7 +89,7 @@ function useSidebarSeam(ref: RefObject<HTMLElement | null>) {
 }
 
 // Cancels the page column padding so the hero runs edge to edge under the nav.
-const BLEED = "not-prose -mx-4 -mt-4 sm:-mx-6 md:-mx-8 md:-mt-8";
+export const HERO_BLEED = "not-prose -mx-4 -mt-4 sm:-mx-6 md:-mx-8 md:-mt-8";
 
 /** Full-bleed hero above the page panel: the line field behind the copy. */
 export function GatewayHero() {
@@ -100,7 +100,11 @@ export function GatewayHero() {
     <section
       ref={heroRef}
       data-use-case-section="hero"
-      className={cn("relative h-[560px] overflow-hidden", styles.hero, BLEED)}
+      className={cn(
+        "relative h-[560px] overflow-hidden",
+        styles.hero,
+        HERO_BLEED,
+      )}
     >
       <GatewayMoire
         pointerScopeRef={heroRef}

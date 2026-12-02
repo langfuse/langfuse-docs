@@ -1,0 +1,80 @@
+---
+title: Langfuse for Government
+seoTitle: "Langfuse for Government: self-hosted AI observability inside your boundary"
+description: Trace, evaluate and govern AI agents inside your own security boundary. Self-hosted Langfuse on FIPS 140-3 validated cryptographic modules, Iron Bank-hardened images and ClickHouse Government.
+contentWidth: full
+---
+
+{/* Markdown for agents and .md consumers lives in md-override/government.md. Keep both files in sync. */}
+
+import { GovernmentBoundaryDiagram } from "@/components/government/GovernmentBoundaryDiagram";
+import { GovernmentDeploy } from "@/components/government/GovernmentDeploy";
+import { GovernmentFeatureGrid } from "@/components/government/GovernmentFeatureGrid";
+import { GovernmentHero, GovernmentProofBand } from "@/components/government/GovernmentHero";
+import { GovernmentValueProps } from "@/components/government/GovernmentValueProps";
+import { governmentFaqs } from "@/components/government/content";
+import { ContactFormCard } from "@/components/ContactForm";
+import { CornerBox } from "@/components/ui/corner-box";
+import { FAQAccordion } from "@/components/shared/FAQAccordion";
+
+<h1 className="sr-only">Langfuse for Government: govern every AI agent inside your boundary</h1>
+
+<GovernmentHero />
+
+<GovernmentProofBand />
+
+<div className="@container not-prose mx-auto xl:max-w-[896px]">
+
+  <section data-use-case-section="architecture" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <div className="relative z-10 mx-auto max-w-[960px]">
+      <h2 id="inside-your-boundary" data-toc-title="Architecture" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+        <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"Everything runs inside your boundary"}</span>{", down to the database."}
+      </h2>
+      <GovernmentBoundaryDiagram />
+    </div>
+  </section>
+
+  <section data-use-case-section="value" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="why-government" data-toc-title="Why Langfuse for Government?" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"An AI platform that doesn't become "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"a new exfiltration path"}</span>
+    </h2>
+    <GovernmentValueProps />
+  </section>
+
+  <section data-use-case-section="features" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="features" data-toc-title="What's included" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"The "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"full Langfuse platform"}</span>{", "}<br />{"hardened for government"}
+    </h2>
+    <GovernmentFeatureGrid />
+  </section>
+
+  <section data-use-case-section="deploy" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <p className="text-[13px] text-text-tertiary">{"How it works"}</p>
+    <h2 id="deploy" data-toc-title="How it works" className="scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Same Helm chart. "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"Two settings."}</span>
+    </h2>
+    <GovernmentDeploy />
+  </section>
+
+  <section data-use-case-section="faq" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <p className="text-[13px] text-text-tertiary">{"For assessors"}</p>
+    <h2 id="faq" data-toc-title="FAQ" className="scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Questions your "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"ISSO will ask"}</span>
+    </h2>
+    <FAQAccordion faqs={governmentFaqs} askMode="ask-ai" />
+  </section>
+
+  <section data-use-case-section="contact" className="px-5 pb-4 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <CornerBox className="grid items-start gap-x-10 gap-y-8 px-5 py-10 sm:px-10 sm:py-12 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="min-w-0">
+        <h2 id="contact" data-toc-title="Talk to us" className="scroll-mt-36 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+          {"Talk to our public sector team"}
+        </h2>
+        <p className="mt-4 text-[16px] leading-[1.5] text-text-secondary">
+          {"Get a trial Government key, plan a proof of concept in a disconnected environment, or walk your assessor through the evidence."}
+        </p>
+      </div>
+      <ContactFormCard className="mx-0 max-w-none" useCase="government" section="contact" />
+    </CornerBox>
+  </section>
+</div>
