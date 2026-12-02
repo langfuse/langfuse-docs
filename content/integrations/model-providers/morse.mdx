@@ -1,0 +1,72 @@
+---
+title: Observability for Morse with Langfuse
+sidebarTitle: Morse
+logo: /images/integrations/morse_icon.svg
+description: Trace Morse chat completions in Langfuse with the OpenAI drop-in replacement.
+category: Integrations
+---
+
+# Observability for Morse with Langfuse
+
+This guide shows how to trace calls to the **Morse** inference API in **Langfuse**. Morse's API is OpenAI-compatible, so the Langfuse [OpenAI drop-in replacement](/integrations/model-providers/openai-py) traces every request once you point the client at Morse's base URL.
+
+> **What is Morse?** [Morse](https://trymorse.ai/inference?src=gh-langfuse-docs) is a private, OpenAI-compatible inference API for open-weight models such as DeepSeek, Qwen, GLM, Kimi and Gemma, including uncensored variants, with zero data retention. Model ids are listed at `https://inference.trymorse.ai/v1/models`.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source AI engineering platform. It helps teams trace LLM applications, debug issues, evaluate quality, and monitor cost and latency. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<Steps>
+
+### Install dependencies
+
+```bash
+pip install langfuse openai
+```
+
+### Configure credentials
+
+Get Langfuse API keys from your project settings in [Langfuse Cloud](/cloud) or your [self-hosted](/self-hosting) instance, and a Morse API key from the [Morse console](https://trymorse.ai/inference?src=gh-langfuse-docs).
+
+```bash filename=".env"
+LANGFUSE_SECRET_KEY = "sk-lf-..."
+LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+LANGFUSE_BASE_URL = "https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+MORSE_API_KEY = "..."
+```
+
+### Call a Morse model
+
+Import `openai` from `langfuse.openai` instead of `openai`, and set `base_url` to `https://inference.trymorse.ai/v1`. Each call creates a trace with the model, messages, response, token usage and latency.
+
+```python
+import os
+
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ["MORSE_API_KEY"],
+    base_url="https://inference.trymorse.ai/v1",
+)
+
+response = client.chat.completions.create(
+    model="deepseek/deepseek-v4.1-flash",
+    messages=[
+        {"role": "system", "content": "You are a concise assistant."},
+        {"role": "user", "content": "Name three things to do in San Francisco."},
+    ],
+    name="morse-example",
+)
+
+print(response.choices[0].message.content)
+```
+
+### See the trace in Langfuse
+
+Open **Tracing** in your [Langfuse project](https://cloud.langfuse.com/project/~/traces) to see the `morse-example` trace.
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
