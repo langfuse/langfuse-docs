@@ -168,7 +168,7 @@ function ConsentEmbedPlaceholder({
       role="region"
       aria-labelledby={headingId}
       data-consent-embed-placeholder={provider}
-      className="flex w-full flex-col items-center justify-center gap-3 overflow-hidden bg-surface-1 px-6 py-8 text-center"
+      className="flex w-full flex-col items-center justify-center gap-3 bg-surface-1 px-6 py-8 text-center"
       style={style}
     >
       <p
