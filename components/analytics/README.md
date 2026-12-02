@@ -23,7 +23,7 @@ langfuse.com uses CookieYes for consent. Every optional script must respect it, 
 
 There is no tag manager. Every tag lives in code and is added through a PR.
 
-In `app/layout.tsx`, the inline `#consent-defaults` script must run first, so Google's denied defaults are in `dataLayer` before anything else. CookieYes loads async after it (`next/script`, `afterInteractive`) and sends the Consent Mode update itself. CookieYes blocks nothing itself: every gate is in code (`AdConsentGate`, `AnalyticsConsentGate`, `ConsentEmbed`, and PostHog's hold). Because CookieYes can finish before or after hydration, every consent reader checks the state on mount and again on `cookieyes_banner_load` and `cookieyes_consent_update`.
+In `app/layout.tsx`, the inline `#consent-defaults` script must run first, so Google's denied defaults are in `dataLayer` before anything else. It also applies a choice stored in the `cookieyes-consent` cookie, because `AdConsentGate` can load gtag.js from that cookie before CookieYes runs. CookieYes loads async after it (`next/script`, `afterInteractive`) and sends the Consent Mode update itself. Buttons that open CookieYes wait for it with `waitForCookieYes()`. CookieYes blocks nothing itself: every gate is in code (`AdConsentGate`, `AnalyticsConsentGate`, `ConsentEmbed`, and PostHog's hold). Because CookieYes can finish before or after hydration, every consent reader checks the state on mount and again on `cookieyes_banner_load` and `cookieyes_consent_update`.
 
 Visitors change their choice with the **Cookie Settings** button in the footer (`components/layout/CookieSettingsButton.tsx`), which opens the CookieYes preference center. CookieYes's floating revisit button is not needed.
 
