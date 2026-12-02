@@ -1,4 +1,5 @@
-import { Box, Label, StackArrow, VerticalArrow } from "./diagram-primitives";
+import { cn } from "@/lib/utils";
+import { Box, VerticalArrow } from "./diagram-primitives";
 import styles from "./diagram-fit.module.css";
 
 function Subtext({ children }: { children: React.ReactNode }) {
@@ -6,6 +7,44 @@ function Subtext({ children }: { children: React.ReactNode }) {
     <span className="mt-1 block text-[11px] font-normal text-text-tertiary">
       {children}
     </span>
+  );
+}
+
+function StepLabel({
+  step,
+  className,
+  children,
+}: {
+  step: number;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("leading-snug", className)}>
+      <span className="mr-1 text-[10px] text-text-tertiary">{step}</span>
+      {children}
+    </div>
+  );
+}
+
+function StepStackArrow({
+  step,
+  dashed,
+  children,
+}: {
+  step: number;
+  dashed?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1 py-1.5">
+      <StepLabel step={step} className="px-1 text-center">
+        {children}
+      </StepLabel>
+      <div className="h-5">
+        <VerticalArrow dashed={dashed} />
+      </div>
+    </div>
   );
 }
 
@@ -21,7 +60,7 @@ export function SkillTracingSplitDiagram() {
               Active: available skill catalog
               <Subtext>
                 Reported once via{" "}
-                <code className="bg-surface-cta-primary px-1 font-mono text-text-primary">
+                <code className="bg-surface-cta-primary px-1 font-sans text-text-primary">
                   skills_available
                 </code>{" "}
                 on model and tool spans
@@ -32,11 +71,11 @@ export function SkillTracingSplitDiagram() {
             <div>
               Passive: existing tool spans
               <Subtext>
-                <code className="font-mono">Skill</code>,{" "}
-                <code className="font-mono">loadSkill</code>,{" "}
-                <code className="font-mono">skill_read</code>,{" "}
-                <code className="font-mono">Read</code>, Codex{" "}
-                <code className="font-mono">cat</code>
+                <code className="font-sans">Skill</code>,{" "}
+                <code className="font-sans">loadSkill</code>,{" "}
+                <code className="font-sans">skill_read</code>,{" "}
+                <code className="font-sans">Read</code>, Codex{" "}
+                <code className="font-sans">cat</code>
               </Subtext>
             </div>
           </Box>
@@ -44,17 +83,17 @@ export function SkillTracingSplitDiagram() {
 
         <div className="grid grid-cols-2 gap-4 py-1.5">
           <div className="flex flex-col items-center">
-            <Label step={1} className="mb-1 text-center">
+            <StepLabel step={1} className="mb-1 text-center">
               Carries skill names and versions
-            </Label>
+            </StepLabel>
             <div className="h-5">
               <VerticalArrow />
             </div>
           </div>
           <div className="flex flex-col items-center">
-            <Label step={2} className="mb-1 text-center">
+            <StepLabel step={2} className="mb-1 text-center">
               Carries tool name, arguments, output, and error status
-            </Label>
+            </StepLabel>
             <div className="h-5">
               <VerticalArrow />
             </div>
@@ -74,17 +113,17 @@ export function SkillTracingSplitDiagram() {
 
         <div className="grid grid-cols-2 gap-4 py-1.5">
           <div className="flex flex-col items-center">
-            <Label step={3} className="mb-1 text-center">
+            <StepLabel step={3} className="mb-1 text-center">
               Stored on model calls
-            </Label>
+            </StepLabel>
             <div className="h-5">
               <VerticalArrow />
             </div>
           </div>
           <div className="flex flex-col items-center">
-            <Label step={4} className="mb-1 text-center">
+            <StepLabel step={4} className="mb-1 text-center">
               Stored on tool calls (catalog discarded after linking)
-            </Label>
+            </StepLabel>
             <div className="h-5">
               <VerticalArrow />
             </div>
@@ -120,23 +159,25 @@ export function SkillTracingSplitDiagram() {
               Active: available skill catalog
               <Subtext>
                 Reported once via{" "}
-                <code className="bg-surface-cta-primary px-1 font-mono text-text-primary">
+                <code className="bg-surface-cta-primary px-1 font-sans text-text-primary">
                   skills_available
                 </code>{" "}
                 on model and tool spans
               </Subtext>
             </div>
           </Box>
-          <StackArrow step={1}>Carries skill names and versions</StackArrow>
+          <StepStackArrow step={1}>
+            Carries skill names and versions
+          </StepStackArrow>
           <Box>
             <div>
               Passive: existing tool spans
               <Subtext>Skill, loadSkill, skill_read, Read, Codex cat</Subtext>
             </div>
           </Box>
-          <StackArrow step={2}>
+          <StepStackArrow step={2}>
             Carries tool name, arguments, output, and error status
-          </StackArrow>
+          </StepStackArrow>
           <Box>
             <div>
               Langfuse ingestion pipeline
@@ -146,7 +187,7 @@ export function SkillTracingSplitDiagram() {
               </Subtext>
             </div>
           </Box>
-          <StackArrow step={3}>Stored on model calls</StackArrow>
+          <StepStackArrow step={3}>Stored on model calls</StepStackArrow>
           <Box>
             <div>
               GENERATION observations
@@ -156,9 +197,9 @@ export function SkillTracingSplitDiagram() {
               </Subtext>
             </div>
           </Box>
-          <StackArrow step={4}>
+          <StepStackArrow step={4}>
             Stored on tool calls (catalog discarded after linking)
-          </StackArrow>
+          </StepStackArrow>
           <Box>
             <div>
               TOOL observations
