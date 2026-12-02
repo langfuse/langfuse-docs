@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Text } from "@/components/ui/text";
+import { openCookieSettings } from "@/lib/cookie-consent";
 import { cn } from "@/lib/utils";
 
 export function CookieSettingsButton({
@@ -14,11 +15,7 @@ export function CookieSettingsButton({
   const router = useRouter();
 
   const handleClick = () => {
-    if (typeof window.revisitCkyConsent === "function") {
-      window.revisitCkyConsent();
-    } else {
-      router.push("/cookie-policy");
-    }
+    if (!openCookieSettings()) router.push("/cookie-policy");
   };
 
   return (
