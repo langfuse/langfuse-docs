@@ -1794,6 +1794,28 @@ async function runEmbedScenarios(browser, baseUrl) {
             .getByRole("link", { name: /^(Open in Google Slides|Open on Hex)/ })
             .isVisible(),
         );
+        if (scenario === "no choice") {
+          await page.setViewportSize({ width: 360, height: 800 });
+          const fit = await region.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const clipped = [...el.querySelectorAll("p, button, a")]
+              .filter((child) => {
+                const r = child.getBoundingClientRect();
+                return r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5;
+              })
+              .map((child) => child.textContent.trim());
+            return {
+              overflows: el.scrollHeight > el.clientHeight + 1,
+              clipped,
+            };
+          });
+          assert.deepEqual(
+            fit,
+            { overflows: false, clipped: [] },
+            `Expected the placeholder content to fit at 360px on ${label}`,
+          );
+          await page.setViewportSize({ width: 1280, height: 720 });
+        }
         // Rechecked after the wait above, in case anything loaded late.
         await assertEmbedBlocked(
           page,
