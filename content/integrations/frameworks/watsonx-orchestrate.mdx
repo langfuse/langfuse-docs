@@ -27,7 +27,7 @@ orchestrate settings observability langfuse configure \
   --url "https://cloud.langfuse.com/api/public/otel" \
   --api-key "sk-lf-0000-0000-0000-0000-0000" \
   --health-uri "https://cloud.langfuse.com" \
-  --config-json '{"public_key": "pk-lf-0000-0000-0000-0000-0000"}'
+  --config-json '{"public_key": "<your-project-id>"}'
 ```
 
 <Callout type="info">
@@ -47,7 +47,7 @@ api_key: sk-lf-00000-00000-00000-00000-00000
 url: https://cloud.langfuse.com/api/public/otel
 host_health_uri: https://cloud.langfuse.com
 config_json:
-  public_key: pk-lf-00000-00000-00000-00000-00000
+  public_key: "<your-project-id>"
   mask_pii: true
 ```
 
@@ -75,7 +75,7 @@ orchestrate start -i
 ## Troubleshooting
 
 - Connection/health: Ensure `--health-uri` responds and the ingest URL points to `/api/public/otel`
-- Auth: Verify the `api_key` (Secret Key) and `public_key` (Public Key) belong to the same Langfuse project
+- Auth: Verify the `api_key` (Secret Key) and `public_key` (Langfuse project ID) belong to the same Langfuse project
 - Self-hosted: Confirm your Langfuse instance is reachable from Orchestrate and TLS is configured correctly
 
 ## Reference
