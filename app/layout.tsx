@@ -101,7 +101,22 @@ gtag('consent', 'default', {
   security_storage: 'granted',
   wait_for_update: 2000
 });
-gtag('set', 'url_passthrough', true);`,
+gtag('set', 'url_passthrough', true);
+var ckyConsent = document.cookie.match(/(?:^|; )cookieyes-consent=([^;]*)/);
+if (ckyConsent) {
+  var ckyState = function (category) {
+    return ckyConsent[1].indexOf(category + ':yes') !== -1 ? 'granted' : 'denied';
+  };
+  gtag('consent', 'update', {
+    ad_storage: ckyState('advertisement'),
+    ad_user_data: ckyState('advertisement'),
+    ad_personalization: ckyState('advertisement'),
+    analytics_storage: ckyState('analytics'),
+    functionality_storage: ckyState('functional'),
+    personalization_storage: ckyState('functional'),
+    security_storage: 'granted'
+  });
+}`,
               }}
             />
             <Script
