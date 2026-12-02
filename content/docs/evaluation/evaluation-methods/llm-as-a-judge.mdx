@@ -86,7 +86,7 @@ On the right, under **Evaluate**, choose whether the evaluator scores single obs
 <Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
 <Tab>
 
-Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole agent run, choose **Traces**, or filter on **Is Root Observation** and record the run's input and output on the root observation.
+Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole trace, choose **Traces**, or filter on **Is Root Observation** and record the trace's overall input and output on the root observation.
 
 </Tab>
 <Tab>
@@ -110,7 +110,7 @@ Select an observation's input, output, metadata, or tool calls. If you plan to u
 </Tab>
 <Tab>
 
-Map each variable to the trace's messages. A blank evaluator starts with a `{{messages}}` variable that already reads them. If your agent runs several threads, see [Multi-threaded agents](#multi-threaded-agents).
+Map each variable to the trace's messages. A blank evaluator starts with a `{{messages}}` variable that already reads them. If the trace has several threads, see [Multi-threaded agents](#multi-threaded-agents).
 
 </Tab>
 </Tabs>
@@ -188,7 +188,7 @@ The selected LLM-as-a-Judge model and provider must support the media type. Lang
 
 ### Multi-threaded agents [#multi-threaded-agents]
 
-Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main agent's thread.
 
 A trace variable reads the first thread by default. To evaluate another thread, open the variable's mapping and choose an entry under **Threads**:
 
@@ -196,7 +196,7 @@ A trace variable reads the first thread by default. To evaluate another thread, 
 - `[*]`: every thread.
 - `last`: the last thread.
 
-In this `trip-planner` trace, one agent run produces three threads:
+This `trip-planner` trace has three threads:
 
 <Frame fullWidth>
   ![LLM-as-a-Judge Map variables step with the Threads list expanded. The entries [0], [1], and [2] point to threads 1.1, 1.2, and 1.3 of a trip-planner trace.](/images/docs/evaluation/llm-as-a-judge-multi-thread-mapping.png)

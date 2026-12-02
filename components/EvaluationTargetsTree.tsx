@@ -20,7 +20,7 @@ const BRANCHES = [
       },
       {
         name: "Traces",
-        description: "A whole conversation or agent run, read as messages",
+        description: "All LLM calls in a trace, read as trace messages",
       },
     ],
   },
