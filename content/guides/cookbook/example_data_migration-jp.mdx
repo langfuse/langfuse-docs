@@ -48,12 +48,12 @@ Langfuse の公開APIでは現在、次のリソースをプログラムから�
 import os
 
 # --- 移行元 (SOURCE) プロジェクトの認証情報 ---
-os.environ.setdefault("LANGFUSE_SOURCE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_SOURCE_PUBLIC_KEY", "<source-project-id>");
 os.environ.setdefault("LANGFUSE_SOURCE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_SOURCE_HOST", "https://cloud.langfuse.com");  # 例: EU クラウド
 
 # --- 移行先 (DESTINATION) プロジェクトの認証情報 ---
-os.environ.setdefault("LANGFUSE_DEST_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_DEST_PUBLIC_KEY", "<destination-project-id>");
 os.environ.setdefault("LANGFUSE_DEST_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_DEST_HOST", "https://jp.cloud.langfuse.com");  # 例: JP クラウド
 
@@ -65,7 +65,6 @@ os.environ.setdefault("LANGFUSE_MIGRATE_TO_TIMESTAMP", "2026-04-20T00:00:00Z"); 
 
 
 ```python
-import base64
 import datetime as dt
 import json
 import re
@@ -412,17 +411,14 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
 # --- 移行先プロジェクトに向けた専用の OTLP パイプラインを組み立てる ---
-_auth = base64.b64encode(
-    f"{DEST_CFG['public_key']}:{DEST_CFG['secret_key']}".encode("utf-8")
-).decode("ascii")
-
 otlp_provider = TracerProvider(resource=Resource.create({"service.name": "langfuse-migration"}))
 otlp_provider.add_span_processor(
     SimpleSpanProcessor(
         OTLPSpanExporter(
             endpoint=f"{DEST_CFG['base_url']}/api/public/otel/v1/traces",
             headers={
-                "Authorization": f"Basic {_auth}",
+                "Authorization": f"Bearer {DEST_CFG['secret_key']}",
+                "langfuse-project-id": DEST_CFG["public_key"],
                 "x-langfuse-ingestion-version": "4",
             },
         )

@@ -99,8 +99,8 @@ def _env_var_block(extras: list[dict[str, str]]) -> str:
     lines = [
         "import os",
         "",
-        "# Get keys for your project from the project settings page: https://langfuse.com/cloud",
-        'os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");',
+        "# Get your project ID and secret key from the project settings page: https://langfuse.com/cloud",
+        'os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");',
         'os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");',
         'os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)',
         '# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com',
@@ -197,7 +197,7 @@ def build(spec: dict[str, Any]) -> dict[str, Any]:
         _md_cell(
             "## Step 2: Set Up Environment Variables\n"
             "\n"
-            "Get your Langfuse keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) "
+            "Get your Langfuse project ID and secret key from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) "
             "or set up [self-hosting](https://langfuse.com/self-hosting)."
         )
     )

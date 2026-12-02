@@ -30,7 +30,7 @@ Get your Langfuse keys from the project settings in [Langfuse Cloud](https://lan
 import os
 
 # Get keys for your project from the project settings page: https://langfuse.com/cloud
-os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..."
+os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
 os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
 os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com" # 🇪🇺 EU region (API host)
 # os.environ["LANGFUSE_BASE_URL"] = "https://us.cloud.langfuse.com" # 🇺🇸 US region (API host)
@@ -420,18 +420,12 @@ def attach_rag_chunks(otlp_traces: dict, conversation: dict, client: ElevenLabs)
 Langfuse accepts [OTLP over HTTP in JSON format](https://langfuse.com/integrations/native/opentelemetry#opentelemetry-endpoint), so the payload can be sent as-is with a single POST request. No OpenTelemetry SDK or protobuf encoding needed. The `x-langfuse-ingestion-version: 4` header enables real-time ingestion on the v4 data model.
 
 ```python
-import base64
-
-LANGFUSE_AUTH = base64.b64encode(
-    f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
-).decode()
-
-
 def send_to_langfuse(otlp_traces: dict) -> None:
     response = requests.post(
         f"{os.environ['LANGFUSE_BASE_URL']}/api/public/otel/v1/traces",
         headers={
-            "Authorization": f"Basic {LANGFUSE_AUTH}",
+            "Authorization": f"Bearer {os.environ['LANGFUSE_SECRET_KEY']}",
+            "langfuse-project-id": os.environ["LANGFUSE_PUBLIC_KEY"],
             "Content-Type": "application/json",
             "x-langfuse-ingestion-version": "4",
         },

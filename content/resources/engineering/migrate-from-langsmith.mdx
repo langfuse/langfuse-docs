@@ -102,7 +102,6 @@ def answer(question: str) -> str:
 
 ```python
 # After: same instrumentation, spans fan out to LangSmith and Langfuse
-import base64
 import os
 
 os.environ["LANGSMITH_OTEL_ENABLED"] = "true"  # set before the first traced call
@@ -112,9 +111,6 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-auth = base64.b64encode(
-    f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
-).decode()
 provider = TracerProvider()
 provider.add_span_processor(
     BatchSpanProcessor(
@@ -122,7 +118,8 @@ provider.add_span_processor(
             endpoint=os.environ.get("LANGFUSE_BASE_URL", "https://cloud.langfuse.com").rstrip("/")
             + "/api/public/otel/v1/traces",
             headers={
-                "Authorization": f"Basic {auth}",
+                "Authorization": f"Bearer {os.environ['LANGFUSE_SECRET_KEY']}",
+                "langfuse-project-id": os.environ["LANGFUSE_PUBLIC_KEY"],
                 "x-langfuse-ingestion-version": "4",  # real-time ingestion
             },
         )
@@ -680,7 +677,7 @@ LangSmith history migrates cleanly because the run export API returns full trees
 
 1. **Extract** runs with the LangSmith SDK. `list_runs()` is deprecated (removal after Jan 2027) in favor of `client.runs.query()`; either returns root runs and full trees per `trace_id`. For large histories, [LangSmith bulk export](https://docs.langchain.com/langsmith/data-export) (Parquet to S3, plan-gated) extracts the same run fields without paging the API; the mapping below stays the same.
 2. **Bound the window at cutover time.** Runs after the fan-out went live are already in Langfuse; reingesting them duplicates data.
-3. **Transform to plain OTLP JSON** and POST to `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Basic auth and the `x-langfuse-ingestion-version: 4` header. Do not create the spans through an OTel tracer. Tracers assign new timestamps and IDs. Raw JSON preserves the original `start_time` / `end_time`.
+3. **Transform to plain OTLP JSON** and POST to `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Bearer auth, the `langfuse-project-id` header, and the `x-langfuse-ingestion-version: 4` header. Do not create the spans through an OTel tracer. Tracers assign new timestamps and IDs. Raw JSON preserves the original `start_time` / `end_time`.
 4. **Derive IDs deterministically** from LangSmith IDs (for example `sha256(trace_id)[:32]` for the trace, `sha256(run_id)[:16]` per span) so every run maps to a stable Langfuse ID. Langfuse does [not deduplicate re-ingested IDs](/integrations/native/opentelemetry/migration-to-v4#export-complete-immutable-spans), so an interrupted import must not resend what was already accepted: checkpoint ingested LangSmith trace IDs and resume by skipping them.
 5. **Map fields**: run type to `langfuse.observation.type` (`llm` → `generation`, `tool` → `tool`, `chain` → `chain`), `inputs` / `outputs` to observation input/output, `prompt_tokens` / `completion_tokens` to `langfuse.observation.usage_details`, the model name from `extra.invocation_params.model` with a fallback to `extra.metadata.ls_model_name` (some runs only set the latter; without it, cost is lost), and errored runs to `langfuse.observation.level: ERROR`. Keep the source ID in `langfuse.trace.metadata.langsmith_trace_id`.
 6. **Reconcile counts** per trace (source runs vs destination observations) and spot-check timestamps in the Langfuse UI.

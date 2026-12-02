@@ -85,7 +85,7 @@ OIDC SSO, email/password, and SCIM provisioning; MFA or passkeys can be enforced
 <Details>
 <Summary>What authentication methods are used for SDK and API access?</Summary>
 
-The REST API uses Basic Auth with a pair of API keys: the public key (username) and secret key (password). These keys are created in the project settings, are hashed before storage and can be rotated. JWTs are not used.
+The REST API uses Bearer auth with the secret key and reads the project ID from the `langfuse-project-id` header. Basic Auth with the project ID (username) and secret key (password) also works. API keys are created in the project settings, are hashed before storage and can be rotated. JWTs are not used.
 
 </Details>
 

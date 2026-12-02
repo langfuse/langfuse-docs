@@ -40,33 +40,24 @@ This page covers the **authenticated** Langfuse MCP server for the data platform
 
 ### Get an Authentication Header
 
-1. Navigate to your project settings in Langfuse and create or copy a **project-scoped API key**:
-   - Public Key: `pk-lf-...`
-   - Secret Key: `sk-lf-...`
-2. Encode the credentials to base64 format:
-
-   ```bash filename="terminal"
-   echo -n "pk-lf-your-public-key:sk-lf-your-secret-key" | base64
-   ```
-
-   You'll use the resulting token as `{your-base64-token}` below.
+Navigate to your project settings in Langfuse and create or copy a **project-scoped API key**. You'll use its secret key (`sk-lf-...`) in the `Authorization: Bearer` header below.
 
 ### Add the MCP Server to VS Code
 
-Create a `.mcp.json` file in your workspace's `.vscode` folder (or add the server via the command palette: `MCP: Add Server...` → `HTTP`). Replace `{your-base64-token}` with your encoded credentials and pick the endpoint for your data region:
+Create a `.mcp.json` file in your workspace's `.vscode` folder (or add the server via the command palette: `MCP: Add Server...` → `HTTP`). Replace `sk-lf-...` with your secret key and pick the endpoint for your data region. See the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) docs for details on authentication:
 
 <Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
 
 <Tab>
 
-```json filename=".vscode/mcp.json" /{your-base64-token}/
+```json filename=".vscode/mcp.json" /sk-lf-.../
 {
   "servers": {
     "langfuse": {
       "type": "http",
       "url": "https://cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer sk-lf-..."
       }
     }
   }
@@ -77,14 +68,14 @@ Create a `.mcp.json` file in your workspace's `.vscode` folder (or add the serve
 
 <Tab>
 
-```json filename=".vscode/mcp.json" /{your-base64-token}/
+```json filename=".vscode/mcp.json" /sk-lf-.../
 {
   "servers": {
     "langfuse": {
       "type": "http",
       "url": "https://us.cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer sk-lf-..."
       }
     }
   }
@@ -95,14 +86,14 @@ Create a `.mcp.json` file in your workspace's `.vscode` folder (or add the serve
 
 <Tab>
 
-```json filename=".vscode/mcp.json" /{your-base64-token}/
+```json filename=".vscode/mcp.json" /sk-lf-.../
 {
   "servers": {
     "langfuse": {
       "type": "http",
       "url": "https://jp.cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer sk-lf-..."
       }
     }
   }
@@ -113,14 +104,14 @@ Create a `.mcp.json` file in your workspace's `.vscode` folder (or add the serve
 
 <Tab>
 
-```json filename=".vscode/mcp.json" /{your-base64-token}/
+```json filename=".vscode/mcp.json" /sk-lf-.../
 {
   "servers": {
     "langfuse": {
       "type": "http",
       "url": "https://hipaa.cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer sk-lf-..."
       }
     }
   }
@@ -131,14 +122,14 @@ Create a `.mcp.json` file in your workspace's `.vscode` folder (or add the serve
 
 <Tab>
 
-```json filename=".vscode/mcp.json" /{your-base64-token}/
+```json filename=".vscode/mcp.json" /sk-lf-.../
 {
   "servers": {
     "langfuse": {
       "type": "http",
       "url": "https://your-domain.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer sk-lf-..."
       }
     }
   }

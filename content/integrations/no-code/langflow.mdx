@@ -56,7 +56,7 @@ Langflow with Langfuse (published by Langflow)_
 ```sh
 # API keys from project settings in Langfuse
 export LANGFUSE_SECRET_KEY=sk-lf...
-export LANGFUSE_PUBLIC_KEY=pk-lf...
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 
 export LANGFUSE_HOST="https://cloud.langfuse.com"  # 🇪🇺 for EU data region
 # export LANGFUSE_HOST="https://cloud.langfuse.com" # 🇺🇸 for US data region
@@ -72,7 +72,7 @@ python -m langflow run
 Alternatively, you can run the Langflow CLI command with the environment variables set:
 
 ```
-LANGFUSE_SECRET_KEY=secret_key LANGFUSE_PUBLIC_KEY=public_key LANGFUSE_HOST="http://localhost:3000" langflow
+LANGFUSE_SECRET_KEY=secret_key LANGFUSE_PUBLIC_KEY="<your-project-id>" LANGFUSE_HOST="http://localhost:3000" langflow
 ```
 
 </Tab>
@@ -99,7 +99,7 @@ services:
       - "7860:7860"
     environment:
 +     - LANGFUSE_SECRET_KEY=secret_key
-+     - LANGFUSE_PUBLIC_KEY=public_key
++     - LANGFUSE_PUBLIC_KEY="<your-project-id>"
 +     - LANGFUSE_HOST="https://cloud.langfuse.com"
     command: langflow run --host 0.0.0.0
 ```
@@ -142,7 +142,7 @@ services:
     environment:
 +     # Tokens are to be created in Langfuse, then copy-pasted here. Then restart docker-compose.
 +     - LANGFUSE_SECRET_KEY=sk-lf-...
-+     - LANGFUSE_PUBLIC_KEY=pk-lf-...
++     - LANGFUSE_PUBLIC_KEY="<your-project-id>"
 +     - LANGFUSE_HOST="http://langfuse-server:3000"
     command: langflow run --host 0.0.0.0
 
