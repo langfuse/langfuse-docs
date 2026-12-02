@@ -51,7 +51,7 @@ The plugin sends each trial when it ends. To send a job that already ran, use `h
 
 ### Compare runs [#compare-runs]
 
-Each job appears as one experiment run per agent and model on a dataset named after the Harbor dataset, for example `terminal-bench/terminal-bench-2-1`. Each trial is the run's result for its task: a trace with a generation per model call and a tool observation per tool call, scored with the verifier's rewards, such as `reward`. Because the dataset item for a task is the same in every job, you can [compare runs](/docs/evaluation/experiments/compare-experiments) task by task.
+Each job appears as one experiment run per agent and model on a dataset named after the Harbor dataset, for example `terminal-bench/terminal-bench-2-1`. Each trial is the run's result for its task: a trace with a generation per model call and a tool observation per tool call, scored with the verifier's rewards, such as `reward`, with the test results as the score's comment. Because the dataset item for a task is the same in every job, you can [compare runs](/docs/evaluation/experiments/compare-experiments) task by task.
 
 </Steps>
 
@@ -61,12 +61,12 @@ What a trace shows depends on what the agent records in its trajectory:
 
 | Agent                                    | Tool calls  | Tokens and cost |
 | ---------------------------------------- | ----------- | --------------- |
-| Claude Code, Codex, OpenCode, Terminus-2 | yes         | yes             |
-| mini-SWE-agent                           | inputs only | yes             |
-| OpenHands SDK                            | yes         | no              |
-| Goose                                    | no          | no              |
+| Claude Code, Codex, OpenCode, Terminus-2 | yes         | per model call  |
+| mini-SWE-agent                           | inputs only | per model call  |
+| OpenHands SDK                            | yes         | per trial       |
+| Goose                                    | no          | per trial       |
 
-Agents that write no trajectory, such as Aider, appear as one observation per trial with the trial's scores. Trajectories don't record how long a tool call took, so tool observations have no duration.
+For agents with tokens and cost per trial, the trace's root observation carries the trial's totals. Agents that write no trajectory, such as Aider, appear as one observation per trial with the trial's scores. Trajectories don't record how long a tool call took, so tool observations have no duration.
 
 ## Test Langfuse-managed skills [#skills]
 
