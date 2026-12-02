@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppRootProvider } from "@/components/AppRootProvider";
 import localFont from "next/font/local";
+import Script from "next/script";
 import { Inter } from "next/font/google";
 import { DevAriaHiddenConsoleFilter } from "@/components/DevAriaHiddenConsoleFilter";
 import {
@@ -103,10 +104,10 @@ gtag('consent', 'default', {
 gtag('set', 'url_passthrough', true);`,
               }}
             />
-            <script
+            <Script
               id="cookieyes"
-              type="text/javascript"
               src="https://cdn-cookieyes.com/client_data/40247147630c6589ad01a874/script.js"
+              strategy="afterInteractive"
             />
           </>
         )}

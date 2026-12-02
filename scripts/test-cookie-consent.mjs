@@ -1426,7 +1426,7 @@ test("reportGoogleAdsConversion requires advertisement consent even when window.
   }
 });
 
-test("RootLayout renders Consent Mode defaults before CookieYes in <head> in production and removes GTM", () => {
+test("RootLayout renders Consent Mode defaults first in <head> and loads CookieYes after them with next/script in production, and removes GTM", () => {
   const layoutSource = readFileSync(
     new URL("../app/layout.tsx", import.meta.url),
     "utf8",
@@ -1443,8 +1443,12 @@ test("RootLayout renders Consent Mode defaults before CookieYes in <head> in pro
 
   const prevNodeEnv = process.env.NODE_ENV;
   const noop = () => null;
+  const NextScript = () => null;
   const loadLayout = () =>
     load(compile("app/layout.tsx"), (name) => {
+      if (name === "next/script") {
+        return { __esModule: true, default: NextScript };
+      }
       if (name === "react/jsx-runtime") {
         return {
           Fragment: Symbol.for("react.fragment"),
@@ -1475,7 +1479,7 @@ test("RootLayout renders Consent Mode defaults before CookieYes in <head> in pro
       for (const item of node) collectScripts(item, out);
       return out;
     }
-    if (node.type === "script") out.push(node);
+    if (node.type === "script" || node.type === NextScript) out.push(node);
     if (node.props?.children) collectScripts(node.props.children, out);
     return out;
   };
@@ -1488,14 +1492,15 @@ test("RootLayout renders Consent Mode defaults before CookieYes in <head> in pro
 
     const headScripts = collectScripts(headNode);
     assert.equal(headScripts.length, 2);
+    assert.equal(headScripts[0].type, "script");
     assert.equal(headScripts[0].props.id, "consent-defaults");
+    assert.equal(headScripts[1].type, NextScript);
     assert.equal(headScripts[1].props.id, "cookieyes");
     assert.equal(
       headScripts[1].props.src,
       "https://cdn-cookieyes.com/client_data/40247147630c6589ad01a874/script.js",
     );
-    assert.equal(headScripts[1].props.defer, undefined);
-    assert.equal(headScripts[1].props.async, undefined);
+    assert.equal(headScripts[1].props.strategy, "afterInteractive");
 
     // Execute the inline consent-defaults script in an isolated browser-like global
     const sandbox = {};
