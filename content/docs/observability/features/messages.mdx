@@ -1,24 +1,24 @@
 ---
 title: Messages
-description: Read a trace as the conversation behind its LLM calls, with repeated history removed. Learn how messages and threads are built, which message formats Langfuse reads, and why a trace can have no messages.
+description: Read a trace's LLM calls as trace messages, with repeated history removed. Learn how messages and threads are built, which message formats Langfuse reads, and why a trace can have no messages.
 sidebarTitle: Messages
 ---
 
 # Messages
 
-The **Messages** tab of a trace shows the conversation behind its LLM calls: the system, user, assistant, and tool messages the model received and returned, each listed once. Messages contain text, tool calls and results, reasoning, and files. Evaluators that run on a whole trace read the same messages.
+The **Messages** tab of a trace shows its trace messages: the system, user, assistant, and tool messages its LLM calls received and returned, each listed once. Messages contain text, tool calls and results, reasoning, and files. Evaluators that run on a whole trace read the same messages.
 
 <Frame fullWidth>
   ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
 </Frame>
 
-Most traces hold one conversation, called a thread. Traces with sub-agents, guardrails, or parallel LLM calls can hold several; see [multi-threaded applications](#multi-threaded).
+Messages are organized in threads, each a single sequence of messages. Most traces have one thread. Traces with sub-agents, guardrails, or parallel LLM calls can have several; see [multi-threaded applications](#multi-threaded).
 
 ## How messages are built [#assembly]
 
 Only `generation` [observations](/docs/observability/features/observation-types) create messages. `tool` observations attach their result to the matching tool call.
 
-Most applications resend the conversation so far with every LLM call. Langfuse shows each message once: from each generation's input, it adds only the messages not shown yet, then it adds the generation's output.
+Most applications resend the earlier messages with every LLM call. Langfuse shows each message once: from each generation's input, it adds only the messages not shown yet, then it adds the generation's output.
 
 ```text
 Generation 1  input:   User: Refund order 123.
@@ -56,7 +56,7 @@ Langfuse reads messages from generation input and output in these formats. The *
 
 Providers without their own format, such as Amazon Bedrock, Mistral, and Cohere, are read by generic detection.
 
-Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first format that recognizes the conversation reads it. If none does, a string becomes a text message, and other values are kept as structured data.
+Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first format that recognizes the messages reads them. If none does, a string becomes a text message, and other values are kept as structured data.
 
 ### Normalized messages [#normalized-messages]
 
@@ -94,7 +94,7 @@ See [attribute mapping](/integrations/native/opentelemetry#observation-level-att
 
 ## Multi-threaded applications [#multi-threaded]
 
-A trace has several threads when its LLM calls hold separate conversations, for example a guardrail check, sub-agents, or parallel calls.
+A trace has several threads when its LLM calls don't share message history, for example a guardrail check, sub-agents, or parallel calls.
 
 <Frame>
   ![Messages of a trip-planner trace with three threads: 1.1 is a guardrail call, 1.2 is the main agent work, and 1.3 is a sub-agent it spawned. Nested threads such as 1.3 are hidden behind Show by default.](/images/docs/observability/messages-view-multi-thread.png)
@@ -104,7 +104,7 @@ These rules decide which thread a generation joins and which threads you see:
 
 - A generation continues the newest thread whose messages its input repeats. Otherwise, it starts a new thread. A generation whose input drops earlier messages, for example after context compaction, also starts a new thread.
 - The **Messages** tab shows the threads at the shallowest nesting level of the trace tree. Deeper threads, such as a sub-agent's, are behind **N nested threads hidden**. Click **Show** to see them.
-- Threads are ordered by when they started and numbered **1.1**, **1.2**, and so on. The numbers count only the visible threads. Evaluators read all threads in that order, including nested ones, so the first thread can be a guardrail or sub-agent rather than the main conversation.
+- Threads are ordered by when they started and numbered **1.1**, **1.2**, and so on. The numbers count only the visible threads. Evaluators read all threads in that order, including nested ones, so the first thread can be a guardrail or sub-agent rather than the main agent's thread.
 
 ## No messages [#no-messages]
 
