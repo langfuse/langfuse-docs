@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils";
 import { heroMoreProviders, heroProviders, type ProviderIcon } from "./content";
 import styles from "./Gateway.module.css";
 
-// Request flow on /gateway, built from the homepage diagram pieces.
-// Keep the labels in sync with the figure text in md-override/gateway.md.
+// Request flow on /gateway and /docs/gateway/overview, built from the homepage
+// diagram pieces. Keep the labels in sync with the figure text in
+// md-override/gateway.md and renderGatewayFlowDiagram in
+// lib/markdown-component-renderers.js.
 
 const CLIENTS_CAPTION = "Coding agents and apps";
 const PROVIDERS_CAPTION = "Model providers";
@@ -82,7 +84,7 @@ function ProvidersPanel() {
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
       <MonoLabel className="lowercase">{PROVIDERS_CAPTION}</MonoLabel>
       {/* One provider per row in the wide layout, two columns when stacked. */}
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @3xl/flow:grid-cols-1">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[600px]/flow:grid-cols-1">
         {providers.map((provider) => (
           <li key={provider.name} className="flex items-center gap-2">
             <IconTile provider={provider} decorative />
@@ -91,7 +93,7 @@ function ProvidersPanel() {
             </span>
           </li>
         ))}
-        <li className="col-span-2 flex items-center gap-1.5 @3xl/flow:col-span-1">
+        <li className="col-span-2 flex items-center gap-1.5 @[600px]/flow:col-span-1">
           {moreProviders.map((provider) => (
             <IconTile key={provider.name} provider={provider} />
           ))}
@@ -218,7 +220,7 @@ function WideFlow() {
   return (
     <div
       aria-hidden="true"
-      className="hidden grid-cols-[minmax(172px,0.7fr)_44px_minmax(0,1fr)_44px_minmax(172px,0.7fr)] items-center @3xl/flow:grid"
+      className="hidden grid-cols-[minmax(172px,0.7fr)_44px_minmax(0,1fr)_44px_minmax(172px,0.7fr)] items-center @[600px]/flow:grid"
     >
       <ClientsPanel />
       <PanelArrow />
@@ -241,7 +243,7 @@ function CompactFlow() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto flex max-w-[420px] flex-col @3xl/flow:hidden"
+      className="mx-auto flex max-w-[420px] flex-col @[600px]/flow:hidden"
     >
       <ClientsPanel />
       <DownArrow />
