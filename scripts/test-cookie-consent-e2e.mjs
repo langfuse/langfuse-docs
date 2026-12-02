@@ -223,6 +223,46 @@ function isPostHogStorageKey(key) {
 
 const allGtmRequests = [];
 
+// Pages with consent-gated embeds, and the provider each one loads.
+const EMBED_PAGES = [
+  {
+    label: "webinar page (Google Slides)",
+    path: "/resources/engineering/webinar-observability-llm-systems",
+    provider: "google-slides",
+    region: "This presentation is hosted on Google Slides",
+    iframeSelector: 'iframe[src^="https://docs.google.com/presentation/"]',
+  },
+  {
+    label: "metrics dashboard page (Hex)",
+    path: "/handbook/chapters/why",
+    provider: "hex",
+    region: "This dashboard is hosted on Hex",
+    iframeSelector: 'iframe[src^="https://app.hex.tech/"]',
+  },
+];
+const EMBED_PROVIDER_DOMAINS = [
+  "docs.google.com",
+  "google.com",
+  "hex.tech",
+  "hex.site",
+];
+const EMBED_PROVIDER_COOKIE_URLS = [
+  "https://docs.google.com",
+  "https://www.google.com",
+  "https://app.hex.tech",
+  "https://hex.tech",
+];
+const EMBED_PROVIDER_COOKIES = [
+  {
+    host: "docs.google.com",
+    setCookie: "NID=e2e; Domain=.google.com; Path=/; Secure; SameSite=None",
+  },
+  {
+    host: "app.hex.tech",
+    setCookie: "connect.sid=e2e; Path=/; Secure; HttpOnly; SameSite=None",
+  },
+];
+
 function parseUrl(raw) {
   try {
     return new URL(raw);
@@ -414,6 +454,21 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
         headers: corsHeaders,
         contentType: "application/json",
         body: "{}",
+      });
+      return;
+    }
+
+    // Embed provider documents set the cookies the real ones do, so a
+    // pre-consent load would show up in the cookie jar.
+    const embedCookie = EMBED_PROVIDER_COOKIES.find(({ host }) =>
+      isHostOrSubdomain(url, host),
+    );
+    if (embedCookie && request.resourceType() === "document") {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/html",
+        headers: { "set-cookie": embedCookie.setCookie },
+        body: "<!doctype html><title>embed stub</title>",
       });
       return;
     }
@@ -639,6 +694,145 @@ const FIRST_VISIT_COOKIEYES_SCRIPT = `(() => {
 const FIRST_VISIT_CONTEXT = {
   cookieyesScriptBody: FIRST_VISIT_COOKIEYES_SCRIPT,
 };
+
+// First visit plus the parts of the CookieYes banner that ConsentEmbed uses,
+// matching banner.js: `revisitCkyConsent()` opens the preference center, and
+// `performBannerAction("accept_partial")` saves each optional category as
+// checked or unchecked in its `#ckySwitch{slug}` toggle, then writes the
+// cookie and fires `cookieyes_consent_update`. The toggles are added with the
+// banner, after load.
+const FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_SCRIPT = `${FIRST_VISIT_COOKIEYES_SCRIPT}
+(() => {
+  const optional = ["functional", "analytics", "performance", "advertisement", "other"];
+  window.__ckyActions = [];
+  window.__ckyRevisits = 0;
+  window.revisitCkyConsent = () => {
+    window.__ckyRevisits += 1;
+  };
+  window.performBannerAction = (action) => {
+    window.__ckyActions.push(action);
+    const categories = { necessary: true };
+    for (const slug of optional) {
+      categories[slug] =
+        action === "accept_all" ||
+        (action === "accept_partial" &&
+          document.getElementById("ckySwitch" + slug)?.checked === true);
+    }
+    window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories,
+      isUserActionCompleted: true,
+    });
+    const consent = action === "reject" ? "no" : "yes";
+    document.cookie = "cookieyes-consent=consentid:test,consent:" + consent + ",action:yes,necessary:yes," + optional.map((slug) => slug + ":" + (categories[slug] ? "yes" : "no")).join(",") + "; path=/";
+    document.dispatchEvent(
+      new CustomEvent("cookieyes_consent_update", {
+        detail: {
+          accepted: Object.keys(categories).filter((slug) => categories[slug]),
+          rejected: optional.filter((slug) => !categories[slug]),
+        },
+      }),
+    );
+  };
+  document.addEventListener("cookieyes_banner_load", () => {
+    const modal = document.createElement("div");
+    modal.className = "cky-modal";
+    modal.hidden = true;
+    for (const slug of ["necessary", ...optional]) {
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.id = "ckySwitch" + slug;
+      toggle.checked = slug === "necessary";
+      toggle.disabled = slug === "necessary";
+      modal.appendChild(toggle);
+    }
+    document.body.appendChild(modal);
+  }, { once: true });
+})();`;
+
+const FIRST_VISIT_WITH_PREFERENCES_CONTEXT = {
+  cookieyesScriptBody: FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_SCRIPT,
+};
+
+function embedRegion(page, embedPage) {
+  return page.getByRole("region", { name: embedPage.region });
+}
+
+// Scrolls the embed (or its placeholder) into view so a lazy iframe would load.
+async function scrollToEmbed(page, embedPage) {
+  await page
+    .locator(
+      `[data-consent-embed-placeholder="${embedPage.provider}"], ${embedPage.iframeSelector}`,
+    )
+    .first()
+    .scrollIntoViewIfNeeded();
+}
+
+async function assertEmbedBlocked(
+  page,
+  context,
+  requestedUrls,
+  embedPage,
+  label,
+) {
+  const region = embedRegion(page, embedPage);
+  await region.waitFor({ state: "visible", timeout: 10_000 });
+  await region.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1_500);
+  assert.equal(
+    await page.locator(embedPage.iframeSelector).count(),
+    0,
+    `Expected no ${embedPage.provider} iframe on ${label}`,
+  );
+  const providerRequests = requestedUrls.filter((u) =>
+    EMBED_PROVIDER_DOMAINS.some((domain) => isHostOrSubdomain(u, domain)),
+  );
+  assert.deepEqual(
+    providerRequests,
+    [],
+    `Expected no embed provider requests on ${label}, got: ${JSON.stringify(providerRequests)}`,
+  );
+  const providerCookies = await context.cookies(EMBED_PROVIDER_COOKIE_URLS);
+  assert.deepEqual(
+    providerCookies.map((c) => `${c.domain}:${c.name}`),
+    [],
+    `Expected no embed provider cookies on ${label}`,
+  );
+  return region;
+}
+
+async function waitForEmbedLoaded(page, context, requestedUrls, embedPage) {
+  const iframe = page.locator(embedPage.iframeSelector);
+  await iframe.waitFor({ state: "attached", timeout: 10_000 });
+  await scrollToEmbed(page, embedPage);
+  const host = new URL(await iframe.getAttribute("src")).hostname;
+  const requested = await waitForCondition(
+    () => requestedUrls.some((u) => isHostOrSubdomain(u, host)),
+    10_000,
+  );
+  assert.ok(requested, `Expected a request to ${host} once the embed loads`);
+  assert.equal(
+    await page
+      .locator(`[data-consent-embed-placeholder="${embedPage.provider}"]`)
+      .count(),
+    0,
+    `Expected the ${embedPage.provider} placeholder to be gone`,
+  );
+  // The stubbed provider document sets its cookie, so the absence checks in
+  // the blocked scenarios would catch a pre-consent load.
+  const gotCookie = await waitForCondition(
+    async () => (await context.cookies(EMBED_PROVIDER_COOKIE_URLS)).length > 0,
+    5_000,
+  );
+  assert.ok(gotCookie, `Expected the stubbed ${host} cookie after loading`);
+}
+
+async function readConsentCookie(context, baseUrl) {
+  const cookie = (await context.cookies(baseUrl)).find(
+    (c) => c.name === "cookieyes-consent",
+  );
+  return cookie?.value ?? "";
+}
 
 const GRANTED_CONTEXT = {
   cookieyesCookie:
@@ -1504,6 +1698,8 @@ async function run() {
       })(),
     ]);
 
+    await runEmbedScenarios(browser, baseUrl);
+
     assert.deepEqual(
       allGtmRequests,
       [],
@@ -1512,6 +1708,247 @@ async function run() {
   } finally {
     await browser.close();
     stopProcessTree(started?.proc);
+  }
+}
+
+// Google and Hex embeds only load with functional consent (ConsentEmbed).
+async function runEmbedScenarios(browser, baseUrl) {
+  for (const embedPage of EMBED_PAGES) {
+    const url = `${baseUrl}${embedPage.path}`;
+
+    // E0. The server-rendered HTML has the placeholder and no provider iframe.
+    {
+      const res = await fetch(url);
+      assert.equal(res.status, 200);
+      const html = await res.text();
+      assert.ok(
+        html.includes(`data-consent-embed-placeholder="${embedPage.provider}"`),
+        `Expected the ${embedPage.provider} placeholder in the SSR HTML of ${embedPage.path}`,
+      );
+      // Links (`<a>`) to the provider are fine; anything the browser fetches is not.
+      assert.doesNotMatch(
+        html,
+        /<(iframe|img|link|script|source)\b[^>]*\b(src|href|srcset)="https:\/\/([a-z0-9-]+\.)*(google\.com|hex\.tech|hex\.site)\//,
+        `Expected no provider resource in the SSR HTML of ${embedPage.path}`,
+      );
+      assert.doesNotMatch(
+        html,
+        /HL\[\\?"https:\/\/([a-z0-9-]+\.)*(google\.com|hex\.tech|hex\.site)\//,
+        `Expected no provider preload hint in the SSR HTML of ${embedPage.path}`,
+      );
+    }
+
+    // E1. No choice, Reject, and CookieYes blocked: placeholder only, nothing
+    // requested from or stored by the provider.
+    for (const scenario of ["no choice", "reject", "CookieYes blocked"]) {
+      const label = `${embedPage.label}, ${scenario}`;
+      const { context, page, requestedUrls } = await createIsolatedContext(
+        browser,
+        baseUrl,
+        scenario === "CookieYes blocked"
+          ? { blockCookieYes: true }
+          : FIRST_VISIT_WITH_PREFERENCES_CONTEXT,
+      );
+      try {
+        await page.goto(url, { waitUntil: "load" });
+        if (scenario !== "CookieYes blocked") {
+          await waitForCookieYesFirstVisitEvents(page);
+        }
+        if (scenario === "reject") {
+          await dispatchConsentUpdate(page, { analytics: false });
+        }
+        const region = await assertEmbedBlocked(
+          page,
+          context,
+          requestedUrls,
+          embedPage,
+          label,
+        );
+        const allow = region.getByRole("button", {
+          name: "Allow functional cookies",
+        });
+        if (scenario === "CookieYes blocked") {
+          await region
+            .getByText(
+              "Cookie settings are unavailable, possibly because a browser extension blocks them.",
+            )
+            .waitFor({ state: "visible", timeout: 10_000 });
+          assert.equal(await allow.count(), 0);
+          assert.equal(
+            await region
+              .getByRole("button", { name: "Cookie settings" })
+              .count(),
+            0,
+          );
+        } else {
+          assert.ok(
+            await allow.isVisible(),
+            `Expected Allow button on ${label}`,
+          );
+        }
+        assert.ok(
+          await region.getByRole("link", { name: "Cookie Policy" }).isVisible(),
+        );
+        assert.ok(
+          await region
+            .getByRole("link", { name: /^(Open in Google Slides|Open on Hex)/ })
+            .isVisible(),
+        );
+        // Rechecked after the wait above, in case anything loaded late.
+        await assertEmbedBlocked(
+          page,
+          context,
+          requestedUrls,
+          embedPage,
+          label,
+        );
+        console.log(`PASS: embed blocked (${label})`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // E2. Allow from the placeholder: functional only, saved through CookieYes,
+    // and the iframe loads without a reload and receives focus.
+    {
+      const { context, page, requestedUrls, capturedEvents } =
+        await createIsolatedContext(
+          browser,
+          baseUrl,
+          FIRST_VISIT_WITH_PREFERENCES_CONTEXT,
+        );
+      try {
+        await page.goto(url, { waitUntil: "load" });
+        await waitForCookieYesFirstVisitEvents(page);
+        await page.evaluate(() => {
+          window.__e2eSamePage = true;
+        });
+        const region = embedRegion(page, embedPage);
+        await region.scrollIntoViewIfNeeded();
+        await region
+          .getByRole("button", { name: "Allow functional cookies" })
+          .click();
+
+        await waitForEmbedLoaded(page, context, requestedUrls, embedPage);
+        assert.equal(
+          await page.evaluate(() => window.__e2eSamePage),
+          true,
+          "Expected no page reload after Allow",
+        );
+        assert.deepEqual(
+          await page.evaluate(() => ({
+            actions: window.__ckyActions,
+            revisits: window.__ckyRevisits,
+          })),
+          { actions: ["accept_partial"], revisits: 0 },
+        );
+        const consentCookie = await readConsentCookie(context, baseUrl);
+        for (const expected of [
+          "action:yes",
+          "functional:yes",
+          "analytics:no",
+          "advertisement:no",
+        ]) {
+          assert.ok(
+            consentCookie.includes(expected),
+            `Expected ${expected} in cookieyes-consent, got ${consentCookie}`,
+          );
+        }
+        const focused = await page.evaluate(() => {
+          const el = document.activeElement;
+          return el?.tagName === "IFRAME" ? el.getAttribute("src") : null;
+        });
+        assert.ok(
+          focused &&
+            (await page
+              .locator(embedPage.iframeSelector)
+              .getAttribute("src")) === focused,
+          `Expected focus on the ${embedPage.provider} iframe, got ${focused}`,
+        );
+        // Analytics and ads stay off
+        await page.waitForTimeout(500);
+        assert.equal(
+          requestedUrls.some((u) =>
+            isHostOrSubdomain(u, "googletagmanager.com"),
+          ),
+          false,
+          "Expected no Google Ads tag after allowing functional cookies only",
+        );
+        assert.equal(
+          capturedEvents.some((ev) => !ev.cookieless),
+          false,
+          "Expected no identified PostHog events after allowing functional cookies only",
+        );
+        console.log(`PASS: allow from placeholder (${embedPage.label})`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // E3. Accept All, as a returning visitor and in the banner: the iframe
+    // renders directly. E4. Withdrawing functional brings the placeholder back.
+    for (const scenario of ["returning visitor", "banner"]) {
+      const label = `${embedPage.label}, Accept All (${scenario})`;
+      const { context, page, requestedUrls } = await createIsolatedContext(
+        browser,
+        baseUrl,
+        scenario === "returning visitor"
+          ? GRANTED_CONTEXT
+          : FIRST_VISIT_WITH_PREFERENCES_CONTEXT,
+      );
+      try {
+        await page.goto(url, { waitUntil: "load" });
+        if (scenario === "banner") {
+          await waitForCookieYesFirstVisitEvents(page);
+          await page.evaluate(() => window.performBannerAction("accept_all"));
+        }
+        await waitForEmbedLoaded(page, context, requestedUrls, embedPage);
+        console.log(`PASS: ${label}`);
+
+        await page.evaluate(() => {
+          window.getCkyConsent = () => ({
+            activeLaw: "gdpr",
+            categories: {
+              necessary: true,
+              functional: false,
+              analytics: true,
+              performance: true,
+              advertisement: true,
+              other: true,
+            },
+            isUserActionCompleted: true,
+          });
+          document.cookie =
+            "cookieyes-consent=consentid:test,consent:yes,action:yes,necessary:yes,functional:no,analytics:yes,performance:yes,advertisement:yes,other:yes; path=/";
+          document.dispatchEvent(
+            new CustomEvent("cookieyes_consent_update", {
+              detail: {
+                accepted: [
+                  "necessary",
+                  "analytics",
+                  "performance",
+                  "advertisement",
+                  "other",
+                ],
+                rejected: ["functional"],
+              },
+            }),
+          );
+        });
+        await embedRegion(page, embedPage).waitFor({
+          state: "visible",
+          timeout: 5_000,
+        });
+        assert.equal(
+          await page.locator(embedPage.iframeSelector).count(),
+          0,
+          `Expected the ${embedPage.provider} iframe to unmount after withdrawal`,
+        );
+        console.log(`PASS: withdraw functional (${label})`);
+      } finally {
+        await context.close();
+      }
+    }
   }
 }
 

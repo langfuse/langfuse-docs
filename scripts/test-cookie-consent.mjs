@@ -1198,6 +1198,7 @@ test("CookieSettingsButton invokes revisitCkyConsent or falls back to /cookie-po
         return { jsx: (type, props) => ({ type, props }) };
       }
       if (name === "@/components/ui/text") return { Text: "span" };
+      if (name === "@/lib/cookie-consent") return cookieConsent;
       if (name === "@/lib/utils") {
         return { cn: (...parts) => parts.filter(Boolean).join(" ") };
       }
@@ -1533,4 +1534,605 @@ test("RootLayout renders Consent Mode defaults before CookieYes in <head> in pro
     if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = prevNodeEnv;
   }
+});
+
+test("readFunctionalConsent reads the functional category with the same semantics as analytics", () => {
+  try {
+    globalThis.window = {};
+    globalThis.document = { cookie: "" };
+    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
+
+    // Pre-answer cookie written by CookieYes before the visitor chooses
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:no,action:no,necessary:yes,functional:no,analytics:no,advertisement:no";
+    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
+
+    // First visit as real CookieYes reports it: defaults and an empty action
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:no,action:,necessary:yes,functional:no,analytics:no,performance:no,advertisement:no,other:no";
+    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
+
+    // Returning visitor who allowed functional only, before CookieYes loads
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:yes,action:yes,necessary:yes,functional:yes,analytics:no,advertisement:no";
+    assert.equal(cookieConsent.readFunctionalConsent(), "granted");
+    assert.equal(cookieConsent.readAnalyticsConsent(), "denied");
+
+    // Answered, functional off, other categories on
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:yes,action:yes,necessary:yes,functional:no,analytics:yes,advertisement:yes";
+    assert.equal(cookieConsent.readFunctionalConsent(), "denied");
+
+    // A live grant wins over a cookie that has not been rewritten yet
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories: { functional: true, analytics: false },
+      isUserActionCompleted: true,
+    });
+    assert.equal(cookieConsent.readFunctionalConsent(), "granted");
+
+    // A live withdrawal wins over a stale cookie grant
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:yes,action:yes,necessary:yes,functional:yes,analytics:no";
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories: { functional: false, analytics: false },
+      isUserActionCompleted: true,
+    });
+    assert.equal(cookieConsent.readFunctionalConsent(), "denied");
+
+    // Live defaults before any answer do not count as a denial
+    globalThis.document.cookie =
+      "cookieyes-consent=consentid:abc,consent:no,action:,necessary:yes,functional:no";
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories: { functional: false },
+      isUserActionCompleted: false,
+    });
+    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
+
+    // An API that throws is inconclusive
+    globalThis.window.getCkyConsent = () => {
+      throw Error("not ready");
+    };
+    globalThis.document.cookie = "";
+    assert.equal(cookieConsent.readFunctionalConsent(), "unknown");
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+function createCkyToggleDocument(toggles) {
+  const elements = toggles.map(({ id, checked = false, disabled = false }) => ({
+    id,
+    checked,
+    disabled,
+  }));
+  return {
+    elements,
+    byId: (id) => elements.find((el) => el.id === id),
+    document: {
+      getElementById: (id) => elements.find((el) => el.id === id) ?? null,
+      querySelectorAll: (selector) => {
+        const prefix = selector.match(/^input\[id\^="(.+)"\]$/)?.[1];
+        if (!prefix) throw Error(`Unexpected selector ${selector}`);
+        return elements.filter((el) => el.id.startsWith(prefix));
+      },
+    },
+  };
+}
+
+test("grantConsentCategory turns on only the requested category, keeps the others as they are, and saves through accept_partial", () => {
+  const actions = [];
+  let revisits = 0;
+  const dom = createCkyToggleDocument([
+    { id: "ckySwitchnecessary", checked: true, disabled: true },
+    { id: "ckySwitchfunctional" },
+    { id: "ckySwitchanalytics", checked: true },
+    { id: "ckySwitchperformance" },
+    { id: "ckySwitchadvertisement" },
+    { id: "ckySwitchother", checked: true },
+    // A banner with category checkboxes also counts these as consent
+    { id: "ckyCategoryDirectanalytics", checked: true },
+    { id: "ckyCategoryDirectfunctional" },
+  ]);
+
+  try {
+    globalThis.document = dom.document;
+    globalThis.window = {
+      getCkyConsent: () => ({
+        activeLaw: "gdpr",
+        categories: {
+          necessary: true,
+          functional: false,
+          analytics: false,
+          performance: true,
+          advertisement: false,
+          other: false,
+        },
+        isUserActionCompleted: true,
+      }),
+      performBannerAction: (action) => actions.push(action),
+      revisitCkyConsent: () => {
+        revisits += 1;
+      },
+    };
+
+    assert.equal(cookieConsent.grantConsentCategory("functional"), "granted");
+    assert.deepEqual(actions, ["accept_partial"]);
+    assert.equal(revisits, 0);
+    assert.equal(dom.byId("ckySwitchnecessary").checked, true);
+    assert.equal(dom.byId("ckySwitchfunctional").checked, true);
+    assert.equal(dom.byId("ckySwitchanalytics").checked, false);
+    assert.equal(dom.byId("ckySwitchperformance").checked, true);
+    assert.equal(dom.byId("ckySwitchadvertisement").checked, false);
+    assert.equal(dom.byId("ckySwitchother").checked, false);
+    assert.equal(dom.byId("ckyCategoryDirectanalytics").checked, false);
+    assert.equal(dom.byId("ckyCategoryDirectfunctional").checked, true);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("grantConsentCategory opens the preference center without the toggles and reports CookieYes as unavailable without its API", () => {
+  let revisits = 0;
+  const actions = [];
+  try {
+    globalThis.document = createCkyToggleDocument([]).document;
+    globalThis.window = {
+      getCkyConsent: () => ({
+        activeLaw: "gdpr",
+        categories: { functional: false },
+        isUserActionCompleted: false,
+      }),
+      performBannerAction: (action) => actions.push(action),
+      revisitCkyConsent: () => {
+        revisits += 1;
+      },
+    };
+    assert.equal(cookieConsent.grantConsentCategory("functional"), "settings");
+    assert.equal(revisits, 1);
+    assert.deepEqual(actions, []);
+
+    // Toggles present but no performBannerAction
+    globalThis.document = createCkyToggleDocument([
+      { id: "ckySwitchfunctional" },
+    ]).document;
+    delete globalThis.window.performBannerAction;
+    assert.equal(cookieConsent.grantConsentCategory("functional"), "settings");
+    assert.equal(revisits, 2);
+
+    // CookieYes blocked
+    globalThis.window = {};
+    assert.equal(
+      cookieConsent.grantConsentCategory("functional"),
+      "unavailable",
+    );
+    assert.equal(cookieConsent.openCookieSettings(), false);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("useFunctionalConsent starts unknown, re-reads on CookieYes events, and follows a withdrawal", () => {
+  const listeners = new Map();
+  let state = "granted";
+  globalThis.document = {
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: (type) => listeners.delete(type),
+  };
+  try {
+    const mini = createMiniReact();
+    const mod = load(
+      compile("components/consent/useFunctionalConsent.ts"),
+      (name) => {
+        if (name === "react") return mini.hooks;
+        if (name === "@/lib/cookie-consent")
+          return { readFunctionalConsent: () => state };
+        throw Error(name);
+      },
+    );
+
+    // The first render (also the server render) is "unknown"; effects run after it.
+    assert.equal(
+      mini.render(() => mod.useFunctionalConsent()),
+      "unknown",
+    );
+    assert.equal(
+      mini.render(() => mod.useFunctionalConsent()),
+      "granted",
+    );
+    assert.deepEqual([...listeners.keys()].sort(), [
+      "cookieyes_banner_load",
+      "cookieyes_consent_update",
+    ]);
+
+    state = "denied";
+    listeners.get("cookieyes_consent_update")();
+    assert.equal(
+      mini.render(() => mod.useFunctionalConsent()),
+      "denied",
+    );
+
+    state = "granted";
+    listeners.get("cookieyes_banner_load")();
+    assert.equal(
+      mini.render(() => mod.useFunctionalConsent()),
+      "granted",
+    );
+
+    mini.unmount();
+    assert.equal(listeners.size, 0);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+function collectElements(node, out = []) {
+  if (Array.isArray(node)) {
+    for (const child of node) collectElements(child, out);
+  } else if (node && typeof node === "object") {
+    out.push(node);
+    collectElements(node.props?.children, out);
+  }
+  return out;
+}
+
+function collectText(node) {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(collectText).join("");
+  if (node && typeof node === "object")
+    return collectText(node.props?.children);
+  return "";
+}
+
+// Loads ConsentEmbed with its React hooks routed to whichever mini React
+// instance renders, so the outer component and the placeholder (rendered
+// separately, since the JSX mock does not call function components) each keep
+// their own hook state.
+function loadConsentEmbed({ consentState, grantResult = "granted" }) {
+  let active = createMiniReact();
+  const calls = { grant: [], openSettings: 0 };
+  const state = { consent: consentState, grantResult };
+  const jsx = (type, props) => ({ type, props });
+  const hooks = Object.fromEntries(
+    ["useState", "useRef", "useEffect"].map((hook) => [
+      hook,
+      (...args) => active.hooks[hook](...args),
+    ]),
+  );
+  const mod = load(compile("components/consent/ConsentEmbed.tsx"), (name) => {
+    if (name === "react") return { ...hooks, useId: () => ":r1:" };
+    if (name === "react/jsx-runtime")
+      return { Fragment: "Fragment", jsx, jsxs: jsx };
+    if (name === "next/link") return { __esModule: true, default: "Link" };
+    if (name === "@/components/ui/button") return { Button: "Button" };
+    if (name === "@/lib/utils")
+      return { cn: (...parts) => parts.filter(Boolean).join(" ") };
+    if (name === "@/lib/cookie-consent")
+      return {
+        grantConsentCategory: (category) => {
+          calls.grant.push(category);
+          return state.grantResult;
+        },
+        openCookieSettings: () => {
+          calls.openSettings += 1;
+          return true;
+        },
+      };
+    if (name === "./useFunctionalConsent")
+      return { useFunctionalConsent: () => state.consent };
+    throw Error(name);
+  });
+
+  const embedMini = createMiniReact();
+  // Renders ConsentEmbed; `onIframe` sees the iframe element before effects
+  // run, standing in for React attaching the ref on commit.
+  function renderEmbed(props, onIframe) {
+    active = embedMini;
+    return embedMini.render(() => {
+      const out = mod.ConsentEmbed(props);
+      const iframe = collectElements(out).find((el) => el.type === "iframe");
+      if (iframe && onIframe) onIframe(iframe);
+      return out;
+    });
+  }
+  function placeholderRenderer(placeholderEl) {
+    const placeholderMini = createMiniReact();
+    return {
+      render() {
+        active = placeholderMini;
+        return placeholderMini.render(() =>
+          placeholderEl.type(placeholderEl.props),
+        );
+      },
+      unmount: () => placeholderMini.unmount(),
+    };
+  }
+  return { calls, state, renderEmbed, placeholderRenderer };
+}
+
+function fakeDocument(listeners = new Map()) {
+  return {
+    readyState: "complete",
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: (type) => listeners.delete(type),
+  };
+}
+
+const SLIDES_PROPS = {
+  provider: "google-slides",
+  src: "https://docs.google.com/presentation/d/e/x/embed",
+  title: "Slides",
+  externalUrl: "https://docs.google.com/presentation/d/e/x/pub",
+  aspectRatio: "16 / 9",
+  allowFullScreen: true,
+};
+
+const HEX_PROPS = {
+  provider: "hex",
+  src: "https://app.hex.tech/x?embedded=true",
+  title: "Dashboard",
+  externalUrl: "https://app.hex.tech/x",
+  height: 1200,
+  loading: "lazy",
+  children: "ATTRIBUTION",
+};
+
+test("ConsentEmbed renders a placeholder that requests nothing from the provider unless functional consent is granted", () => {
+  globalThis.document = fakeDocument();
+  globalThis.window = { revisitCkyConsent: () => {} };
+  try {
+    for (const consentState of ["unknown", "denied"]) {
+      const embed = loadConsentEmbed({ consentState });
+      const tree = embed.renderEmbed(SLIDES_PROPS);
+      assert.equal(
+        collectElements(tree).some((el) => el.type === "iframe"),
+        false,
+      );
+      const placeholderEl = tree.props.children;
+      assert.deepEqual(placeholderEl.props.style, {
+        aspectRatio: "16 / 9",
+        maxHeight: 480,
+      });
+
+      const placeholder = embed.placeholderRenderer(placeholderEl);
+      placeholder.render();
+      const rendered = placeholder.render();
+      const elements = collectElements(rendered);
+      assert.equal(rendered.props.role, "region");
+      assert.equal(rendered.props["aria-labelledby"], ":r1:");
+      const heading = elements.find((el) => el.props?.id === ":r1:");
+      assert.equal(
+        collectText(heading),
+        "This presentation is hosted on Google Slides",
+      );
+      assert.match(
+        collectText(rendered),
+        /Loading it lets Google set cookies and receive data such as your IP address\. To show it here, allow functional cookies\./,
+      );
+      // Nothing in the placeholder loads a resource
+      assert.equal(
+        elements.some(
+          (el) =>
+            ["img", "iframe", "link", "script"].includes(el.type) ||
+            el.props?.src !== undefined,
+        ),
+        false,
+      );
+      const policy = elements.find((el) => el.type === "Link");
+      assert.equal(policy.props.href, "/cookie-policy");
+      const open = elements.find(
+        (el) => el.type === "a" && el.props.href === SLIDES_PROPS.externalUrl,
+      );
+      assert.equal(open.props.target, "_blank");
+      assert.match(collectText(open), /^Open in Google Slides ↗/);
+
+      const buttons = elements.filter((el) => el.type === "Button");
+      assert.deepEqual(
+        buttons.map((b) => [b.props.type, b.props["aria-label"]]),
+        [
+          ["button", "Allow functional cookies"],
+          ["button", "Cookie settings"],
+        ],
+      );
+      buttons[0].props.onClick();
+      assert.deepEqual(embed.calls.grant, ["functional"]);
+      buttons[1].props.onClick();
+      assert.equal(embed.calls.openSettings, 1);
+      placeholder.unmount();
+    }
+
+    // Tall embeds get a capped placeholder, and attribution waits for the iframe
+    const embed = loadConsentEmbed({ consentState: "unknown" });
+    const tall = embed.renderEmbed(HEX_PROPS);
+    assert.deepEqual(tall.props.children.props.style, { minHeight: 480 });
+    assert.equal(collectText(tall).includes("ATTRIBUTION"), false);
+    const hexPlaceholder = embed
+      .placeholderRenderer(tall.props.children)
+      .render();
+    assert.match(
+      collectText(hexPlaceholder),
+      /This dashboard is hosted on Hex.*Loading it lets Hex Technologies set cookies.*Open on Hex ↗/,
+    );
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("ConsentEmbed renders the iframe once granted, focuses it after Allow, and returns to the placeholder on withdrawal", () => {
+  globalThis.document = fakeDocument();
+  globalThis.window = {};
+  try {
+    const embed = loadConsentEmbed({ consentState: "unknown" });
+    let tree = embed.renderEmbed(HEX_PROPS);
+    assert.equal(tree.props.children.props.onAllow(), "granted");
+
+    embed.state.consent = "granted";
+    const focused = [];
+    tree = embed.renderEmbed(HEX_PROPS, (iframe) => {
+      iframe.props.ref.current = { focus: () => focused.push(iframe) };
+    });
+    const iframe = collectElements(tree).find((el) => el.type === "iframe");
+    assert.equal(iframe.props.src, HEX_PROPS.src);
+    assert.equal(iframe.props.title, HEX_PROPS.title);
+    assert.equal(iframe.props.loading, "lazy");
+    assert.deepEqual(iframe.props.style, { height: 1200 });
+    assert.equal(collectText(tree).includes("ATTRIBUTION"), true);
+    assert.deepEqual(focused, [iframe]);
+
+    // Withdrawal unmounts the iframe and brings the placeholder back
+    embed.state.consent = "denied";
+    tree = embed.renderEmbed(HEX_PROPS);
+    assert.equal(
+      collectElements(tree).some((el) => el.type === "iframe"),
+      false,
+    );
+    assert.equal(typeof tree.props.children.props.onAllow, "function");
+
+    // Consent granted elsewhere (banner, preference center) does not move focus
+    embed.state.consent = "granted";
+    const unrequested = [];
+    embed.renderEmbed(HEX_PROPS, (el) => {
+      el.props.ref.current = { focus: () => unrequested.push(el) };
+    });
+    assert.deepEqual(unrequested, []);
+
+    // Neither does an Allow that only opened the preference center
+    const viaSettings = loadConsentEmbed({
+      consentState: "unknown",
+      grantResult: "settings",
+    });
+    const settingsTree = viaSettings.renderEmbed(HEX_PROPS);
+    assert.equal(settingsTree.props.children.props.onAllow(), "settings");
+    viaSettings.state.consent = "granted";
+    const settingsFocus = [];
+    viaSettings.renderEmbed(HEX_PROPS, (el) => {
+      el.props.ref.current = { focus: () => settingsFocus.push(el) };
+    });
+    assert.deepEqual(settingsFocus, []);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("ConsentEmbed placeholder hides its buttons when CookieYes does not load", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const docListeners = new Map();
+  globalThis.document = fakeDocument(docListeners);
+  globalThis.window = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  try {
+    const embed = loadConsentEmbed({ consentState: "unknown" });
+    const tree = embed.renderEmbed({
+      provider: "google-sheets",
+      src: "https://docs.google.com/spreadsheets/d/e/x/pubhtml",
+      title: "Sheet",
+      externalUrl: "https://docs.google.com/spreadsheets/d/e/x/pubhtml",
+      height: 600,
+    });
+    const placeholder = embed.placeholderRenderer(tree.props.children);
+    const buttonsOf = (node) =>
+      collectElements(node).filter((el) => el.type === "Button");
+
+    // Server render and the wait for CookieYes show the buttons
+    assert.equal(buttonsOf(placeholder.render()).length, 2);
+    t.mock.timers.tick(4_999);
+    assert.equal(buttonsOf(placeholder.render()).length, 2);
+
+    t.mock.timers.tick(1);
+    const blocked = placeholder.render();
+    assert.equal(buttonsOf(blocked).length, 0);
+    assert.match(
+      collectText(blocked),
+      /Cookie settings are unavailable, possibly because a browser extension blocks them\./,
+    );
+    assert.match(collectText(blocked), /Open in Google Sheets/);
+
+    // A late CookieYes load brings the buttons back
+    globalThis.window.revisitCkyConsent = () => {};
+    docListeners.get("cookieyes_banner_load")();
+    assert.equal(buttonsOf(placeholder.render()).length, 2);
+    placeholder.unmount();
+    assert.equal(docListeners.size, 0);
+  } finally {
+    t.mock.timers.reset();
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("check-third-party-iframes flags raw third-party iframes and allows Langfuse and YouTube nocookie", async () => {
+  const { findThirdPartyIframes, isCheckedFile } =
+    await import("./check-third-party-iframes.mjs");
+  const hosts = (source, options) =>
+    findThirdPartyIframes(source, options).map((v) => v.hostname);
+
+  assert.deepEqual(
+    hosts(`<iframe src="https://docs.google.com/presentation/d/x/embed" />`),
+    ["docs.google.com"],
+  );
+  assert.deepEqual(
+    hosts(`<IFRAME width="100%" src='https://app.hex.tech/x'></IFRAME>`),
+    ["app.hex.tech"],
+  );
+  assert.deepEqual(
+    hosts(
+      `<iframe\n  title="a > b"\n  src={"https://www.youtube.com/embed/x"}\n/>`,
+    ),
+    ["www.youtube.com"],
+  );
+  // Lookalike hosts are not Langfuse
+  assert.deepEqual(
+    hosts(
+      `<iframe src="https://evil-langfuse.com/x" /><iframe src="https://langfuse.com.evil.com/x" />`,
+    ),
+    ["evil-langfuse.com", "langfuse.com.evil.com"],
+  );
+  // A src whose host cannot be read fails closed
+  assert.deepEqual(hosts(`<iframe src={EMBED_URL} />`), [null]);
+  assert.deepEqual(hosts("<iframe src={`${ORIGIN}/form`} />"), [null]);
+  assert.deepEqual(hosts(`<iframe title="no src" />`), [null]);
+
+  assert.deepEqual(
+    hosts(
+      [
+        `<iframe src="https://www.youtube-nocookie.com/embed/x?rel=0" />`,
+        "<iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} />",
+        `<iframe src="https://static.langfuse.com/demo" />`,
+        `<iframe src="https://langfuse.com/demo" />`,
+        `<iframe src="/docs/demo" />`,
+      ].join("\n"),
+    ),
+    [],
+  );
+
+  // Documented snippets in Markdown code are not rendered
+  const markdown = [
+    "Embed it like this:",
+    "",
+    "```html",
+    `<iframe src="https://docs.google.com/x"></iframe>`,
+    "```",
+    "",
+    'Or inline: `<iframe src="https://app.hex.tech/x">`.',
+    "",
+    `<iframe src="https://app.hex.tech/real" />`,
+  ].join("\n");
+  assert.deepEqual(findThirdPartyIframes(markdown, { markdown: true }), [
+    { line: 9, src: "https://app.hex.tech/real", hostname: "app.hex.tech" },
+  ]);
+
+  assert.equal(isCheckedFile("content/docs/page.mdx"), true);
+  assert.equal(isCheckedFile("components/HexDashboard.tsx"), true);
+  assert.equal(isCheckedFile("components/consent/ConsentEmbed.tsx"), false);
+  assert.equal(isCheckedFile("components/ContactForm.tsx"), false);
+  assert.equal(isCheckedFile("content/guides/cookbook/example.md"), false);
 });
