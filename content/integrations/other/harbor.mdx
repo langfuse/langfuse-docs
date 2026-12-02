@@ -63,19 +63,6 @@ Each job appears as one experiment run per agent and model on a dataset named af
 
 </Steps>
 
-### Agent support [#agent-support]
-
-What a trace shows depends on what the agent records in its trajectory:
-
-| Agent                                    | Tool calls  | Tokens and cost |
-| ---------------------------------------- | ----------- | --------------- |
-| Claude Code, Codex, OpenCode, Terminus-2 | yes         | per model call  |
-| mini-SWE-agent                           | inputs only | per model call  |
-| OpenHands SDK                            | yes         | per trial       |
-| Goose                                    | no          | per trial       |
-
-For agents with tokens and cost per trial, the trace's root observation carries the trial's totals. Agents that write no trajectory, such as Aider, appear as one observation per trial with the trial's scores. Trajectories don't record how long a tool call took, so tool observations have no duration.
-
 ## Test Langfuse-managed skills [#skills]
 
 Install a skill version from [Langfuse Skill Management](/docs/skill-management/overview) with the [Langfuse CLI](/docs/skill-management/get-started#cli-install) and pass its folder to Harbor:
