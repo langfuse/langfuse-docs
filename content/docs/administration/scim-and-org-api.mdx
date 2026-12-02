@@ -117,7 +117,7 @@ This lets you manage access by team (for example, "everyone in `Langfuse-Enginee
 - **Roles are assigned in Langfuse.** Owners and Admins set a group's role in the Langfuse UI:
   - **Organization Settings** > **Groups**: the organization role the group grants (applies to all projects).
   - **Project Settings** > **Groups**: the role the group grants on that project. Requires project-level roles to be available on your plan.
-- **Groups only add access.** A user's effective role is the highest of their direct role and the roles of every group they belong to. For example, a user in one group with `VIEWER` and another with `ADMIN` on the same project is an `ADMIN` there. A direct project role of `NONE` does not remove access that a group grants. To lower access, remove the user from the group in your IdP.
+- **Groups only add access.** A user's effective permissions are the combination of their direct role and the group role assignments. For example, a user in one group with `VIEWER` and another with `ADMIN` on the same project has the permissions of both there. A direct project role of `NONE` does not remove access that a group grants. To lower access, remove the user from the group in your IdP.
 - **Membership changes apply immediately.** When your IdP adds or removes a member, the user gains or loses the access the group grants on the next request.
 - **Renaming a group keeps its roles.** Langfuse updates the name; role assignments and members are unchanged.
 - **Deleting a group removes the access it grants.** When your IdP deletes the group, or unlinks it with the option to delete it in the target app, Langfuse deletes the group and its role assignments. Users keep their organization membership and any direct role assignments.
