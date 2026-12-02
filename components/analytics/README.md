@@ -17,10 +17,13 @@ langfuse.com uses CookieYes for consent. Every optional script must respect it, 
 | Inkeep                              | Docs search and Ask AI chat     | Code: `components/inkeep/useInkeepSettings.ts`          | necessary (chat session); analytics (user ID, metrics) | `privacyPreferences` follow `readAnalyticsConsent`                                                                                                    |
 | Ahrefs Web Analytics                | Cookieless SEO analytics        | Code: `ahrefs.tsx`                                      | none (legitimate interest)                             | none                                                                                                                                                  |
 | Vercel Speed Insights               | Performance, cookieless         | Code: `app/layout.tsx`                                  | none                                                   | none                                                                                                                                                  |
+| Google Docs, Slides, Sheets         | Embedded documents              | Content: `<GoogleEmbed>` in MDX                         | functional                                             | `ConsentEmbed`                                                                                                                                        |
+| Hex                                 | Public metrics dashboard        | Code: `components/HexDashboard.tsx`                     | functional                                             | `ConsentEmbed`                                                                                                                                        |
+| YouTube (nocookie)                  | Video embeds                    | Content: `youtube-nocookie.com` iframes in MDX          | none                                                   | none (see [Embeds](#embeds))                                                                                                                          |
 
 There is no tag manager. Every tag lives in code and is added through a PR.
 
-In `app/layout.tsx`, `#consent-defaults` must come directly before the CookieYes script, and the CookieYes script must stay synchronous (no `async` or `defer`). CookieYes then finds Google's denied defaults in `dataLayer` and sends the Consent Mode update itself, and it can block embeds (YouTube, Loom, Google Docs) in the server-rendered HTML before they load.
+In `app/layout.tsx`, `#consent-defaults` must come directly before the CookieYes script, and the CookieYes script must stay synchronous (no `async` or `defer`). CookieYes then finds Google's denied defaults in `dataLayer` and sends the Consent Mode update itself. CookieYes does not block embeds: we don't use its iframe blocking, and embeds are gated in code (see [Embeds](#embeds)).
 
 Visitors change their choice with the **Cookie Settings** button in the footer (`components/layout/CookieSettingsButton.tsx`), which opens the CookieYes preference center. CookieYes's floating revisit button is not needed.
 
@@ -32,7 +35,23 @@ Visitors change their choice with the **Cookie Settings** button in the footer (
 
 ## Adding a vendor
 
-1. Decide the category: necessary (only what the feature the visitor uses needs to work), analytics, or advertisement.
-2. For analytics or advertisement, add a component in this folder and render it inside `AnalyticsConsentGate` or `AdConsentGate` in `app/layout.tsx`.
+1. Decide the category: necessary (only what the feature the visitor uses needs to work), functional (embeds), analytics, or advertisement.
+2. For analytics or advertisement, add a component in this folder and render it inside `AnalyticsConsentGate` or `AdConsentGate` in `app/layout.tsx`. For an embed, see [Embeds](#embeds).
 3. Add its cookies to CookieYes, and update the cookie policy if needed.
 4. Test in a clean profile: no choice, Reject, Accept, and with `cdn-cookieyes.com` blocked.
+
+## Embeds
+
+Third-party iframes go through `components/consent/ConsentEmbed.tsx`, except YouTube (see below). `ConsentEmbed` renders the iframe only when the CookieYes **functional** category is granted. Otherwise, including on the server and while consent is unknown, it renders a placeholder of the same size (capped at 480px) that requests nothing from the provider. The placeholder names the provider and links to the Cookie Policy and to the content on the provider's site. **Allow functional cookies** saves functional consent through CookieYes while keeping the visitor's other choices, and the iframe replaces the placeholder without a reload. **Cookie settings** opens the CookieYes preference center. If the visitor withdraws functional consent, the iframe unmounts and the placeholder returns.
+
+In MDX, use `<GoogleEmbed provider="docs|slides|sheets" src="…" title="…" externalUrl="…" />` for Google Docs, Slides, and Sheets. `scripts/check-third-party-iframes.mjs` (`pnpm run lint:third-party-iframes`, run in CI) fails on any other raw `<iframe>` in `.mdx` or `.tsx` that loads from outside langfuse.com.
+
+To add a provider:
+
+1. Add an entry to `CONSENT_EMBED_PROVIDERS` in `ConsentEmbed.tsx`. For MDX, add a wrapper like `GoogleEmbed`, register it in `mdx-components.tsx`, and add a Markdown renderer in `lib/markdown-component-renderers.js`.
+2. Add the provider's cookies to CookieYes under **Functional**.
+3. Extend the unit tests in `scripts/test-cookie-consent.mjs` and the embed scenarios in `scripts/test-cookie-consent-e2e.mjs`.
+
+Provider-hosted resources next to the iframe, such as an attribution logo, go in `ConsentEmbed`'s `children` and are created in a client component. An `<img>` rendered by a server component gets a preload in the server payload, so it loads before consent.
+
+YouTube embeds from `www.youtube-nocookie.com` are exempt by decision. They set no cookies, but they write localStorage and IndexedDB and contact Google on page load. They could move behind `ConsentEmbed` later with a `YouTubeEmbed` wrapper.
