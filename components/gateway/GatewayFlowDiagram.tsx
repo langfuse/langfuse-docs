@@ -160,7 +160,7 @@ function TracingCard({ className }: { className?: string }) {
     >
       <Title>Langfuse Platform</Title>
       <p className={DETAIL}>
-        Apply evals, Topics, alerts and more on your traces
+        Apply Evals, Topics, Alerts and more on your traces
       </p>
     </CornerBox>
   );
@@ -265,7 +265,7 @@ export function GatewayFlowDiagram() {
           apps, send requests to the AI Gateway inside Langfuse. The gateway
           authorizes the gateway key, maps the model to a provider and calls the
           model provider, such as Anthropic, OpenAI, Google AI or Bedrock. On
-          the Langfuse Platform, you apply evals, Topics, alerts and more on
+          the Langfuse Platform, you apply Evals, Topics, Alerts and more on
           your traces.
         </figcaption>
       </figure>
