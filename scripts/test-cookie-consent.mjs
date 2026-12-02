@@ -2159,52 +2159,55 @@ test("ConsentEmbed placeholder shows CookieYes as unavailable when a click finds
   }
 });
 
-test("waitForCookieYes waits for the banner while the CookieYes script loads", async (t) => {
+test("waitForCookieYes waits for the CookieYes banner, not its loader script", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
+  const prevNodeEnv = process.env.NODE_ENV;
   const docListeners = new Map();
-  const scriptListeners = new Map();
-  let script = null;
+  const errorFrom = (id) => ({ target: { id } });
   globalThis.window = {};
-  globalThis.document = {
-    ...fakeDocument(docListeners),
-    getElementById: (id) => (id === "cookieyes" ? script : null),
-  };
+  globalThis.document = fakeDocument(docListeners);
   try {
-    // No script tag (development): unavailable at once
+    // Development: CookieYes isn't loaded, so unavailable at once
+    process.env.NODE_ENV = "development";
     assert.equal(await cookieConsent.waitForCookieYes(), false);
 
-    script = fakeDocument(scriptListeners);
-    // The banner loads: available
+    // Production, before the script tag exists: waits for the banner
+    process.env.NODE_ENV = "production";
     let pending = cookieConsent.waitForCookieYes();
     globalThis.window.revisitCkyConsent = () => {};
     docListeners.get("cookieyes_banner_load")();
     assert.equal(await pending, true);
     assert.equal(docListeners.size, 0);
-    assert.equal(scriptListeners.size, 0);
-
-    // The script runs before its banner loads: available
-    delete globalThis.window.revisitCkyConsent;
-    pending = cookieConsent.waitForCookieYes();
-    globalThis.window.revisitCkyConsent = () => {};
-    scriptListeners.get("load")();
-    assert.equal(await pending, true);
 
     // Already loaded: available at once
     assert.equal(await cookieConsent.waitForCookieYes(), true);
 
-    // The script fails to load (blocked): unavailable without the timeout
+    // Other resource errors don't end the wait; a CookieYes script error does
     delete globalThis.window.revisitCkyConsent;
-    pending = cookieConsent.waitForCookieYes();
-    scriptListeners.get("error")();
-    assert.equal(await pending, false);
+    for (const id of ["cookieyes", "cookieyes-banner"]) {
+      pending = cookieConsent.waitForCookieYes();
+      docListeners.get("error")(errorFrom("other-script"));
+      assert.equal(docListeners.has("cookieyes_banner_load"), true);
+      docListeners.get("error")(errorFrom(id));
+      assert.equal(await pending, false);
+    }
 
     // Nothing arrives: unavailable after the timeout
     pending = cookieConsent.waitForCookieYes();
     t.mock.timers.tick(cookieConsent.COOKIEYES_LOAD_TIMEOUT_MS);
     assert.equal(await pending, false);
     assert.equal(docListeners.size, 0);
+
+    // A CookieYes script that failed before the click: unavailable at once
+    const earlyListeners = new Map();
+    globalThis.document = fakeDocument(earlyListeners);
+    const fresh = load(compile("lib/cookie-consent.ts"), () => ({}));
+    earlyListeners.get("error")(errorFrom("cookieyes-banner"));
+    assert.equal(await fresh.waitForCookieYes(), false);
   } finally {
     t.mock.timers.reset();
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
     delete globalThis.window;
     delete globalThis.document;
   }

@@ -85,28 +85,50 @@ function readAnsweredConsent(category: string): ConsentState {
 // How long to wait for CookieYes before treating it as blocked.
 export const COOKIEYES_LOAD_TIMEOUT_MS = 5_000;
 
-// CookieYes loads after hydration (app/layout.tsx), so a click can come before
-// its API exists. Resolves true once it is available, and false when its
-// script is missing (development), fails to load, or the timeout passes.
+// app/layout.tsx loads `#cookieyes`, which loads `#cookieyes-banner`; the
+// banner script defines the API and fires `cookieyes_banner_load`.
+const COOKIEYES_SCRIPT_IDS = ["cookieyes", "cookieyes-banner"];
+
+const isCookieYesScriptError = (event: Event) =>
+  COOKIEYES_SCRIPT_IDS.includes((event.target as Element | null)?.id ?? "");
+
+// Script load errors don't bubble, so they are caught in the capture phase.
+// CookieYes is injected after hydration, after this module has run.
+let cookieYesFailed = false;
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "error",
+    (event) => {
+      if (isCookieYesScriptError(event)) cookieYesFailed = true;
+    },
+    true,
+  );
+}
+
+// CookieYes loads after hydration, so a click can come before its API exists.
+// Resolves true once it is available, and false outside production (where it
+// isn't loaded), when one of its scripts fails to load, or after the timeout.
 export function waitForCookieYes(
   timeoutMs = COOKIEYES_LOAD_TIMEOUT_MS,
 ): Promise<boolean> {
   const ready = () => typeof window.revisitCkyConsent === "function";
   if (ready()) return Promise.resolve(true);
-  const script = document.getElementById("cookieyes");
-  if (!script) return Promise.resolve(false);
+  if (process.env.NODE_ENV !== "production" || cookieYesFailed) {
+    return Promise.resolve(false);
+  }
   return new Promise((resolve) => {
+    const onError = (event: Event) => {
+      if (isCookieYesScriptError(event)) finish();
+    };
     const finish = () => {
       clearTimeout(timer);
       document.removeEventListener("cookieyes_banner_load", finish);
-      script.removeEventListener("load", finish);
-      script.removeEventListener("error", finish);
+      document.removeEventListener("error", onError, true);
       resolve(ready());
     };
     const timer = setTimeout(finish, timeoutMs);
     document.addEventListener("cookieyes_banner_load", finish);
-    script.addEventListener("load", finish);
-    script.addEventListener("error", finish);
+    document.addEventListener("error", onError, true);
   });
 }
 

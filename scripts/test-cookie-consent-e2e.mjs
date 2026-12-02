@@ -298,6 +298,7 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
     cookieyesCookie,
     initialConsent,
     cookieyesScriptBody,
+    cookieyesBannerBody,
     blockCookieYes = false,
     realGtag = false,
   } = options;
@@ -470,6 +471,16 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
       parsed.hostname === "cdn-cookieyes.com" ||
       parsed.hostname.endsWith(".cookieyes.com")
     ) {
+      // Second stage, requested by the stubbed script.js like the real one.
+      if (parsed.pathname.endsWith("/banner.js")) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await route.fulfill({
+          status: 200,
+          contentType: "application/javascript",
+          body: cookieyesBannerBody ?? "",
+        });
+        return;
+      }
       if (cookieYesDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, cookieYesDelayMs));
       }
@@ -779,14 +790,24 @@ const FIRST_VISIT_CONTEXT = {
   cookieyesScriptBody: FIRST_VISIT_COOKIEYES_SCRIPT,
 };
 
-// First visit plus the parts of the CookieYes banner that ConsentEmbed uses,
-// matching banner.js: `revisitCkyConsent()` opens the preference center, and
+// First visit plus the parts of the CookieYes banner that ConsentEmbed uses.
+// As in production, script.js only loads banner.js, which defines the API, so
+// the API appears after script.js has loaded. `revisitCkyConsent()` opens the
+// preference center, and
 // `performBannerAction("accept_partial")` saves each optional category as
 // checked or unchecked in its `#ckySwitch{slug}` toggle, then writes the
 // cookie and fires `cookieyes_consent_update`. The toggles are added with the
 // banner, after load.
 const FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_SCRIPT = `${FIRST_VISIT_COOKIEYES_SCRIPT}
 (() => {
+  const banner = document.createElement("script");
+  banner.id = "cookieyes-banner";
+  banner.async = true;
+  banner.src = ${JSON.stringify(COOKIEYES_SCRIPT_URL.replace(/script\.js$/, "banner.js"))};
+  document.head.appendChild(banner);
+})();`;
+
+const FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_BANNER = `(() => {
   const optional = ["functional", "analytics", "performance", "advertisement", "other"];
   window.__ckyActions = [];
   window.__ckyRevisits = 0;
@@ -837,6 +858,7 @@ const FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_SCRIPT = `${FIRST_VISIT_COOKIEYES_S
 
 const FIRST_VISIT_WITH_PREFERENCES_CONTEXT = {
   cookieyesScriptBody: FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_SCRIPT,
+  cookieyesBannerBody: FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_BANNER,
 };
 
 function embedRegion(page, embedPage) {
