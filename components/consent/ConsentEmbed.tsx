@@ -11,7 +11,12 @@ import {
 } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { grantConsentCategory, openCookieSettings } from "@/lib/cookie-consent";
+import {
+  COOKIEYES_LOAD_TIMEOUT_MS,
+  grantConsentCategory,
+  openCookieSettings,
+  waitForCookieYes,
+} from "@/lib/cookie-consent";
 import { cn } from "@/lib/utils";
 import { useFunctionalConsent } from "./useFunctionalConsent";
 
@@ -47,10 +52,6 @@ export const CONSENT_EMBED_PROVIDERS = {
 export type ConsentEmbedProvider = keyof typeof CONSENT_EMBED_PROVIDERS;
 
 const PLACEHOLDER_MAX_HEIGHT = 480;
-
-// How long after window load to wait for CookieYes before treating it as
-// blocked. A late `cookieyes_banner_load` still makes it available again.
-const COOKIEYES_LOAD_TIMEOUT_MS = 5_000;
 
 type EmbedSize =
   | { height: number | string; aspectRatio?: never }
@@ -129,7 +130,8 @@ export function ConsentEmbed({
               ? { aspectRatio, maxHeight: PLACEHOLDER_MAX_HEIGHT }
               : { minHeight: capHeight(height) }
           }
-          onAllow={() => {
+          onAllow={async () => {
+            await waitForCookieYes();
             focusOnGrantRef.current = true;
             const result = grantConsentCategory("functional");
             if (result !== "granted") focusOnGrantRef.current = false;
@@ -156,7 +158,7 @@ function ConsentEmbedPlaceholder({
   provider: ConsentEmbedProvider;
   externalUrl: string;
   style: CSSProperties;
-  onAllow: () => ReturnType<typeof grantConsentCategory>;
+  onAllow: () => Promise<ReturnType<typeof grantConsentCategory>>;
 }) {
   const { name, company, content, openLabel } =
     CONSENT_EMBED_PROVIDERS[provider];
@@ -192,8 +194,10 @@ function ConsentEmbedPlaceholder({
             type="button"
             aria-label="Allow functional cookies"
             className="w-auto"
-            onClick={() => {
-              if (onAllow() === "unavailable") setCookieYes("unavailable");
+            onClick={async () => {
+              if ((await onAllow()) === "unavailable") {
+                setCookieYes("unavailable");
+              }
             }}
           >
             Allow functional cookies
@@ -203,8 +207,10 @@ function ConsentEmbedPlaceholder({
             variant="secondary"
             aria-label="Cookie settings"
             className="w-auto"
-            onClick={() => {
-              if (!openCookieSettings()) setCookieYes("unavailable");
+            onClick={async () => {
+              if (!(await waitForCookieYes()) || !openCookieSettings()) {
+                setCookieYes("unavailable");
+              }
             }}
           >
             Cookie settings

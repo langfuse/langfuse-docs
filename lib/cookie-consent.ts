@@ -82,6 +82,34 @@ function readAnsweredConsent(category: string): ConsentState {
   return consentCookie.includes("action:yes") ? "denied" : "unknown";
 }
 
+// How long to wait for CookieYes before treating it as blocked.
+export const COOKIEYES_LOAD_TIMEOUT_MS = 5_000;
+
+// CookieYes loads after hydration (app/layout.tsx), so a click can come before
+// its API exists. Resolves true once it is available, and false when its
+// script is missing (development), fails to load, or the timeout passes.
+export function waitForCookieYes(
+  timeoutMs = COOKIEYES_LOAD_TIMEOUT_MS,
+): Promise<boolean> {
+  const ready = () => typeof window.revisitCkyConsent === "function";
+  if (ready()) return Promise.resolve(true);
+  const script = document.getElementById("cookieyes");
+  if (!script) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      document.removeEventListener("cookieyes_banner_load", finish);
+      script.removeEventListener("load", finish);
+      script.removeEventListener("error", finish);
+      resolve(ready());
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    document.addEventListener("cookieyes_banner_load", finish);
+    script.addEventListener("load", finish);
+    script.addEventListener("error", finish);
+  });
+}
+
 // Opens the CookieYes preference center. Returns false when CookieYes is not
 // available (not loaded yet, or blocked).
 export function openCookieSettings(): boolean {
