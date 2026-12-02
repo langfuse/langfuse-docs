@@ -77,4 +77,4 @@ harbor run -d terminal-bench/terminal-bench-2-1 \
   --plugin langfuse
 ```
 
-Run one job per label or version and [compare the runs](#compare-runs).
+The plugin links each trace to the skill versions from the lockfile the CLI writes, so Langfuse shows which skills the agent had and which it [loaded](/docs/skill-management/tracing#availability-and-loads). Run one job per label or version and [compare the runs](#compare-runs).
