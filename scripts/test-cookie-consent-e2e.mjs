@@ -574,6 +574,34 @@ async function readDataLayerEntries(page) {
   );
 }
 
+// gcd encodes each consent signal as one letter; "r" means denied by default,
+// then granted by an update. The first four letters are ad_storage,
+// analytics_storage, ad_user_data, and ad_personalization.
+function gcdValues(requestedUrls) {
+  return requestedUrls
+    .map((u) => parseUrl(u)?.searchParams.get("gcd"))
+    .filter(Boolean);
+}
+
+async function assertGcdGranted(requestedUrls, label) {
+  const gotGcd = await waitForCondition(
+    () => gcdValues(requestedUrls).length > 0,
+    10_000,
+  );
+  assert.ok(
+    gotGcd,
+    `Expected a Google Ads hit with gcd (${label}), got: ${JSON.stringify(requestedUrls)}`,
+  );
+  for (const gcd of gcdValues(requestedUrls)) {
+    assert.deepEqual(
+      gcd.match(/[a-z]/g)?.slice(0, 4),
+      ["r", "r", "r", "r"],
+      `Expected gcd letters r (denied default, granted update) (${label}), got ${gcd}`,
+    );
+  }
+  return [...new Set(gcdValues(requestedUrls))].join(", ");
+}
+
 async function waitForCondition(predicate, timeoutMs = 10_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -906,6 +934,22 @@ const GRANTED_CONTEXT = {
   },
 };
 
+// Returning visitor with stored consent, with CookieYes as it really loads:
+// its API and its Consent Mode update only arrive once its script runs.
+const RETURNING_GRANTED_COOKIEYES_SCRIPT = `(() => {
+  const consent = ${JSON.stringify(GRANTED_CONTEXT.initialConsent)};
+  window.getCkyConsent = () => consent;
+  window.revisitCkyConsent = () => {};
+  window.__ckyConsentModeUpdate(consent.categories);
+  document.dispatchEvent(new CustomEvent("cookieyes_banner_load"));
+})();`;
+
+const RETURNING_GRANTED_CONTEXT = {
+  cookieyesCookie: GRANTED_CONTEXT.cookieyesCookie,
+  cookieyesScriptBody: RETURNING_GRANTED_COOKIEYES_SCRIPT,
+  realGtag: true,
+};
+
 const DENIED_CONTEXT = {
   cookieyesCookie:
     "consentid:test,consent:no,action:yes,necessary:yes,functional:no,analytics:no,advertisement:no",
@@ -1211,30 +1255,9 @@ async function runConsentScenarios(browser, baseUrl) {
         },
       ]);
 
-      // gcd encodes each signal as one letter; "r" means denied by default,
-      // then granted by an update. The letters are, in order, ad_storage,
-      // analytics_storage, ad_user_data, ad_personalization.
-      const gcdValues = () =>
-        requestedUrls
-          .map((u) => parseUrl(u)?.searchParams.get("gcd"))
-          .filter(Boolean);
-      const gotGcd = await waitForCondition(
-        () => gcdValues().length > 0,
-        10_000,
-      );
-      assert.ok(
-        gotGcd,
-        `Expected a Google Ads hit with gcd after Accept, got: ${JSON.stringify(requestedUrls)}`,
-      );
-      for (const gcd of gcdValues()) {
-        assert.deepEqual(
-          gcd.match(/[a-z]/g)?.slice(0, 4),
-          ["r", "r", "r", "r"],
-          `Expected gcd letters r (denied default, granted update) after Accept, got ${gcd}`,
-        );
-      }
+      const gcd = await assertGcdGranted(requestedUrls, "after Accept");
       console.log(
-        `PASS: Google Ads tag, gcd (${[...new Set(gcdValues())].join(", ")}), and launchApp conversion gated on advertisement consent`,
+        `PASS: Google Ads tag, gcd (${gcd}), and launchApp conversion gated on advertisement consent`,
       );
     } finally {
       await context.close();
@@ -1290,6 +1313,49 @@ async function runConsentScenarios(browser, baseUrl) {
       await navigateDocsLink(page);
       assertNoGtm(requestedUrls, "returning visitor with stored consent");
       console.log("PASS: returning visitor with stored consent");
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 1b. Returning visitor with stored ad consent: the stored grant reaches
+  // dataLayer before gtag.js, even when CookieYes loads after it.
+  {
+    const { context, page, requestedUrls } = await createIsolatedContext(
+      browser,
+      baseUrl,
+      RETURNING_GRANTED_CONTEXT,
+    );
+    try {
+      await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
+      const configured = await waitForCondition(async () => {
+        const entries = await readDataLayerEntries(page);
+        return entries.some(
+          (e) =>
+            Array.isArray(e) && e[0] === "config" && e[1] === GOOGLE_ADS_ID,
+        );
+      }, 6_000);
+      assert.ok(configured, "Expected gtag config for a returning visitor");
+      await clickLaunchAppCta(page);
+
+      const entries = await readDataLayerEntries(page);
+      assert.deepEqual(entries[0], EXPECTED_CONSENT_DEFAULT);
+      const updateIdx = entries.findIndex(
+        (e) => Array.isArray(e) && e[0] === "consent" && e[1] === "update",
+      );
+      const configIdx = entries.findIndex(
+        (e) => Array.isArray(e) && e[0] === "config" && e[1] === GOOGLE_ADS_ID,
+      );
+      assert.ok(
+        updateIdx > 0 && updateIdx < configIdx,
+        `Expected the stored consent update before gtag config, got: ${JSON.stringify(entries)}`,
+      );
+      assert.equal(entries[updateIdx][2].ad_storage, "granted");
+      const gcd = await assertGcdGranted(requestedUrls, "returning visitor");
+      assertNoGtm(requestedUrls, "returning visitor Google Ads check");
+      console.log(
+        `PASS: returning visitor's stored ad consent applied before gtag.js, gcd (${gcd})`,
+      );
     } finally {
       await context.close();
     }
@@ -2007,6 +2073,53 @@ async function runEmbedScenarios(browser, baseUrl) {
           "Expected no identified PostHog events after allowing functional cookies only",
         );
         console.log(`PASS: allow from placeholder (${embedPage.label})`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // E2b. Cookie settings clicked while CookieYes is still loading opens the
+    // preference center once it loads, instead of reporting it blocked.
+    {
+      const { context, page } = await createIsolatedContext(
+        browser,
+        baseUrl,
+        FIRST_VISIT_WITH_PREFERENCES_CONTEXT,
+      );
+      try {
+        await page.goto(url, { waitUntil: "domcontentloaded" });
+        await page.waitForSelector("script#cookieyes", { state: "attached" });
+        const region = embedRegion(page, embedPage);
+        const settings = region.getByRole("button", {
+          name: "Cookie settings",
+        });
+        await settings.scrollIntoViewIfNeeded();
+        const loadedAtClick = await page.evaluate(
+          () => typeof window.revisitCkyConsent === "function",
+        );
+        if (cookieYesDelayMs) {
+          assert.equal(
+            loadedAtClick,
+            false,
+            "Expected CookieYes to still be loading at the click",
+          );
+        }
+        await settings.click();
+        const opened = await waitForCondition(
+          () => page.evaluate(() => window.__ckyRevisits === 1),
+          6_000 + cookieYesDelayMs,
+        );
+        assert.ok(
+          opened,
+          `Expected the preference center after an early click (${embedPage.label})`,
+        );
+        assert.equal(
+          await region.getByText("Cookie settings are unavailable").count(),
+          0,
+        );
+        console.log(
+          `PASS: early Cookie settings click waits for CookieYes (${embedPage.label})`,
+        );
       } finally {
         await context.close();
       }

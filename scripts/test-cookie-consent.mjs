@@ -1184,7 +1184,7 @@ test("ClickIdPersistence removes _gcl_ls and li_adsId on denied and leaves stora
   }
 });
 
-test("CookieSettingsButton invokes revisitCkyConsent or falls back to /cookie-policy", () => {
+test("CookieSettingsButton invokes revisitCkyConsent or falls back to /cookie-policy", async () => {
   const pushed = [];
   let revisitCalls = 0;
 
@@ -1208,23 +1208,25 @@ test("CookieSettingsButton invokes revisitCkyConsent or falls back to /cookie-po
 
   try {
     globalThis.window = {};
+    globalThis.document = { getElementById: () => null };
     const el = mod.CookieSettingsButton({});
     assert.equal(el.type, "button");
     assert.equal(el.props.type, "button");
 
     // CookieYes unavailable -> navigate to /cookie-policy
-    el.props.onClick();
+    await el.props.onClick();
     assert.deepEqual(pushed, ["/cookie-policy"]);
 
     // CookieYes available -> call revisitCkyConsent
     globalThis.window.revisitCkyConsent = () => {
       revisitCalls += 1;
     };
-    el.props.onClick();
+    await el.props.onClick();
     assert.equal(revisitCalls, 1);
     assert.deepEqual(pushed, ["/cookie-policy"]);
   } finally {
     delete globalThis.window;
+    delete globalThis.document;
   }
 });
 
@@ -1503,17 +1505,19 @@ test("RootLayout renders Consent Mode defaults first in <head> and loads CookieY
     assert.equal(headScripts[1].props.strategy, "afterInteractive");
 
     // Execute the inline consent-defaults script in an isolated browser-like global
-    const sandbox = {};
-    sandbox.window = sandbox;
-    vm.runInNewContext(
-      headScripts[0].props.dangerouslySetInnerHTML.__html,
-      sandbox,
-    );
-    assert.equal(typeof sandbox.gtag, "function");
-    const entries = JSON.parse(
-      JSON.stringify(sandbox.dataLayer.map((args) => Array.from(args))),
-    );
-    assert.deepEqual(entries, [
+    const runDefaults = (cookie) => {
+      const sandbox = { document: { cookie } };
+      sandbox.window = sandbox;
+      vm.runInNewContext(
+        headScripts[0].props.dangerouslySetInnerHTML.__html,
+        sandbox,
+      );
+      assert.equal(typeof sandbox.gtag, "function");
+      return JSON.parse(
+        JSON.stringify(sandbox.dataLayer.map((args) => Array.from(args))),
+      );
+    };
+    const defaults = [
       [
         "consent",
         "default",
@@ -1529,7 +1533,50 @@ test("RootLayout renders Consent Mode defaults first in <head> and loads CookieY
         },
       ],
       ["set", "url_passthrough", true],
-    ]);
+    ];
+    assert.deepEqual(runDefaults("other=1"), defaults);
+
+    // A stored CookieYes choice is applied before gtag.js can load, because
+    // CookieYes itself loads after hydration.
+    assert.deepEqual(
+      runDefaults(
+        "a=1; cookieyes-consent=consentid:abc,consent:yes,action:yes,necessary:yes,functional:no,analytics:yes,performance:no,advertisement:yes,other:no; b=2",
+      ),
+      [
+        ...defaults,
+        [
+          "consent",
+          "update",
+          {
+            ad_storage: "granted",
+            ad_user_data: "granted",
+            ad_personalization: "granted",
+            analytics_storage: "granted",
+            functionality_storage: "denied",
+            personalization_storage: "denied",
+            security_storage: "granted",
+          },
+        ],
+      ],
+    );
+    assert.deepEqual(
+      runDefaults(
+        "cookieyes-consent=consentid:abc,consent:no,action:yes,necessary:yes,functional:no,analytics:no,performance:no,advertisement:no,other:no",
+      ).at(-1),
+      [
+        "consent",
+        "update",
+        {
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+          analytics_storage: "denied",
+          functionality_storage: "denied",
+          personalization_storage: "denied",
+          security_storage: "granted",
+        },
+      ],
+    );
 
     process.env.NODE_ENV = "development";
     const devTree = loadLayout().default({ children: null });
@@ -1798,10 +1845,14 @@ function collectText(node) {
 // instance renders, so the outer component and the placeholder (rendered
 // separately, since the JSX mock does not call function components) each keep
 // their own hook state.
-function loadConsentEmbed({ consentState, grantResult = "granted" }) {
+function loadConsentEmbed({
+  consentState,
+  grantResult = "granted",
+  cookieYesReady = true,
+}) {
   let active = createMiniReact();
-  const calls = { grant: [], openSettings: 0 };
-  const state = { consent: consentState, grantResult };
+  const calls = { grant: [], openSettings: 0, wait: 0 };
+  const state = { consent: consentState, grantResult, cookieYesReady };
   const jsx = (type, props) => ({ type, props });
   const hooks = Object.fromEntries(
     ["useState", "useRef", "useEffect"].map((hook) => [
@@ -1819,6 +1870,11 @@ function loadConsentEmbed({ consentState, grantResult = "granted" }) {
       return { cn: (...parts) => parts.filter(Boolean).join(" ") };
     if (name === "@/lib/cookie-consent")
       return {
+        COOKIEYES_LOAD_TIMEOUT_MS: 5_000,
+        waitForCookieYes: async () => {
+          calls.wait += 1;
+          return state.cookieYesReady;
+        },
         grantConsentCategory: (category) => {
           calls.grant.push(category);
           return state.grantResult;
@@ -1887,7 +1943,7 @@ const HEX_PROPS = {
   children: "ATTRIBUTION",
 };
 
-test("ConsentEmbed renders a placeholder that requests nothing from the provider unless functional consent is granted", () => {
+test("ConsentEmbed renders a placeholder that requests nothing from the provider unless functional consent is granted", async () => {
   globalThis.document = fakeDocument();
   globalThis.window = { revisitCkyConsent: () => {} };
   try {
@@ -1944,10 +2000,12 @@ test("ConsentEmbed renders a placeholder that requests nothing from the provider
           ["button", "Cookie settings"],
         ],
       );
-      buttons[0].props.onClick();
+      // Both actions wait for CookieYes, which loads after hydration
+      await buttons[0].props.onClick();
       assert.deepEqual(embed.calls.grant, ["functional"]);
-      buttons[1].props.onClick();
+      await buttons[1].props.onClick();
       assert.equal(embed.calls.openSettings, 1);
+      assert.equal(embed.calls.wait, 2);
       placeholder.unmount();
     }
 
@@ -1969,13 +2027,13 @@ test("ConsentEmbed renders a placeholder that requests nothing from the provider
   }
 });
 
-test("ConsentEmbed renders the iframe once granted, focuses it after Allow, and returns to the placeholder on withdrawal", () => {
+test("ConsentEmbed renders the iframe once granted, focuses it after Allow, and returns to the placeholder on withdrawal", async () => {
   globalThis.document = fakeDocument();
   globalThis.window = {};
   try {
     const embed = loadConsentEmbed({ consentState: "unknown" });
     let tree = embed.renderEmbed(HEX_PROPS);
-    assert.equal(tree.props.children.props.onAllow(), "granted");
+    assert.equal(await tree.props.children.props.onAllow(), "granted");
 
     embed.state.consent = "granted";
     const focused = [];
@@ -2013,7 +2071,7 @@ test("ConsentEmbed renders the iframe once granted, focuses it after Allow, and 
       grantResult: "settings",
     });
     const settingsTree = viaSettings.renderEmbed(HEX_PROPS);
-    assert.equal(settingsTree.props.children.props.onAllow(), "settings");
+    assert.equal(await settingsTree.props.children.props.onAllow(), "settings");
     viaSettings.state.consent = "granted";
     const settingsFocus = [];
     viaSettings.renderEmbed(HEX_PROPS, (el) => {
@@ -2066,6 +2124,84 @@ test("ConsentEmbed placeholder hides its buttons when CookieYes does not load", 
     docListeners.get("cookieyes_banner_load")();
     assert.equal(buttonsOf(placeholder.render()).length, 2);
     placeholder.unmount();
+    assert.equal(docListeners.size, 0);
+  } finally {
+    t.mock.timers.reset();
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("ConsentEmbed placeholder shows CookieYes as unavailable when a click finds it blocked", async () => {
+  globalThis.document = fakeDocument();
+  globalThis.window = { revisitCkyConsent: () => {} };
+  try {
+    const embed = loadConsentEmbed({
+      consentState: "unknown",
+      grantResult: "unavailable",
+      cookieYesReady: false,
+    });
+    const tree = embed.renderEmbed(SLIDES_PROPS);
+    const placeholder = embed.placeholderRenderer(tree.props.children);
+    placeholder.render();
+    const allow = collectElements(placeholder.render()).find(
+      (el) => el.props?.["aria-label"] === "Allow functional cookies",
+    );
+    await allow.props.onClick();
+    assert.equal(
+      collectElements(placeholder.render()).some((el) => el.type === "Button"),
+      false,
+    );
+    placeholder.unmount();
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("waitForCookieYes waits for the banner while the CookieYes script loads", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const docListeners = new Map();
+  const scriptListeners = new Map();
+  let script = null;
+  globalThis.window = {};
+  globalThis.document = {
+    ...fakeDocument(docListeners),
+    getElementById: (id) => (id === "cookieyes" ? script : null),
+  };
+  try {
+    // No script tag (development): unavailable at once
+    assert.equal(await cookieConsent.waitForCookieYes(), false);
+
+    script = fakeDocument(scriptListeners);
+    // The banner loads: available
+    let pending = cookieConsent.waitForCookieYes();
+    globalThis.window.revisitCkyConsent = () => {};
+    docListeners.get("cookieyes_banner_load")();
+    assert.equal(await pending, true);
+    assert.equal(docListeners.size, 0);
+    assert.equal(scriptListeners.size, 0);
+
+    // The script runs before its banner loads: available
+    delete globalThis.window.revisitCkyConsent;
+    pending = cookieConsent.waitForCookieYes();
+    globalThis.window.revisitCkyConsent = () => {};
+    scriptListeners.get("load")();
+    assert.equal(await pending, true);
+
+    // Already loaded: available at once
+    assert.equal(await cookieConsent.waitForCookieYes(), true);
+
+    // The script fails to load (blocked): unavailable without the timeout
+    delete globalThis.window.revisitCkyConsent;
+    pending = cookieConsent.waitForCookieYes();
+    scriptListeners.get("error")();
+    assert.equal(await pending, false);
+
+    // Nothing arrives: unavailable after the timeout
+    pending = cookieConsent.waitForCookieYes();
+    t.mock.timers.tick(cookieConsent.COOKIEYES_LOAD_TIMEOUT_MS);
+    assert.equal(await pending, false);
     assert.equal(docListeners.size, 0);
   } finally {
     t.mock.timers.reset();
