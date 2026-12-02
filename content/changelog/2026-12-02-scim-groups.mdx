@@ -11,7 +11,7 @@ import { Book, Users } from "lucide-react";
 
 <ChangelogHeader />
 
-You can now push groups from your identity provider (IdP), such as Okta, to Langfuse with the SCIM `/Groups` endpoints. Langfuse keeps each group and its members in sync with the IdP. A new group grants no access until an Owner or Admin assigns it an organization or project role under **Organization Settings** > **Groups** or **Project Settings** > **Groups**.
+You can now push groups from your identity provider (IdP), such as Okta, to Langfuse with the SCIM `/Groups` endpoints. Langfuse keeps each group and its members in sync with the IdP. Each group's organization or project role is configured in **Organization Settings** > **Groups** or **Project Settings** > **Groups**.
 
 When your IdP adds or removes a member, that user gains or loses the group's access on their next request. Group roles only add to a user's direct role, and group changes are recorded in the [audit log](/docs/administration/audit-logs).
 
