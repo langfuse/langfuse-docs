@@ -1,0 +1,31 @@
+---
+date: 2026-12-02
+title: Sync identity provider groups with SCIM
+description: Push groups from your identity provider to Langfuse with SCIM, give each group an organization or project role, and keep access in sync as group membership changes.
+author: Jordi Bosch
+ogImage: /images/changelog/2026-12-02-scim-groups.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Users } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now push groups from your identity provider (IdP), such as Okta, to Langfuse with the SCIM `/Groups` endpoints. Langfuse keeps each group and its members in sync with the IdP. Each group's organization or project role is configured in **Organization Settings** > **Groups** or **Project Settings** > **Groups**.
+
+When your IdP adds or removes a member, that user gains or loses the group's access on their next request. Group roles only add to a user's direct role, and group changes are recorded in the [audit log](/docs/administration/audit-logs).
+
+<Cards num={2}>
+  <Card
+    title="Group management via SCIM"
+    href="/docs/administration/scim-and-org-api#scim-groups"
+    icon={<Users />}
+    arrow
+  />
+  <Card
+    title="Push groups from Okta"
+    href="/docs/administration/scim-and-org-api#okta-push-groups"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
