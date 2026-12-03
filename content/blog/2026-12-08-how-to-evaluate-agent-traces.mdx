@@ -98,6 +98,15 @@ Whether you are building a support bot, a coding agent, or an internal assistant
 - **Tool loops and misuse:** Repeating a failing call, picking the wrong tool, or continuing after the task is done.
 - **Unsafe trust of external content:** Following instructions from tool outputs or retrieved docs instead of the user or system prompt.
 
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![Three agents across three domains showing the same false-completion failure pattern: a support agent claims a refund succeeded after a 500 timeout, a coding agent claims tests pass without calling run_tests, and an internal assistant claims a Friday meeting was booked after creating it on Thursday](/images/blog/2026-12-08-how-to-evaluate-agent-traces/generic-failures-across-domains.png)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    Three agents in three domains, same failure pattern.
+  </figcaption>
+</figure>
+
 In longer multi-step runs, you may also want checks for **misread tool outputs**, **goal drift or ignored constraints**, **guessing instead of asking for missing info**, **accepting a false user premise**, and **losing earlier context**.
 
 <Callout type="info">
