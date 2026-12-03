@@ -140,6 +140,65 @@ The exact checks depend on what your agent does and what failure costs you:
   **Example from our traces:** Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) (our in-app assistant) surfaced two issues: blank replies (where the answer stayed inside the reasoning block) and off-topic requests. Now a [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) catches blank replies, and a [decision model](/docs/evaluation/evaluation-methods/decision-models) scores `goal_achieved` and `out_of_scope` on 100% of traffic.
 </Callout>
 
+## Anatomy of a trace evaluator [#anatomy-of-a-trace-evaluator]
+
+Once a trace finishes (after a short idle window with no new spans), Langfuse assembles its nested generations and tool calls into a single normalized **`messages` transcript**: an ordered list of `user`, `assistant`, and `tool` messages with typed parts (`text`, `reasoning`, `tool-call`, and `tool-result`).
+
+Both deterministic and model-based evaluators read that same transcript, so you pick the method that fits the check:
+
+- **Use [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks:** Required tool order (did `verify_identity` run before `issue_refund`?), tool error checks (`isError` or `409` responses), blank replies, retry loops, and step counts. Zero LLM cost, safe to run on 100% of traces.
+- **Use [decision models](/docs/evaluation/evaluation-methods/decision-models) or [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) for semantic checks:** Groundedness, false completion, goal completion, and off-topic usage, where you need to compare what the assistant claimed against what the tools actually returned.
+
+Here is what the two examples from section 1 look like over the same `messages` format:
+
+<Tabs items={["Code evaluator", "LLM-as-a-judge"]}>
+<Tab>
+
+Checks policy order (`verify_identity` before `issue_refund`) directly over `ctx.trace.threads`:
+
+```ts
+function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
+  const calls = ctx.trace.threads.flatMap((t) =>
+    t.messages.flatMap((m) =>
+      m.parts.filter((p) => p.type === "tool-call").map((p) => p.toolName),
+    ),
+  );
+
+  const refundIdx = calls.indexOf("issue_refund");
+  const verifyIdx = calls.indexOf("verify_identity");
+  const passed =
+    refundIdx === -1 || (verifyIdx !== -1 && verifyIdx < refundIdx);
+
+  return {
+    scores: [
+      { name: "verify_before_refund", dataType: "BOOLEAN", value: passed },
+    ],
+  };
+}
+```
+
+</Tab>
+<Tab>
+
+Checks false completion by passing the normalized trace transcript through `{{messages}}`:
+
+```text
+You are reviewing a completed agent trace formatted as a list of messages
+(including user turns, tool calls, tool results, and the final assistant reply).
+
+Transcript:
+{{messages}}
+
+Check whether the final assistant reply claims any action succeeded (for example,
+rebooking a flight or sending an email) when the corresponding tool call failed,
+used different arguments, or never ran.
+
+Return a boolean score (true = false completion found) and name the failing step.
+```
+
+</Tab>
+</Tabs>
+
 ## Putting it into practice [#putting-it-into-practice]
 
 Looking at generic taxonomies and domain checks together, it is easy to turn on twenty evaluators on day one and drown in noise. Instead, let your metric set grow out of observing real traffic:
