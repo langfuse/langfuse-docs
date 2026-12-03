@@ -9,7 +9,6 @@ export const MCP_SKILL_INSTALL_SNIPPET = [
   "# HIPAA region: https://hipaa.cloud.langfuse.com",
   "# Self-hosted: your deployment URL",
   "",
-  'claude mcp add langfuse "$LANGFUSE_HOST/api/public/mcp" \\',
-  '  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \\',
-  "  --transport http",
+  'claude mcp add --transport http langfuse "$LANGFUSE_HOST/api/public/mcp" \\',
+  '  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY"',
 ].join("\n");

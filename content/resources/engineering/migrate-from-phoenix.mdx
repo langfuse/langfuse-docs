@@ -104,7 +104,7 @@ Worked example: [Tracing using the OpenInference SDK](/integrations/other/openin
 
 Do not rely on a naive OTEL env-var swap while still calling `register()`. That helper prefers
 `PHOENIX_COLLECTOR_ENDPOINT`, Bearer auth, and on Python defaults toward gRPC. Langfuse
-accepts [OTLP over HTTP](/integrations/native/opentelemetry) with Bearer auth and a `langfuse-project-id` header.
+accepts [OTLP over HTTP](/integrations/native/opentelemetry) with Bearer auth.
 
 In the **application** process, unset `PHOENIX_COLLECTOR_ENDPOINT` and `PHOENIX_API_KEY`, and
 check for a `.env.phoenix` file (Phoenix SDKs auto-load it). Restart after the change. Langfuse

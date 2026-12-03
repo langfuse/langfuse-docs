@@ -29,7 +29,7 @@ Three parts make up the route:
 2. **APIM forwards the spans to Langfuse.** An [APIM API definition](https://learn.microsoft.com/en-us/azure/api-management/add-api-manually) accepts the OTLP/HTTP requests and a [policy](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-policies) forwards them to the Langfuse OTLP endpoint, attaching the Langfuse authentication header at the gateway with the [set-header policy](https://learn.microsoft.com/en-us/azure/api-management/set-header-policy).
 3. **Langfuse ingests the spans.** Spans that carry [GenAI semantic convention](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes (`gen_ai.*`) render as generations with model, token usage, and cost; surrounding spans nest around them as regular observations.
 
-The Langfuse-side contract is the same regardless of what forwards the spans: OTLP over HTTP with protobuf or JSON encoding (gRPC is not supported), sent to `/api/public/otel`, authenticated with your secret key as a Bearer token and your project ID in the `langfuse-project-id` header.
+The Langfuse-side contract is the same regardless of what forwards the spans: OTLP over HTTP with protobuf or JSON encoding (gRPC is not supported), sent to `/api/public/otel`, authenticated with a Bearer token and the `langfuse-project-id` header.
 
 ## Set up the route [#set-up]
 
@@ -95,7 +95,7 @@ Open the [Traces view](https://cloud.langfuse.com/project/~/traces) in Langfuse.
 
 ### Authentication errors
 
-Verify that the `Authorization` header is `Bearer` followed by your secret key, that `langfuse-project-id` holds the ID of the same project, that the APIM outbound policy actually attaches the headers, and that the endpoint region matches the region your keys belong to.
+Verify that the APIM outbound policy actually attaches the headers, and that the endpoint region matches the region your keys belong to.
 
 ### Generations show no model, usage, or cost
 

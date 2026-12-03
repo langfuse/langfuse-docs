@@ -113,7 +113,7 @@ Use `-U` to upgrade. For JS notebooks, use `npm install` in a shell cell (see th
 
 **Cell 4 — markdown. Env var setup prose.**
 
-One short paragraph mentioning that the project ID and secret key come from Langfuse project settings, linking to [Langfuse Cloud](https://langfuse.com/cloud) and `https://langfuse.com/self-hosting`.
+One short paragraph mentioning that keys come from Langfuse project settings, linking to [Langfuse Cloud](https://langfuse.com/cloud) and `https://langfuse.com/self-hosting`.
 
 **Cell 5 — code. Env vars.**
 
@@ -122,7 +122,7 @@ Always include the three Langfuse vars in this exact shape (EU active by default
 ```python
 import os
 
-# Get your project ID and secret key from the project settings page: https://langfuse.com/cloud
+# Get keys for your project from the project settings page: https://langfuse.com/cloud
 os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)

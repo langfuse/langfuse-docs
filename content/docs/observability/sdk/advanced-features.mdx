@@ -421,19 +421,19 @@ Read more about [using Langfuse with an existing OpenTelemetry setup](/faq/all/e
 Multi-project setups are **experimental** in the Python SDK and have important limitations regarding third-party OpenTelemetry integrations.
 </Callout>
 
-The Langfuse Python SDK supports routing traces to different projects within the same application by passing each project's ID as the `public_key`. This works because the Langfuse SDK adds a specific span attribute containing the `public_key` to all spans it generates.
+The Langfuse Python SDK supports routing traces to different projects within the same application by using multiple project IDs. This works because the Langfuse SDK adds a specific span attribute containing the public key to all spans it generates.
 
 **How it works:**
 
-1. **Span Attributes**: The Langfuse SDK adds a specific span attribute containing the `public_key` to spans it creates
-2. **Multiple Processors**: Multiple span processors are registered onto the global tracer provider, each with their respective exporters bound to a specific `public_key`
-3. **Filtering**: Within each span processor, spans are filtered based on the presence and value of the `public_key` attribute
+1. **Span Attributes**: The Langfuse SDK adds a specific span attribute containing the public key to spans it creates
+2. **Multiple Processors**: Multiple span processors are registered onto the global tracer provider, each with their respective exporters bound to a specific public key
+3. **Filtering**: Within each span processor, spans are filtered based on the presence and value of the public key attribute
 
 **Important Limitation with Third-Party Libraries:**
 
-Third-party libraries that emit OpenTelemetry spans automatically (e.g., HTTP clients, databases, other instrumentation libraries) do **not** have the Langfuse `public_key` span attribute. As a result:
+Third-party libraries that emit OpenTelemetry spans automatically (e.g., HTTP clients, databases, other instrumentation libraries) do **not** have the Langfuse public key span attribute. As a result:
 
-- Third-party spans that pass the export filter and have no `public_key` cannot be routed to a specific project
+- Third-party spans that pass the export filter and have no public key cannot be routed to a specific project
 - These spans are processed by all span processors and can be sent to all projects
 - With the default filter, this mainly affects GenAI/LLM spans from third-party instrumentors (infrastructure spans are typically filtered out)
 
@@ -467,7 +467,7 @@ For all integrations in multi-project setups, you must specify the `public_key` 
 
 **Observe Decorator:**
 
-Pass `langfuse_public_key` as a keyword argument to the _top-most_ observed function (not the decorator). From Python SDK >= 3.2.2, nested decorated functions will automatically pick up the `public_key` from the execution context they are currently into. Also, calls to `get_client` will be also aware of the current `langfuse_public_key` in the decorated function execution context, so passing the `langfuse_public_key` here again is not necessary.
+Pass `langfuse_public_key` as a keyword argument to the _top-most_ observed function (not the decorator). From Python SDK >= 3.2.2, nested decorated functions will automatically pick up the public key from the execution context they are currently into. Also, calls to `get_client` will be also aware of the current `langfuse_public_key` in the decorated function execution context, so passing the `langfuse_public_key` here again is not necessary.
 
 ```python
 from langfuse import observe
@@ -566,9 +566,9 @@ response_b = chain.invoke(
 
 **Important Considerations:**
 
-- Every Langfuse SDK execution across all integrations must include the appropriate `public_key` parameter
-- Missing `public_key` parameters may result in traces being routed to the default project or lost
-- Third-party OpenTelemetry spans that pass filtering may appear in all projects since they lack the Langfuse `public_key` attribute
+- Every Langfuse SDK execution across all integrations must include the appropriate public key parameter
+- Missing public key parameters may result in traces being routed to the default project or lost
+- Third-party OpenTelemetry spans that pass filtering may appear in all projects since they lack the Langfuse public key attribute
 
 </Tab>
 

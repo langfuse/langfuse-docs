@@ -75,7 +75,7 @@ jobs:
       - uses: langfuse/experiment-action@<release tag>
         with:
           # the credentials for Langfuse
-          langfuse_public_key: "<your-project-id>"
+          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
           langfuse_base_url: https://cloud.langfuse.com
 
@@ -153,7 +153,7 @@ Pass explicit values to `context.runExperiment` / `context.run_experiment` when 
 
 | Input                          | Required | Description                                                                                                                                                                                                                                                          |
 | ------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `langfuse_public_key`          | Yes      | Langfuse project ID used by the SDK client.                                                                                                                                                                                                                          |
+| `langfuse_public_key`          | Yes      | Langfuse project ID used by the SDK client. Store it as a [GitHub secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).                                                                                          |
 | `langfuse_secret_key`          | Yes      | Langfuse secret key used by the SDK client. Store it as a [GitHub secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).                                                                                          |
 | `langfuse_base_url`            | No       | Langfuse host. Defaults to `https://cloud.langfuse.com`; see [regions and self-hosted URLs](/docs/api-and-data-platform/features/public-api#public-api) if you use another Langfuse instance.                                                                        |
 | `experiment_path`              | Yes      | Path to an experiment script file, a directory containing experiment scripts, or a glob pattern. Supports Python, TypeScript, and JavaScript.                                                                                                                        |
@@ -362,7 +362,7 @@ If your experiment needs provider keys or other secrets, set them as environment
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   with:
-    langfuse_public_key: "<your-project-id>"
+    langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
     langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
     experiment_path: experiments/support-agent-gate
     dataset_name: support-agent-regression-set

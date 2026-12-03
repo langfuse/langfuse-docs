@@ -38,7 +38,7 @@ This notebook shows how to integrate **Langfuse** with **<PARTNER>** to trace, d
 ```
 ## Step 2: Set Up Environment Variables
 
-Get your Langfuse project ID and secret key from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or set up [self-hosting](https://langfuse.com/self-hosting).
+Get your Langfuse keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or set up [self-hosting](https://langfuse.com/self-hosting).
 ```
 
 **Cell 5 — code**
@@ -46,7 +46,7 @@ Get your Langfuse project ID and secret key from the project settings in [Langfu
 ```python
 import os
 
-# Get your project ID and secret key from the project settings page: https://langfuse.com/cloud
+# Get keys for your project from the project settings page: https://langfuse.com/cloud
 os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)
