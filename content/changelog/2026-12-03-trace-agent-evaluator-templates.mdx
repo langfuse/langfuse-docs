@@ -1,7 +1,7 @@
 ---
 date: 2026-12-03
 title: Evaluate agent traces with prebuilt templates
-description: Start from four trace-level templates in the evaluator gallery to catch agent execution issues, verify required tools and call order, and check groundedness against tool outputs.
+description: Start from new trace-level templates in the evaluator gallery to catch agent execution issues, verify required tools and call order, and check groundedness against tool outputs.
 author: Annabell
 ---
 
@@ -10,36 +10,14 @@ import { Book, Code, Scale } from "lucide-react";
 
 <ChangelogHeader />
 
-You can now start from four trace-level templates in the [evaluator template gallery](/docs/evaluation/get-started/online#manual-setup) to evaluate multi-step agents across full traces. Open **Evaluators → New evaluator** to load a preconfigured [decision-model](/docs/evaluation/evaluation-methods/decision-models), [code](/docs/evaluation/evaluation-methods/code-evaluators), or [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluator, test it on sample traces, and attach it to a rule.
+You can now start from prebuilt trace-level templates in the [evaluator template gallery](/docs/evaluation/get-started/online#manual-setup) to evaluate multi-step agents across full traces. Open **Evaluators → New evaluator** to load a template, test it on sample traces, and attach it to a rule:
 
-- **Catch seven agent execution failures in one call:** Flag ungrounded facts, tool loops, false completion claims, unresolved tool errors, vague answers, wrong tool use, and stops without handoff.
-- **Enforce tool-use contracts in code:** Verify that an agent called every required tool or followed an expected tool sequence, in TypeScript or Python.
-- **Verify final answers against tool results:** Score whether claims in the assistant's final response are grounded in tool outputs across the trace.
+- **Assess agent execution quality** ([decision model](/docs/evaluation/evaluation-methods/decision-models)): flags common agent failures across a full trace in one call, including ungrounded claims, tool loops, unresolved tool errors, wrong tool use, and missing handoffs.
+- **Required tool usage** ([code](/docs/evaluation/evaluation-methods/code-evaluators)): verifies that an agent called every required tool at least once during a trace.
+- **Tool call order** ([code](/docs/evaluation/evaluation-methods/code-evaluators)): verifies that an agent called tools in an expected sequence, while allowing consecutive retries.
+- **Groundedness** ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)): checks whether the assistant's final response is grounded in the trace's tool outputs.
 
-## Assess agent execution quality [#assess-agent-execution-quality]
-
-Available under **Quality**, **Recommended**, and the evaluators empty state, this [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) defaults to **Trace** and reads the full trace threads array in one call, writing seven Yes / no scores:
-
-- `has_ungrounded_final_response`: final answer states a specific fact that does not appear in or contradicts tool outputs.
-- `has_tool_loop`: agent repeated the same tool call with the same or near-identical arguments without new information, or kept going after the task was resolved.
-- `had_wrong_final_answer_claim`: final answer claims an action was completed that the trace does not show as a successful tool call.
-- `has_unresolved_tool_errors`: a tool call returned an error or failure and the agent continued without retrying, working around it, or telling the user.
-- `is_vague_response`: tool outputs contained the specific information the user asked for, while the final answer withheld it or replaced it with general statements.
-- `wrong_tool_use`: agent used a tool that doesn't fit the request, skipped a required tool, or passed mismatched arguments.
-- `agent_stop_without_handoff`: agent stopped without resolving the request and without handing off to a human, offering a next step, or stating it couldn't help.
-
-## Required tool usage and tool call order [#tool-call-code-evaluators]
-
-Two trace-scoped [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) under **Quality** scan tool calls across all threads in `ctx.trace.threads`:
-
-- **Required tool usage:** Checks that every tool in `REQUIRED_TOOLS` was called at least once, in any order.
-- **Tool call order:** Checks that tools were called in the `EXPECTED_TOOL_ORDER` sequence, collapsing consecutive retries of the same tool so error-recovery retries still pass.
-
-Every managed code evaluator template in the gallery now ships in both **TypeScript** and **Python**, so switching languages keeps the selected template.
-
-## Groundedness [#groundedness]
-
-Replacing **Check Answer Groundedness** under **Retrieval**, **Groundedness** defaults to **Trace**. This [LLM-as-a-Judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge) reads the trace messages (`{{messages}}`) and scores whether the assistant's final response is grounded in the tool call results as `Not grounded`, `Somewhat grounded`, or `Grounded`, with concise reasoning.
+All managed code evaluator templates in the gallery now ship in both **TypeScript** and **Python**, so switching languages keeps the selected template.
 
 <Cards num={4}>
   <Card
