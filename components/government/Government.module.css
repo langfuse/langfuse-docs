@@ -1,0 +1,123 @@
+/* /government: hero line field, the calm box, the boundary diagram and the trace panel. */
+
+/* Monochrome lines: both layers use the ink colour, the second one lighter. */
+.hero canvas.lines {
+  --gateway-moire-accent: var(--text-tertiary);
+}
+
+/* Copy inset, the same as the /gateway hero. */
+.hero {
+  --gov-hero-inset: 36px;
+}
+
+@media (width >= 40rem) {
+  .hero {
+    --gov-hero-inset: 64px;
+  }
+}
+
+@media (width >= 48rem) {
+  .hero {
+    --gov-hero-inset: 72px;
+  }
+}
+
+@media (width >= 80rem) {
+  .hero {
+    --gov-hero-inset: max(60px, calc((100% - 840px) / 2));
+  }
+}
+
+.copy {
+  padding-inline: var(--gov-hero-inset);
+}
+
+.box {
+  right: var(--gov-hero-inset);
+}
+
+/* Fades the lines at the top, the bottom and around the copy. */
+.fadeAroundCopy {
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 14%,
+      #000 86%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 560px 340px at calc(var(--gov-hero-inset) + 260px) 50%,
+      transparent 45%,
+      #000 100%
+    );
+  mask-composite: intersect;
+}
+
+/* The dashed edge of "your network" in the boundary diagram. */
+.boundary {
+  border: 1px dashed var(--line-cta);
+}
+
+/* Trace tree in the value prop panel. */
+.traceTree {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--app-line);
+  border-radius: 6px;
+  background: var(--app-raised);
+}
+
+.traceRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-top: 1px solid var(--app-line);
+  white-space: nowrap;
+}
+
+.traceRow:first-child {
+  border-top: 0;
+}
+
+.traceRowActive {
+  background: var(--app-chip);
+}
+
+.traceName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.traceTime {
+  margin-left: auto;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.traceKind {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--app-chip);
+  color: var(--app-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.auditTable {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+@container panel (width < 460px) {
+  .auditTable .hideNarrow {
+    display: none;
+  }
+
+  .auditTable {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}

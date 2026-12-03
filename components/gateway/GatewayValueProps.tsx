@@ -46,7 +46,7 @@ const usdWhole = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
-function ScreenHeader({
+export function ScreenHeader({
   title,
   prefix,
   children,
@@ -75,7 +75,7 @@ function Select({ value }: { value: string }) {
   );
 }
 
-function Chip({
+export function Chip({
   children,
   revoked,
 }: {
@@ -89,7 +89,11 @@ function Chip({
   );
 }
 
-function Stats({ stats }: { stats: { label: string; value: string }[] }) {
+export function Stats({
+  stats,
+}: {
+  stats: { label: string; value: string }[];
+}) {
   return (
     <div className={styles.appStats}>
       {stats.map((stat) => (
@@ -102,7 +106,7 @@ function Stats({ stats }: { stats: { label: string; value: string }[] }) {
   );
 }
 
-function Section({
+export function Section({
   title,
   note,
   children,
@@ -123,7 +127,7 @@ function Section({
 }
 
 // `value` is the bar length, from 0 to 1.
-function BarRow({
+export function BarRow({
   name,
   value,
   label,

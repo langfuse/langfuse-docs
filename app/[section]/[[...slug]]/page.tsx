@@ -116,7 +116,7 @@ export default async function SectionDocPage(props: PageProps) {
       <DocBodyChrome
         withProse
         showCopyButton={!isUseCase}
-        showFeedback={section !== "gateway"}
+        showFeedback={section !== "gateway" && section !== "government"}
       >
         {bodyClient}
       </DocBodyChrome>
