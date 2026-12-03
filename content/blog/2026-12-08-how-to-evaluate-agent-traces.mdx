@@ -75,6 +75,8 @@ Can a single generation or tool call answer this? If yes, evaluate the observati
 
 Trace evaluators run after an agent finishes, so anything that must block a response or stop a destructive tool call still belongs in your application as a guardrail.
 
+The two also feed into each other: trace evals surface recurring failure modes, and the highest-stakes ones should graduate into guardrails. If your evals keep catching refunds issued without `verify_identity`, enforce that check in code before `issue_refund` can run rather than only catching it after the fact.
+
 ## Generic vs. Agent-specific failures [#generic-vs-agent-specific]
 
 Across the three failure modes above, trace-level evals need to answer two different questions:
