@@ -140,7 +140,7 @@ The exact checks depend on what your agent does and what failure costs you:
 
 ## Putting it into practice [#putting-it-into-practice]
 
-Looking at generic taxonomies and domain checks together, it is easy to turn on twenty evaluators on day one and drown in noise. As covered in [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering), let your metric set grow out of observing real traffic:
+Looking at generic taxonomies and domain checks together, it is easy to turn on twenty evaluators on day one and drown in noise. Instead, let your metric set grow out of observing real traffic:
 
 1. **Turn on cheap baselines while reading real traces.** Enable lightweight [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) and a small set of high-impact generic starter templates for immediate visibility, while running [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis) to see how your agent actually behaves in production.
 2. **Add agent-specific checks.** Based on real traces, identify the failure modes specific to your agent. Prioritize high-impact failure modes.
@@ -148,3 +148,8 @@ Looking at generic taxonomies and domain checks together, it is easy to turn on 
 4. **Close the loop into datasets.** Use the [filter search bar](/docs/observability/features/filter-search-bar) to pull up failing traces, track failure rates in [custom dashboards](/docs/metrics/features/custom-dashboards) and [alerts](/docs/observability/features/alerts), and add real failing traces to [datasets](/docs/evaluation/experiments/datasets) (or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues)) so every future prompt, model, or tool change gets tested against them in [experiments](/docs/evaluation/experiments/compare-experiments).
 
 To wire up trace-level evaluators and rules in Langfuse, follow the [evaluation docs](/docs/evaluation/overview).
+
+## Further reading [#further-reading]
+
+- [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate): how to narrow down from observed failure modes to a small set of high-signal metrics.
+- [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering): what to hand to agents, and where your judgment stays the product.
