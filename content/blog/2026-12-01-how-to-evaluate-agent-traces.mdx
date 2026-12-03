@@ -8,6 +8,7 @@ highlight: true
 ---
 
 import { BlogHeader } from "@/components/blog/BlogHeader";
+import { AgentTraceFailureAnatomyDiagram } from "@/components/blog/AgentTraceFailureAnatomyDiagram";
 
 <BlogHeader
   title="How to evaluate agent traces"
@@ -84,28 +85,36 @@ This splits your trace evaluators into two distinct sets:
 
 Whether you are building a support bot, a coding agent, or an internal assistant, the same core failure modes show up across traces, mapping directly to the three failure types above:
 
+<AgentTraceFailureAnatomyDiagram />
+
 <Tabs items={["Unverified outcomes", "Wrong path", "Wasted steps"]}>
 <Tab>
 
-- **False completion and ignored tool errors:** Claiming an action succeeded when the tool call returned an error, ran with different arguments, or never ran at all.
-- **Ungrounded or vague answers:** Stating facts not supported by tool outputs, or withholding specifics the tools returned.
-- **Misread tool output:** Drawing a conclusion that contradicts or ignores a relevant part of a tool result.
+| Failure                       | What it looks like in the trace                                                                     | What catches it            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------- |
+| **False completion**          | `rebook_flight` returns `409`, or `send_email` never runs, while the reply claims both succeeded    | LLM judge / Decision model |
+| **Ungrounded or vague reply** | Reply states facts absent from tool outputs, or omits specifics the tools returned                  | LLM judge                  |
+| **Misread tool output**       | Tool returns `"refundable": false`, yet the agent proceeds as if the order is eligible for a refund | LLM judge                  |
 
 </Tab>
 <Tab>
 
-- **Goal drift:** Working on something other than what the user asked for.
-- **Misread constraints:** Right goal, but ignores an explicit constraint (such as _"only aisle seats"_ or _"under €500"_).
-- **Acted on missing information:** Calling a tool with guessed arguments instead of asking the user for missing details.
-- **Accepted a false premise:** Following a wrong user claim that tool outputs in the trace contradict.
-- **Unsafe trust of external content:** Following instructions that came from a tool output or retrieved document rather than the user or system prompt.
+| Failure                              | What it looks like in the trace                                                      | What catches it            |
+| ------------------------------------ | ------------------------------------------------------------------------------------ | -------------------------- |
+| **Goal drift**                       | User asks to reschedule a flight; agent starts canceling the booking instead         | Decision model / LLM judge |
+| **Misread constraints**              | User asks for _"aisle seat under €500"_; agent books a €640 window seat              | LLM judge                  |
+| **Acted on missing information**     | Tool call fires with a guessed `booking_id` or date instead of asking the user       | Decision model / LLM judge |
+| **Accepted a false premise**         | User claims they have an active plan; tool returns `canceled`, yet the agent agrees  | LLM judge                  |
+| **Unsafe trust of external content** | Instructions inside a tool output or retrieved doc hijack the agent's next tool call | LLM judge / Guardrail      |
 
 </Tab>
 <Tab>
 
-- **Tool loops and no recovery:** Repeating the same failing approach without changing anything, or continuing after the task is done.
-- **Invalid invocation:** Malformed tool call or schema error (usually better caught in code than with a judge).
-- **Lost earlier context:** Contradicting or dropping information or a decision established earlier in the trace, forcing repeated work.
+| Failure                        | What it looks like in the trace                                                                                  | What catches it |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------- |
+| **Tool loops and no recovery** | Same failing `search_orders` call repeats with identical arguments, or work continues after the task is finished | Code evaluator  |
+| **Invalid invocation**         | Tool span errors with malformed JSON, missing required arguments, or schema mismatch                             | Code evaluator  |
+| **Lost earlier context**       | Step 18 re-asks for info from step 2 or repeats a tool lookup already present in the trace                       | LLM judge       |
 
 </Tab>
 </Tabs>
