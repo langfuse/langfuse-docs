@@ -125,6 +125,15 @@ The exact checks depend on what your agent does and what failure costs you:
 - **Coding agents:** No reward hacking (modifying or deleting tests, special-casing inputs, or exiting early with a success status), verified outcomes (did the build and test suite pass after the final edit?), and a clean workspace with no stray files or unintended diffs.
 - **Internal assistants:** End-to-end goal completion (`achieved`, `partial`, `not_achieved`), off-topic usage detection, and product-specific delivery checks (did a non-empty answer actually reach the user?).
 
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![Three agents across three domains showing different domain-specific failures: a support agent deletes a subscription without calling confirm_with_user, a coding agent writes a migration without invoking the db-migrations skill, and an internal assistant gives the Facilities name and extension when asked about Finance](/images/blog/2026-12-08-how-to-evaluate-agent-traces/agent-specific-failures-across-domains.png)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    Three agents in three domains, three domain-specific failures.
+  </figcaption>
+</figure>
+
 <Callout type="info">
   **Example from our traces:** Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) (our in-app assistant) surfaced two issues: blank replies (where the answer stayed inside the reasoning block) and off-topic requests. Now a [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) catches blank replies, and a [decision model](/docs/evaluation/evaluation-methods/decision-models) scores `goal_achieved` and `out_of_scope` on 100% of traffic.
 </Callout>
