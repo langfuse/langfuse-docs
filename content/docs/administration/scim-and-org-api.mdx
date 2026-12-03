@@ -33,6 +33,7 @@ If you self-host Langfuse, you can use the [Instance Management API](/self-hosti
 
 Authenticate with the API using [Basic Auth](https://en.wikipedia.org/wiki/Basic_access_authentication).
 Organization scoped API keys can be created via the [Instance Management API](/self-hosting/administration/instance-management-api) or in the Organization Settings within the Langfuse UI.
+Clients that only send a bearer token, such as [Microsoft Entra ID](#entra-id), can send the secret key alone as `Authorization: Bearer sk-lf-...`.
 
 Example:
 
@@ -265,14 +266,11 @@ Sign-in is configured separately with [Enterprise SSO](/docs/administration/auth
    - In the Microsoft Entra admin center, go to **Entra ID** > **Enterprise apps** > **New application** > **Create your own application**.
    - Enter `Langfuse SCIM` as the name, select **Integrate any other application you don't find in the gallery (Non-gallery)**, and click **Create**.
 2. **Connect Entra ID to Langfuse**:
-   - In Langfuse, create an organization API key under **Organization Settings** > **API Keys** > **Create new API keys**, and Base64-encode its public and secret key:
-     ```bash
-     echo -n "pk-lf-...:sk-lf-..." | base64
-     ```
+   - In Langfuse, create an organization API key under **Organization Settings** > **API Keys** > **Create new API keys**.
    - In the `Langfuse SCIM` app, open **Provisioning**, start a new configuration, and set **Provisioning Mode** to **Automatic** if asked. Under **Admin Credentials**, enter:
      - **Authentication Method**: **Bearer Authentication**
      - **Tenant URL**: `https://your-langfuse-domain.com/api/public/scim?aadOptscim062020`. Use your self-hosted domain or one of the Langfuse Cloud domains. Keep `?aadOptscim062020`: it switches Entra ID to [SCIM-compliant `PATCH` requests](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility).
-     - **Secret Token**: `Basic <base64-value>`, with the value from the command above.
+     - **Secret Token**: the secret key (`sk-lf-...`) of the organization API key.
    - Click **Test Connection** and save.
 3. **Check the user mapping**:
    - Open **Attribute mapping** > **Provision Microsoft Entra ID Users**.
