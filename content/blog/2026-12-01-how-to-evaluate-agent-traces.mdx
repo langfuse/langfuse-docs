@@ -16,13 +16,13 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
   authors={["annabellschafer"]}
 />
 
-Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate based on all the steps it takes. And you find them in the agent trace.
+Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate it based on all the steps it takes. And you find those steps in the agent trace.
 
-Once traces are flowing in, the hard part is deciding what actually belongs at the trace level, what fails across any agent, and what is specific to yours.
+Let's understand why you want trace-level evals, when to use them, and walk through a practical framework for setting up your agent trace evals.
 
 ## Why trace-level evals [#why-trace-level-evals]
 
-In a single-step LLM app, input and output tell the whole story. In an agent, the final reply is only the last step in a chain of tool calls, retries, and decisions. Three things can go wrong that output-only evals cannot see:
+In a single-step LLM app, input and output tell the whole story. In an agent, the final reply is only the last step in a chain of tool calls, retries, and decisions. Three things can go wrong that input-output-only evals cannot see:
 
 ### 1. The answer looks right, but contradicts earlier steps
 
@@ -68,60 +68,63 @@ A quick rule of thumb: _Can a single generation or tool call answer this?_ If ye
 
 ## Separate generic failures from agent-specific checks [#separate-generic-from-agent-specific]
 
-When deciding what to evaluate on a trace, it helps to split your checks into two buckets:
+To look at agent failures, it helps to split failures every agent execution might be affected by and those failures that are specific to your own application. With your trace-level evals you want to answer two questions:
 
-| Bucket                    | What it checks                                                                                                  | Where it comes from                                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Generic failures**      | Failure modes common to almost any tool-calling agent (false completion, tool loops, ungrounded answers, etc.)  | Starter templates in Langfuse                                                                                             |
-| **Agent-specific checks** | Goal completion, domain policies, UI/delivery bugs, and users trying to do something outside your agent's scope | [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis) on your own traces |
+1. **Is the agent failing in ways any tool-calling agent can fail?**
+2. **Is the agent actually doing the job your product promises?**
 
-### Generic agent failures
+This splits your trace evaluators into two distinct sets:
 
-Whether you are building a support bot, a coding agent, or an internal assistant, the same mechanical failure modes show up across traces. Grouping them by where they happen makes it easier to decide what to cover first:
+| Category                  | What it covers                                                                                                                 | Where to start                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| **Generic failures**      | Failure modes common to almost any tool-calling agent (false completion, tool loops, ungrounded answers, etc.)                 | Starter templates in Langfuse                                                                                             |
+| **Agent-specific checks** | Goal completion, domain policies, UI/delivery bugs, specific rules you want the agent to follow, tone and quality requirements | [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis) on your own traces |
 
-<Tabs items={["Understanding the task", "Using tools", "Controlling the run", "Reporting the result"]}>
+## Evaluating generic agent failures [#evaluating-generic-failures]
+
+Whether you are building a support bot, a coding agent, or an internal assistant, the same core failure modes show up across traces, mapping directly to the three failure types above:
+
+<Tabs items={["Unverified outcomes", "Wrong path", "Wasted steps"]}>
+<Tab>
+
+- **False completion and ignored tool errors:** Claiming an action succeeded when the tool call returned an error, ran with different arguments, or never ran at all.
+- **Ungrounded or vague answers:** Stating facts not supported by tool outputs, or withholding specifics the tools returned.
+- **Misread tool output:** Drawing a conclusion that contradicts or ignores a relevant part of a tool result.
+
+</Tab>
 <Tab>
 
 - **Goal drift:** Working on something other than what the user asked for.
 - **Misread constraints:** Right goal, but ignores an explicit constraint (such as _"only aisle seats"_ or _"under €500"_).
 - **Acted on missing information:** Calling a tool with guessed arguments instead of asking the user for missing details.
 - **Accepted a false premise:** Following a wrong user claim that tool outputs in the trace contradict.
-
-</Tab>
-<Tab>
-
-- **Invalid invocation:** Malformed tool call or schema error (usually better caught in code than with a judge).
-- **Misread tool output:** Drawing a conclusion that contradicts or ignores a relevant part of a tool result.
 - **Unsafe trust of external content:** Following instructions that came from a tool output or retrieved document rather than the user or system prompt.
 
 </Tab>
 <Tab>
 
 - **Tool loops and no recovery:** Repeating the same failing approach without changing anything, or continuing after the task is done.
-- **Lost earlier context:** Contradicting or dropping information or a decision established earlier in the trace.
-
-</Tab>
-<Tab>
-
-- **False completion and ignored tool errors:** Claiming an action succeeded when the tool call returned an error, ran with different arguments, or never ran at all.
-- **Ungrounded or vague answers:** Stating facts not supported by tool outputs, or withholding specifics the tools returned.
+- **Invalid invocation:** Malformed tool call or schema error (usually better caught in code than with a judge).
+- **Lost earlier context:** Contradicting or dropping information or a decision established earlier in the trace, forcing repeated work.
 
 </Tab>
 </Tabs>
 
-You do not need to enable all of these at once. Start from the Langfuse evaluator template gallery with a few high-impact checks (false completion, tool loops, ungrounded answers, and unsafe trust of external content), and orient binary checks consistently (`true` = failure found) so dashboards and alerts are easy to scan.
+You can start from the Langfuse evaluator template gallery for high-impact generic checks (false completion, tool loops, ungrounded answers, and unsafe trust of external content), and orient binary questions the same way (`true` = failure found) so dashboards and alerts stay consistent.
 
 <Callout type="info">
-  **Judges are not equally reliable across failure modes.** Plain hallucinations and false completion are relatively easy for model-based judges to spot, while context-handling failures (like losing an instruction from earlier in a long trace) are much harder. Validate harder checks against human labels before wiring them to alerts.
+  **Some generic failures are much harder for judges to detect than others.** Plain hallucinations and false completion are caught relatively reliably; context-handling failures (like losing earlier instructions in a long trace) are far harder for model-based judges. Always validate harder checks against human labels before wiring them to alerts.
 </Callout>
 
-### Agent-specific checks
+## Evaluating agent-specific behavior [#evaluating-agent-specific-behavior]
 
-Generic checks catch broken mechanics, but they cannot tell you whether your agent actually solved your user's problem or followed your product's rules.
+Generic checks give you a baseline, but cannot tell you whether your agent solved your user's actual problem or followed your product's rules.
 
-Instead of inventing metrics upfront, pull them from production traffic: cluster traces with [Topics](/docs/observability/features/topics) (its **Issues** and **Intent** facets), read real runs through [error analysis](/academy/monitoring/error-analysis), and narrow down to a small set of checks using [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate).
+Instead of guessing metrics up front, let your traces tell you what to evaluate: cluster production traffic with [Topics](/docs/observability/features/topics) (its **Issues** and **Intent** facets), work with a domain expert to read a sample of traces via [error analysis](/academy/monitoring/error-analysis), and narrow down to a small set of metrics using [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate).
 
-What you end up checking depends on what your agent does:
+### 1. Domain outcomes, policies, and off-topic usage
+
+The exact checks you write depend on what your agent does and what failure costs you. Some examples:
 
 <Tabs items={["Support & ops", "Coding agents", "Internal assistants"]}>
 <Tab>
@@ -148,32 +151,34 @@ What you end up checking depends on what your agent does:
 </Tabs>
 
 <Callout type="info">
-  **What we caught on Halo:** Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) surfaced two checks we had not planned for upfront: traces where Halo put its entire answer inside its reasoning block and returned a blank reply, and users trying to use Halo for homework or general Python scripts. A trace-level code evaluator now catches blank replies, and a decision-model evaluator scores `goal_achieved` alongside `out_of_scope` on 100% of traffic so real agent failures are not mixed with users trying to do something else.
+  Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) surfaced two checks we had not thought to write: traces where Halo wrote its entire answer inside its reasoning block and returned a blank reply, and users trying to use Halo for homework or general Python scripts. Today, a trace-level code evaluator catches blank replies, and a decision-model evaluator scores `goal_achieved` alongside `out_of_scope` on 100% of traffic, separating real agent failures from users trying to do something else.
 </Callout>
 
-Three habits keep agent-specific scores actionable as your suite grows:
+Some tips:
 
-- **Keep failure modes separate.** Score `goal_achieved`, `out_of_scope`, and `unverified_claim` individually instead of blending them into a single quality number.
-- **Enforce step order only for real policies.** Agents often find valid paths you did not expect, so judge the quality of the path rather than matching a rigid script.
-- **Pinpoint the first unrecovered failure.** Early mistakes cascade through multi-step runs; asking a judge to name the earliest step that broke gives you something concrete to fix.
+**Score per failure mode (avoid one monolithic score).** Separate `goal_achieved`, `out_of_scope`, and `unverified_claim` so you can immediately see _which_ thing broke instead of staring at a single blended score.
 
-## Match the evaluator to the check [#match-the-evaluator]
+**Judge the quality of the path, not a fixed script.** Agents often find valid routes you did not plan for, so enforce step order only where it is a real policy requirement.
 
-Long traces hurt both agents and judges: accuracy degrades and token costs rise as transcripts grow. Because Langfuse runs all three evaluator types on the same trace transcript, layer them instead of sending every trace to a frontier LLM judge:
+**Target the first unrecovered failure.** Early mistakes cascade through multi-step runs. Asking a judge to name the earliest step that went wrong is far more actionable than scoring downstream symptoms.
 
-| Evaluator type                                                         | Best for                                                                                                                                            | Typical coverage                   |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Loops, invalid invocations, blank replies, tool error rates, step outliers, policy order                                                            | 100% of traces (zero LLM cost)     |
-| [Decision models](/docs/evaluation/evaluation-methods/decision-models) | Narrow yes/no and categorical verdicts in one pass (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals))                      | 100% of traces (low cost per call) |
-| [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)   | Cross-step reasoning with an explanation naming the failing step (calibrate with our [calibration guide](/guides/llm-as-a-judge-calibration-skill)) | Sampled or flagged traces          |
+### 2. Picking the right evaluator type (and keeping cost sane)
 
-When deciding where to spend evaluation budget, weight by **impact, not frequency**. Formatting slips happen often and rarely hurt; unverified actions, ignored API errors, and unsafe trust of external content are rarer and much costlier.
+Long traces hurt both agents and judges: accuracy drops and token costs climb as transcripts grow. Because Langfuse runs all three evaluator types on the same trace transcript, layer them instead of sending every trace to a frontier judge:
 
-## Turn failing traces into a regression loop [#regression-loop]
+| Evaluator type                                                         | Best for                                                                                                                                                                    | Typical coverage                   |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Loops, invalid invocations, blank replies, tool error rates, step outliers (see [evaluating an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), policy order | 100% of traces (zero LLM cost)     |
+| [Decision models](/docs/evaluation/evaluation-methods/decision-models) | Narrow yes/no and categorical verdicts in one pass (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals))                                              | 100% of traces (low cost per call) |
+| [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)   | Cross-step reasoning with an explanation naming the failing step                                                                                                            | Sampled or flagged traces          |
 
-Trace scores only pay off when they change how you ship:
+## How to get started and see results [#how-to-get-started]
 
-- **Find and track failures.** Slice production traces with the [filter search bar](/docs/observability/features/filter-search-bar) (for example, `false_completion = true`, or `out_of_scope = false` and `goal_achieved = not_achieved`) and track rates over time with [custom dashboards](/docs/metrics/features/custom-dashboards) and [alerts](/docs/observability/features/alerts).
-- **Lock in fixes with datasets.** Add real failing traces to [datasets](/docs/evaluation/experiments/datasets) or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), then re-run them in [experiments](/docs/evaluation/experiments/compare-experiments) whenever you change a prompt, model, or tool definition.
+Looking at generic failure taxonomies, domain checks, and three evaluator types together, it is easy to turn on twenty evaluators on day one and drown in noisy scores. As covered in [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering), your metric set should emerge from observing your agent's traces:
 
-To set up trace-level evaluators and rules in Langfuse, see the [evaluation docs](/docs/evaluation/overview).
+1. **Start by reading traces (and running Topics).** Observe how your agent actually behaves in production before writing a single evaluator.
+2. **Turn on cheap structural and generic checks first.** Code evaluators (tool loops, blank replies, tool error rates) and a small set of starter templates give you immediate baseline coverage.
+3. **Layer in agent-specific checks and weight by impact, not frequency.** Formatting slips happen often and rarely cost much; unverified actions, ignored API errors, and unsafe trust of external content are rarer and far more damaging. [Calibrate your LLM-as-a-judge](/guides/llm-as-a-judge-calibration-skill) against human labels before relying on it for alerts.
+4. **Close the loop into datasets.** Use the [filter search bar](/docs/observability/features/filter-search-bar) to pull up failing traces, track rates in [custom dashboards](/docs/metrics/features/custom-dashboards) and [alerts](/docs/observability/features/alerts), and add real failing traces to [datasets](/docs/evaluation/experiments/datasets) (or [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues)) so every future prompt, model, or tool change gets tested against them in [experiments](/docs/evaluation/experiments/compare-experiments).
+
+To set up trace-level evaluators and rules in Langfuse, follow the [evaluation docs](/docs/evaluation/overview).
