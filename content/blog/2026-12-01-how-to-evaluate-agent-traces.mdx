@@ -46,7 +46,7 @@ Even when the final outcome is real, the run can still fail because of how the a
 
 ### 3. The agent reaches its goal, but took far more steps than needed
 
-Strong models recover from loops and bad tool calls, so a 200-step detour and a clean 5-step run produce the same final answer. Raw step counts and latency show that a run was long, not whether the task needed 200 steps or the agent went in circles.
+Just because an agent achieved the goal does not mean it got there efficiently. Strong models often recover from loops, bad tool calls, and dead ends, so the final answer still looks fine. Only looking at the trace shows whether every step did real work or the agent went in circles.
 
 <Frame fullWidth>
   ![Comparison of a 34-step order-status lookup stuck in a retry loop with dead-end tool calls versus a legitimate 200-step codebase refactor where every step does new work](/images/blog/2026-12-01-how-to-evaluate-agent-traces/wasted-steps-trace.png)
