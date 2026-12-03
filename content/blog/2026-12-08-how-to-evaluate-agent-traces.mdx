@@ -48,7 +48,7 @@ Even when the final outcome is real, the run can still fail because of how the a
 Agents choose their own path to achieve a goal based on what is available to them. This also means there are vastly different paths to arrive at an outcome. Those paths can be highly inefficient and only the trace shows whether every step contributed to the goal or if the agent went in circles.
 
 <Frame fullWidth>
-  ![Comparison of a 34-step order-status lookup stuck in a retry loop with dead-end tool calls versus a legitimate 200-step codebase refactor where every step does new work](/images/blog/2026-12-08-how-to-evaluate-agent-traces/wasted-steps-trace.png)
+  ![Two order-status-agent runs answering "Where is my order A-4471?": Run A finishes in 4 steps where every step contributes, while Run B takes 18 steps with detours, an 11-call retry loop, a dead-end list_all_orders call, and a repeated get_shipment call](/images/blog/2026-12-08-how-to-evaluate-agent-traces/wasted-steps-trace.png)
 </Frame>
 
 ## When to use trace-level evals [#when-to-use-trace-level-evals]
