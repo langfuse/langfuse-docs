@@ -1,7 +1,7 @@
 ---
 title: "How to evaluate agent traces"
 date: 2026/12/08
-description: "Why trace-level evals matter for multi-step agents, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to choose evaluators without blowing up cost."
+description: "Why trace-level evals matter for multi-step agents, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to put them into practice."
 tag: guide, agents, evaluation
 author: Annabell
 highlight: true
@@ -12,14 +12,14 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
 
 <BlogHeader
   title="How to evaluate agent traces"
-  description="Why trace-level evals matter for multi-step agents, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to choose evaluators without blowing up cost."
+  description="Why trace-level evals matter for multi-step agents, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to put them into practice."
   date="December 8, 2026"
   authors={["annabellschafer"]}
 />
 
 Agents can take hundreds of steps to get to an answer. To know whether an agent actually did a good job, you have to look beyond input and output and evaluate the steps it took to get there. All of those steps live in the agent trace.
 
-We laid out an approach for setting up trace-level evals: why they matter, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to choose evaluators without blowing up cost.
+We laid out an approach for setting up trace-level evals: why they matter, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to put them into practice.
 
 ## Why trace-level evals [#why-trace-level-evals]
 
@@ -123,33 +123,12 @@ The exact checks depend on what your agent does and what failure costs you:
 - **Internal assistants:** End-to-end goal completion (`achieved`, `partial`, `not_achieved`), off-topic usage detection, and product-specific delivery checks (did a non-empty answer actually reach the user?).
 
 <Callout type="info">
-  **Example from our traces:** Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) (our internal assistant) surfaced two issues: blank replies (where the answer stayed inside the reasoning block) and off-topic requests. Now a code evaluator catches blank replies, and a decision model scores `goal_achieved` and `out_of_scope` on 100% of traffic.
+  **Example from our traces:** Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo) (our internal assistant) surfaced two issues: blank replies (where the answer stayed inside the reasoning block) and off-topic requests. Now a [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) catches blank replies, and a [decision model](/docs/evaluation/evaluation-methods/decision-models) scores `goal_achieved` and `out_of_scope` on 100% of traffic.
 </Callout>
-
-Neither of those checks uses an expensive frontier LLM judge. Choosing the right evaluator type is what makes running trace evals at production volume practical.
-
-## How to design and layer trace evaluators [#how-to-design-and-layer]
-
-### Layer evaluator types to keep cost and accuracy balanced
-
-Long traces hurt both agents and judges: accuracy drops and token costs climb as transcripts grow. Choose the right evaluator type for your question.
-
-| Evaluator type                                                         | Best for                                                                                                                                                      | Typical coverage                   |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Loops, blank replies, tool error rates, step outliers (see [evaluating an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill)), strict policy order | 100% of traces (zero LLM cost)     |
-| [Decision models](/docs/evaluation/evaluation-methods/decision-models) | Narrow yes/no and categorical verdicts in one pass (see [using Jev for evals](/blog/2026-09-18-using-typesafes-jev-for-evals))                                | 100% of traces (low cost per call) |
-| [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)   | Cross-step reasoning with an explanation naming the failing step                                                                                              | Sampled or flagged traces          |
-
-### Some tips on designing evals
-
-- **Score per failure mode.** Separate `goal_achieved`, `out_of_scope`, and `unverified_claim` so you see what broke instead of staring at a single composite score.
-- **Orient binary checks the same way.** Use a consistent convention (for example, `true` = failure found) across templates and custom checks so dashboards and alerts are easy to scan.
-- **Judge path quality, not a fixed script.** Agents often find valid routes you did not plan for; enforce exact step order only where it is a real policy requirement.
-- **Target the first unrecovered failure.** Early mistakes cascade through multi-step runs. Asking a judge to name the earliest step that went wrong is far more actionable than scoring downstream symptoms.
 
 ## Putting it into practice [#putting-it-into-practice]
 
-Looking at generic taxonomies, domain checks, and three evaluator types together, it is easy to turn on twenty evaluators on day one and drown in noise. As covered in [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering), let your metric set grow out of observing real traffic:
+Looking at generic taxonomies and domain checks together, it is easy to turn on twenty evaluators on day one and drown in noise. As covered in [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [AI is eating the AI engineering loop](/blog/2026-06-09-ai-is-eating-ai-engineering), let your metric set grow out of observing real traffic:
 
 1. **Turn on cheap baselines while reading real traces.** Enable lightweight [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) (blank replies, loops, tool error rates) and a small set of high-impact generic starter templates for immediate visibility, while running [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis) to see how your agent actually behaves in production.
 2. **Add agent-specific checks.** Based on real traces, identify the failure modes specific to your agent. Prioritize high-impact failure modes.
