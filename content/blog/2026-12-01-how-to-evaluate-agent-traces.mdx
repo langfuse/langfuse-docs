@@ -1,7 +1,7 @@
 ---
 title: "How to evaluate agent traces"
 date: 2026/12/01
-description: "How to evaluate multi-step agents using full traces: when to score observations vs. traces, splitting generic failures from agent-specific checks, and picking the right evaluator."
+description: "Why trace-level evals matter for multi-step agents, when to score traces vs. observations, how to separate generic failures from agent-specific checks, and which evaluator to pick."
 tag: engineering, agents, evaluation
 author: Annabell
 highlight: true
@@ -11,16 +11,18 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
 
 <BlogHeader
   title="How to evaluate agent traces"
-  description="How to evaluate multi-step agents using full traces: when to score observations vs. traces, splitting generic failures from agent-specific checks, and picking the right evaluator."
+  description="Why trace-level evals matter for multi-step agents, when to score traces vs. observations, how to separate generic failures from agent-specific checks, and which evaluator to pick."
   date="December 1, 2026"
   authors={["annabellschafer"]}
 />
 
 Agents can take hundreds of steps to arrive at their result. To understand whether an agent actually did a good job, you have to look beyond input and output. You have to evaluate based on all the steps it takes. And you find them in the agent trace.
 
-Once traces are flowing in, the hard part is deciding what to score: what actually needs the full trace, what fails across any agent, and what is specific to yours.
+Once traces are flowing in, the hard part is deciding what actually belongs at the trace level, what fails across any agent, and what is specific to yours.
 
-## What a trace shows that input and output miss [#what-a-trace-shows]
+## Why trace-level evals [#why-trace-level-evals]
+
+In a single-step LLM app, the final reply tells the whole story. In an agent, the final reply is only the last step in a chain of tool calls, retries, and decisions. Any earlier step can break while the reply still looks convincing.
 
 Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ Looking only at input and output, that response passes. Looking at the trace:
 
@@ -36,7 +38,11 @@ Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, 
 
 The rebooking returned `409` and `send_email` never ran. Output-only checks miss failures like this because the contradiction only exists across steps.
 
-Even so, keep single-step checks at the observation level whenever you can. Observation-level evaluators run faster, read fewer tokens, and pin the score to the exact step. A quick rule of thumb: _Can a single generation or tool call answer this?_ If yes, score the observation. If you need to compare steps, check a sequence, or judge the full run, score the trace.
+## When to use trace-level evals [#when-to-use-trace-level-evals]
+
+Trace-level evaluators are not a replacement for observation-level evaluators. Default to observation-level evaluation whenever a single step can answer the question: scores arrive faster, read fewer tokens, and pin the result to the exact step that failed.
+
+A quick rule of thumb: _Can a single generation or tool call answer this?_ If yes, evaluate the observation. Go for trace-level evaluation when you need to compare steps against each other, check the sequence of actions, or judge whether the full run succeeded.
 
 | Question                                          | Level                          |
 | ------------------------------------------------- | ------------------------------ |
@@ -50,9 +56,18 @@ Even so, keep single-step checks at the observation level whenever you can. Obse
   **Keep blocking checks in application code.** Trace evaluators run after a trace finishes, so anything that must block a response or stop a destructive tool call still belongs in your application as a guardrail.
 </Callout>
 
-## Start with generic agent failure modes [#generic-agent-failure-modes]
+## Separate generic failures from agent-specific checks [#separate-generic-from-agent-specific]
 
-Whether you are building a support bot, a coding agent, or an internal assistant, the same mechanical failure modes show up in traces. Grouping them by where they happen makes it easier to decide what to cover first:
+When deciding what to evaluate on a trace, it helps to split your checks into two buckets:
+
+| Bucket                    | What it checks                                                                                                  | Where it comes from                                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Generic failures**      | Failure modes common to almost any tool-calling agent (false completion, tool loops, ungrounded answers, etc.)  | Starter templates in Langfuse                                                                                             |
+| **Agent-specific checks** | Goal completion, domain policies, UI/delivery bugs, and users trying to do something outside your agent's scope | [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis) on your own traces |
+
+### Generic agent failures
+
+Whether you are building a support bot, a coding agent, or an internal assistant, the same mechanical failure modes show up across traces. Grouping them by where they happen makes it easier to decide what to cover first:
 
 <Tabs items={["Understanding the task", "Using tools", "Controlling the run", "Reporting the result"]}>
 <Tab>
@@ -90,7 +105,7 @@ You do not need to enable all of these at once. Start from the Langfuse evaluato
   **Judges are not equally reliable across failure modes.** Plain hallucinations and false completion are relatively easy for model-based judges to spot, while context-handling failures (like losing an instruction from earlier in a long trace) are much harder. Validate harder checks against human labels before wiring them to alerts.
 </Callout>
 
-## Add checks specific to your agent [#agent-specific-checks]
+### Agent-specific checks
 
 Generic checks catch broken mechanics, but they cannot tell you whether your agent actually solved your user's problem or followed your product's rules.
 
