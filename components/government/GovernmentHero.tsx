@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { BLEED, useSidebarSeam } from "@/components/gateway/GatewayHero";
-import { GatewayMoire } from "@/components/gateway/GatewayMoire";
 import { EnterpriseLogoGrid } from "@/components/shared/EnterpriseLogoGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ChladniField } from "./ChladniField";
 import { heroLogoNames, TALK_TO_US_HREF } from "./content";
 import styles from "./Government.module.css";
 
@@ -82,7 +82,7 @@ function HeroCopy() {
   );
 }
 
-/** Full-bleed hero: the line field outside, one calm box inside your walls. */
+/** Full-bleed hero: the Chladni particle field outside, one calm box inside your walls. */
 export function GovernmentHero() {
   const heroRef = useRef<HTMLElement>(null);
   useSidebarSeam(heroRef);
@@ -97,9 +97,9 @@ export function GovernmentHero() {
         BLEED,
       )}
     >
-      <GatewayMoire
+      <ChladniField
         pointerScopeRef={heroRef}
-        className={cn(styles.lines, styles.fadeAroundCopy)}
+        className={styles.fadeAroundCopy}
       />
       <div
         aria-hidden
