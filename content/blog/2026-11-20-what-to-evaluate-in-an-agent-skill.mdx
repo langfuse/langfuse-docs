@@ -51,10 +51,10 @@ Before writing evaluators, you need to separate two questions that often get tan
 
 This means you will test two things every time you edit your skill:
 
-| Eval | Setup |
-| --- | --- |
-| **Skill routing** | All skills available (check the right skill is picked, with no interference) |
-| **Skill quality (lift)** | `Forced skill` vs. baseline (`No skill` or previous version) |
+| Eval                     | Setup                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| **Skill routing**        | All skills available (check the right skill is picked, with no interference) |
+| **Skill quality (lift)** | `Forced skill` vs. baseline (`No skill` or previous version)                 |
 
 So how do you evaluate these?
 
@@ -140,7 +140,7 @@ Because skills target multi-step work, concrete outcome and trajectory checks of
 
 Some tips:
 
-**Score per constraint (avoid one monolithic score).** Grade concrete sub-checks (`builds_cleanly`, `uses_production_label`, `no_collateral_writes`) so you can immediately see *which* requirement breaks.
+**Score per constraint (avoid one monolithic score).** Grade concrete sub-checks (`builds_cleanly`, `uses_production_label`, `no_collateral_writes`) so you can immediately see _which_ requirement breaks.
 
 **Pick `pass@k` vs. `pass^k` based on user risk.** Use `pass@k` (succeeding at least once in `k` attempts) for workflows where the agent can iterate. Use `pass^k` (succeeding across every trial) for actions like production migrations or compliance reviews.
 

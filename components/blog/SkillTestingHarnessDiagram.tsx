@@ -274,8 +274,12 @@ export function SkillTestingHarnessDiagram() {
           </div>
 
           <div className="space-y-1 px-2 text-[11px] text-text-secondary">
-            <div>1. Webhook triggers agent runs (skill version, dataset ID)</div>
-            <div>2. Modal retrieves dataset items &amp; skill from Langfuse</div>
+            <div>
+              1. Webhook triggers agent runs (skill version, dataset ID)
+            </div>
+            <div>
+              2. Modal retrieves dataset items &amp; skill from Langfuse
+            </div>
             <div>3. Traces &amp; results ingested back into Langfuse</div>
           </div>
 
