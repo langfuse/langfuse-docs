@@ -22,7 +22,9 @@ Once traces are flowing in, the hard part is deciding what actually belongs at t
 
 ## Why trace-level evals [#why-trace-level-evals]
 
-In a single-step LLM app, the final reply tells the whole story. In an agent, the final reply is only the last step in a chain of tool calls, retries, and decisions. Any earlier step can break while the reply still looks convincing.
+In a single-step LLM app, input and output tell the whole story. In an agent, the final reply is only the last step in a chain of tool calls, retries, and decisions. Three things can go wrong that output-only evals cannot see:
+
+### 1. The answer looks right, but contradicts earlier steps
 
 Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ Looking only at input and output, that response passes. Looking at the trace:
 
@@ -37,6 +39,14 @@ Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, 
 ```
 
 The rebooking returned `409` and `send_email` never ran. Output-only checks miss failures like this because the contradiction only exists across steps.
+
+### 2. The agent gets the right result on an unacceptable path
+
+Even when the final outcome is real, the run can still fail because of how the agent got there: issuing a refund without calling `verify_identity` first, deleting a failing test so the test suite passes, or triggering unintended side effects along the way.
+
+### 3. 200 steps and 5 steps look identical from the final output
+
+Strong models often recover from retry loops, malformed tool calls, and dead ends and still produce the right answer. Raw cost, latency, and step counts show _that_ a run was long, not _whether_ the task actually required those steps or the agent wasted them. Only inspecting the trace separates a legitimate 200-step refactor from a 5-step lookup that went in circles.
 
 ## When to use trace-level evals [#when-to-use-trace-level-evals]
 
