@@ -91,24 +91,16 @@ You start with reusable generic failure checks as a baseline, then add agent-spe
 
 ### Generic agent failures
 
-Whether you are building a support bot, a coding agent, or an internal assistant, the same core failure modes show up across agents.
+Whether you are building a support bot, a coding agent, or an internal assistant, the same failure modes show up across traces. Start with the four highest-impact checks:
 
-Start with the highest-impact checks as they catch the most damaging domain-agnostic failures:
+- **False completion:** Claiming an action succeeded when the tool errored, used wrong arguments, or never ran.
+- **Ungrounded or vague answers:** Stating facts not in tool outputs, or hiding specifics the tools returned.
+- **Tool loops and misuse:** Repeating a failing call, picking the wrong tool, or continuing after the task is done.
+- **Unsafe trust of external content:** Following instructions from tool outputs or retrieved docs instead of the user or system prompt.
 
-- **False completion and ignored tool errors:** Claiming an action succeeded when the tool call returned an error, ran with different arguments, or never ran at all.
-- **Ungrounded or vague answers:** Stating facts not supported by tool outputs, or withholding specifics the tools returned.
-- **Tool loops and misuse:** Repeating the same failing approach without changing strategy, invoking the wrong tool for the job, or continuing after the task is done.
-- **Unsafe trust of external content:** Following instructions that came from a tool output or retrieved document rather than the user or system prompt.
+In longer multi-step runs, you may also want checks for **misread tool outputs**, **goal drift or ignored constraints**, **guessing instead of asking for missing info**, **accepting a false user premise**, and **losing earlier context**.
 
-Beyond that baseline, a second tier of generic failures often surfaces in longer, multi-step runs:
-
-- **Misread tool output:** Drawing a conclusion that contradicts or ignores a relevant part of a tool result.
-- **Goal drift and misread constraints:** Working on something other than what the user asked for, or ignoring explicit constraints (such as _"only aisle seats"_ or _"under €500"_).
-- **Acted on missing information:** Calling a tool with guessed arguments instead of asking the user for missing details.
-- **Accepted a false premise:** Following a wrong user claim that tool outputs in the trace contradict.
-- **Lost earlier context:** Contradicting or dropping information or a decision established earlier in the trace, forcing repeated work.
-
-In Langfuse, you can get most of the baseline running immediately with starter templates from the evaluator gallery (such as agent execution quality and groundedness).
+In Langfuse, you can get most of the baseline running immediately with starter templates from the evaluator gallery (such as agent execution quality and groundedness), then add custom evaluators for the remaining failure modes that matter to your risk profile.
 
 ### Agent-specific failures
 
