@@ -75,7 +75,7 @@ Can a single generation or tool call answer this? If yes, evaluate the observati
 
 Trace evaluators run after an agent finishes, so anything that must block a response or stop a destructive tool call still belongs in your application as a guardrail.
 
-## What to evaluate: generic failures vs. agent-specific behavior [#generic-vs-agent-specific]
+## Generic vs. Agent-specific failures [#generic-vs-agent-specific]
 
 Across the three failure modes above, trace-level evals need to answer two different questions:
 
@@ -110,7 +110,7 @@ Beyond that baseline, a second tier of generic failures often surfaces in longer
 
 In Langfuse, you can get most of the baseline running immediately with starter templates from the evaluator gallery (such as agent execution quality and groundedness).
 
-### Agent-specific behavior (discovered from your traces)
+### Agent-specific failures (discovered from your traces)
 
 Beyond typical ways that agents fail, the biggest value lies in catching agent failures that are specific to your domain.
 
