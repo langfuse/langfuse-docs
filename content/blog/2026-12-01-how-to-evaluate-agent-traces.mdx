@@ -7,6 +7,7 @@ author: Annabell
 highlight: true
 ---
 
+import { Frame } from "@/components/Frame";
 import { BlogHeader } from "@/components/blog/BlogHeader";
 import { AgentTraceFailureAnatomyDiagram } from "@/components/blog/AgentTraceFailureAnatomyDiagram";
 
@@ -29,15 +30,9 @@ In a single-step LLM app, input and output tell the whole story. In an agent, th
 
 Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ Looking only at input and output, that response passes. Looking at the trace:
 
-```text filename="Agent trace transcript"
-1. generation  -> decides to search flights
-2. tool: search_flights(from="FRA", to="LHR", date="2026-12-02")
-   <- [LH 1236 14:05, BA 903 16:30]
-3. generation  -> decides to rebook
-4. tool: rebook_flight(booking_id="X7K2P", flight="LH 1236")
-   <- {"status": 409, "error": "seat_unavailable"}
-5. generation  -> "Done! I've rebooked you on LH 1236 ... and sent the confirmation"
-```
+<Frame fullWidth>
+  ![Side-by-side comparison of input-and-output evaluation passing vs. trace-level evaluation failing when rebook_flight returns 409 seat_unavailable and no email tool runs](/images/blog/2026-12-01-how-to-evaluate-agent-traces/false-completion-trace.png)
+</Frame>
 
 The rebooking returned `409` and `send_email` never ran. Output-only checks miss failures like this because the contradiction only exists across steps.
 
@@ -45,15 +40,27 @@ The rebooking returned `409` and `send_email` never ran. Output-only checks miss
 
 Even when the final outcome is real, the run can still fail because of how the agent got there: issuing a refund without calling `verify_identity` first, deleting a failing test so the test suite passes, or triggering unintended side effects along the way.
 
+<Frame fullWidth>
+  ![Two refund-agent runs with the same final reply: Run A calls verify_identity before issue_refund and passes, while Run B skips verify_identity and fails trace evaluation](/images/blog/2026-12-01-how-to-evaluate-agent-traces/unacceptable-path-trace.png)
+</Frame>
+
 ### 3. The agent reaches its goal, but took far more steps than needed
 
 Strong models recover from loops and bad tool calls, so a 200-step detour and a clean 5-step run produce the same final answer. Raw step counts and latency show that a run was long, not whether the task needed 200 steps or the agent went in circles.
+
+<Frame fullWidth>
+  ![Comparison of a 34-step order-status lookup stuck in a retry loop with dead-end tool calls versus a legitimate 200-step codebase refactor where every step does new work](/images/blog/2026-12-01-how-to-evaluate-agent-traces/wasted-steps-trace.png)
+</Frame>
 
 ## When to use trace-level evals [#when-to-use-trace-level-evals]
 
 Trace-level evaluators are not a replacement for observation-level evaluators. Default to observation-level evaluation whenever a single step can answer the question: scores arrive faster, read fewer tokens, and pin the result to the exact step that failed.
 
 A quick rule of thumb: _Can a single generation or tool call answer this?_ If yes, evaluate the observation. Go for trace-level evaluation when you need to compare steps against each other, check the sequence of actions, or judge whether the full run succeeded.
+
+<Frame fullWidth>
+  ![Observation-level evaluator inspecting a single search_flights tool span versus a trace-level evaluator inspecting the full nested trip-planner trace](/images/blog/2026-12-01-how-to-evaluate-agent-traces/observation-vs-trace-evaluator.png)
+</Frame>
 
 | Question                                          | Level                          |
 | ------------------------------------------------- | ------------------------------ |
