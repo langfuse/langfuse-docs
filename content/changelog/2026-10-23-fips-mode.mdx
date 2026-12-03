@@ -16,7 +16,7 @@ Set `LANGFUSE_REQUIRE_FIPS=true` on the web and worker containers, and Langfuse 
 - Give your assessor the certificate number, tested environment, and enforcement mechanism for each module.
 - Catch misconfiguration early: startup fails if a host is not in FIPS mode, no Government license is set, or a storage option needs MD5.
 
-FIPS mode uses Red Hat's RHEL 9 OpenSSL FIPS Provider (CMVP [#4857](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4857)) for Node.js and the Prisma engines, and the Go Cryptographic Module v1.0.0 (CMVP [#5247](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247)) for the ClickHouse migration CLI.
+FIPS mode uses Red Hat's RHEL 9 OpenSSL FIPS Provider (CMVP [#5573](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5573)) for Node.js and the Prisma engines, and the Go Cryptographic Module v1.0.0 (CMVP [#5247](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247)) for the ClickHouse migration CLI.
 The hosts must run in FIPS mode.
 Langfuse itself is not FIPS validated: the CMVP validates modules, not products.
 

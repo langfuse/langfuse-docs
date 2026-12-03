@@ -213,7 +213,7 @@ Add an [LLM connection](/docs/administration/llm-connection) under **Settings > 
 Choose filters and a sampling rate. It makes sense to filter for single agents, for example by `traceName`. You can always create multiple topic maps. We recommend a 100% sampling rate so you do not lose topics. Consider costs.
 
 <Callout type="info">
-  Topics needs recorded model conversations on `GENERATION` observations. Therefore,
+  Topics needs model messages recorded on `GENERATION` observations. Therefore,
   inputs and outputs need to be set.
 </Callout>
 
@@ -252,11 +252,11 @@ Snapshots also reuse existing summaries and summarize more traces if required. C
 
 ## Explore your topics [#explore]
 
-Select a live map or snapshot and a facet. Use **Treemap** to see the largest topics or **Scatter** to explore similar traces spatially. Select a topic to read its description and summaries, then open a trace to inspect the conversation and model calls.
+Select a live map or snapshot and a facet. Use **Treemap** to see the largest topics or **Scatter** to explore similar traces spatially. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
 
 Within each map, a trace can belong to one topic per facet. Unassigned includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content.
 
-Treat topics as starting points for investigation. Similar conversations can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
+Treat topics as starting points for investigation. Similar traces can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
 
 <Callout type="info">
   The scatter plot represents the traces used in the last grouping.

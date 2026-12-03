@@ -41,7 +41,7 @@ export const productLinks: NavPanelLink[] = [
   },
   { name: "Evaluation", href: "/docs/evaluation/overview", icon: FlaskConical },
   { name: "Metrics", href: "/docs/metrics/overview", icon: BarChart2 },
-  { name: "AI Gateway", href: "/docs/gateway/overview", icon: Network },
+  { name: "AI Gateway", href: "/gateway", icon: Network },
 ];
 
 export type NavCta = {
@@ -66,7 +66,7 @@ export const productCtas: NavCta[] = [
     title: "AI Gateway",
     description: "Route model calls, control access, and track spend.",
     cta: "Learn more",
-    href: "/docs/gateway/overview",
+    href: "/gateway",
     badge: "New",
   },
 ];
