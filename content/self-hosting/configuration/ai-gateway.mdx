@@ -17,7 +17,7 @@ The [Langfuse AI Gateway](/docs/gateway/overview) sends model requests from your
 
 ## Requirements [#requirements]
 
-- **The [Helm chart](/self-hosting/deployment/kubernetes-helm#ai-gateway)** in a release after `2.2.0`, **or the [Docker Compose](/self-hosting/deployment/docker-compose#ai-gateway) setup**. Both deploy and configure the gateway. To run it another way, run the gateway image with the [gateway variables](#configuration) and set the web variables on Langfuse Web.
+- **The [Helm chart](/self-hosting/deployment/kubernetes-helm#ai-gateway)** in a release after `2.2.0` (`2.3.0` or later for the [Terraform modules](#deploy) and automatic Redis wiring for [budgets](/docs/gateway/features/budgets)), **or the [Docker Compose](/self-hosting/deployment/docker-compose#ai-gateway) setup**. To run it another way, run the gateway image with the [gateway variables](#configuration) and set the web variables on Langfuse Web.
 - **Langfuse `v4.75.0` or later** for web and the gateway image, and the same version for both. With Docker Compose, use a release newer than `v4.75.0`. Image tags have no `v` prefix, for example `4.75.0`.
 - **The v4 data model.** The gateway is unavailable while `LANGFUSE_MIGRATION_V4_WRITE_MODE=legacy`, because gateway generations are only stored in the v4 tables. `events_only` (the default) and `dual` work. See the [v4 upgrade guide](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#step-2).
 - **A DNS name for the gateway**, such as `gateway.langfuse.example.com`, with a TLS certificate that covers it. See [TLS](#tls).
@@ -42,6 +42,7 @@ Organization admins then add provider connections and gateway API keys in the La
 ## Deploy [#deploy]
 
 - **Kubernetes:** [Deploy with Helm](/self-hosting/deployment/kubernetes-helm#ai-gateway)
+- **Terraform:** Set `enable_ai_gateway = true` in the [AWS](https://github.com/langfuse/langfuse-terraform-aws#ai-gateway), [GCP](https://github.com/langfuse/langfuse-terraform-gcp#ai-gateway), or [Azure](https://github.com/langfuse/langfuse-terraform-azure#ai-gateway) Terraform module (see each module's README for `gateway_domain` and TLS certificate variables)
 - **Docker Compose:** [Deploy with Docker Compose](/self-hosting/deployment/docker-compose#ai-gateway)
 
 ## Public URL [#public-url]
@@ -59,7 +60,7 @@ curl -v https://gateway.langfuse.example.com/health
 
 ## Gateway to Langfuse Web [#gateway-to-web]
 
-The gateway calls web, at `LANGFUSE_AI_GATEWAY_WEB_URL`, to resolve every request and to upload generations. Web's responses contain your organization's provider API keys, so keep this connection on a private network or encrypt it. Both deployment options point the gateway at web over the internal network and set `LANGFUSE_AI_GATEWAY_ALLOW_HTTP_WEB_URL=true`; otherwise the gateway only accepts `https://` web URLs. If web runs under a [custom base path](/self-hosting/configuration/custom-base-path), the web URL must include it.
+The gateway calls web, at `LANGFUSE_AI_GATEWAY_WEB_URL`, to resolve every request and to upload generations. Web's responses contain your organization's provider API keys, so keep this connection on a private network or encrypt it. The Helm chart (including the Terraform modules) and Docker Compose point the gateway at web over the internal network and set `LANGFUSE_AI_GATEWAY_ALLOW_HTTP_WEB_URL=true`; otherwise the gateway only accepts `https://` web URLs. If web runs under a [custom base path](/self-hosting/configuration/custom-base-path), the web URL must include it.
 
 <Callout type="warning">
 
@@ -69,7 +70,7 @@ Never use a plain `http://` web URL across a public network. If web's certificat
 
 ## Gateway to LLM providers [#gateway-to-providers]
 
-In releases after `v4.76.0`, the gateway applies the same [outbound URL allowlists](/self-hosting/configuration/hardening#outbound-url-allowlists) as web's LLM connections and reads the same variables: `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST`, `LANGFUSE_LLM_CONNECTION_WHITELISTED_IPS`, `LANGFUSE_LLM_CONNECTION_WHITELISTED_IP_SEGMENTS`, `LANGFUSE_LLM_CONNECTION_ALLOWED_HOSTS`, and `LANGFUSE_OUTBOUND_BLOCKED_IP_SEGMENTS`. Set them to the same values on web and the gateway. Neither deployment option copies them from web: with Docker Compose, add them to the `langfuse-ai-gateway` service's `environment`; with Helm, add them to `langfuse.gateway.pod.additionalEnv`.
+In releases after `v4.76.0`, the gateway applies the same [outbound URL allowlists](/self-hosting/configuration/hardening#outbound-url-allowlists) as web's LLM connections and reads the same variables: `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST`, `LANGFUSE_LLM_CONNECTION_WHITELISTED_IPS`, `LANGFUSE_LLM_CONNECTION_WHITELISTED_IP_SEGMENTS`, `LANGFUSE_LLM_CONNECTION_ALLOWED_HOSTS`, and `LANGFUSE_OUTBOUND_BLOCKED_IP_SEGMENTS`. Set them to the same values on web and the gateway. The Helm chart and Docker Compose don't copy them from web: with Docker Compose, add them to the `langfuse-ai-gateway` service's `environment`; with Helm, add them to `langfuse.gateway.pod.additionalEnv`.
 
 <Callout type="warning">
 
@@ -133,7 +134,7 @@ During a rolling redeploy, web instances that still run the old configuration re
 
 ## Configuration reference [#configuration]
 
-The Helm chart and the Docker Compose file set these variables. You only need them when you deploy the gateway another way or override the defaults.
+The Helm chart, Terraform modules, and Docker Compose file set these variables. You only need them when you deploy the gateway another way or override the defaults.
 
 **Gateway container**
 
