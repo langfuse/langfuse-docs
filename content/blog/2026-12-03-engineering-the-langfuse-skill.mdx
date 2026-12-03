@@ -142,7 +142,7 @@ To decide what to improve next, we combine these live traces with
 
 ## Offline evaluation & experimentation setup (datasets, experiment, evaluate) [#offline-test-harness]
 
-At a high level, our offline evaluation setup combines a Langfuse project, [Harbor](https://github.com/harbor-framework/harbor) running coding agents on Modal sandboxes, and [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing), our repository of task suites, starter codebases, and verifiers.
+At a high level, our offline evaluation setup combines a Langfuse project, [Harbor](https://github.com/harbor-framework/harbor) running coding agents on Modal sandboxes, and a GitHub repo for the task suites, starter codebases, and verifiers we use to simulate realistic scenarios. We published an example repository, [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing), to illustrate how this kind of setup works in practice.
 
 <SkillTestingHarnessDiagram />
 
@@ -169,7 +169,7 @@ Each task item follows the same structure:
 
 - **Input:** the user prompt handed to the coding agent.
 - **Expected output:** varies depending on what we are evaluating (for example, a reference file the agent should load or criteria for a workflow).
-- **Metadata / workspace:** an optional `env_folder` starter codebase when we want the agent to spin up inside a realistic existing project (see the example fixtures in [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing)).
+- **Metadata / workspace:** an optional `env_folder` starter codebase from our test repository when we want the agent to spin up inside a realistic existing project (see the example fixtures in [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing)).
 
 <SkillDatasetItemDiagram />
 

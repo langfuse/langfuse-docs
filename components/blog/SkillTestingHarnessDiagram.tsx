@@ -11,7 +11,7 @@ export function SkillTestingHarnessDiagram() {
         <svg
           viewBox="0 0 760 336"
           role="img"
-          aria-label="Offline evaluation setup across three components: Langfuse holds Skill Management, datasets, traces and scores, and experiment runs; Harbor on Modal sandboxes runs coding agents with proxy sidecars, a separate verifier container, and the harbor-langfuse plugin; and coding-agent-testing defines the Harbor task suites, starter workspaces, and verifiers."
+          aria-label="Offline evaluation setup across three components: Langfuse holds Skill Management, datasets, traces and scores, and experiment runs; Harbor on Modal sandboxes runs coding agents with proxy sidecars, a separate verifier container, and the harbor-langfuse plugin; and a GitHub repo defines the Harbor task suites, starter workspaces, and verifiers."
           className="block h-auto w-full font-sans text-text-primary"
         >
           <defs>
@@ -124,7 +124,7 @@ export function SkillTestingHarnessDiagram() {
             harbor-langfuse plugin
           </text>
 
-          {/* Bottom-right box: coding-agent-testing */}
+          {/* Bottom-right box: GitHub repo */}
           <rect
             x="500"
             y="230"
@@ -142,7 +142,7 @@ export function SkillTestingHarnessDiagram() {
             fontWeight="500"
             fill="var(--text-primary)"
           >
-            coding-agent-testing
+            GitHub repo
           </text>
           <line
             x1="516"
@@ -159,7 +159,7 @@ export function SkillTestingHarnessDiagram() {
             starter workspaces
           </text>
 
-          {/* Arrow: coding-agent-testing -> Harbor */}
+          {/* Arrow: GitHub repo -> Harbor */}
           <line
             x1="622"
             y1="230"
@@ -301,13 +301,11 @@ export function SkillTestingHarnessDiagram() {
           </div>
 
           <div className="px-2 text-[11px] text-text-tertiary">
-            ↑ builds tasks from coding-agent-testing
+            ↑ builds tasks from GitHub repo
           </div>
 
           <div className="border border-line-structure bg-surface-bg p-3">
-            <div className="font-medium text-text-primary">
-              coding-agent-testing
-            </div>
+            <div className="font-medium text-text-primary">GitHub repo</div>
             <div className="mt-1 text-[11px] text-text-secondary">
               Harbor task suites &amp; verifiers, starter workspaces
             </div>
