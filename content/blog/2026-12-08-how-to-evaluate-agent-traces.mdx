@@ -1,6 +1,6 @@
 ---
 title: "How to evaluate agent traces"
-date: 2026/12/01
+date: 2026/12/08
 description: "Why trace-level evals matter for multi-step agents, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to choose evaluators without blowing up cost."
 tag: guide, agents, evaluation
 author: Annabell
@@ -14,7 +14,7 @@ import { AgentTraceFailureAnatomyDiagram } from "@/components/blog/AgentTraceFai
 <BlogHeader
   title="How to evaluate agent traces"
   description="Why trace-level evals matter for multi-step agents, when to use them instead of observation-level checks or guardrails, what to evaluate, and how to choose evaluators without blowing up cost."
-  date="December 1, 2026"
+  date="December 8, 2026"
   authors={["annabellschafer"]}
 />
 
@@ -31,7 +31,7 @@ In an agent, the final reply is only the last step in a loop of tool calls, retr
 Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ Looking only at input and output, the agent was successful. Looking at the trace:
 
 <Frame fullWidth>
-  ![Side-by-side comparison of input-and-output evaluation passing vs. trace-level evaluation failing when rebook_flight returns 409 seat_unavailable and no email tool runs](/images/blog/2026-12-01-how-to-evaluate-agent-traces/false-completion-trace.png)
+  ![Side-by-side comparison of input-and-output evaluation passing vs. trace-level evaluation failing when rebook_flight returns 409 seat_unavailable and no email tool runs](/images/blog/2026-12-08-how-to-evaluate-agent-traces/false-completion-trace.png)
 </Frame>
 
 The rebooking returned `409` and `send_email` never ran. Output-only checks miss failures like this because the contradiction is only revealed when you look at the steps the agent took.
@@ -41,7 +41,7 @@ The rebooking returned `409` and `send_email` never ran. Output-only checks miss
 Even when the final outcome is real, the run can still fail because of how the agent got there. For example, an agent that is issuing a refund without calling `verify_identity` first might be against policy.
 
 <Frame fullWidth>
-  ![Two refund-agent runs with the same final reply: Run A calls verify_identity before issue_refund and passes, while Run B skips verify_identity and fails trace evaluation](/images/blog/2026-12-01-how-to-evaluate-agent-traces/unacceptable-path-trace.png)
+  ![Two refund-agent runs with the same final reply: Run A calls verify_identity before issue_refund and passes, while Run B skips verify_identity and fails trace evaluation](/images/blog/2026-12-08-how-to-evaluate-agent-traces/unacceptable-path-trace.png)
 </Frame>
 
 ### 3. The agent reaches its goal, but took far more steps than needed
@@ -49,7 +49,7 @@ Even when the final outcome is real, the run can still fail because of how the a
 Agents choose their own path to achieve a goal based on what is available to them. This also means there are vastly different paths to arrive at an outcome. Those paths can be highly inefficient and only the trace shows whether every step contributed to the goal or if the agent went in circles.
 
 <Frame fullWidth>
-  ![Comparison of a 34-step order-status lookup stuck in a retry loop with dead-end tool calls versus a legitimate 200-step codebase refactor where every step does new work](/images/blog/2026-12-01-how-to-evaluate-agent-traces/wasted-steps-trace.png)
+  ![Comparison of a 34-step order-status lookup stuck in a retry loop with dead-end tool calls versus a legitimate 200-step codebase refactor where every step does new work](/images/blog/2026-12-08-how-to-evaluate-agent-traces/wasted-steps-trace.png)
 </Frame>
 
 ## When to use trace-level evals [#when-to-use-trace-level-evals]
@@ -61,7 +61,7 @@ Trace-level evaluators complement two other means of quality control: observatio
 Can a single generation or tool call answer this? If yes, evaluate the observation. Use trace-level evaluation when you need the context of one step to judge the other, check the sequence of actions, or check whether the full run succeeded.
 
 <Frame fullWidth>
-  ![Observation-level evaluator inspecting a single search_flights tool span versus a trace-level evaluator inspecting the full nested trip-planner trace](/images/blog/2026-12-01-how-to-evaluate-agent-traces/observation-vs-trace-evaluator.png)
+  ![Observation-level evaluator inspecting a single search_flights tool span versus a trace-level evaluator inspecting the full nested trip-planner trace](/images/blog/2026-12-08-how-to-evaluate-agent-traces/observation-vs-trace-evaluator.png)
 </Frame>
 
 | Question                                          | Level                          |
