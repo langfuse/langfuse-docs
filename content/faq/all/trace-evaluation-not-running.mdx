@@ -32,7 +32,7 @@ Trace evaluators only run on data ingested via the [OTEL endpoint](/integrations
 
 ## The trace has no messages [#no-messages]
 
-Trace evaluators read the trace's [messages](/docs/observability/features/messages). Langfuse skips a trace without messages, or one whose messages total more than 1 million characters. When you test the evaluator on such a trace, the sample shows **This trace cannot be evaluated**. See [Why does my trace have no messages?](/faq/all/trace-has-no-messages) for causes and fixes.
+Trace evaluators read the trace's [messages](/docs/observability/features/messages). Langfuse skips a trace without messages, or one whose messages total more than 1 million characters. When you test the evaluator, the sample shows **This trace cannot be evaluated** for a trace without messages and **This trace is too large to evaluate** for one over the limit. See [Why does my trace have no messages?](/faq/all/trace-has-no-messages) for causes and fixes.
 
 ## The evaluator reads observation data [#scope-mismatch]
 

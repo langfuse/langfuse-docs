@@ -68,13 +68,12 @@ When setting up new evaluation methods, you can use [Score Analytics](/docs/eval
 
 <EvaluationTargetsTree />
 
-The data you want to evaluate decides the evaluator's target.
+An evaluator scores live production data, or an experiment that runs your application on a [dataset](/docs/evaluation/experiments/datasets) before you ship a change. For either, the scope decides what one score covers:
 
-- **Observations** score one operation, such as an LLM call or a retrieval, using its input, output, metadata, and tool calls.
-- **Traces** score a whole trace, using its [trace messages](/docs/observability/features/messages).
-- **Experiments** score your application's output on a [dataset](/docs/evaluation/experiments/datasets) before you ship a change.
+- **Trace** scores a whole trace, using its [trace messages](/docs/observability/features/messages).
+- **Observation** scores one operation, such as an LLM call or a retrieval, using its input, output, metadata, and tool calls.
 
-Most teams run experiments while developing and observation or trace evaluators in production. For live data, choose **Observations** or **Traces** when you test the evaluator. The rule you attach uses the same scope.
+Most teams run experiments while developing and score live data in production. Choose **Observations** or **Traces** when you test the evaluator. The rule you attach uses the same scope.
 
 ## Online evaluation [#online-evaluation]
 
