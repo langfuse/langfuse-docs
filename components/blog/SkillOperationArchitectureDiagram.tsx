@@ -28,7 +28,7 @@ export function SkillOperationArchitectureDiagram() {
         <svg
           viewBox="0 0 840 330"
           role="img"
-          aria-label="High-level skill evaluation loop: Tracing, Monitoring, Datasets, Experiment, and Evaluate, with an iterate loop from Evaluate to Experiment, shipping to GitHub for Langfuse Halo and external coding agents, Halo feeding back into Tracing, and external coding agents sending feedback via API/MCP into Datasets and Experiment."
+          aria-label="High-level skill evaluation loop: Tracing, Monitoring, Datasets, Experiment, and Evaluate, with an iterate loop from Evaluate to Experiment, Skill Management feeding candidate versions into Experiment and production versions into Langfuse Halo, Ship to GitHub syncing to Skill Management and external coding agents, Halo feeding back into Tracing, and external coding agents sending feedback via API/MCP into Datasets and Experiment."
           className="block h-auto w-full font-sans"
         >
           <defs>
@@ -58,7 +58,7 @@ export function SkillOperationArchitectureDiagram() {
 
           {/* Top dashed feedback loop from external coding agents into Datasets and Experiment */}
           <path
-            d="M 532 304 L 696 304 L 696 22 L 338 22 L 338 65"
+            d="M 548 304 L 696 304 L 696 22 L 338 22 L 338 65"
             fill="none"
             stroke="var(--text-tertiary)"
             strokeWidth="0.95"
@@ -156,18 +156,37 @@ export function SkillOperationArchitectureDiagram() {
 
           {/* Evaluate -> Ship to GitHub */}
           <path
-            d={`M 618 ${BOX_BOTTOM_Y} L 618 217 L 407 217`}
+            d={`M 618 ${BOX_BOTTOM_Y} L 618 217 L 533 217`}
             fill="none"
             stroke="var(--text-secondary)"
             strokeWidth="0.95"
             markerEnd={`url(#${arrowId})`}
           />
 
-          {/* Ship to GitHub box */}
+          {/* Skill Management -> Experiment (candidate versions) */}
+          <path
+            d={`M 236 196 L 236 168 L 446 168 L 446 ${BOX_BOTTOM_Y + 1}`}
+            fill="none"
+            stroke="var(--text-tertiary)"
+            strokeWidth="0.95"
+            strokeDasharray="4 4"
+            markerEnd={`url(#${arrowMutedId})`}
+          />
+          <text
+            x="341"
+            y="160"
+            fontSize="11.5"
+            fill="var(--text-tertiary)"
+            textAnchor="middle"
+          >
+            candidate versions
+          </text>
+
+          {/* Skill Management box */}
           <rect
-            x="266"
+            x="162"
             y="196"
-            width="140"
+            width="148"
             height="42"
             rx="2"
             fill="var(--surface-cta-primary)"
@@ -175,7 +194,29 @@ export function SkillOperationArchitectureDiagram() {
             strokeWidth="0.95"
           />
           <text
-            x="336"
+            x="236"
+            y="221"
+            fontSize="13.5"
+            fontWeight="500"
+            fill="var(--text-primary)"
+            textAnchor="middle"
+          >
+            Skill Management
+          </text>
+
+          {/* Ship to GitHub box */}
+          <rect
+            x="392"
+            y="196"
+            width="140"
+            height="42"
+            rx="2"
+            fill="var(--surface-bg)"
+            stroke="var(--line-structure)"
+            strokeWidth="0.95"
+          />
+          <text
+            x="462"
             y="221"
             fontSize="13.5"
             fontWeight="500"
@@ -185,21 +226,50 @@ export function SkillOperationArchitectureDiagram() {
             Ship to GitHub
           </text>
 
-          {/* Branch arrows down to Langfuse Halo and External coding agents */}
+          {/* Ship to GitHub -> Skill Management sync */}
           <line
-            x1="316"
-            y1="238"
-            x2="250"
-            y2="284"
+            x1="392"
+            y1="217"
+            x2="311"
+            y2="217"
             stroke="var(--text-secondary)"
             strokeWidth="0.95"
             markerEnd={`url(#${arrowId})`}
           />
+          <text
+            x="351"
+            y="210"
+            fontSize="11.5"
+            fill="var(--text-tertiary)"
+            textAnchor="middle"
+          >
+            sync
+          </text>
+
+          {/* Down arrows to Langfuse Halo and External coding agents */}
           <line
-            x1="356"
+            x1="236"
             y1="238"
-            x2="422"
-            y2="284"
+            x2="236"
+            y2="286"
+            stroke="var(--text-secondary)"
+            strokeWidth="0.95"
+            markerEnd={`url(#${arrowId})`}
+          />
+          <text
+            x="244"
+            y="266"
+            fontSize="11.5"
+            fill="var(--text-tertiary)"
+            textAnchor="start"
+          >
+            production
+          </text>
+          <line
+            x1="462"
+            y1="238"
+            x2="462"
+            y2="286"
             stroke="var(--text-secondary)"
             strokeWidth="0.95"
             markerEnd={`url(#${arrowId})`}
@@ -207,7 +277,7 @@ export function SkillOperationArchitectureDiagram() {
 
           {/* Distribution targets */}
           <text
-            x="232"
+            x="236"
             y="308"
             fontSize="13.5"
             fontWeight="500"
@@ -217,7 +287,7 @@ export function SkillOperationArchitectureDiagram() {
             Langfuse Halo
           </text>
           <text
-            x="446"
+            x="462"
             y="308"
             fontSize="13.5"
             fontWeight="500"
@@ -242,14 +312,29 @@ export function SkillOperationArchitectureDiagram() {
           <StackArrow step={4}>Score and iterate</StackArrow>
           <Box>Evaluate</Box>
           <StackArrow step={5}>Release</StackArrow>
-          <div className="flex items-center justify-center border border-line-cta bg-surface-cta-primary px-3 py-3 text-center font-medium text-text-primary">
-            Ship to GitHub
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col items-center justify-center border border-line-cta bg-surface-cta-primary px-3 py-2.5 text-center">
+              <div className="font-medium text-text-primary">
+                Skill Management
+              </div>
+              <div className="mt-0.5 text-[11px] text-text-secondary">
+                Stages variants &amp; serves Halo
+              </div>
+            </div>
+            <div className="flex flex-col items-center justify-center border border-line-structure bg-surface-bg px-3 py-2.5 text-center">
+              <div className="font-medium text-text-primary">
+                Ship to GitHub
+              </div>
+              <div className="mt-0.5 text-[11px] text-text-secondary">
+                Syncs to Skill Management
+              </div>
+            </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div className="border border-dashed border-line-structure bg-surface-bg p-3 text-center">
               <div className="font-medium text-text-primary">Langfuse Halo</div>
               <div className="mt-1 text-[11px] text-text-tertiary">
-                Feeds back into Tracing
+                Loads production skill &amp; feeds Tracing
               </div>
             </div>
             <div className="border border-dashed border-line-structure bg-surface-bg p-3 text-center">
