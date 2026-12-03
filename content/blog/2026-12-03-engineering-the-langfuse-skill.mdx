@@ -1,7 +1,7 @@
 ---
-title: "How we stopped vibe-editing our agent skill"
+title: "Our setup for observing, testing, and shipping the Langfuse skill"
 date: 2026/12/03
-description: "External agent skills run on other people's machines, where you cannot trace them. Here is how we engineer the Langfuse skill across 22k biweekly clones using Modal sandboxes, Skill Management, and Halo."
+description: "Distributed agent skills run on other people's machines, where you can't trace them. We closed the loop across 2,100+ daily clones with Halo, Skill Management, and sandboxed Harbor evals."
 tag: engineering, agents, evaluation
 author: Lotte
 ---
@@ -17,8 +17,8 @@ import { SkillTraceDiagram } from "@/components/blog/SkillTraceDiagram";
 import { SkillUniqueClonersChart } from "@/components/blog/SkillUniqueClonersChart";
 
 <BlogHeader
-  title="How we stopped vibe-editing our agent skill"
-  description="External agent skills run on other people's machines, where you cannot trace them. Here is how we engineer the Langfuse skill across 22k biweekly clones using Modal sandboxes, Skill Management, and Halo."
+  title="Our setup for observing, testing, and shipping the Langfuse skill"
+  description="Distributed agent skills run on other people's machines, where you can't trace them. We closed the loop across 2,100+ daily clones with Halo, Skill Management, and sandboxed Harbor evals."
   date="December 3, 2026"
   authors={["lotteverheyden"]}
 />
@@ -27,7 +27,7 @@ We started writing the [Langfuse skill](https://github.com/langfuse/skills/tree/
 
 I remember when this all started. [skills.sh](https://skills.sh) was big, and we were refreshing the page to see how many people had downloaded our skill, because that download counter was the full extent of the data we had on how users were interacting with it.
 
-By now, a lot has changed, and our setup has matured significantly. We now have much more observability into how agents use it, plus a good setup for testing and measuring the skill's quality. And it's paying off: today, the `langfuse/skills` repository gets an average of 2,129 unique clones a day, with a steady upward trend, week over week.
+By now, a lot has changed, and our setup has matured significantly. We now have much more observability into how agents use it, plus a good setup for testing and measuring the skill's quality. And it's paying off: today, the `langfuse/skills` repository gets an average of 2,136 unique clones a day, with a steady upward trend, week over week.
 
 <SkillUniqueClonersChart />
 
@@ -38,7 +38,7 @@ Following our own best practices, we wanted to get as close as possible to the [
 <SkillEngineeringLoopDiagram mode="internal" />
 
 <Callout type="info">
-This post talks about our setup and experimentation processes. If you're interested in what kinds of evals you should prioritize, see [How to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill).
+This post talks about our observability and experimentation setup. If you're interested in what kinds of evals you should prioritize, see [How to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill).
 </Callout>
 
 ## Skills for your own agent vs. someone else's [#own-agent-vs-distributed]
@@ -93,9 +93,7 @@ Everything starts from a single source of truth in [`langfuse/skills`](https://g
 
 Both contribute value to the overall loop: Halo feeds live production traces (tracing & monitoring), while external coding agents are used more broadly and can give feedback through the feedback endpoints, although this is less frequent. These then feed into the evals used for measuring experiment results.
 
-<Callout type="info">
-We make heavy use of [Langfuse Skill Management](/docs/skill-management/overview) for the tracing and monitoring steps of Halo.
-</Callout>
+**[Langfuse Skill Management](/docs/skill-management/overview) connects both halves of this loop.** Every merge to `langfuse/skills` on GitHub syncs an immutable skill bundle into Skill Management via the [Langfuse CLI](/docs/api-and-data-platform/features/cli) (`langfuse skills push --label production`). Halo fetches that `production`-labeled skill at runtime, so we can roll out or roll back changes without redeploying Langfuse. Before merging an edit to GitHub, we also push candidate versions under a `staging` label so our offline evaluation harness can test them first.
 
 ## Online observability and choosing what to improve (tracing & monitoring) [#online-observability]
 
@@ -125,7 +123,7 @@ On each generation, you see which skill versions were **Available** to the model
 <Callout type="info">
 **Why is this distinction between available and loaded files important?**
 
-Because skills use progressive disclosure, having a skill available doesn't mean the agent actually loaded it into context. See [Why skill evals are not prompt evals](/blog/2026-12-01-how-to-evaluate-an-agent-skill#why-skill-evals-are-not-prompt-evals) for how this affects evaluation.
+If an agent fails a task without a skill file in context, you need to know whether the skill was never offered, the model ignored its frontmatter description, or the file load itself errored out. See [How we built cross-harness skill tracing](/blog/2026-12-01-building-skill-management-and-tracing#intent-vs-load) for how we track **Available**, **Requested**, and **Loaded** across harnesses.
 
 </Callout>
 
@@ -135,6 +133,8 @@ On the `skill_read` tool call, you see the skill version and which specific skil
   ![Langfuse skill_read tool observation showing 1 loaded skill and references/setting-up-evals.md loaded into context](/images/blog/2026-12-03-engineering-the-langfuse-skill/skill-tool-read.png)
 </Frame>
 
+Because Halo resolves its skill from [Langfuse Skill Management](/docs/skill-management/overview), every trace links back to an immutable skill version. Skill Management's [**Usage** tab](/docs/skill-management/tracing#skill-usage) aggregates available vs. loaded observation counts and per-file `references/*.md` loads per version, making it easy to spot reference files agents ignore or regressions after an edit.
+
 To decide what to improve next, we combine these live traces with
 
 - explicit feedback submitted through our feedback endpoints
@@ -142,61 +142,74 @@ To decide what to improve next, we combine these live traces with
 
 ## Offline evaluation & experimentation setup (datasets, experiment, evaluate) [#offline-test-harness]
 
-At a high level, our offline evaluation setup consists of a Langfuse project, Modal to spin up coding agents, and a GitHub repo for the code and test environment files we use to simulate realistic scenarios. We published an example repository, [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing), to illustrate how this kind of setup works in practice.
+At a high level, our offline evaluation setup combines a Langfuse project, [Harbor](https://github.com/harbor-framework/harbor) running coding agents on Modal sandboxes, and [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing), our repository of task suites, starter codebases, and verifiers.
 
 <SkillTestingHarnessDiagram />
 
-### 1. Langfuse project with datasets, skills, and experiment results
+### Why Harbor for skill evaluation
 
-We maintain our datasets alongside versioned skills in [Langfuse Skill Management](/docs/skill-management/version-control), in a dedicated project. There are **datasets for specific use cases** (e.g., a dataset per skill sub-file), and two **routing datasets**:
+We started with custom runner scripts on Modal and moved our skill suites onto [Harbor](https://github.com/harbor-framework/harbor), an open-source framework (from the creators of Terminal-Bench) for running and grading coding agents in isolated containers. Each Harbor task bundles a prompt, a container environment, and a verifier script.
+
+Three properties make Harbor a strong fit for **skill evaluation** specifically:
+
+- **Cross-harness `--skill` injection:** Every coding agent expects skills in a different directory (`$CLAUDE_CONFIG_DIR/skills` for Claude Code, `$HOME/.agents/skills` for Codex, and so on). Harbor's `--skill` flag wires a skill folder into each supported agent automatically, so we can run clean `no-skill` vs. candidate-version jobs across Claude Code, Codex, and Cursor without maintaining custom wrappers per harness.
+- **Separate verifiers and sidecar isolation:** Harbor runs grading in a separate verifier container after the agent exits and supports multi-container sidecars. Test scripts, expected answers, judge keys, and real provider credentials never enter the agent's container.
+- **Standardized trajectories:** Every trial records a standardized agent trajectory (`ATIF`) alongside a SHA-256 content digest of the injected skill, so a single [Langfuse plugin for Harbor](https://github.com/langfuse/harbor-observability-plugin) can export traces, skill versions, and scores across every harness instead of maintaining per-agent hooks inside the sandbox.
+
+### 1. Task suites, starter codebases, and candidate skills in Skill Management
+
+We maintain our evaluation suites alongside versioned skills in [Langfuse Skill Management](/docs/skill-management/version-control). Before merging a skill change to GitHub, we push the candidate folder to Skill Management (for example under a `staging` label) so experiment jobs can pull an immutable version and compare it against `production` or a `no-skill` baseline.
+
+Our skill tasks are split into **use-case suites** (for example, instrumentation, v4 API migration, or prompt migration) and two **routing suites**:
 
 1. One to test whether the Langfuse skill gets invoked at all.
 2. One that tests invocation of specific reference files, mainly checking whether reference file descriptions are competing for the same use cases.
 
-Each dataset item follows a simple structure:
+Each task item follows the same structure:
 
 - **Input:** the user prompt handed to the coding agent.
 - **Expected output:** varies depending on what we are evaluating (for example, a reference file the agent should load or criteria for a workflow).
-- **Metadata:** an optional `env_folder` field when we want the agent to spin up inside a specific starter environment from our test repository (see the example fixtures in [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing)).
+- **Metadata / workspace:** an optional `env_folder` starter codebase when we want the agent to spin up inside a realistic existing project (see the example fixtures in [`langfuse/coding-agent-testing`](https://github.com/langfuse/coding-agent-testing)).
 
 <SkillDatasetItemDiagram />
 
-We bake these `env_folder` starter environments into our Modal sandbox image so every run starts from an identical, realistic codebase.
+Each Harbor task builds from these starter workspaces so every trial starts from an identical codebase.
 
-### 2. Triggering an experiment from Langfuse
+### 2. Running baseline vs. candidate skill jobs with Harbor
 
-To test a change, we trigger a [remote experiment](/docs/evaluation/experiments/experiments-via-sdk#configure-webhook) directly from a dataset in the Langfuse UI. Langfuse sends a webhook `POST` to Modal with the dataset name, the coding agents to test, and which skill version to use:
+To test a candidate change, we install the staged version from [Langfuse Skill Management](/docs/skill-management/get-started#cli-install) with the Langfuse CLI—which writes a `langfuse-skills.lock` file recording the exact version—and run Harbor on Modal sandboxes (`--env modal`) alongside a baseline job without `--skill`:
 
-```json
-{
-  "run_configs": ["claude-code", "codex"],
-  "run_name": "skill-eval-v12",
-  "skill": {
-    "name": "langfuse",
-    "version": 12
-  }
-}
+```bash
+langfuse skills install langfuse --label staging
+
+harbor run -p suites/skills \
+  -a claude-code -a codex \
+  --env modal \
+  --skill .agents/skills/langfuse \
+  --job-name langfuse-skill-staging \
+  --plugin langfuse
 ```
 
-Triggering runs from the Langfuse UI means **anyone on the team can launch an experiment** without local scripts or credentials.
+### 3. Running agents in isolated Modal sandboxes with sidecars and verifiers
 
-### 3. Running agents in isolated Modal sandboxes
+Harbor spins up an isolated Modal sandbox for each `(task × coding agent)` trial, paired with two proxy sidecars:
 
-Modal's orchestrator fetches the dataset items and spins up an isolated sandbox for each `(dataset item × coding agent)` pair. Before an agent starts, the sandbox loads the item's starter codebase (if any) and installs the requested skill version from Langfuse.
+- A **model proxy** routes LLM calls so real provider keys never enter the agent container.
+- Because many test prompts ask the coding agent to create prompts, datasets, or traces in Langfuse, a **Langfuse proxy** provisions a **fresh scratch Langfuse project per trial** and deletes it once the trial ends.
 
-Because many test prompts ask the coding agent to create prompts, datasets, or traces in Langfuse, we optionally provide a **Langfuse scratch project** they can perform actions on.
+After the agent finishes, Harbor runs a separate **verifier container** that grades deterministic routing and API checks from the trajectory alongside LLM-as-a-judge checks over the final answer and workspace diff.
 
-### 4. Collecting traces and comparing results in Langfuse
+### 4. Collecting traces and comparing skill versions in Langfuse
 
-Each sandbox sends traces to our coding-agent-testing Langfuse project via our observability plugins (e.g. [Claude Code](https://github.com/langfuse/claude-observability-plugin), [Codex](https://github.com/langfuse/codex-observability-plugin)), these are linked to their respective dataset items so we can score and compare runs side by side.
+The open-source [Langfuse plugin for Harbor](/integrations/other/harbor#skills) (`--plugin langfuse`) turns each Harbor job into a [Langfuse experiment run](/docs/evaluation/experiments/compare-experiments). Each trial's trajectory becomes a trace with model generations and tool observations, the plugin reads `langfuse-skills.lock` to attach the exact Skill Management version (`skills_available`), and verifier rewards land on the trace as scores so we can compare `no-skill`, `production`, and `staging` runs task by task.
 
 ## Putting the loop into practice [#putting-the-loop-into-practice]
 
 Combining the things above turns skill engineering back into standard AI engineering:
 
-- **Online tracing and monitoring** of Halo traces show us how the agent uses (or doesn't use) the skill in real life, and how it impacts the outcome for our users ([conversation signals](/academy/monitoring/capturing-signals#conversation-signals)). This step is rich in data, but does not cover our total audience
-- **Offline dataset building and experimentation** is inspired by what we learn from looking at Halo traces, and here we can test and evaluate candidate skill fixes in a structured manner.
-- **Deployment** means publishing a verified change to `langfuse/skills` on GitHub for external coding agents and syncing the new version to Halo.
+- **Online tracing and monitoring** of Halo traces show us how the agent uses (or doesn't use) the skill in real life, and how it impacts the outcome for our users ([conversation signals](/academy/monitoring/capturing-signals#conversation-signals)). This step is rich in data, but does not cover our total audience.
+- **Offline dataset building and experimentation** is inspired by what we learn from looking at Halo traces, and here we can stage candidate edits in [Langfuse Skill Management](/docs/skill-management/overview) and evaluate them across harnesses with Harbor before shipping.
+- **Deployment** means publishing a verified change to `langfuse/skills` on GitHub for external coding agents and promoting the new version to `production` in Langfuse Skill Management for Halo.
 
 ## Ready to get started? [#how-to-engineer-your-own-skills]
 
@@ -204,6 +217,6 @@ If you take anything away from this for engineering your skills, let it be this:
 
 **1. Manage skills as versioned artifacts and link them to traces.** The single biggest unlock for reliable skill improvement is linking skill changes to trace data, so you can measure the impact of your change. This is why we built [Skill Management](/docs/skill-management/overview) and why it's so powerful. Once these are linked, you can apply many [AI engineering best practices](/academy) to get to a killer setup.
 
-**2. Test coding-agent workflows in isolated sandboxes.** And test many variants. Coding agents from different providers behave very differently, so it's important to test this. Also, ideally you test this in their own coding agent harness.
+**2. Test coding-agent workflows in isolated sandboxes.** And test many variants. Coding agents from different providers behave very differently, so it's important to test across their actual harnesses—frameworks like [Harbor](/integrations/other/harbor) paired with Langfuse make it straightforward to run those rollouts and compare skill versions side by side.
 
 For a deeper look at what we actually evaluate and measure inside this harness, see [How to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill).

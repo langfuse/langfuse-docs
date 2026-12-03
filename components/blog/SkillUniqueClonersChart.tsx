@@ -4,8 +4,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import data from "./skill-unique-cloners.json";
 
-const Y_MAX = 3000;
-const Y_TICKS = [3000, 2000, 1000, 0];
+const Y_MAX = 4000;
+const Y_TICKS = [4000, 3000, 2000, 1000, 0];
+const MOBILE_LABEL_INDICES = new Set([0, 6, 13, 20, data.days.length - 1]);
 
 function formatNumber(value: number) {
   return value.toLocaleString("en-US");
@@ -17,6 +18,7 @@ function formatTick(value: number) {
 
 export function SkillUniqueClonersChart() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const gridColumns = `repeat(${data.days.length}, minmax(0, 1fr))`;
 
   return (
     <figure className="not-prose my-8">
@@ -53,7 +55,8 @@ export function SkillUniqueClonersChart() {
 
             {/* Bars */}
             <ol
-              className="relative z-10 grid h-full grid-cols-[repeat(14,minmax(0,1fr))] items-end gap-1.5 sm:gap-2"
+              className="relative z-10 grid h-full items-end gap-0.5 sm:gap-1.5"
+              style={{ gridTemplateColumns: gridColumns }}
               onMouseLeave={() => setActiveIndex(null)}
             >
               {data.days.map((day, index) => {
@@ -68,7 +71,7 @@ export function SkillUniqueClonersChart() {
                   >
                     <button
                       type="button"
-                      aria-label={`${day.label}: ${formatNumber(day.unique)} unique cloners`}
+                      aria-label={`${day.label}: ${formatNumber(day.unique)} unique clones`}
                       onMouseEnter={() => setActiveIndex(index)}
                       onFocus={() => setActiveIndex(index)}
                       onBlur={() => setActiveIndex(null)}
@@ -96,7 +99,7 @@ export function SkillUniqueClonersChart() {
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute left-1/2 h-[9px] w-[9px] -translate-x-1/2 translate-y-1/2 rounded-full border border-line-cta bg-surface-cta-primary transition-opacity",
+                          "absolute left-1/2 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-line-cta bg-surface-cta-primary transition-opacity",
                           isDimmed ? "opacity-35" : "opacity-100",
                         )}
                         style={{ bottom: height }}
@@ -111,21 +114,27 @@ export function SkillUniqueClonersChart() {
           {/* X-axis date labels */}
           <div
             aria-hidden="true"
-            className="mt-2 grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5 sm:gap-2"
+            className="mt-2 grid gap-0.5 sm:gap-1.5"
+            style={{ gridTemplateColumns: gridColumns }}
           >
-            {data.days.map((day, index) => (
-              <span
-                key={day.date}
-                className={cn(
-                  "text-center text-xs tabular-nums text-text-tertiary",
-                  index % 2 === 1 && index !== data.days.length - 1
-                    ? "hidden sm:block"
-                    : "block",
-                )}
-              >
-                {day.date}
-              </span>
-            ))}
+            {data.days.map((day, index) => {
+              const showOnMobile = MOBILE_LABEL_INDICES.has(index);
+              const showOnDesktop =
+                index % 2 === 0 || index === data.days.length - 1;
+
+              return (
+                <span
+                  key={day.date}
+                  className={cn(
+                    "flex justify-center whitespace-nowrap text-xs tabular-nums text-text-tertiary",
+                    showOnMobile ? "visible" : "invisible",
+                    showOnDesktop ? "sm:visible" : "sm:invisible",
+                  )}
+                >
+                  {day.date}
+                </span>
+              );
+            })}
           </div>
         </div>
       </div>
