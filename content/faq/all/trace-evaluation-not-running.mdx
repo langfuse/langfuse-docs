@@ -28,7 +28,37 @@ Langfuse never evaluates traces created by its own evaluators.
 
 ## Incompatible SDK version or ingestion method [#ingestion]
 
-Trace evaluators only run on data ingested via the [OTEL endpoint](/integrations/native/opentelemetry), the same requirement as observation-level evaluators. See [how to check your SDK version and ingestion method](/faq/all/observation-eval-not-executing#incompatible-sdk-version-or-ingestion-method).
+Trace evaluators only run on traces that Langfuse writes directly to the v4 data model through the [OTEL endpoint](/integrations/native/opentelemetry) (`/api/public/otel`). This means you need either:
+
+- A **Langfuse SDK**: Python v4+ or JS/TS v5+ (these opt in to direct writes automatically)
+- **Direct OTEL ingestion**: Sending OpenTelemetry spans to `/api/public/otel` with the `x-langfuse-ingestion-version: 4` header. On Langfuse Cloud, organizations created on or after August 11, 2026 don't need the header.
+
+Traces sent via **Python SDK v3**, **JS/TS SDK v4**, or the **legacy REST ingestion API** (`/api/public/ingestion`) don't trigger trace evaluations. Observation-level evaluators still run on Python v3 and JS/TS v4 data, and the evaluator test panel still shows these traces as samples.
+
+**How to check your SDK version:**
+
+<LangTabs items={["Python", "JS/TS"]}>
+<Tab>
+
+```bash
+pip show langfuse
+```
+
+You need version `4.0.0` or higher. If you're on v3, follow the [Python v3 to v4 upgrade guide](/docs/observability/sdk/upgrade-path/python-v3-to-v4).
+
+</Tab>
+<Tab>
+
+```bash
+npm list @langfuse/otel
+```
+
+You need version `5.0.0` or higher. If you're on v4, follow the [JS/TS v4 to v5 upgrade guide](/docs/observability/sdk/upgrade-path/js-v4-to-v5).
+
+</Tab>
+</LangTabs>
+
+**If you're using a custom ingestion pipeline** (not an SDK), send spans to the OTEL endpoint with the `x-langfuse-ingestion-version: 4` header. Follow the [custom ingestion migration guide](/integrations/native/opentelemetry/migration-to-v4) to convert legacy events.
 
 ## The trace has no messages [#no-messages]
 
