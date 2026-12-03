@@ -55,7 +55,7 @@ Agents choose their own path to achieve a goal based on what is available to the
 
 Trace-level evaluators complement two other means of quality control: observation-level evaluators and runtime guardrails.
 
-### Trace vs. observation evaluation [!toc] [#trace-vs-observation-evaluation]
+### Trace vs. observation evaluation
 
 Can a single generation or tool call answer this? If yes, evaluate the observation. Use trace-level evaluation when you need the context of one step to judge the other, check the sequence of actions, or check whether the full run succeeded.
 
@@ -71,7 +71,7 @@ Can a single generation or tool call answer this? If yes, evaluate the observati
 | Did it loop or skip a required verification step? | Trace                          |
 | Did it achieve the user's goal?                   | Trace                          |
 
-### Trace evaluation vs. runtime guardrails [!toc] [#trace-evaluation-vs-runtime-guardrails]
+### Trace evaluation vs. runtime guardrails
 
 Trace evaluators run after an agent finishes, so anything that must block a response or stop a destructive tool call still belongs in your application as a guardrail.
 
