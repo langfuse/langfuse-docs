@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { BLEED, useSidebarSeam } from "@/components/gateway/GatewayHero";
+import heroStyles from "@/components/gateway/GatewayHero.module.css";
+import { GatewayMoire } from "@/components/gateway/GatewayMoire";
 import { EnterpriseLogoGrid } from "@/components/shared/EnterpriseLogoGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ChladniField } from "./ChladniField";
 import { customerLogos, DOCS_HREF, START_FREE_HREF } from "./content";
-import styles from "./Government.module.css";
 
 // "langfuse for Government" lockup with the self-hosted tag.
 // The SVG files are 5317 x 527.
@@ -83,7 +83,7 @@ function HeroCopy() {
   );
 }
 
-/** Full-bleed hero: the copy over the Chladni particle field. */
+/** Full-bleed hero in the /gateway design: the copy over the line field. */
 export function GovernmentHero() {
   const heroRef = useRef<HTMLElement>(null);
   useSidebarSeam(heroRef);
@@ -94,18 +94,18 @@ export function GovernmentHero() {
       data-use-case-section="hero"
       className={cn(
         "@container relative h-[560px] overflow-hidden",
-        styles.hero,
+        heroStyles.hero,
         BLEED,
       )}
     >
-      <ChladniField
+      <GatewayMoire
         pointerScopeRef={heroRef}
-        className={styles.fadeAroundCopy}
+        className={heroStyles.fadeAroundCopy}
       />
       <div
         className={cn(
           "relative flex h-full flex-col items-start justify-center",
-          styles.copy,
+          heroStyles.copy,
         )}
       >
         <HeroCopy />
