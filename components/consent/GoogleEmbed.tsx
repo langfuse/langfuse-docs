@@ -16,7 +16,6 @@ const PROVIDERS: Record<
 };
 
 // Google Docs, Slides, or Sheets embed behind functional-cookie consent.
-// Available in MDX without an import.
 export function GoogleEmbed({
   provider,
   src,

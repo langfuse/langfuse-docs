@@ -65,7 +65,6 @@ import { JudgePromptExample as JudgePromptExampleJa } from "@/components/academy
 import { TraceViewDiagram as TraceViewDiagramJa } from "@/components/academy/japan/TraceViewDiagram";
 import { Details, Summary } from "@/components/Details";
 import { FaqDetails } from "@/components/faq/FaqDetails";
-import { GoogleEmbed } from "@/components/consent/GoogleEmbed";
 
 // Lazy-load Video so @vidstack/react (~800 KB) is NOT bundled on every MDX page.
 // It only downloads on pages that actually render a <Video> tag.
@@ -122,7 +121,6 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Image,
     p: MdxParagraph,
     Frame,
-    GoogleEmbed,
     Video,
     VideoCarousel,
     LangTabs,

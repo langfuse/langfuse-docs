@@ -44,11 +44,11 @@ Visitors change their choice with the **Cookie Settings** button in the footer (
 
 Third-party iframes go through `components/consent/ConsentEmbed.tsx`, except YouTube (see below). `ConsentEmbed` renders the iframe only when the CookieYes **functional** category is granted. Otherwise, including on the server and while consent is unknown, it renders a placeholder of the same size (capped at 480px) that requests nothing from the provider. The placeholder names the provider and links to the Cookie Policy and to the content on the provider's site. **Allow functional cookies** saves functional consent through CookieYes while keeping the visitor's other choices, and the iframe replaces the placeholder without a reload. **Cookie settings** opens the CookieYes preference center. If the visitor withdraws functional consent, the iframe unmounts and the placeholder returns.
 
-In MDX, use `<GoogleEmbed provider="docs|slides|sheets" src="…" title="…" externalUrl="…" />` for Google Docs, Slides, and Sheets. `scripts/check-third-party-iframes.mjs` (`pnpm run lint:third-party-iframes`, run in CI) fails on any other raw `<iframe>` in `.mdx` or `.tsx` that loads from outside langfuse.com.
+In MDX, import `GoogleEmbed` from `@/components/consent/GoogleEmbed` and use `<GoogleEmbed provider="docs|slides|sheets" src="…" title="…" externalUrl="…" />` for Google Docs, Slides, and Sheets. `scripts/check-third-party-iframes.mjs` (`pnpm run lint:third-party-iframes`, run in CI) fails on any other raw `<iframe>` in `.mdx` or `.tsx` that loads from outside langfuse.com.
 
 To add a provider:
 
-1. Add an entry to `CONSENT_EMBED_PROVIDERS` in `ConsentEmbed.tsx`. For MDX, add a wrapper like `GoogleEmbed`, register it in `mdx-components.tsx`, and add a Markdown renderer in `lib/markdown-component-renderers.js`.
+1. Add an entry to `CONSENT_EMBED_PROVIDERS` in `ConsentEmbed.tsx`. For MDX, add a wrapper like `GoogleEmbed`, import it in the pages that use it (not in `mdx-components.tsx`, to keep it out of the shared bundle), and add a Markdown renderer in `lib/markdown-component-renderers.js`.
 2. Add the provider's cookies to CookieYes under **Functional**.
 3. Extend the unit tests in `scripts/test-cookie-consent.mjs` and the embed scenarios in `scripts/test-cookie-consent-e2e.mjs`.
 
