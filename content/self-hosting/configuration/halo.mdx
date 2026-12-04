@@ -1,92 +1,199 @@
 ---
-title: Halo (self-hosted)
-description: Configure the model, worker MCP access, and optional sandbox for the self-hosted Halo.
-label: "Version: v4"
-sidebarTitle: "Halo"
+title: Halo
+description: Configure the model, worker-to-web MCP access, and optional AWS sandbox for self-hosted Halo.
 ---
-
-import { Steps, Step } from "@/components/docs";
 
 # Halo
 
-This guide covers the infrastructure setup for the self-hosted Halo. For an introduction to the feature, see [Halo](/docs/api-and-data-platform/features/halo).
-
-## Availability and requirements [#requirements]
+[Halo](/docs/api-and-data-platform/features/halo) runs as an agent inside your self-hosted Langfuse instance. It uses one instance-wide model, calls your instance's built-in MCP server, and optionally runs file and code-execution tools inside an AWS Lambda MicroVM sandbox.
 
 <Callout type="info">
-  Halo is in public beta on self-hosted deployments from
-  version `>=v4.28.0`. It is not covered by SemVer, and its configuration may
-  change between releases. [Subscribe to Langfuse OSS
-  updates](/self-hosting/oss-newsletter) to hear when it leaves beta.
+  Halo is in public beta from Langfuse `>=v4.28.0` (Google Vertex AI from `>=v4.39.0`; `LANGFUSE_MCP_BASE_URL` from `>=v4.25.0`). It is included in Langfuse OSS with no license required; only automatic [conversation retention](#conversation-retention) requires an Enterprise or Government license. Subscribe to the [OSS newsletter](/self-hosting/oss-newsletter) for updates.
 </Callout>
 
-To use Halo, provide access to a supported model provider: Amazon Bedrock, the Anthropic Messages API, an OpenAI-compatible endpoint, or Google Vertex AI (now Gemini Enterprise Agent Platform). Langfuse uses one instance-wide provider and model configuration, applied to both web and worker. Vertex support is available from `>=v4.39.0`.
+## How it works [#what-runs-where]
 
-## Choose your setup [#choose-your-setup]
+Halo runs across your existing `langfuse-web` and `langfuse-worker` containers:
 
-We recommend the AWS Lambda MicroVM sandbox. It enables file and code-execution tools, which let Halo process large sets of traces and observations with code instead of loading every item into the model context.
+```mermaid
+flowchart LR
+  User(["Browser"]) --> Web["langfuse-web<br/>UI, Ask AI, /api/public/mcp"]
+  Web -->|"Redis queue + Postgres"| Worker["langfuse-worker<br/>Agent loop"]
+  Worker -->|"HTTP + SALT temp key<br/>LANGFUSE_MCP_BASE_URL"| Web
+  Web --> Model[("Model provider")]
+  Worker --> Model
+  Worker -.->|"Optional (AWS)"| Sandbox["Lambda MicroVM<br/>File & code tools"]
+  Worker -.->|"Optional docs search"| Docs["langfuse.com/api/mcp"]
+```
 
-| Setup                                | Platform     | Available tools                           | Operational cost                                     |
-| ------------------------------------ | ------------ | ----------------------------------------- | ---------------------------------------------------- |
-| AWS Lambda MicroVM (**recommended**) | AWS          | Langfuse tools, files, and code execution | AWS resources, image builds, and upgrade maintenance |
-| Without a sandbox                    | Any platform | Langfuse tools                            | No additional infrastructure                         |
-
-Without a sandbox, file and code-execution tools are disabled. Halo can use only its built-in tools, including Langfuse tools exposed through MCP. Choose this setup for non-AWS deployments or when you do not want to operate the additional AWS infrastructure.
-
-## Infrastructure overview [#what-runs-where]
-
-Halo runs are durable jobs. The web service admits and enqueues them, and the worker claims and executes them. Web also calls the model directly for [Ask AI](/docs/observability/features/filter-search-bar#ask-ai) and conversation titles.
-
-| Component                                                    | Status                       | Responsibility                                                                             |
-| ------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| <span className="whitespace-nowrap">Langfuse Web</span>      | Existing                     | Enqueues runs, hosts the MCP server, and uses the model for Ask AI and conversation titles |
-| <span className="whitespace-nowrap">Langfuse Worker</span>   | Existing                     | Executes Halo runs and, when configured, starts the sandbox                                |
-| <span className="whitespace-nowrap">Langfuse AI model</span> | New, required dependency     | Serves model requests from web and worker                                                  |
-| <span className="whitespace-nowrap">Execution sandbox</span> | New, optional infrastructure | Isolates file and code execution from the worker                                           |
+- **Web (`langfuse-web`)** renders the Halo UI, enqueues runs, hosts the native [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) at `/api/public/mcp`, and calls the model for [Ask AI](/docs/observability/features/filter-search-bar#ask-ai) and conversation titles.
+- **Worker (`langfuse-worker`)** consumes the run queue, mints a short-lived MCP API key using `SALT`, calls back into web's `/api/public/mcp` endpoint to query project data, and runs the agent loop.
+- **Model provider** is one instance-wide configuration shared by Halo and Ask AI. Halo does not use per-project [LLM connections](/docs/administration/llm-connection).
+- **Execution sandbox (optional, AWS only)** adds isolated file and code-execution tools (`read`, `write`, `edit`, `bash`). You can start without a sandbox using only Langfuse MCP tools and [add it later](#sandbox).
 
 ## Set up Halo [#setup-overview]
 
-The steps below use environment variables, which apply to every deployment. The Langfuse Helm chart and the AWS Terraform module expose the same settings as first-class values and place them on the right service for you. See [Deployment recipes](#deployment-recipes).
+Halo needs four things to work:
+
+1. An instance-wide model configured on **web and worker**.
+2. Worker-to-web reachability to `/api/public/mcp` and an identical `SALT` on **web and worker**.
+3. `LANGFUSE_IN_APP_AGENT_ENABLED=true` on **web and worker**.
+4. **AI Features** enabled in organization **Settings**.
 
 <Steps>
 
-<Step>
+### Configure your deployment [#deployment-recipes]
+
+Choose your deployment method to get Halo running with Langfuse MCP tools (no extra infrastructure required). See [Configure the model](#configure-the-model) below for provider-specific values and IAM permissions.
+
+<Tabs items={["Docker Compose", "Kubernetes (Helm)", "AWS (Terraform)", "Environment variables"]}>
+<Tab>
+
+Add the model, MCP, and Halo variables to `.env` alongside `docker-compose.yml`:
+
+```bash filename=".env"
+LANGFUSE_AI_PROVIDER=anthropic          # or: bedrock, openai, vertex
+LANGFUSE_AI_MODEL=claude-opus-5
+LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5 # optional; also used by Ask AI
+LANGFUSE_AI_API_KEY=sk-ant-...          # omit for bedrock and vertex
+
+# Worker-to-web MCP routing (required when NEXTAUTH_URL is localhost)
+LANGFUSE_MCP_BASE_URL=http://langfuse-web:3000
+LANGFUSE_MCP_ALLOWED_HOSTS=langfuse-web
+
+LANGFUSE_IN_APP_AGENT_ENABLED=true
+```
+
+Recreate the containers so Docker Compose applies the updated `.env`:
+
+```bash
+docker compose up -d --force-recreate
+```
+
+<Callout type="info">
+  The default `docker-compose.yml` sets a matching `SALT` on web and worker and forwards `AWS_*` variables for Bedrock. It does **not** forward `GOOGLE_APPLICATION_CREDENTIALS` (mount credentials in `docker-compose.yml` or run on GCE for Vertex), nor `LANGFUSE_AI_FEATURES_PROJECT_ID`, `LANGFUSE_IN_APP_AGENT_RETENTION_CLEANER_ENABLED`, or `LANGFUSE_IN_APP_AGENT_INTEGRITY_RUNNER_ENABLED` — add those to `docker-compose.yml` if you need them.
+</Callout>
+
+</Tab>
+<Tab>
+
+Requires Helm chart `>=2.1.0` (`langfuse/langfuse`). Set `langfuse.aiFeatures` and enable in-cluster MCP routing in `values.yaml`:
+
+```yaml filename="values.yaml"
+langfuse:
+  aiFeatures:
+    provider: anthropic # bedrock, anthropic, or openai
+    model: claude-opus-5
+    smallModel: claude-haiku-4-5 # optional; also used by Ask AI
+    # For anthropic or openai, reference a Kubernetes Secret holding the API key.
+    # For bedrock, omit apiKey and attach an IRSA role to langfuse.serviceAccount.annotations.
+    apiKey:
+      secretKeyRef:
+        name: langfuse-ai-api-key
+        key: api-key
+    inAppAgent:
+      enabled: true
+      mcp:
+        # Routes worker MCP calls to http://<release>-web:<port> and adds that host to LANGFUSE_MCP_ALLOWED_HOSTS.
+        useInternalWebUrl: true
+```
+
+For Bedrock, attach your IAM role to the shared ServiceAccount (used by both web and worker) and set `bedrockRegion`:
+
+```yaml filename="values.yaml"
+langfuse:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/langfuse-ai
+  aiFeatures:
+    provider: bedrock
+    model: eu.anthropic.claude-opus-5
+    bedrockRegion: eu-central-1
+    inAppAgent:
+      enabled: true
+      mcp:
+        useInternalWebUrl: true
+```
+
+<Callout type="info">
+  - **Google Vertex AI on Helm:** Chart `langfuse.aiFeatures.provider` validates against `bedrock`, `anthropic`, and `openai` only. For Vertex AI, leave `langfuse.aiFeatures.provider` and `langfuse.aiFeatures.model` empty and pass `LANGFUSE_AI_PROVIDER=vertex`, `LANGFUSE_AI_MODEL`, optional `LANGFUSE_AI_SMALL_MODEL` and `LANGFUSE_AI_VERTEX_LOCATION`, and `LANGFUSE_IN_APP_AGENT_ENABLED=true` through `langfuse.additionalEnv` (which applies to both web and worker). Attach your GKE Workload Identity annotation to `langfuse.serviceAccount.annotations`. You can still set `langfuse.aiFeatures.inAppAgent.mcp.useInternalWebUrl: true`.
+  - **Custom base path:** `useInternalWebUrl: true` builds `http://<release>-web:<port>` without a base path. If you deploy on a [custom base path](/self-hosting/configuration/custom-base-path), leave `useInternalWebUrl` off and set `LANGFUSE_MCP_BASE_URL` (including the base path) and `LANGFUSE_MCP_ALLOWED_HOSTS` manually.
+</Callout>
+
+</Tab>
+<Tab>
+
+Requires [`langfuse/langfuse-terraform-aws`](https://github.com/langfuse/langfuse-terraform-aws) `>=1.2.0` (which deploys Helm chart `>=2.1.0`):
+
+```hcl filename="main.tf"
+module "langfuse" {
+  source  = "langfuse/langfuse/aws"
+  version = "~> 1.2"
+
+  enable_ai_features      = true
+  ai_features_provider    = "bedrock" # bedrock, anthropic, or openai
+  ai_features_model       = "eu.anthropic.claude-opus-5"
+  ai_features_small_model = "eu.anthropic.claude-haiku-4-5-20251001-v1:0" # optional
+  enable_in_app_agent     = true
+
+  # Required for anthropic and openai; omit for bedrock:
+  # ai_features_api_key = var.ai_api_key
+
+  # Optional: create the AWS Lambda MicroVM sandbox resources (see Execution sandbox below):
+  # enable_agent_sandbox_microvm = true
+}
+```
+
+<Callout type="info">
+  - For `bedrock`, the module grants Bedrock invoke permissions on the Langfuse IRSA role automatically. For `anthropic` or `openai`, pass `ai_features_api_key` (do not set it for `bedrock`). `vertex` is not accepted by `ai_features_provider`.
+  - The module routes worker MCP requests through `NEXTAUTH_URL` (the ALB). That works with the default internet-facing ALB; if you use an internal ALB or restricted `ingress_inbound_cidrs`, allow your worker NAT/egress IPs to reach the ALB, or pass `LANGFUSE_MCP_BASE_URL` and `LANGFUSE_MCP_ALLOWED_HOSTS` via `additional_env`.
+  - If you enable `enable_agent_sandbox_microvm = true`, run the [MicroVM image build script](#build-the-microvm-image) after `terraform apply`.
+</Callout>
+
+</Tab>
+<Tab>
+
+For ECS, Cloud Run, custom Kubernetes manifests, or VMs, set variables on the services shown below:
+
+| Variable                                  | Web       | Worker    | Notes                                                                                                                                                       |
+| ----------------------------------------- | --------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SALT`                                    | Required  | Required  | Must be identical on web and worker. The worker mints temporary MCP keys with `SALT`; if missing or mismatched, the worker still boots but every run fails. |
+| `LANGFUSE_AI_PROVIDER`                    | Required  | Required  | `bedrock`, `anthropic`, `openai`, or `vertex`.                                                                                                              |
+| `LANGFUSE_AI_MODEL`                       | Required  | Required  | Primary model ID for Halo.                                                                                                                                  |
+| `LANGFUSE_AI_SMALL_MODEL`                 | Optional  | Optional  | Model for conversation titles and [Ask AI](/docs/observability/features/filter-search-bar#ask-ai). Defaults to `LANGFUSE_AI_MODEL`.                         |
+| Provider auth & options (`LANGFUSE_AI_*`) | Required  | Required  | See [Configure the model](#configure-the-model).                                                                                                            |
+| `LANGFUSE_IN_APP_AGENT_ENABLED=true`      | Required  | Required  | Controls UI launcher on web and run queue consumption on worker.                                                                                            |
+| `LANGFUSE_MCP_BASE_URL`                   | —         | If needed | Internal web base URL when worker cannot reach `NEXTAUTH_URL`. See [Worker-to-web MCP connection](#langfuse-mcp).                                           |
+| `LANGFUSE_MCP_ALLOWED_HOSTS`              | If needed | —         | Required when `LANGFUSE_MCP_BASE_URL` uses a different host than `NEXTAUTH_URL`.                                                                            |
+
+If you run split-role worker pools and want specific workers not to execute Halo runs even with `LANGFUSE_IN_APP_AGENT_ENABLED=true` shared across services, set `QUEUE_CONSUMER_IN_APP_AGENT_RUN_QUEUE_IS_ENABLED=false` on those workers.
+
+</Tab>
+</Tabs>
 
 ### Configure the model [#configure-the-model]
 
-[AI features](/security/ai-features) support Amazon Bedrock's Converse API, the Anthropic Messages API, OpenAI-compatible Chat Completions or Responses APIs, and Google Vertex AI.
+**Recommended model:** Claude Opus 5. Langfuse Cloud pairs Claude Opus 5 with Claude Haiku 4.5 for `LANGFUSE_AI_SMALL_MODEL`.
 
-Set `LANGFUSE_AI_PROVIDER` and `LANGFUSE_AI_MODEL` on both web and worker. `LANGFUSE_AI_SMALL_MODEL` is optional:
-
-- `LANGFUSE_AI_PROVIDER` selects `bedrock`, `anthropic`, `openai`, or `vertex`.
-- `LANGFUSE_AI_MODEL` sets the primary model used by Halo.
-- `LANGFUSE_AI_SMALL_MODEL` sets an optional model for supplementary calls, such as conversation titles. If unset, these calls use `LANGFUSE_AI_MODEL`, which means paying the primary model's price for them. Langfuse Cloud pairs Claude Opus 5 with Claude Haiku 4.5.
-
-**Recommended model: Claude Opus 5.** Halo's system prompt and tool loop are developed against it. Other models work, but tool calling and instruction following may vary.
-
-An incomplete provider configuration counts as unconfigured. The UI then reports that the model is not configured.
+<Callout type="info">
+  - **Claude adaptive thinking:** For Claude models on Bedrock, Anthropic, and Vertex AI, Halo enables adaptive thinking. Older Claude models that do not support adaptive thinking (such as Claude Haiku 4.5) return a `400` if set as `LANGFUSE_AI_MODEL`. They work fine as `LANGFUSE_AI_SMALL_MODEL`.
+  - **Silent misconfiguration:** Leaving a required provider variable unset (or passing a `LANGFUSE_AI_AWS_BEDROCK_REGION` / `LANGFUSE_AI_VERTEX_LOCATION` containing characters other than lowercase letters, numbers, and hyphens) leaves Langfuse AI unconfigured without failing at boot. The UI reports it only after a user sends a message.
+</Callout>
 
 <Tabs items={["Amazon Bedrock", "Anthropic Messages", "OpenAI-compatible", "Google Vertex AI"]}>
-
 <Tab>
 
 ```bash
-# Required for Amazon Bedrock
 LANGFUSE_AI_PROVIDER=bedrock
 LANGFUSE_AI_MODEL=eu.anthropic.claude-opus-5
-
-# Optional
-LANGFUSE_AI_SMALL_MODEL=eu.anthropic.claude-haiku-4-5-20251001-v1:0
-LANGFUSE_AI_AWS_BEDROCK_REGION=eu-west-1
+LANGFUSE_AI_SMALL_MODEL=eu.anthropic.claude-haiku-4-5-20251001-v1:0 # optional
+LANGFUSE_AI_AWS_BEDROCK_REGION=eu-central-1 # optional when the workload runs in this Region
 ```
 
-Bedrock authenticates through the AWS credential chain rather than `LANGFUSE_AI_API_KEY`.
-
-Before configuring Langfuse, activate both models from the Bedrock model catalog. The first invocation of a third-party model starts an AWS Marketplace subscription, and Anthropic models also require the first-time-use form. Use an administrator identity to complete this once so the Langfuse runtime role can remain invoke-only. See [Request access to models](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html), and confirm each model works in the Bedrock playground.
-
-IDs such as `eu.anthropic.claude-opus-5` are geo inference profiles rather than on-demand foundation-model IDs. Use the profile ID as the model value. The Region is optional when the workload already runs in the Bedrock Region.
-
-Langfuse resolves AWS credentials through the [default credential chain](https://docs.aws.amazon.com/sdkref/latest/guide/standardized-credentials.html). Prefer an ECS task role, EC2 instance role, or IRSA on Kubernetes so both services use temporary credentials. Grant invoke-only permissions:
+- Authenticate via the AWS credential chain (IRSA on EKS, ECS task role, EC2 instance role, or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`). Do not set `LANGFUSE_AI_API_KEY`.
+- Activate the model in the Bedrock model catalog first (Anthropic models require submitting the first-time use-case form and AWS Marketplace subscription permissions).
+- Use a geo inference profile ID matching your Region prefix (`eu.`, `us.`, `apac.`, or `global.`).
+- Grant Bedrock invoke permissions on both web and worker identities:
 
 ```json
 {
@@ -104,161 +211,149 @@ Langfuse resolves AWS credentials through the [default credential chain](https:/
 }
 ```
 
-</Tab>
+Restrict `Resource` to the specific foundation model and inference profile ARNs in production.
 
+</Tab>
 <Tab>
 
 ```bash
-# Required for Anthropic
 LANGFUSE_AI_PROVIDER=anthropic
 LANGFUSE_AI_MODEL=claude-opus-5
+LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5 # optional
 LANGFUSE_AI_API_KEY=sk-ant-...
-
-# Optional
-LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5
-# Defaults to https://api.anthropic.com/v1; include /v1 for custom endpoints
-# LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
-# LANGFUSE_AI_EXTRA_HEADERS={"X-Gateway-Token":"..."}
+# Optional: route through an Anthropic-compatible gateway
+LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
+# Optional: JSON object of string header names and string values
+LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
 ```
 
-When `LANGFUSE_AI_BASE_URL` is unset, Langfuse calls `https://api.anthropic.com/v1`. For a custom Anthropic-compatible endpoint, set the full API base including `/v1`. `LANGFUSE_AI_EXTRA_HEADERS` must be a valid JSON object when set. Invalid JSON fails validation at boot.
-
 </Tab>
-
 <Tab>
 
 ```bash
-# Required for OpenAI-compatible providers
 LANGFUSE_AI_PROVIDER=openai
-LANGFUSE_AI_MODEL=gpt-5.6-sol
-LANGFUSE_AI_API_KEY=...
-
-# Optional
-LANGFUSE_AI_SMALL_MODEL=gpt-5.6-luna
-# Defaults to https://api.openai.com/v1; required for other endpoints
-# LANGFUSE_AI_BASE_URL=https://your-gateway.internal/v1
-# LANGFUSE_AI_EXTRA_HEADERS={"X-Gateway-Token":"..."}
-# Unset uses Responses for api.openai.com and Chat Completions elsewhere
+LANGFUSE_AI_MODEL=gpt-5.4
+LANGFUSE_AI_SMALL_MODEL=gpt-5.4-mini # optional
+LANGFUSE_AI_API_KEY=sk-...
+# Optional: route through an OpenAI-compatible gateway (include /v1)
+LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
+# Optional: JSON object of string header names and string values
+LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
+# Optional: override Responses vs Chat Completions
 # LANGFUSE_AI_USE_RESPONSES_API=true
 ```
 
-Use this provider for OpenAI and OpenAI-compatible gateways and proxies.
-
-When `LANGFUSE_AI_BASE_URL` is unset, Langfuse calls `https://api.openai.com/v1`. Set it, including `/v1`, for any other OpenAI-compatible endpoint. `LANGFUSE_AI_EXTRA_HEADERS` must be a valid JSON object when set. Invalid JSON fails validation at boot.
-
-The model must support OpenAI-style tool calling. When `LANGFUSE_AI_USE_RESPONSES_API` is unset, Langfuse uses Responses for `api.openai.com` and Chat Completions for other endpoints. Set it to `true` or `false` to override that choice. Responses requires the endpoint to serve `POST {base}/responses`.
+- When `LANGFUSE_AI_BASE_URL` is unset or points to `api.openai.com`, Langfuse uses the OpenAI Responses API by default. For any other host, it uses Chat Completions by default. Set `LANGFUSE_AI_USE_RESPONSES_API` to `true` or `false` to override.
+- Include `/v1` in `LANGFUSE_AI_BASE_URL` for gateways that expose `/v1/chat/completions` or `/v1/responses`.
 
 </Tab>
-
 <Tab>
 
-```bash
-# Required for Google Vertex AI
-LANGFUSE_AI_PROVIDER=vertex
-LANGFUSE_AI_MODEL=claude-opus-5
+Available from Langfuse `>=v4.39.0`. Works with Anthropic Claude and Google Gemini models through Google Vertex AI (including Gemini Enterprise Agent Platform).
 
-# Optional
-LANGFUSE_AI_SMALL_MODEL=gemini-3.7-flash
-LANGFUSE_AI_VERTEX_LOCATION=global
+```bash
+LANGFUSE_AI_PROVIDER=vertex
+LANGFUSE_AI_MODEL=claude-opus-5              # or a Gemini ID, e.g. gemini-2.5-pro
+LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5     # optional
+LANGFUSE_AI_VERTEX_LOCATION=global           # optional; defaults to global
 ```
 
-Vertex (now [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes)) authenticates through Google [application default credentials](https://cloud.google.com/docs/authentication/application-default-credentials) rather than `LANGFUSE_AI_API_KEY`. Langfuse reads the GCP project from those credentials, so there is no project-id env. Project-scoped LLM connections in the UI do not apply to Halo or Ask AI.
-
-Before configuring Langfuse, enable the Vertex AI API on the GCP project. For Claude, also enable the model in Model Garden. The first use of a partner model requires an administrator to accept the terms. See [Grant user access to partner models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models#grant-user-access-to-partner-models), and confirm each model works.
-
-Both Claude and Gemini model IDs are accepted, for example `claude-opus-5` and `gemini-3.7-flash`. The location defaults to `global`. Set a Region such as `us-central1` when you need a regional or multi-region endpoint. See [Regional, global, and multi-region endpoints](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models#regional-global-and-multi-region-endpoints).
-
-Langfuse resolves credentials through application default credentials. Prefer a Cloud Run runtime service account or [GKE Workload Identity](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity) so both services use temporary credentials. Grant `aiplatform.endpoints.predict`, which is included in the Agent Platform User role (`roles/aiplatform.user`).
+- Authenticate via Google Application Default Credentials (GKE Workload Identity, Cloud Run or Compute Engine service account, or `GOOGLE_APPLICATION_CREDENTIALS`). Do not set `LANGFUSE_AI_API_KEY`.
+- Set `GOOGLE_CLOUD_PROJECT` (or `GCLOUD_PROJECT`) if the workload cannot read the project ID from credentials or the GCP metadata server.
+- Enable the Vertex AI API (`aiplatform.googleapis.com`), accept Anthropic's Model Garden terms for Claude models, and grant `aiplatform.endpoints.predict` (such as `roles/aiplatform.user`) on both web and worker identities.
 
 </Tab>
-
 </Tabs>
 
-</Step>
+### Enable and verify Halo [#turn-on-the-assistant]
 
-<Step>
+1. Sign in as an organization owner or administrator.
+2. Open organization **Settings** and enable **AI Features** (or click the **Halo** launcher in the sidebar to open the enablement dialog).
+3. Open **Halo** in any project and send a prompt that reads project data, such as `"Summarize my most recent trace"`.
+4. Confirm the run transitions from queued to running to complete and returns data from your project. A successful response verifies model authentication, worker queue consumption, matching `SALT`, and worker-to-web MCP connectivity.
 
-### Configure MCP [#langfuse-mcp]
+If the launcher is hidden or the run fails, see [Troubleshoot self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo).
 
-Halo reaches Langfuse data through this instance's native [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#set-up). There is no separate MCP process to install.
+</Steps>
 
-The worker uses `LANGFUSE_MCP_BASE_URL` when set, otherwise `NEXTAUTH_URL`, and appends `/api/public/mcp`. Keep `NEXTAUTH_URL` set to the public Langfuse URL. Langfuse also uses it for links in emails, Slack notifications, and integration settings.
+## Worker-to-web MCP connection [#langfuse-mcp]
 
-Set `LANGFUSE_MCP_BASE_URL` on the worker when it cannot reach the public URL. If that URL uses a different hostname than `NEXTAUTH_URL`, add the hostname to `LANGFUSE_MCP_ALLOWED_HOSTS` on web.
+Halo queries your Langfuse project through the native [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) hosted by `langfuse-web` at `/api/public/mcp`. There is no separate MCP container to deploy.
 
-After applying the variables, confirm that the worker can resolve the hostname and reach `/api/public/mcp` on web. A `403` response with `Invalid Host header` means the hostname is missing from `LANGFUSE_MCP_ALLOWED_HOSTS`.
-
-</Step>
-
-<Step>
-
-### Configure a sandbox (optional) [#sandbox]
-
-We recommend completing this step for production deployments on AWS. The sandbox enables file and code execution for large-scale analysis while isolating that code from the Langfuse worker. It requires AWS resources in your account, an image built from the Langfuse release, and worker configuration.
-
-Without a sandbox, Halo still works with Langfuse tools, but file and code-execution tools are unavailable.
-
-<Callout type="warning">
-  There is no non-AWS sandbox yet. Tell us what support you need in [GitHub
-  Discussions](https://github.com/orgs/langfuse/discussions).
-</Callout>
-
-#### Create the AWS resources [#create-the-aws-resources]
-
-The [Langfuse Terraform module for AWS](https://github.com/langfuse/langfuse-terraform-aws) (`>=1.2.0`) creates all of these and renders the worker configuration. Set `enable_agent_sandbox_microvm = true`, then continue with [Build the MicroVM image](#build-the-microvm-image).
-
-If you do not use the module, create these resources before configuring the worker:
-
-| Resource                 | Purpose                                         | Notes                                                                                                                 |
-| ------------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| S3 bucket                | Holds the zip artifact used during image builds | Keep it for image rebuilds during upgrades                                                                            |
-| MicroVM build role       | Lambda assumes it during `CreateMicrovmImage`   | Trust `lambda.amazonaws.com` with `sts:AssumeRole` and `sts:TagSession`; allow artifact reads and build log writes    |
-| MicroVM execution role   | Identity used by the MicroVM guest              | Trust `lambda.amazonaws.com` with `sts:AssumeRole` and `sts:TagSession`; attach no policies                           |
-| Security group           | Denies guest traffic                            | Configure no ingress or egress rules                                                                                  |
-| Subnets                  | Carry the egress connector                      | Use private or unrouted subnets with no default route to the internet                                                 |
-| Connector operator role  | Creates and operates the network connector      | Trust `lambda.amazonaws.com` and `network-connectors.lambda.amazonaws.com` with `sts:AssumeRole` and `sts:TagSession` |
-| Egress network connector | Leaves the guest without network access         | Use a VPC egress connector associated with MicroVM compute, the security group, and the subnets                       |
-
-The build and execution roles are separate.
-
-<Callout type="warning">
-  User-provided sandbox code runs as the execution role. Do not grant this role
-  access to Langfuse databases, storage, or secrets.
-</Callout>
-
-#### Build the MicroVM image [#build-the-microvm-image]
-
-Langfuse does not publish a pullable MicroVM image. AWS builds it in your account from a zip artifact and an Amazon Linux 2023 base image. You need Lambda MicroVMs in the Region, an AWS CLI with `lambda-microvms` support (2.36.1 is known to work), Docker, pnpm, zip, git, and a checkout of the Langfuse repository.
-
-The identity that runs the build script needs `s3:PutObject` on the artifact bucket, `lambda:CreateMicrovmImage`, `ListMicrovmImages`, `GetMicrovmImage`, `UpdateMicrovmImage`, and `iam:PassRole` on the build role.
-
-Run [`build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) from the Langfuse repository root:
+- **URL resolution:** The worker sends MCP requests to `LANGFUSE_MCP_BASE_URL` if set, otherwise `NEXTAUTH_URL`, appending `/api/public/mcp`. Always keep `NEXTAUTH_URL` set to your public URL because the worker also uses it for email and Slack links.
+- **When you need `LANGFUSE_MCP_BASE_URL`:** Whenever the worker container cannot reach `NEXTAUTH_URL` — always on Docker Compose (where `NEXTAUTH_URL` defaults to `http://localhost:3000`), and often in Kubernetes or behind private load balancers. Point `LANGFUSE_MCP_BASE_URL` (worker-only) at an internal web URL such as `http://langfuse-web:3000` (including your [custom base path](/self-hosting/configuration/custom-base-path) if you use one).
+- **Host header validation:** The MCP endpoint rejects requests whose `Host` header does not match `NEXTAUTH_URL` with `403 Invalid Host header`. Whenever `LANGFUSE_MCP_BASE_URL` uses a different hostname than `NEXTAUTH_URL`, add that exact hostname (or origin) to `LANGFUSE_MCP_ALLOWED_HOSTS` on **web** (comma-separated). Hostname wildcards such as `*.example.com` and paths are ignored.
+- **Quick check:** Run this inside the `langfuse-worker` container against your resolved MCP URL:
 
 ```bash
-export AWS_PROFILE=<profile>
-export AWS_REGION=<region>
-export S3_BUCKET=<artifact-bucket>
+curl -i http://langfuse-web:3000/api/public/mcp
+```
+
+Expect `401 Unauthorized` (connectivity and Host validation succeeded; only Basic auth is missing). `403 Invalid Host header` means the hostname is missing from `LANGFUSE_MCP_ALLOWED_HOSTS` on web. A connection error or timeout means the worker cannot reach that URL.
+
+<Callout type="info">
+  On each run, the worker also connects to `https://langfuse.com/api/mcp` for Langfuse documentation search. In air-gapped or restricted-egress environments, the worker logs a warning and continues without docs search. See [Hostnames contacted by Langfuse](/self-hosting/security/telemetry#hostnames-containers).
+</Callout>
+
+## Execution sandbox (optional, AWS) [#sandbox]
+
+Without a sandbox, Halo has full access to Langfuse MCP tools (traces, observations, scores, datasets, prompts, metrics). Adding the optional AWS Lambda MicroVM sandbox gives Halo isolated file and code-execution tools (`read`, `write`, `edit`, `bash`) so it can process large datasets or run scripts without loading raw payloads into the model context.
+
+<Callout type="info">
+  The execution sandbox currently supports AWS Lambda MicroVMs in commercial AWS Regions only. If you need a sandbox for GCP, Azure, or on-premises deployments, share your requirements in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
+</Callout>
+
+### Create the AWS resources [#create-the-aws-resources]
+
+With [`langfuse/langfuse-terraform-aws`](https://github.com/langfuse/langfuse-terraform-aws) `>=1.2.0`, set `enable_agent_sandbox_microvm = true` to provision all resources and worker configuration automatically.
+
+For standalone AWS setups (EKS without the Langfuse Terraform module, ECS, EC2), provision these resources in the same commercial AWS Region as the worker:
+
+| Resource                                         | Purpose                                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Isolated VPC (no IGW, no NAT)**                | Private subnets only; hosts the MicroVM's egress network connector.                                                                                                                   |
+| **Zero-egress security group**                   | No outbound rules; attached to the egress network connector.                                                                                                                          |
+| **VPC egress network connector + operator role** | Blocks all outbound traffic from the MicroVM (without it, AWS attaches `INTERNET_EGRESS`). Operator role trusts `lambda.amazonaws.com` and `network-connectors.lambda.amazonaws.com`. |
+| **MicroVM execution IAM role**                   | Assumed by `lambda.amazonaws.com` with no permissions attached.                                                                                                                       |
+| **MicroVM build IAM role**                       | Assumed during image builds to read the S3 artifact and write build logs.                                                                                                             |
+| **Dedicated S3 bucket**                          | Staging bucket for the image build artifact (block public access, SSE-S3).                                                                                                            |
+| **MicroVM image**                                | Built with [`build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) (see below).                       |
+| **Worker IAM policy**                            | Allows the worker role to run and manage MicroVMs (see [IAM and network isolation](#iam-and-network-isolation)).                                                                      |
+
+<Callout type="warning">
+  Keep the MicroVM execution role separate from the worker role and attach no IAM policies to it. The sandbox runs model-generated shell commands and inherits whatever credentials are attached to its execution role.
+</Callout>
+
+### Build the MicroVM image [#build-the-microvm-image]
+
+Lambda MicroVM images live in your AWS account and are built with [`packages/in-app-agent-sandbox-runtime/build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) from the [Langfuse repository](https://github.com/langfuse/langfuse) checked out at the **exact release tag** you deploy.
+
+Requires Docker, `git`, `pnpm`, `zip`, and an AWS CLI with `lambda-microvms` support (`aws lambda-microvms help`).
+
+```bash
+export AWS_PROFILE=<your-aws-profile>
+export AWS_REGION=eu-central-1
+export S3_BUCKET=<your-staging-bucket>
 export MICROVM_IMAGE_NAME=langfuse-in-app-agent-sandbox
 export LAMBDA_MICROVM_BUILD_ROLE_ARN=arn:aws:iam::<account-id>:role/<build-role>
-export BASE_IMAGE_ARN=arn:aws:lambda:<region>:aws:microvm-image:al2023-1
-export BASE_IMAGE_VERSION=0
+export BASE_IMAGE_ARN=arn:aws:lambda:eu-central-1:aws:microvm-image:al2023-1
+export BASE_IMAGE_VERSION=<base-image-version>
 
 bash packages/in-app-agent-sandbox-runtime/build-microvm-image.sh
 ```
 
-If you created the resources with the Terraform module, `terraform output agent_sandbox_build_env` prints these values.
+The script also loads `packages/in-app-agent-sandbox-runtime/.env` if present. It builds the runtime, uploads the zip artifact to S3, creates or updates the Lambda MicroVM image, and prints `IMAGE_ARN=...` and `IMAGE_VERSION=...`. With `langfuse-terraform-aws`, `terraform output agent_sandbox_build_env` prints all of these variables ready to paste.
 
-On success, the script prints `IMAGE_ARN`. Use it as `LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER`.
+### Configure IAM and network isolation [#iam-and-network-isolation]
 
-#### Configure IAM and network isolation [#iam-and-network-isolation]
-
-Grant the worker permission to run the image, pass the execution role, and pass the two connectors Langfuse uses. `HTTP_INGRESS` carries the worker's tool calls into the guest. `ALL_INGRESS` is a different named connector and is not used by Langfuse.
+Attach this policy to the worker's IAM role (never to the MicroVM execution role):
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "RunSandboxMicrovms",
       "Effect": "Allow",
       "Action": [
         "lambda:RunMicrovm",
@@ -268,208 +363,114 @@ Grant the worker permission to run the image, pass the execution role, and pass 
         "lambda:SuspendMicrovm",
         "lambda:TerminateMicrovm"
       ],
-      "Resource": "arn:aws:lambda:<region>:<account-id>:microvm-image:<image-name>"
+      "Resource": "arn:aws:lambda:<region>:<account-id>:microvm-image:<name>"
     },
     {
+      "Sid": "PassSandboxExecutionRole",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::<account-id>:role/<execution-role>"
+      "Resource": "arn:aws:iam::<account-id>:role/<microvm-execution-role>"
     },
     {
+      "Sid": "PassSandboxNetworkConnectors",
       "Effect": "Allow",
       "Action": "lambda:PassNetworkConnector",
       "Resource": [
-        "arn:aws:lambda:<region>:aws:network-connector:aws-network-connector:HTTP_INGRESS",
-        "arn:aws:lambda:<region>:<account-id>:network-connector:<egress-connector-name>"
+        "arn:aws:lambda:<region>:<account-id>:network-connector:<egress-connector>",
+        "arn:aws:lambda:<region>:aws:network-connector:aws-network-connector:HTTP_INGRESS"
       ]
     }
   ]
 }
 ```
 
-See [Lambda MicroVM networking](https://docs.aws.amazon.com/lambda/latest/dg/microvms-networking.html).
-
-#### Configure the worker
-
-Set the provider, image identifier, execution role, and Region on the worker. A partial configuration of these four variables fails at worker boot. Add the egress network connector for production isolation.
-
-```bash
-LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER=arn:aws:lambda:<region>:<account-id>:microvm-image:<image-name>
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EXECUTION_ROLE_ARN=arn:aws:iam::<account-id>:role/<execution-role>
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_REGION=<region>
-# Strongly recommended for production isolation
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN=arn:aws:lambda:<region>:<account-id>:network-connector:<egress-connector-name>
-```
+The worker attaches `HTTP_INGRESS` (not `ALL_INGRESS`) to each MicroVM so only the worker can reach it over signed HTTPS.
 
 <Callout type="warning">
-  Production isolation requires the egress network connector. Without it, AWS
-  attaches its default `INTERNET_EGRESS` connector and sandboxed code can reach
-  the public internet. An invalid connector ARN fails the MicroVM launch.
+  Always set `LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN` in production. In the worker application the variable is optional, and leaving it unset causes AWS to attach `INTERNET_EGRESS` so sandboxed code can reach the public internet. The Langfuse Helm chart enforces setting it when `sandbox.provider` is `lambda-microvm`.
 </Callout>
 
-</Step>
+### Configure the worker [#configure-sandbox-worker]
 
-<Step>
+Sandbox variables belong on the **worker** only:
 
-### Enable and verify Halo [#turn-on-the-assistant]
-
-After the model and MCP connection work, and after any optional sandbox setup, enable Halo on web and worker:
-
-```bash
-LANGFUSE_IN_APP_AGENT_ENABLED=true
-```
-
-Unset or `false` hides Halo even when **AI Features** is enabled for the organization. Workers with this variable consume Halo's run queue. Leave it unset on ingestion-only workers.
-
-Then:
-
-1. Sign in as an organization owner or administrator.
-2. Open organization **Settings** and enable **AI Features**.
-3. Open Halo in a project.
-4. Ask it to summarize a recent trace and confirm the run moves from queued to running to complete.
-5. If you configured a sandbox, ask it to write a file.
-
-<Callout type="info">
-  Self-hosted deployment telemetry reports `assistantRuns`, the number of
-  Halo runs started in the reporting window. It does not include Halo
-  conversations, prompts, or project data. Langfuse OSS deployments can opt out
-  by setting `TELEMETRY_ENABLED=false` on all application containers. Enterprise
-  self-hosted telemetry is required for license compliance, and Government
-  self-hosted deployments send no telemetry. See [Self-hosted
-  telemetry](/self-hosting/security/telemetry) for the complete field list.
-</Callout>
-
-</Step>
-
-</Steps>
-
-## Deployment recipes [#deployment-recipes]
-
-### Docker Compose
-
-Add the model, activation, and MCP variables to `.env`. The shipped Compose file forwards each value to the correct service.
-
-```bash filename=".env"
-LANGFUSE_AI_PROVIDER=<bedrock|anthropic|openai|vertex>
-LANGFUSE_AI_MODEL=<model-id>
-# Optional, a cheaper model for supplementary calls such as conversation titles
-LANGFUSE_AI_SMALL_MODEL=<small-model-id>
-# Required for Anthropic and OpenAI-compatible providers
-LANGFUSE_AI_API_KEY=<api-key>
-
-LANGFUSE_MCP_BASE_URL=http://langfuse-web:3000
-LANGFUSE_MCP_ALLOWED_HOSTS=langfuse-web
-
-LANGFUSE_IN_APP_AGENT_ENABLED=true
-```
-
-Recreate both services after changing `.env`. A restart does not re-interpolate environment variables.
-
-### Kubernetes
-
-The [Langfuse Helm chart](/self-hosting/deployment/kubernetes-helm) exposes Halo under `langfuse.aiFeatures` from chart `v2.1.0`. The chart renders each variable on the services that read it, so you do not split them between web and worker yourself. For Bedrock, attach the workload role with `langfuse.serviceAccount.annotations`. For Vertex on GKE, attach a Workload Identity service account the same way.
+<Tabs items={["Kubernetes (Helm)", "Environment variables"]}>
+<Tab>
 
 ```yaml filename="values.yaml"
 langfuse:
   aiFeatures:
-    provider: bedrock
-    model: eu.anthropic.claude-opus-5
-    # Optional, a cheaper model for supplementary calls such as conversation titles
-    smallModel: eu.anthropic.claude-haiku-4-5-20251001-v1:0
-    bedrockRegion: eu-west-1
     inAppAgent:
-      enabled: true
-      mcp:
-        useInternalWebUrl: true
-      # Optional, requires the AWS resources from the sandbox step
       sandbox:
         provider: lambda-microvm
-        imageIdentifier: arn:aws:lambda:eu-west-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
-        executionRoleArn: arn:aws:iam::<account-id>:role/<execution-role>
-        region: eu-west-1
-        egressNetworkConnectorArn: arn:aws:lambda:eu-west-1:<account-id>:network-connector:<connector>
-  serviceAccount:
-    annotations:
-      eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/<langfuse-role>
+        imageIdentifier: arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
+        executionRoleArn: arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
+        region: eu-central-1
+        egressNetworkConnectorArn: arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id> # required by chart
 ```
 
-`inAppAgent.mcp.useInternalWebUrl` points the worker's MCP calls at the in-cluster web Service and allows that hostname on web. It sets `LANGFUSE_MCP_BASE_URL` and leaves `NEXTAUTH_URL` alone, which the worker also uses for links in emails and Slack notifications.
-
-The chart gives web and worker one shared ServiceAccount, so both services assume the same IAM role. Scope it to Bedrock invoke and, if used, the MicroVM permissions above. For Vertex, grant `aiplatform.endpoints.predict` on that identity.
-
-For settings the chart does not expose, use `langfuse.additionalEnv`, which applies to web and worker. Pass `LANGFUSE_AI_VERTEX_LOCATION` this way when you need a location other than `global`.
-
-### AWS (Terraform)
-
-The [Langfuse Terraform module for AWS](https://github.com/langfuse/langfuse-terraform-aws) supports Halo from `v1.2.0`. It configures the model, grants Bedrock invoke on the Langfuse IAM role, and optionally creates the sandbox. The module deploys the Helm chart, so it fills in the values above for you.
-
-```hcl
-module "langfuse" {
-  # ...
-  app_version = "4.28.0" # or newer
-
-  enable_ai_features   = true
-  ai_features_provider = "bedrock"
-  ai_features_model    = "eu.anthropic.claude-opus-5"
-  enable_in_app_agent  = true
-
-  # Optional, a cheaper model for supplementary calls such as conversation titles
-  ai_features_small_model = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
-
-  # Optional, isolated file and code execution
-  enable_agent_sandbox_microvm = true
-}
-```
-
-The sandbox runs in an isolated VPC with no route to the Langfuse VPC or the internet, shared with the [code evaluator](/self-hosting/configuration/code-evaluators) runners. Each workload gets its own deny-all security group. The module does not build the MicroVM image, so run the [build script](#build-the-microvm-image) after `terraform apply`.
-
-### Generic environment variables
-
-Apply the shared model configuration and activation variable to both services:
+</Tab>
+<Tab>
 
 ```bash
-LANGFUSE_AI_PROVIDER=<bedrock|anthropic|openai|vertex>
-LANGFUSE_AI_MODEL=<model-id>
-# Optional, a cheaper model for supplementary calls such as conversation titles
-LANGFUSE_AI_SMALL_MODEL=<small-model-id>
-LANGFUSE_IN_APP_AGENT_ENABLED=true
+LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER=arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EXECUTION_ROLE_ARN=arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_REGION=eu-central-1
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN=arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id>
 ```
 
-Add provider-specific `LANGFUSE_AI_*` variables to both services. Set `LANGFUSE_MCP_BASE_URL` only on worker and `LANGFUSE_MCP_ALLOWED_HOSTS` only on web. Add `LANGFUSE_IN_APP_AGENT_SANDBOX_*` variables only to workers that run the sandbox.
+</Tab>
+</Tabs>
 
-## Operations and reference [#operations-and-reference]
+When `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm` is set, the worker fails at boot if `IMAGE_IDENTIFIER`, `EXECUTION_ROLE_ARN`, or `REGION` is missing. If `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER` itself is unset, the worker boots and runs without a sandbox even if the other sandbox variables are set.
 
 ### Upgrade the sandbox image
 
-[Rebuild and republish](#build-the-microvm-image) the MicroVM image whenever you upgrade Langfuse. Build it from the same Langfuse release so its tools stay aligned with the worker. Keep the build artifact and AWS resources as part of the deployment.
+MicroVM images are version-locked to your Langfuse release. Whenever you upgrade Langfuse, check out the new release tag and re-run `packages/in-app-agent-sandbox-runtime/build-microvm-image.sh` with the same `MICROVM_IMAGE_NAME`. The script updates the image at the same ARN, so you do not need to change worker configuration.
+
+## Operations and reference [#operations-and-reference]
 
 ### Trace Halo in your own instance [#trace-the-assistant-in-your-own-instance]
 
-To record Halo runs as traces, set `LANGFUSE_AI_FEATURES_PROJECT_ID` on web and worker to the ID of a project on the same Langfuse deployment:
+To record Halo and Ask AI model calls and tool calls as traces inside your own Langfuse instance, set `LANGFUSE_AI_FEATURES_PROJECT_ID` to a project ID on that instance on **both web and worker**. Traces are written directly through internal ingestion (no API keys required). Leave unset to record nothing.
 
-```bash
-LANGFUSE_AI_FEATURES_PROJECT_ID=<project-id>
-```
-
-Halo turns and Ask AI completions then appear as traces in that project, tagged with the source project. Langfuse writes them through its internal ingestion path, so no API keys or outbound requests are required. Leave the variable unset to record nothing.
-
-<Callout type="warning">
-  Use a dedicated project. Halo traces contain prompts, tool calls, model
-  output, and data read from other projects. Anyone with access to the target
-  project can read that data.
-</Callout>
+On Docker Compose, `docker-compose.yml` does not forward `LANGFUSE_AI_FEATURES_PROJECT_ID` by default; add it to both `langfuse-web` and `langfuse-worker` environment blocks if you want self-tracing.
 
 ### Conversation retention [#conversation-retention]
 
-Halo conversations follow the project's [data retention policy](/docs/administration/data-retention#halo-conversations). Automatic conversation retention requires an Enterprise license and a configured project retention period.
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "full",
+    enterprise: "full",
+    selfHosted: "ee",
+  }}
+/>
 
-The worker's conversation retention cleaner is enabled by default and runs independently of Halo enablement and ingestion retention. Setting `LANGFUSE_IN_APP_AGENT_ENABLED=false` or `QUEUE_CONSUMER_DATA_RETENTION_QUEUE_IS_ENABLED=false` does not pause it. To pause conversation retention, set `LANGFUSE_IN_APP_AGENT_RETENTION_CLEANER_ENABLED=false` on every worker.
+Automatic deletion of expired Halo conversations follows [project data retention](/docs/administration/data-retention#halo-conversations).
 
-Conversations with unfinished runs are excluded until those runs finish or are reconciled. Keep `LANGFUSE_IN_APP_AGENT_INTEGRITY_RUNNER_ENABLED` unset or `true` on at least one worker, including after disabling Halo. This runner reconciles stale runs without executing agent work. Cleanup also waits until run-specific MCP API keys have been revoked before deleting conversations and their runs and events.
+- **Retention cleaner:** Enabled by default on workers independently of Halo enablement and trace retention. Set `LANGFUSE_IN_APP_AGENT_RETENTION_CLEANER_ENABLED=false` on every worker to pause it.
+- **Integrity runner:** Reconciles stale or interrupted runs so they do not block retention; runs unless `LANGFUSE_IN_APP_AGENT_INTEGRITY_RUNNER_ENABLED=false` is set, regardless of `LANGFUSE_IN_APP_AGENT_ENABLED`. Keep enabled on at least one worker.
 
-### Full configuration reference
+### Run limits and telemetry [#run-limits]
 
-See [Halo environment variables](/self-hosting/configuration#langfuse-assistant) for defaults, limits, and optional settings.
+Halo enforces fixed run limits:
 
-For common setup failures, see [Troubleshoot the self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo).
+- **Queue timeout:** 5 minutes (if no worker picks up the run).
+- **Maximum run duration:** 15 minutes.
+- **Maximum steps per turn:** 20.
+- **Tool approval TTL:** 24 hours.
+
+Concurrency limits can be tuned in the [Halo environment variable reference](/self-hosting/configuration#langfuse-assistant).
+
+<Callout type="info">
+  Self-hosted [usage telemetry](/self-hosting/security/telemetry) includes a weekly count of Halo runs (`assistantRuns`), with no prompts, messages, or project data.
+</Callout>
+
+### Further reading
+
+- [Halo environment variable reference](/self-hosting/configuration#langfuse-assistant)
+- [Troubleshoot self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo)
+- [Halo feature documentation](/docs/api-and-data-platform/features/halo)
