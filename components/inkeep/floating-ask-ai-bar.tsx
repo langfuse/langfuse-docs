@@ -43,6 +43,7 @@ const ASK_AI_BAR_HIDDEN_PATHS: ReadonlyArray<RegExp> = [
   /^\/kr(\/|$)/,
   /^\/reinvent(\/|$)/,
   /^\/wrapped(\/|$)/,
+  /^\/advent(\/|$)/,
 ];
 
 function isBarHidden(pathname: string): boolean {
