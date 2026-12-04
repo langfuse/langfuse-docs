@@ -56,7 +56,7 @@ Langfuse reads messages from generation input and output in these formats. The *
 
 Providers without their own format, such as Amazon Bedrock, Mistral, and Cohere, are read by generic detection.
 
-Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first format that recognizes the messages reads them. If none does, a string becomes a text message, and other values are kept as structured data.
+Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first format that recognizes the messages reads them. If none does, a string becomes a text message, and other values are kept as structured data. If messages from your provider or framework don't show correctly, let us know in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21536).
 
 ### Normalized messages [#normalized-messages]
 
@@ -115,6 +115,8 @@ If the **Messages** tab is empty or incomplete, or trace evaluations skip a trac
 | No `generation` observations                                                                     | Log each LLM call as a generation                                                                |
 | Generation input and output are empty                                                            | Set them on the generation, not on a parent span                                                 |
 | More than 1,000 generation and tool observations, or messages over 1 million characters in total | [Split the work into smaller traces](/faq/all/trace-has-no-messages#stay-within-the-size-limits) |
+
+If none of these causes applies, let us know in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21536).
 
 ## GitHub Discussions
 
