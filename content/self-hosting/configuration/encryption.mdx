@@ -70,9 +70,7 @@ In addition to in-transit and at-rest encryption, sensitive data is also encrypt
   key](/self-hosting/license-key) to activate it.
 </Callout>
 
-Langfuse can encrypt every object it writes to the [event upload bucket](/self-hosting/deployment/infrastructure/blobstorage) before upload. The bucket then holds only ciphertext, so storage administrators and anyone with read access to the bucket cannot read trace content. Unlike server-side encryption (`LANGFUSE_S3_EVENT_UPLOAD_SSE`), the key never reaches the storage service. It works the same on every supported backend: Amazon S3, S3-compatible stores such as MinIO or SeaweedFS, Azure Blob Storage, Google Cloud Storage, and OCI Object Storage.
-
-This covers everything in the event upload bucket: ingestion event files, raw OpenTelemetry spans (`otel/`), evaluation inputs (`evals/`), and temporary trace transcripts (`events-dispatch/`).
+Langfuse can encrypt every object it writes to the [event upload bucket](/self-hosting/deployment/infrastructure/blobstorage) before upload. The bucket then holds only ciphertext, so storage administrators and anyone with read access to the bucket cannot read trace content. Unlike server-side encryption (`LANGFUSE_S3_EVENT_UPLOAD_SSE`), the key never reaches the storage service. This is supported on all compatible blob storage backends.
 
 ### Configuration
 
@@ -84,14 +82,6 @@ Set these variables on both the Langfuse Web and Langfuse Worker containers.
 | `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_REJECT_PLAINTEXT` | `false`            | Set to `true` to fail reads of unencrypted objects. Turn it on once no plaintext objects are left, or from the start on a fresh installation.                                              |
 | `ENCRYPTION_KEY`                                       | Required           | Key-encryption key. It wraps the data key that encrypts the objects. Already required for every deployment; see [configuration](/self-hosting/configuration).                              |
 
-<Callout type="warning">
-  Turn encryption on in its own rollout, after every Langfuse Web and Langfuse
-  Worker container runs a version that supports it. Older containers cannot
-  read encrypted objects, so jobs they pick up during a mixed rollout fail. For
-  the same reason, do not downgrade below that version while encrypted objects
-  remain in the bucket.
-</Callout>
-
 ### How it works
 
 - Each object is compressed with zstd and encrypted with AES-256-GCM under its own key, derived from one instance-wide data key. Encrypted objects start with `LFE1` and are stored as `application/octet-stream`.
@@ -101,7 +91,7 @@ Set these variables on both the Langfuse Web and Langfuse Worker containers.
 
 ### Turning it off
 
-Langfuse decrypts objects only while `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED` is `true`. With the setting off, encrypted objects cannot be read, and jobs that still reference them fail. Turn it off only after your [lifecycle rule](#lifecycle-rules) has expired all encrypted objects. With the setting on, Langfuse also needs a valid Enterprise license to start.
+Langfuse decrypts objects only while `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED` is `true`. With the setting off, encrypted objects cannot be read, and jobs that still reference them fail. Turn it off only after your [lifecycle rule](#lifecycle-rules) has expired all encrypted objects.
 
 ### Keys and backups [#keys-and-backups]
 
@@ -121,5 +111,5 @@ Encrypted objects stay readable only as long as their key exists, and Langfuse n
 ### What stays unencrypted
 
 - Object keys. They contain project, trace, observation, and event IDs, never content.
-- The media bucket and batch export buckets. Use the bucket's own encryption at rest for those.
+- The media bucket and batch export buckets. Use the bucket's own encryption at rest for those or disable those features.
 - Data in ClickHouse, Postgres, and Redis. See [encryption at rest](#encryption-at-rest).
