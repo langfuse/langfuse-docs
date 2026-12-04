@@ -47,7 +47,7 @@ function HeroCopy() {
         id="govern-your-ai"
         data-toc-title="Langfuse for Government"
         // The offset is taller than the page above the heading, so its "On this page" link returns to the top.
-        className="mt-4 max-w-[16ch] scroll-mt-[100vh] text-balance text-[40px] leading-[1.04] tracking-[-0.02em] text-text-primary sm:text-[60px]"
+        className="isolate mt-4 max-w-[16ch] scroll-mt-[100vh] text-balance text-[40px] leading-[1.04] tracking-[-0.02em] text-text-primary sm:text-[60px]"
       >
         Govern your AI <Highlight>inside your walls</Highlight>.
       </h2>
