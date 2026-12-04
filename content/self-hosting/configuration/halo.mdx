@@ -52,10 +52,13 @@ Choose your deployment method to get Halo running with Langfuse MCP tools (no ex
 Add the model, MCP, and Halo variables to `.env` alongside `docker-compose.yml`:
 
 ```bash filename=".env"
-LANGFUSE_AI_PROVIDER=anthropic          # or: bedrock, openai, vertex
+# Supported providers: bedrock, anthropic, openai, vertex
+LANGFUSE_AI_PROVIDER=anthropic
 LANGFUSE_AI_MODEL=claude-opus-5
-LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5 # optional; also used by Ask AI
-LANGFUSE_AI_API_KEY=sk-ant-...          # omit for bedrock and vertex
+# Optional; also used by Ask AI
+LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5
+# Required for anthropic and openai; omit for bedrock and vertex
+LANGFUSE_AI_API_KEY=sk-ant-...
 
 # Worker-to-web MCP routing (required when NEXTAUTH_URL is localhost)
 LANGFUSE_MCP_BASE_URL=http://langfuse-web:3000
@@ -186,8 +189,10 @@ If you run split-role worker pools and want specific workers not to execute Halo
 ```bash
 LANGFUSE_AI_PROVIDER=bedrock
 LANGFUSE_AI_MODEL=eu.anthropic.claude-opus-5
-LANGFUSE_AI_SMALL_MODEL=eu.anthropic.claude-haiku-4-5-20251001-v1:0 # optional
-LANGFUSE_AI_AWS_BEDROCK_REGION=eu-central-1 # optional when the workload runs in this Region
+# Optional; also used by Ask AI
+LANGFUSE_AI_SMALL_MODEL=eu.anthropic.claude-haiku-4-5-20251001-v1:0
+# Optional when the workload already runs in this Region
+LANGFUSE_AI_AWS_BEDROCK_REGION=eu-central-1
 ```
 
 - Authenticate via the AWS credential chain (IRSA on EKS, ECS task role, EC2 instance role, or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`). Do not set `LANGFUSE_AI_API_KEY`.
@@ -219,12 +224,13 @@ Restrict `Resource` to the specific foundation model and inference profile ARNs 
 ```bash
 LANGFUSE_AI_PROVIDER=anthropic
 LANGFUSE_AI_MODEL=claude-opus-5
-LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5 # optional
+# Optional; also used by Ask AI
+LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5
 LANGFUSE_AI_API_KEY=sk-ant-...
 # Optional: route through an Anthropic-compatible gateway
-LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
+# LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
 # Optional: JSON object of string header names and string values
-LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
+# LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
 ```
 
 </Tab>
@@ -233,12 +239,13 @@ LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
 ```bash
 LANGFUSE_AI_PROVIDER=openai
 LANGFUSE_AI_MODEL=gpt-5.4
-LANGFUSE_AI_SMALL_MODEL=gpt-5.4-mini # optional
+# Optional; also used by Ask AI
+LANGFUSE_AI_SMALL_MODEL=gpt-5.4-mini
 LANGFUSE_AI_API_KEY=sk-...
 # Optional: route through an OpenAI-compatible gateway (include /v1)
-LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
+# LANGFUSE_AI_BASE_URL=https://gateway.internal/v1
 # Optional: JSON object of string header names and string values
-LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
+# LANGFUSE_AI_EXTRA_HEADERS='{"x-gateway-key":"secret"}'
 # Optional: override Responses vs Chat Completions
 # LANGFUSE_AI_USE_RESPONSES_API=true
 ```
@@ -253,9 +260,12 @@ Available from Langfuse `>=v4.39.0`. Works with Anthropic Claude and Google Gemi
 
 ```bash
 LANGFUSE_AI_PROVIDER=vertex
-LANGFUSE_AI_MODEL=claude-opus-5              # or a Gemini ID, e.g. gemini-2.5-pro
-LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5     # optional
-LANGFUSE_AI_VERTEX_LOCATION=global           # optional; defaults to global
+# Claude or Gemini model ID, e.g. claude-opus-5 or gemini-2.5-pro
+LANGFUSE_AI_MODEL=claude-opus-5
+# Optional; also used by Ask AI
+LANGFUSE_AI_SMALL_MODEL=claude-haiku-4-5
+# Optional; defaults to global
+LANGFUSE_AI_VERTEX_LOCATION=global
 ```
 
 - Authenticate via Google Application Default Credentials (GKE Workload Identity, Cloud Run or Compute Engine service account, or `GOOGLE_APPLICATION_CREDENTIALS`). Do not set `LANGFUSE_AI_API_KEY`.
