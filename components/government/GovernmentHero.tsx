@@ -49,7 +49,7 @@ function HeroCopy() {
         // The offset is taller than the page above the heading, so its "On this page" link returns to the top.
         className="isolate mt-3 max-w-[16ch] scroll-mt-[100vh] text-balance text-[40px] leading-[1.04] tracking-[-0.02em] text-text-primary sm:text-[60px]"
       >
-        Govern your AI <Highlight>inside your walls</Highlight>.
+        Govern AI agents <Highlight>inside your walls</Highlight>.
       </h2>
       <p className="mt-4 max-w-[46ch] text-[18px] leading-[1.4] text-text-secondary">
         State-of-the-art AI engineering platform that fits your security needs.

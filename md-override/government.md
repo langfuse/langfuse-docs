@@ -3,7 +3,7 @@ title: Langfuse for Government
 description: State-of-the-art AI engineering platform that fits your security needs. Self-hosted and fully air-gapped, on FIPS validated cryptographic modules, with no telemetry.
 ---
 
-# Govern your AI inside your walls
+# Govern AI agents inside your walls
 
 Langfuse for Government (self-hosted)
 
