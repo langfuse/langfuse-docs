@@ -103,7 +103,7 @@ Set these variables on both the Langfuse Web and Langfuse Worker containers.
 
 Langfuse decrypts objects only while `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED` is `true`. With the setting off, encrypted objects cannot be read, and jobs that still reference them fail. Turn it off only after your [lifecycle rule](#lifecycle-rules) has expired all encrypted objects. With the setting on, Langfuse also needs a valid Enterprise license to start.
 
-### Keys and backups
+### Keys and backups [#keys-and-backups]
 
 <Callout type="warning">
   Do not change `ENCRYPTION_KEY` and keep backups of the Postgres
@@ -114,7 +114,7 @@ Langfuse decrypts objects only while `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLE
 
 If an object cannot be decrypted, for example because it was modified, the job that reads it fails without retrying.
 
-### Lifecycle rules
+### Lifecycle rules [#lifecycle-rules]
 
 Encrypted objects stay readable only as long as their key exists, and Langfuse never deletes objects under `otel/` and `evals/` itself. Add a [bucket lifecycle rule](/self-hosting/deployment/infrastructure/blobstorage#bucket-lifecycle-policies) that expires objects in the event upload bucket, including these paths.
 
