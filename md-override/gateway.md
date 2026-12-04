@@ -26,7 +26,7 @@ Figure: AI Gateway overview.
 
 - **See all spend.** Monitor and govern all AI spend in real time, not when the monthly invoice arrives. The [spend dashboard](/docs/gateway/features/analytics) shows cost by model, user and key, [attributed](/docs/gateway/features/api-keys#key-metadata) to each person, service or team.
 - **Cap model costs.** Set daily, weekly or monthly [budgets](/docs/gateway/features/budgets). Requests stop at the limit, with [email warnings](/docs/gateway/features/budgets#email-alerts) at 85% and 95%.
-- **Govern access and data.** [Approve models](/docs/gateway/features/models#manage-models) centrally and limit each key to the models it needs. [Revoke keys](/docs/gateway/features/api-keys#key-types) instantly, and add [guardrails](/docs/gateway/features/guardrails) for PII and secrets.
+- **Govern access and data.** [Approve models](/docs/gateway/features/models#model-access-policies) centrally with access policies and limit each key to the models it needs. [Revoke keys](/docs/gateway/features/api-keys#key-types) instantly, and add [guardrails](/docs/gateway/features/guardrails) for PII and secrets.
 - **Improve AI usage.** Learn what your teams use AI for, what works and what wastes money, so you can make it better. Every call becomes a [Langfuse trace](/docs/gateway/features/tracing#ingestion-modes) you can run [evals](/docs/evaluation/overview) on, or [ask Halo](/docs/api-and-data-platform/features/halo) about.
 
 ## Get everything you need in a gateway, included in Langfuse
@@ -35,7 +35,7 @@ Figure: AI Gateway overview.
 - **[Gateway keys](/docs/gateway/features/api-keys):** Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.
 - **[Spend dashboard](/docs/gateway/features/analytics):** Real-time spend by model, provider, user and key, instead of a delayed monthly invoice. Get alerted when spend approaches or exceeds a threshold.
 - **[Budgets](/docs/gateway/features/budgets):** Avoid overspending by setting spend limits per key, per user, or for the whole organization. Get notified before hitting the limit.
-- **[Model controls](/docs/gateway/features/models):** Turn models on or off per provider connection and limit each gateway key to certain models.
+- **[Model controls](/docs/gateway/features/models#model-access-policies):** Decide which models each group, user, or API key can call with model access policies and per-key patterns.
 - **[Guardrails](/docs/gateway/features/guardrails):** Block, redact or log PII, secrets, prompt injection and custom patterns in requests and responses.
 - **[Native Langfuse integration](/docs/gateway/features/tracing):** Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.
 
