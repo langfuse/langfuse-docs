@@ -9,15 +9,15 @@ Langfuse for Government (self-hosted)
 
 State-of-the-art AI engineering platform that fits your security needs. Fully air-gapped, on FIPS validated cryptographic modules.
 
-[Start free](/self-hosting), [Read the docs](/self-hosting/configuration/hardening#hardening-for-government)
+[Start free](/cloud), [Read docs](/self-hosting/configuration/hardening#hardening-for-government)
 
 Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary and the California Office of Data and Innovation.
 
-## Deliver high-quality agents, without data leaving your environment
+## Deploy high-quality AI agents, without data leaving your environment
 
-- **Account for every AI call.** Every model call and agent step is a [trace](/docs/observability/overview): who asked, what happened and why.
+- **Account for every AI call.** Every model call, agent step and [AI Gateway](/gateway) request is a [trace](/docs/observability/overview): who asked, what happened and why.
 - **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) on datasets before release, and score live traffic after it.
-- **Find and solve issues in real time.** [Topics](/docs/observability/features/topics) group traces by the problems they share, and [alerts](/docs/observability/features/alerts) notify your team when a metric crosses its threshold.
+- **Find and solve issues in real time.** [Topics](/docs/observability/features/topics) group traces by the problems they share, [dashboards](/docs/metrics/features/custom-dashboards) track them over time, and [alerts](/docs/observability/features/alerts) notify your team when a metric crosses its threshold.
 - **Runs inside your boundary.** Every component runs in your network, [fully air-gapped](/resources/engineering/air-gapped-llm-observability). No telemetry, no connection back.
 - **Open and inspectable.** An [MIT-licensed core](/handbook/chapters/open-source) your assessor can read, built on OpenTelemetry.
 
@@ -54,15 +54,9 @@ The optional [Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) (`lan
 
 > [Quote from GovTech Singapore]
 >
-> [Name], [Role], GovTech Singapore
+> [Name], [Role] at GovTech Singapore
 
-> [Quote from Allocore]
->
-> [Name], [Role], Allocore
-
-> [Quote from Arizona State University]
->
-> [Name], [Role], Arizona State University
+[All customer stories →](/users)
 
 ## Get started: same Helm chart, two settings
 

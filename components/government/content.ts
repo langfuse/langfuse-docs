@@ -19,7 +19,8 @@ import californiaOdiLogo from "./img/california-odi.png";
 import govtechLogo from "./img/govtech.png";
 import caryLogo from "./img/town-of-cary.png";
 
-export const START_FREE_HREF = "/self-hosting";
+// Same target as the header's "Start free", which shares the L shortcut.
+export const START_FREE_HREF = "/cloud";
 export const AIR_GAPPED_HREF =
   "/resources/engineering/air-gapped-llm-observability";
 export const DOCS_HREF =
@@ -51,13 +52,15 @@ export type GovernmentValueProp = {
   panel: GovernmentPanel;
 };
 
-// "Deliver high-quality agents, without data leaving your environment."
+// "Deploy high-quality AI agents, without data leaving your environment."
 export const valueProps: GovernmentValueProp[] = [
   {
     title: "Account for every AI call",
     panel: "trace",
     body: [
-      "Every model call and agent step is a ",
+      "Every model call, agent step and ",
+      { text: "AI Gateway", href: "/gateway" },
+      " request is a ",
       { text: "trace", href: "/docs/observability/overview" },
       ": who asked, what happened and why.",
     ],
@@ -76,7 +79,12 @@ export const valueProps: GovernmentValueProp[] = [
     panel: "issues",
     body: [
       { text: "Topics", href: "/docs/observability/features/topics" },
-      " group traces by the problems they share, and ",
+      " group traces by the problems they share, ",
+      {
+        text: "dashboards",
+        href: "/docs/metrics/features/custom-dashboards",
+      },
+      " track them over time, and ",
       { text: "alerts", href: "/docs/observability/features/alerts" },
       " notify your team when a metric crosses its threshold.",
     ],
@@ -175,32 +183,16 @@ export const openRows: PanelRow[] = [
   { label: "Source", value: "GitHub" },
 ];
 
-// Customer quotes. PLACEHOLDERS: no government reference is cleared yet.
-// Replace every bracketed value with the approved quote and attribution
+// Customer quote. PLACEHOLDER: no government reference is cleared yet.
+// Replace the bracketed values with the approved quote and attribution
 // before this page ships.
-export const customerQuotes = [
-  {
-    org: "GovTech Singapore",
-    logo: govtechLogo,
-    logoHeight: 34,
-    quote: "[Quote from GovTech Singapore]",
-    person: "[Name], [Role]",
-  },
-  {
-    org: "Allocore",
-    logo: allocoreLogo,
-    logoHeight: 18,
-    quote: "[Quote from Allocore]",
-    person: "[Name], [Role]",
-  },
-  {
-    org: "Arizona State University",
-    logo: asuLogo,
-    logoHeight: 36,
-    quote: "[Quote from Arizona State University]",
-    person: "[Name], [Role]",
-  },
-];
+export const customerQuote = {
+  quote: "[Quote from GovTech Singapore]",
+  attribution: "[Name], [Role] at GovTech Singapore",
+  logo: govtechLogo,
+  logoAlt: "GovTech Singapore logo",
+  logoHeight: 44,
+};
 
 // Security and compliance: the Enterprise controls government teams buy.
 
