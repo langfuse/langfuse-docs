@@ -1,52 +1,142 @@
 /* /government: the value prop panels. */
 
-/* Trace tree in the value prop panel. */
-.traceTree {
+/* Trace view in the value prop panel, modeled on the Langfuse trace tree. */
+.traceBadges {
   display: flex;
-  flex-direction: column;
-  border: 1px solid var(--app-line);
-  border-radius: 6px;
-  background: var(--app-raised);
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--app-line);
 }
 
-.traceRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  border-top: 1px solid var(--app-line);
+.traceBadge {
+  padding: 2px 8px;
+  border: 1px solid var(--app-line);
+  border-radius: 4px;
+  background: var(--app-raised);
+  color: var(--app-text-soft);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.traceRow:first-child {
-  border-top: 0;
+.traceTree {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+
+.traceRow {
+  --row: 56px;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  height: var(--row);
+  padding-top: 8px;
+  padding-right: 20px;
 }
 
 .traceRowActive {
   background: var(--app-chip);
 }
 
-.traceName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* An L from the row `--span` rows up into this row's icon (centered 18px
+   from the row top). It starts just below that row's icon. */
+.traceConnector {
+  position: absolute;
+  top: calc(30px - var(--span) * var(--row));
+  width: 10px;
+  height: calc(var(--span) * var(--row) - 12px);
+  border-bottom: 1px solid var(--app-control-line);
+  border-left: 1px solid var(--app-control-line);
 }
 
-.traceTime {
-  margin-left: auto;
+.traceIcon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.traceIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.trace-agent {
+  color: #7c3aed;
+}
+
+.trace-generation {
+  color: #db2777;
+}
+
+.trace-tool {
+  color: #ea580c;
+}
+
+.trace-retriever {
+  color: #0d9488;
+}
+
+.trace-guardrail {
+  color: #2563eb;
+}
+
+.traceText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.traceName {
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.traceMeta {
+  display: flex;
+  overflow: hidden;
+  white-space: nowrap;
+  gap: 0 10px;
   color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 
-.traceKind {
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--app-chip);
-  color: var(--app-text-muted);
-  font-size: 12px;
-  line-height: 16px;
+/* Alert chart in the value prop panel. */
+.alertChart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.alertLine {
+  fill: none;
+  stroke: var(--app-data);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.alertThreshold {
+  stroke: var(--app-chip-revoked-text);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.alertDot {
+  fill: var(--app-chip-revoked-text);
 }
 
 /* Two-column settings list in the value prop panels. */

@@ -39,12 +39,7 @@ export const customerLogos: CustomLogo[] = [
   },
 ];
 
-export type GovernmentPanel =
-  | "trace"
-  | "evals"
-  | "issues"
-  | "boundary"
-  | "open";
+export type GovernmentPanel = "trace" | "evals" | "alert" | "boundary" | "open";
 
 export type GovernmentValueProp = {
   title: string;
@@ -71,12 +66,19 @@ export const valueProps: GovernmentValueProp[] = [
     body: [
       "Run ",
       { text: "evaluations", href: "/docs/evaluation/overview" },
-      " on datasets before release, and score live traffic after it.",
+      " as ",
+      {
+        text: "experiments",
+        href: "/docs/evaluation/experiments/experiments-via-ui",
+      },
+      " on datasets before release, and ",
+      { text: "score", href: "/docs/evaluation/scores/overview" },
+      " live traffic after it.",
     ],
   },
   {
     title: "Find and solve issues in real time",
-    panel: "issues",
+    panel: "alert",
     body: [
       { text: "Topics", href: "/docs/observability/features/topics" },
       " group traces by the problems they share, ",
@@ -110,21 +112,54 @@ export const valueProps: GovernmentValueProp[] = [
 ];
 
 // Mock data for the product panels. Names, models and numbers are invented.
-export const traceSpans = [
-  { name: "benefits-agent", depth: 0, kind: "agent", ms: "4.82s" },
-  { name: "retrieve-policy", depth: 1, kind: "retriever", ms: "0.61s" },
-  { name: "llm-plan", depth: 1, kind: "generation", ms: "1.34s" },
-  { name: "check-eligibility", depth: 1, kind: "tool", ms: "0.88s" },
-  { name: "llm-answer", depth: 1, kind: "generation", ms: "1.71s" },
-  { name: "pii-check", depth: 2, kind: "guardrail", ms: "0.04s" },
-] as const;
 
-export const traceStats = [
-  { label: "Steps", value: "6" },
-  { label: "Duration", value: "4.82s" },
+// One trace as the Langfuse trace view shows it: a tree of observations, each
+// with latency and, for generations, tokens and cost.
+export type TraceObservation = {
+  name: string;
+  type: "agent" | "retriever" | "generation" | "tool" | "guardrail";
+  depth: number;
+  latency: string;
+  usage?: string;
+  cost?: string;
+  error?: boolean;
+};
+
+export const traceObservations: TraceObservation[] = [
+  {
+    name: "benefits-agent",
+    type: "agent",
+    depth: 0,
+    latency: "4.82s",
+    cost: "\u2211 $0.0214",
+  },
+  { name: "retrieve-policy", type: "retriever", depth: 1, latency: "0.61s" },
+  {
+    name: "llm-plan",
+    type: "generation",
+    depth: 1,
+    latency: "1.34s",
+    usage: "3,210 \u2192 184",
+    cost: "$0.0081",
+  },
+  {
+    name: "check-eligibility",
+    type: "tool",
+    depth: 2,
+    latency: "0.88s",
+  },
+  {
+    name: "llm-answer",
+    type: "generation",
+    depth: 1,
+    latency: "1.71s",
+    usage: "4,102 \u2192 428",
+    cost: "$0.0133",
+  },
+  { name: "pii-check", type: "guardrail", depth: 1, latency: "0.04s" },
 ];
 
-export const traceUser = "user: caseworker-214";
+export const traceBadges = ["user: caseworker-214", "4.82s", "$0.0214"];
 
 export const evalStats = [
   { label: "Correctness", value: "0.94" },
@@ -142,17 +177,22 @@ export const evalScores = [
   { name: "annotation queue", value: 0.62, label: "240 reviewed" },
 ];
 
-export const issuesStats = [
-  { label: "Alerts firing", value: "1" },
-  { label: "Issue topics", value: "14" },
+// One alert in its firing state: p95 latency of the eligibility tool.
+export const alertStats = [
+  { label: "p95 latency", value: "9.4s" },
+  { label: "Threshold", value: "> 8s" },
 ];
 
-export const issuesRows: PanelRow[] = [
-  { label: "Eligibility tool timeout", value: "64 traces", flag: true },
-  { label: "Outdated policy cited", value: "41 traces" },
-  { label: "Missing case number", value: "27 traces" },
-  { label: "Answer in wrong language", value: "12 traces" },
-  { label: "Unclear next step", value: "9 traces" },
+// Hourly p95 latency in seconds, oldest first. The last points cross 8s.
+export const alertSeries = [
+  4.1, 4.4, 3.9, 4.6, 4.2, 4.8, 4.5, 5.1, 4.7, 5.4, 6.2, 7.1, 8.6, 9.4,
+];
+export const alertThreshold = 8;
+
+export const alertChannels: PanelRow[] = [
+  { label: "Slack", value: "sent" },
+  { label: "PagerDuty", value: "paged" },
+  { label: "Webhook", value: "sent" },
 ];
 
 export type PanelRow = { label: string; value: string; flag?: boolean };

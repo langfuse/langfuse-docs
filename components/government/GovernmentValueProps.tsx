@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { Plus } from "lucide-react";
+import {
+  Bot,
+  FileSearch,
+  Fan,
+  Plus,
+  ShieldCheck,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import {
   BarRow,
   Chip,
@@ -14,52 +22,107 @@ import gatewayStyles from "@/components/gateway/Gateway.module.css";
 import { CornerBox } from "@/components/ui/corner-box";
 import { cn } from "@/lib/utils";
 import {
+  alertChannels,
+  alertSeries,
+  alertStats,
+  alertThreshold,
   boundaryRows,
   boundaryStats,
   evalRuns,
   evalScores,
   evalStats,
-  issuesRows,
-  issuesStats,
   openRows,
   openStats,
-  traceSpans,
-  traceStats,
-  traceUser,
+  traceBadges,
+  traceObservations,
   type GovernmentPanel,
   type GovernmentValueProp,
   type PanelRow,
+  type TraceObservation,
 } from "./content";
 import styles from "./Government.module.css";
 
 const g = gatewayStyles;
 
+const observationIcons: Record<TraceObservation["type"], LucideIcon> = {
+  agent: Bot,
+  retriever: FileSearch,
+  generation: Fan,
+  tool: Wrench,
+  guardrail: ShieldCheck,
+};
+
+// Indent per tree level, in px.
+const TREE_INDENT = 22;
+
+// Index of the row a connector starts from: the previous sibling or the parent.
+function previousLink(index: number) {
+  const depth = traceObservations[index].depth;
+  for (let j = index - 1; j >= 0; j--) {
+    if (traceObservations[j].depth <= depth) return j;
+  }
+  return index;
+}
+
+/** A trace as the Langfuse trace view shows it: an observation tree. */
 function TracePanel() {
+  const selected = 4;
   return (
     <>
-      <ScreenHeader title="benefits-agent" prefix="Trace">
+      <ScreenHeader title="benefits-agent" prefix="Trace /">
         <Chip>production</Chip>
       </ScreenHeader>
       <div className={cn(g.appBody, styles.panelBody)}>
-        <Stats stats={traceStats} />
-        <Section title="Agent steps" note={traceUser}>
-          <div className={cn(styles.traceTree, g.appFade)}>
-            {traceSpans.map((span, i) => (
+        <div className={styles.traceBadges}>
+          {traceBadges.map((badge) => (
+            <span key={badge} className={styles.traceBadge}>
+              {badge}
+            </span>
+          ))}
+        </div>
+        <div className={cn(styles.traceTree, g.appFade)}>
+          {traceObservations.map((obs, i) => {
+            const Icon = observationIcons[obs.type];
+            return (
               <div
-                key={span.name}
+                key={obs.name}
                 className={cn(
                   styles.traceRow,
-                  i === 4 && styles.traceRowActive,
+                  i === selected && styles.traceRowActive,
                 )}
-                style={{ paddingLeft: 16 + span.depth * 20 }}
+                style={{ paddingLeft: 12 + obs.depth * TREE_INDENT }}
               >
-                <span className={styles.traceKind}>{span.kind}</span>
-                <span className={styles.traceName}>{span.name}</span>
-                <span className={styles.traceTime}>{span.ms}</span>
+                {/* Connector from the parent's icon, or the previous
+                    sibling's line, down into this row's icon. */}
+                {obs.depth > 0 && (
+                  <span
+                    aria-hidden
+                    className={styles.traceConnector}
+                    style={
+                      {
+                        left: 21 + (obs.depth - 1) * TREE_INDENT,
+                        "--span": i - previousLink(i),
+                      } as React.CSSProperties
+                    }
+                  />
+                )}
+                <span
+                  className={cn(styles.traceIcon, styles[`trace-${obs.type}`])}
+                >
+                  <Icon aria-hidden />
+                </span>
+                <span className={styles.traceText}>
+                  <span className={styles.traceName}>{obs.name}</span>
+                  <span className={styles.traceMeta}>
+                    <span>{obs.latency}</span>
+                    {obs.usage && <span>{obs.usage}</span>}
+                    {obs.cost && <span>{obs.cost}</span>}
+                  </span>
+                </span>
               </div>
-            ))}
-          </div>
-        </Section>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -132,16 +195,58 @@ function PairTable({
   );
 }
 
-function IssuesPanel() {
+// Plot size in SVG units; the chart scales to the panel width.
+const CHART_W = 400;
+const CHART_H = 56;
+const CHART_MIN = 3;
+const CHART_MAX = 10;
+
+/** Hourly metric line with the alert threshold dashed across it. */
+function AlertChart() {
+  const step = CHART_W / (alertSeries.length - 1);
+  const y = (v: number) =>
+    CHART_H - ((v - CHART_MIN) / (CHART_MAX - CHART_MIN)) * CHART_H;
+  const points = alertSeries.map((v, i) => `${i * step},${y(v)}`).join(" ");
+  const last = alertSeries.length - 1;
+  return (
+    <svg
+      viewBox={`-4 -4 ${CHART_W + 8} ${CHART_H + 8}`}
+      className={styles.alertChart}
+      role="img"
+      aria-label="p95 latency rising above the 8 second threshold"
+    >
+      <line
+        x1={0}
+        x2={CHART_W}
+        y1={y(alertThreshold)}
+        y2={y(alertThreshold)}
+        className={styles.alertThreshold}
+      />
+      <polyline points={points} className={styles.alertLine} />
+      <circle
+        cx={last * step}
+        cy={y(alertSeries[last])}
+        r={4}
+        className={styles.alertDot}
+      />
+    </svg>
+  );
+}
+
+/** One alert in its firing state, as on the Alerts page. */
+function AlertPanel() {
   return (
     <>
-      <ScreenHeader title="Issues" prefix="Topics /">
-        <Chip>last 24h</Chip>
+      <ScreenHeader title="Eligibility tool latency" prefix="Alerts /">
+        <Chip revoked>ALERT</Chip>
       </ScreenHeader>
       <div className={cn(g.appBody, styles.panelBody)}>
-        <Stats stats={issuesStats} />
-        <Section title="Topics" note="Issues facet">
-          <PairTable head={["Topic", "Volume"]} rows={issuesRows} />
+        <Stats stats={alertStats} />
+        <Section title="p95 latency" note="Last 14 hours">
+          <AlertChart />
+        </Section>
+        <Section title="Notified" note="Automations">
+          <PairTable head={["Channel", "Status"]} rows={alertChannels} />
         </Section>
       </div>
     </>
@@ -183,7 +288,7 @@ function OpenPanel() {
 const panels: Record<GovernmentPanel, () => React.ReactElement> = {
   trace: TracePanel,
   evals: EvalsPanel,
-  issues: IssuesPanel,
+  alert: AlertPanel,
   boundary: BoundaryPanel,
   open: OpenPanel,
 };
