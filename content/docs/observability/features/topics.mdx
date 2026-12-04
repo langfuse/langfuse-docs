@@ -217,7 +217,7 @@ Add an [LLM connection](/docs/administration/llm-connection) under **Settings > 
 Use separate maps for different agents or workflows. For example, filter by `traceName` to group a support agent’s traces together. A 100% sample gives rare topics the best chance to appear. A lower rate reduces [analysis costs](#models-and-costs).
 
 <Callout type="info">
-  Topics needs recorded model conversations on `GENERATION` observations. Therefore,
+  Topics needs model messages recorded on `GENERATION` observations. Therefore,
   inputs and outputs need to be set.
 </Callout>
 
@@ -254,11 +254,11 @@ To investigate a specific period, choose **New snapshot** in the map picker and 
 
 ## Explore your topics [#explore]
 
-Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect the conversation and model calls.
+Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
 
 **Unassigned** includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content for the selected facet.
 
-Treat topics as starting points for investigation. Similar conversations can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
+Treat topics as starting points for investigation. Similar traces can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
 
 <Callout type="info">
   The scatter plot represents the traces used in the last grouping.

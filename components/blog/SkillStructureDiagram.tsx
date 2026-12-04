@@ -5,11 +5,8 @@ export function SkillStructureDiagram() {
     <figure className={`not-prose my-8 ${styles.figure}`}>
       <div className="border border-line-structure bg-surface-1 text-left">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-structure bg-surface-bg px-4 py-2.5">
-          <span className="font-mono text-xs font-medium text-text-primary">
+          <span className="text-xs font-medium text-text-primary">
             my-skill/
-          </span>
-          <span className="font-mono text-[11px] text-text-tertiary">
-            Agent Skill directory
           </span>
         </div>
 
@@ -18,10 +15,10 @@ export function SkillStructureDiagram() {
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
                 <div className="flex items-baseline gap-2">
-                  <span className="font-mono font-medium text-text-primary">
+                  <span className="font-medium text-text-primary">
                     SKILL.md
                   </span>
-                  <span className="font-mono text-[11px] text-text-tertiary">
+                  <span className="text-[11px] text-text-tertiary">
                     required
                   </span>
                 </div>
@@ -32,7 +29,7 @@ export function SkillStructureDiagram() {
 
               <div className="mt-2 divide-y divide-line-structure border border-line-structure bg-surface-bg">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-2">
-                  <span className="font-mono text-[11px] text-text-primary">
+                  <span className="text-[11px] text-text-primary">
                     YAML frontmatter (name, description)
                   </span>
                   <span className="text-[11px] text-text-secondary">
@@ -40,7 +37,7 @@ export function SkillStructureDiagram() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-2">
-                  <span className="font-mono text-[11px] text-text-primary">
+                  <span className="text-[11px] text-text-primary">
                     Markdown body
                   </span>
                   <span className="text-[11px] text-text-secondary">
@@ -52,12 +49,10 @@ export function SkillStructureDiagram() {
 
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
               <div className="flex items-baseline gap-2">
-                <span className="font-mono font-medium text-text-primary">
+                <span className="font-medium text-text-primary">
                   references/
                 </span>
-                <span className="font-mono text-[11px] text-text-tertiary">
-                  optional
-                </span>
+                <span className="text-[11px] text-text-tertiary">optional</span>
               </div>
               <span className="text-text-secondary">
                 Supporting docs opened on demand
@@ -66,12 +61,8 @@ export function SkillStructureDiagram() {
 
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
               <div className="flex items-baseline gap-2">
-                <span className="font-mono font-medium text-text-primary">
-                  scripts/
-                </span>
-                <span className="font-mono text-[11px] text-text-tertiary">
-                  optional
-                </span>
+                <span className="font-medium text-text-primary">scripts/</span>
+                <span className="text-[11px] text-text-tertiary">optional</span>
               </div>
               <span className="text-text-secondary">
                 Helper scripts executed for specific steps

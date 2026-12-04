@@ -53,26 +53,37 @@ Scores can be attached to traces, observations, sessions, or dataset runs. Every
 
 Evaluation methods are the functions that score traces, observations, sessions, or dataset runs. You can use a variety of evaluation methods to add [scores](#scores).
 
-| Method                                                                          | What                                                                       | Use when                                                                  |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)            | Use an LLM to evaluate outputs based on custom criteria                    | Subjective assessments at scale (tone, accuracy, helpfulness)             |
-| [Decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) | Ask typed questions and get structured answers                             | Typed verdicts at volume (classification, rubric levels, yes/no flags)    |
-| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)          | Run custom Python or TypeScript logic to score observations or experiments | Deterministic checks, structured output validation, custom business rules |
-| [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)              | Manually add scores to traces directly in the Langfuse UI                  | Quick quality spot checks, reviewing individual traces                    |
-| [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues)      | Structured human review workflows with customizable queues                 | Building ground truth, systematic labeling, team collaboration            |
-| [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)        | Programmatically add scores using the Langfuse API or SDK                  | Custom evaluation pipelines, deterministic checks, automated workflows    |
+| Method                                                                          | What                                                                                | Use when                                                                  |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)            | Use an LLM to evaluate outputs based on custom criteria                             | Subjective assessments at scale (tone, accuracy, helpfulness)             |
+| [Decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) | Ask typed questions and get structured answers                                      | Typed verdicts at volume (classification, rubric levels, yes/no flags)    |
+| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)          | Run custom Python or TypeScript logic to score observations, traces, or experiments | Deterministic checks, structured output validation, custom business rules |
+| [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)              | Manually add scores to traces directly in the Langfuse UI                           | Quick quality spot checks, reviewing individual traces                    |
+| [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues)      | Structured human review workflows with customizable queues                          | Building ground truth, systematic labeling, team collaboration            |
+| [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)        | Programmatically add scores using the Langfuse API or SDK                           | Custom evaluation pipelines, deterministic checks, automated workflows    |
 
 When setting up new evaluation methods, you can use [Score Analytics](/docs/evaluation/scores/score-analytics) to analyze or sense-check the scores you produce.
 
+## Evaluation targets [#evaluation-targets]
+
+<EvaluationTargetsTree />
+
+An evaluator scores live production data, or an experiment that runs your application on a [dataset](/docs/evaluation/experiments/datasets) before you ship a change. For either, the scope decides what one score covers:
+
+- **Trace** scores a whole trace, using its [trace messages](/docs/observability/features/messages).
+- **Observation** scores one operation, such as an LLM call or a retrieval, using its input, output, metadata, and tool calls.
+
+Most teams run experiments while developing and score live data in production. Choose **Observations** or **Traces** when you test the evaluator. The rule you attach uses the same scope.
+
 ## Online evaluation [#online-evaluation]
 
-For online evaluation, create a rule to match incoming production observations. The rule triggers its attached evaluators, which score those observations. This helps you catch issues in real traffic.
+For online evaluation, create a rule to match incoming production observations or traces. The rule triggers its attached evaluators, which score the matching data. This helps you catch issues in real traffic.
 
 Follow [Evaluate Production Traffic](/docs/evaluation/get-started/online) to create an evaluator and attach a rule in the UI.
 
 ### Evaluators and rules [#evaluators-and-rules]
 
-Evaluators define how Langfuse scores data. Rules define which incoming observations Langfuse scores.
+Evaluators define how Langfuse scores data. Rules define which incoming observations or traces Langfuse scores.
 
 <table>
   <thead>
@@ -90,7 +101,7 @@ Evaluators define how Langfuse scores data. Rules define which incoming observat
             [Batch evaluation](#batch-evaluation): score selected historical observations.
           </li>
           <li>
-            [Online evaluation](#online-evaluation): attach it to a rule to score incoming production observations.
+            [Online evaluation](#online-evaluation): attach it to a rule to score incoming production observations or traces.
           </li>
           <li>
             [Prompt experiments](/docs/evaluation/experiments/experiments-via-ui): score experiment runs.
@@ -100,12 +111,12 @@ Evaluators define how Langfuse scores data. Rules define which incoming observat
     </tr>
     <tr>
       <td>Rule</td>
-      <td>You want to select incoming observations using filters and a sampling rate, then trigger one or more evaluators on them.</td>
+      <td>You want to select incoming observations or traces using filters and a sampling rate, then trigger one or more evaluators on them.</td>
     </tr>
   </tbody>
 </table>
 
-You can reuse an evaluator across rules. For LLM-as-a-Judge, Langfuse validates the evaluator's default variable mapping against observations that match the rule. Override the mapping for a specific evaluator-rule assignment when the data has a different shape.
+You can reuse an evaluator across rules. For LLM-as-a-Judge, Langfuse validates the evaluator's default variable mapping against the data that matches the rule. Override the mapping for a specific evaluator-rule assignment when the data has a different shape.
 
 ### Run an evaluator on historical observations [#backfill-evaluator-scores]
 
