@@ -6,13 +6,16 @@ import { cn } from "@/lib/utils";
 /*
  * Chladni plate particle field for the /government hero.
  *
- * Sand on a vibrating plate collects on the lines that do not move. The plate
- * vibrates as
+ * Sand on a vibrating plate collects on the lines that do not move. With u
+ * and v measured from the middle of the hero, the plate vibrates as
  *
- *   L(x, y) = a sin(πn x) sin(πm y) + b sin(πm x) sin(πn y)
+ *   L(u, v) = (cos(πn u) cos(πm v) - cos(πm u) cos(πn v)) / 2
  *
  * and every grain is pushed by -L ∇L, so it slides into the nearest line
- * where L = 0. n and m drift slowly, so the figure keeps morphing.
+ * where L = 0. Both terms are even in u and v, so the figure is mirror
+ * symmetric across both centre lines. The pointer sets n and m, so the figure
+ * reshapes as the mouse moves, and grains swirl around the pointer and its
+ * three mirror images. Without a pointer, n and m drift slowly.
  *
  * Self-contained: raw WebGL 1, no libraries, no network requests, no audio or
  * microphone access. Everything is computed in the page from the constants
@@ -27,14 +30,16 @@ const NARROW_WIDTH = 640;
 // Physics, in plate units (the plate is 1 unit tall) per 60 Hz frame.
 const PULL = 2.4e-5; // strength of the pull towards the still lines
 const FRICTION = 0.88; // share of speed kept each frame
-const MAX_SPEED = 0.004;
+const MAX_SPEED = 0.006;
 const JITTER = 1.6e-3; // random kick, scaled by how hard the plate shakes there
 const RESEED_SHARE = 0.005; // share of grains scattered every RESEED_SECONDS
 const RESEED_SECONDS = 0.5;
 
 // Pointer swirl, in plate units.
-const SWIRL_RADIUS = 0.16;
-const SWIRL_STRENGTH = 2.2e-4;
+const SWIRL_RADIUS = 0.18;
+const SWIRL_STRENGTH = 9e-4; // tangential push per frame at the pointer
+// How fast n and m follow the pointer: share of the gap closed per frame.
+const MODE_FOLLOW = 0.04;
 
 // Drawing.
 const POINT_SIZE = 1.6; // CSS px
@@ -42,25 +47,41 @@ const POINT_ALPHA = 0.5;
 // Frames simulated before the first draw, and for reduced motion.
 const WARMUP_FRAMES = 140;
 
-/** Mode numbers and mix at time t (seconds): slow sine drift. */
-function modes(t: number) {
-  const n = 3.2 + 1.3 * Math.sin(t * 0.061);
-  const m = 5.1 + 1.9 * Math.sin(t * 0.043 + 1.3);
-  const mix = 0.5 + 0.32 * Math.sin(t * 0.029 + 0.4);
-  return { n, m, a: mix, b: 1 - mix };
+/*
+ * Mode numbers. n and m must stay apart: at n = m the two terms cancel and
+ * the plate stops moving everywhere, so m is n plus a gap.
+ */
+const N_MIN = 3;
+const N_RANGE = 4;
+const GAP_MIN = 1.3;
+const GAP_RANGE = 3;
+
+/** Idle drift at time t (seconds). */
+function idleModes(t: number) {
+  const n = N_MIN + N_RANGE * (0.5 + 0.5 * Math.sin(t * 0.07));
+  const gap = GAP_MIN + GAP_RANGE * (0.5 + 0.5 * Math.sin(t * 0.05 + 1.3));
+  return { n, m: n + gap };
+}
+
+/** Pointer position across the hero (0..1 each way) to mode numbers. */
+function pointerModes(px: number, py: number) {
+  const n = N_MIN + N_RANGE * Math.min(1, Math.max(0, px));
+  const gap = GAP_MIN + GAP_RANGE * Math.min(1, Math.max(0, py));
+  return { n, m: n + gap };
 }
 
 const VERTEX_SHADER = `
 attribute vec2 aPos;
 uniform vec2 uPlate;   // plate width and height in plate units
-uniform vec4 uModes;   // n, m, a, b
+uniform vec2 uModes;   // n, m
 uniform float uSize;
 varying float vNear;
 const float PI = 3.14159265;
 void main() {
   float n = uModes.x, m = uModes.y;
-  float L = uModes.z * sin(PI * n * aPos.x) * sin(PI * m * aPos.y)
-          + uModes.w * sin(PI * m * aPos.x) * sin(PI * n * aPos.y);
+  vec2 c = aPos - uPlate * 0.5;
+  float L = 0.5 * (cos(PI * n * c.x) * cos(PI * m * c.y)
+                 - cos(PI * m * c.x) * cos(PI * n * c.y));
   // Grains on a still line draw stronger than grains still travelling.
   vNear = 1.0 - smoothstep(0.0, 0.35, abs(L));
   vec2 clip = aPos / uPlate * 2.0 - 1.0;
@@ -125,7 +146,7 @@ function parseRgb(value: string): [number, number, number] {
 }
 
 /**
- * Fills its positioned parent. Grains swirl around the pointer inside
+ * Fills its positioned parent and follows the pointer inside
  * `pointerScopeRef` (default: the parent).
  */
 export function ChladniField({
@@ -171,9 +192,11 @@ export function ChladniField({
     let color: [number, number, number] = [0.13, 0.13, 0.125];
     let t = 0;
     let reseedClock = 0;
+    const current = idleModes(0);
 
-    // Pointer in plate units; `on` eases in and out.
-    const pointer = { x: 0, y: 0, on: 0, target: 0 };
+    // Pointer: `u`, `v` in plate units from the middle, `px`, `py` as shares
+    // of the hero's width and height. `on` eases in and out.
+    const pointer = { u: 0, v: 0, px: 0.5, py: 0.5, on: 0, target: 0 };
 
     const scatter = (i: number) => {
       pos[2 * i] = Math.random() * plateW;
@@ -200,11 +223,22 @@ export function ChladniField({
 
     const step = (dt: number) => {
       t += dt / 60;
-      const { n, m, a, b } = modes(t);
-      const pn = Math.PI * n;
-      const pm = Math.PI * m;
       pointer.on += (pointer.target - pointer.on) * Math.min(1, 0.08 * dt);
+      const goal =
+        pointer.target > 0
+          ? pointerModes(pointer.px, pointer.py)
+          : idleModes(t);
+      const follow = 1 - Math.pow(1 - MODE_FOLLOW, dt);
+      current.n += (goal.n - current.n) * follow;
+      current.m += (goal.m - current.m) * follow;
+
+      const pn = Math.PI * current.n;
+      const pm = Math.PI * current.m;
+      const halfW = plateW / 2;
       const swirl = pointer.on > 0.01;
+      // The swirl centre folded into the first quadrant.
+      const su = Math.abs(pointer.u);
+      const sv = Math.abs(pointer.v);
       const r2 = SWIRL_RADIUS * SWIRL_RADIUS;
       const keep = Math.pow(FRICTION, dt);
 
@@ -212,21 +246,23 @@ export function ChladniField({
         const ix = 2 * i;
         const x = pos[ix];
         const y = pos[ix + 1];
-        const snx = Math.sin(pn * x);
-        const cnx = Math.cos(pn * x);
-        const smx = Math.sin(pm * x);
-        const cmx = Math.cos(pm * x);
-        const sny = Math.sin(pn * y);
-        const cny = Math.cos(pn * y);
-        const smy = Math.sin(pm * y);
-        const cmy = Math.cos(pm * y);
+        const u = x - halfW;
+        const v = y - 0.5;
+        const cnu = Math.cos(pn * u);
+        const snu = Math.sin(pn * u);
+        const cmu = Math.cos(pm * u);
+        const smu = Math.sin(pm * u);
+        const cnv = Math.cos(pn * v);
+        const snv = Math.sin(pn * v);
+        const cmv = Math.cos(pm * v);
+        const smv = Math.sin(pm * v);
 
-        const L = a * snx * smy + b * smx * sny;
-        const dLdx = a * pn * cnx * smy + b * pm * cmx * sny;
-        const dLdy = a * pm * snx * cmy + b * pn * smx * cny;
+        const L = 0.5 * (cnu * cmv - cmu * cnv);
+        const dLdu = 0.5 * (-pn * snu * cmv + pm * smu * cnv);
+        const dLdv = 0.5 * (-pm * cnu * smv + pn * cmu * snv);
 
-        let vx = vel[ix] * keep - L * dLdx * PULL * dt;
-        let vy = vel[ix + 1] * keep - L * dLdy * PULL * dt;
+        let vx = vel[ix] * keep - L * dLdu * PULL * dt;
+        let vy = vel[ix + 1] * keep - L * dLdv * PULL * dt;
 
         // Grains bounce off the parts of the plate that shake hardest.
         const kick = Math.abs(L) * JITTER * dt;
@@ -234,13 +270,20 @@ export function ChladniField({
         vy += (Math.random() - 0.5) * kick;
 
         if (swirl) {
-          const dx = x - pointer.x;
-          const dy = y - pointer.y;
-          const d2 = dx * dx + dy * dy;
+          // Swirl in the folded quadrant, then unfold, so the pointer and
+          // its three mirror images turn grains the same way.
+          const fu = Math.abs(u);
+          const fv = Math.abs(v);
+          const du = fu - su;
+          const dv = fv - sv;
+          const d2 = du * du + dv * dv;
           if (d2 < r2) {
+            const d = Math.sqrt(d2) || 1;
             const f = (1 - d2 / r2) * SWIRL_STRENGTH * pointer.on * dt;
-            vx += -dy * f * 40;
-            vy += dx * f * 40;
+            const tu = (-dv / d) * f;
+            const tv = (du / d) * f;
+            vx += u < 0 ? -tu : tu;
+            vy += v < 0 ? -tv : tv;
           }
         }
 
@@ -253,11 +296,21 @@ export function ChladniField({
 
         let nx = x + vx * dt;
         let ny = y + vy * dt;
-        // Leaving one edge brings a grain back on the opposite edge.
-        if (nx < 0) nx += plateW;
-        else if (nx >= plateW) nx -= plateW;
-        if (ny < 0) ny += 1;
-        else if (ny >= 1) ny -= 1;
+        // Grains bounce off the edges of the plate, which keeps it symmetric.
+        if (nx < 0) {
+          nx = -nx;
+          vx = -vx;
+        } else if (nx > plateW) {
+          nx = 2 * plateW - nx;
+          vx = -vx;
+        }
+        if (ny < 0) {
+          ny = -ny;
+          vy = -vy;
+        } else if (ny > 1) {
+          ny = 2 - ny;
+          vy = -vy;
+        }
 
         pos[ix] = nx;
         pos[ix + 1] = ny;
@@ -280,7 +333,6 @@ export function ChladniField({
 
     const draw = () => {
       if (!width || !height) return;
-      const { n, m, a, b } = modes(t);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -292,7 +344,7 @@ export function ChladniField({
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
       gl.uniform2f(uPlate, plateW, 1);
-      gl.uniform4f(uModes, n, m, a, b);
+      gl.uniform2f(uModes, current.n, current.m);
       gl.uniform1f(uSize, POINT_SIZE * dpr);
       gl.uniform4f(uColor, color[0], color[1], color[2], POINT_ALPHA);
       gl.drawArrays(gl.POINTS, 0, count);
@@ -363,14 +415,18 @@ export function ChladniField({
       attributeFilter: ["class"],
     });
 
-    // Touch devices and reduced motion get the field without the swirl.
+    // Touch devices and reduced motion get the drifting field without the pointer.
     const scope = pointerScopeRef?.current ?? canvas.parentElement;
     const canHover = window.matchMedia("(hover: hover)").matches;
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch" || !height) return;
       const rect = canvas.getBoundingClientRect();
-      pointer.x = (event.clientX - rect.left) / height;
-      pointer.y = (event.clientY - rect.top) / height;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      pointer.px = x / width;
+      pointer.py = y / height;
+      pointer.u = x / height - plateW / 2;
+      pointer.v = y / height - 0.5;
       pointer.target = 1;
     };
     const onPointerLeave = () => {

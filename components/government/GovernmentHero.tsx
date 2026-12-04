@@ -82,7 +82,7 @@ function HeroCopy() {
   );
 }
 
-/** Full-bleed hero: the Chladni particle field outside, one calm box inside your walls. */
+/** Full-bleed hero: the copy over the Chladni particle field. */
 export function GovernmentHero() {
   const heroRef = useRef<HTMLElement>(null);
   useSidebarSeam(heroRef);
@@ -100,13 +100,6 @@ export function GovernmentHero() {
       <ChladniField
         pointerScopeRef={heroRef}
         className={styles.fadeAroundCopy}
-      />
-      <div
-        aria-hidden
-        className={cn(
-          "absolute top-1/2 hidden size-[200px] -translate-y-1/2 bg-surface-1 @[860px]:block @[1100px]:size-[240px]",
-          styles.box,
-        )}
       />
       <div
         className={cn(

@@ -1,4 +1,4 @@
-/* /government: hero particle field, the calm box, the boundary diagram and the trace panel. */
+/* /government: hero particle field, the boundary diagram and the trace panel. */
 
 /* Copy inset, the same as the /gateway hero. */
 .hero {
@@ -27,23 +27,22 @@
   padding-inline: var(--gov-hero-inset);
 }
 
-.box {
-  right: var(--gov-hero-inset);
-}
-
-/* Fades the particles at the top, the bottom and around the copy. */
+/*
+ * Fades the particles at the top and the bottom, and dims them behind the
+ * copy without hiding them, so the whole symmetric figure stays visible.
+ */
 .fadeAroundCopy {
   mask-image:
     linear-gradient(
       to bottom,
       transparent 0,
-      #000 14%,
-      #000 86%,
+      #000 12%,
+      #000 88%,
       transparent 100%
     ),
     radial-gradient(
       ellipse 560px 340px at calc(var(--gov-hero-inset) + 260px) 50%,
-      transparent 45%,
+      rgb(0 0 0 / 0.22) 40%,
       #000 100%
     );
   mask-composite: intersect;
