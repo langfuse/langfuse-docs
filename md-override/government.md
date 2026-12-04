@@ -17,6 +17,7 @@ Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary 
 
 - **Account for every AI call.** Every model call and agent step is a [trace](/docs/observability/overview): who asked, what happened and why.
 - **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) on datasets before release, and score live traffic after it.
+- **Find and solve issues in real time.** [Topics](/docs/observability/features/topics) group traces by the problems they share, and [alerts](/docs/observability/features/alerts) notify your team when a metric crosses its threshold.
 - **Runs inside your boundary.** Every component runs in your network, [fully air-gapped](/resources/engineering/air-gapped-llm-observability). No telemetry, no connection back.
 - **Open and inspectable.** An [MIT-licensed core](/handbook/chapters/open-source) your assessor can read, built on OpenTelemetry.
 
@@ -48,6 +49,20 @@ Both containers can optionally connect to [LLM providers](/self-hosting/deployme
 The optional [Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) (`langfuse/ai-gateway`) receives model requests from apps and coding agents. Gateway → Web resolves gateway API keys and uploads traces; Gateway → LLM providers relays the requests.
 
 [Self-hosting for government →](/self-hosting/configuration/hardening#hardening-for-government)
+
+## Trusted by leading government entities around the world
+
+> [Quote from GovTech Singapore]
+>
+> [Name], [Role], GovTech Singapore
+
+> [Quote from Allocore]
+>
+> [Name], [Role], Allocore
+
+> [Quote from Arizona State University]
+>
+> [Name], [Role], Arizona State University
 
 ## Get started: same Helm chart, two settings
 

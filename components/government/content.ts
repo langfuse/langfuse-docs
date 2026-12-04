@@ -38,7 +38,12 @@ export const customerLogos: CustomLogo[] = [
   },
 ];
 
-export type GovernmentPanel = "trace" | "evals" | "boundary" | "open";
+export type GovernmentPanel =
+  | "trace"
+  | "evals"
+  | "issues"
+  | "boundary"
+  | "open";
 
 export type GovernmentValueProp = {
   title: string;
@@ -64,6 +69,16 @@ export const valueProps: GovernmentValueProp[] = [
       "Run ",
       { text: "evaluations", href: "/docs/evaluation/overview" },
       " on datasets before release, and score live traffic after it.",
+    ],
+  },
+  {
+    title: "Find and solve issues in real time",
+    panel: "issues",
+    body: [
+      { text: "Topics", href: "/docs/observability/features/topics" },
+      " group traces by the problems they share, and ",
+      { text: "alerts", href: "/docs/observability/features/alerts" },
+      " notify your team when a metric crosses its threshold.",
     ],
   },
   {
@@ -119,6 +134,19 @@ export const evalScores = [
   { name: "annotation queue", value: 0.62, label: "240 reviewed" },
 ];
 
+export const issuesStats = [
+  { label: "Alerts firing", value: "1" },
+  { label: "Issue topics", value: "14" },
+];
+
+export const issuesRows: PanelRow[] = [
+  { label: "Eligibility tool timeout", value: "64 traces", flag: true },
+  { label: "Outdated policy cited", value: "41 traces" },
+  { label: "Missing case number", value: "27 traces" },
+  { label: "Answer in wrong language", value: "12 traces" },
+  { label: "Unclear next step", value: "9 traces" },
+];
+
 export type PanelRow = { label: string; value: string; flag?: boolean };
 
 export const boundaryStats = [
@@ -145,6 +173,33 @@ export const openRows: PanelRow[] = [
   { label: "Deployment", value: "Helm, Compose" },
   { label: "SDKs", value: "Python, JS/TS" },
   { label: "Source", value: "GitHub" },
+];
+
+// Customer quotes. PLACEHOLDERS: no government reference is cleared yet.
+// Replace every bracketed value with the approved quote and attribution
+// before this page ships.
+export const customerQuotes = [
+  {
+    org: "GovTech Singapore",
+    logo: govtechLogo,
+    logoHeight: 34,
+    quote: "[Quote from GovTech Singapore]",
+    person: "[Name], [Role]",
+  },
+  {
+    org: "Allocore",
+    logo: allocoreLogo,
+    logoHeight: 18,
+    quote: "[Quote from Allocore]",
+    person: "[Name], [Role]",
+  },
+  {
+    org: "Arizona State University",
+    logo: asuLogo,
+    logoHeight: 36,
+    quote: "[Quote from Arizona State University]",
+    person: "[Name], [Role]",
+  },
 ];
 
 // Security and compliance: the Enterprise controls government teams buy.

@@ -19,6 +19,8 @@ import {
   evalRuns,
   evalScores,
   evalStats,
+  issuesRows,
+  issuesStats,
   openRows,
   openStats,
   traceSpans,
@@ -130,6 +132,22 @@ function PairTable({
   );
 }
 
+function IssuesPanel() {
+  return (
+    <>
+      <ScreenHeader title="Issues" prefix="Topics /">
+        <Chip>last 24h</Chip>
+      </ScreenHeader>
+      <div className={cn(g.appBody, styles.panelBody)}>
+        <Stats stats={issuesStats} />
+        <Section title="Topics" note="Issues facet">
+          <PairTable head={["Topic", "Volume"]} rows={issuesRows} />
+        </Section>
+      </div>
+    </>
+  );
+}
+
 function BoundaryPanel() {
   return (
     <>
@@ -165,6 +183,7 @@ function OpenPanel() {
 const panels: Record<GovernmentPanel, () => React.ReactElement> = {
   trace: TracePanel,
   evals: EvalsPanel,
+  issues: IssuesPanel,
   boundary: BoundaryPanel,
   open: OpenPanel,
 };
