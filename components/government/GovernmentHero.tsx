@@ -8,6 +8,7 @@ import { GatewayMoire } from "@/components/gateway/GatewayMoire";
 import { EnterpriseLogoGrid } from "@/components/shared/EnterpriseLogoGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Highlight } from "./Highlight";
 import { customerLogos, DOCS_HREF, START_FREE_HREF } from "./content";
 
 // "langfuse for Government" lockup with the self-hosted tag.
@@ -48,11 +49,7 @@ function HeroCopy() {
         // The offset is taller than the page above the heading, so its "On this page" link returns to the top.
         className="mt-4 max-w-[16ch] scroll-mt-[100vh] text-balance text-[40px] leading-[1.04] tracking-[-0.02em] text-text-primary sm:text-[60px]"
       >
-        Govern your AI{" "}
-        <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">
-          inside your walls
-        </span>
-        .
+        Govern your AI <Highlight>inside your walls</Highlight>.
       </h2>
       <p className="mt-4 max-w-[46ch] text-[18px] leading-[1.4] text-text-secondary">
         State-of-the-art AI engineering platform that fits your security needs.
