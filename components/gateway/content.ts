@@ -95,9 +95,9 @@ export const valueProps: ValueProp[] = [
     body: [
       {
         text: "Approve models",
-        href: "/docs/gateway/features/models#manage-models",
+        href: "/docs/gateway/features/models#model-access-policies",
       },
-      " centrally and limit each key to the models it needs. ",
+      " centrally with access policies and limit each key to the models it needs. ",
       {
         text: "Revoke keys",
         href: "/docs/gateway/features/api-keys#key-types",
@@ -332,8 +332,8 @@ export const featureCardsBottom: FeatureCard[] = [
   {
     title: "Model controls",
     description:
-      "Turn models on or off per provider connection and limit each gateway key to certain models.",
-    href: "/docs/gateway/features/models",
+      "Decide which models each group, user, or API key can call with model access policies and per-key patterns.",
+    href: "/docs/gateway/features/models#model-access-policies",
     sketch: {
       kind: "models",
       rows: [
