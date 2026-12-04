@@ -1,22 +1,18 @@
 ---
 title: Langfuse for Government
 seoTitle: "Langfuse for Government: self-hosted, air-gapped AI engineering"
-description: Trace, evaluate and govern every AI system inside your boundary. Self-hosted and fully air-gapped, on FIPS 140-3 validated cryptographic modules and Iron Bank-hardened images, with no telemetry.
+description: State-of-the-art AI engineering platform that fits your security needs. Self-hosted and fully air-gapped, on FIPS validated cryptographic modules, with no telemetry.
 contentWidth: full
 ---
 
 {/* Markdown for agents and .md consumers lives in md-override/government.md. Keep both files in sync. */}
 {/* Claims rules for this page are at the top of components/government/content.ts. */}
 
-import { FAQAccordion } from "@/components/shared/FAQAccordion";
 import { GovernmentBoundaryDiagram } from "@/components/government/GovernmentBoundaryDiagram";
-import { GovernmentComponents } from "@/components/government/GovernmentComponents";
-import { GovernmentContact } from "@/components/government/GovernmentContact";
-import { GovernmentFeatureGrid } from "@/components/government/GovernmentFeatureGrid";
 import { GovernmentHero, GovernmentHeroLogos } from "@/components/government/GovernmentHero";
 import { GovernmentSteps } from "@/components/government/GovernmentSteps";
 import { GovernmentValueProps } from "@/components/government/GovernmentValueProps";
-import { governmentFaqs } from "@/components/government/content";
+import { boundaryProps, qualityProps } from "@/components/government/content";
 
 <h1 className="sr-only">Govern your AI inside your walls with Langfuse for Government</h1>
 
@@ -26,53 +22,36 @@ import { governmentFaqs } from "@/components/government/content";
 
 <div className="@container not-prose mx-auto xl:max-w-[896px]">
 
+  <section data-use-case-section="quality" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="quality" data-toc-title="Quality" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Some agents "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"cannot fail"}</span>{"."}
+    </h2>
+    <GovernmentValueProps id="quality" items={qualityProps} />
+  </section>
+
+  <section data-use-case-section="boundary" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="your-environment" data-toc-title="Your environment" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Your data "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"can’t leave your environment"}</span>{"."}
+    </h2>
+    <GovernmentValueProps id="boundary" items={boundaryProps} />
+  </section>
+
   <section data-use-case-section="architecture" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
     <div className="relative z-10 mx-auto max-w-[960px]">
-      <h2 id="boundary" data-toc-title="Architecture" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      <h2 id="architecture" data-toc-title="Architecture" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
         <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"See, test and govern"}</span>{" every AI agent you run, without a single trace leaving your boundary."}
       </h2>
       <GovernmentBoundaryDiagram />
     </div>
   </section>
 
-  <section data-use-case-section="value" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
-    <h2 id="platform" data-toc-title="Full platform" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      {"The full AI engineering platform, "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"nothing stripped out"}</span>
-    </h2>
-    <GovernmentValueProps />
-  </section>
-
-  <section data-use-case-section="features" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
-    <h2 id="hardening" data-toc-title="Hardening" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      {"Hardening "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"your assessor can check"}</span>
-    </h2>
-    <GovernmentFeatureGrid />
-  </section>
-
-  <section data-use-case-section="how_it_works" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+  <section data-use-case-section="get_started" className="px-5 pb-12 pt-28 sm:px-10 sm:pt-40 xl:px-7">
     <div className="relative z-10">
-      <p className="text-[13px] text-text-tertiary">{"How it works"}</p>
-      <h2 id="how-it-works" data-toc-title="How it works" className="scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      <p className="text-[13px] text-text-tertiary">{"Get started"}</p>
+      <h2 id="get-started" data-toc-title="Get started" className="scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
         {"Same Helm chart. "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"Two settings."}</span>
       </h2>
       <GovernmentSteps />
     </div>
   </section>
-
-  <section data-use-case-section="air_gapped" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
-    <p className="text-[13px] text-text-tertiary">{"Air-gapped"}</p>
-    <h2 id="what-runs-where" data-toc-title="What runs where" className="scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      {"Every component "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"runs in your network"}</span>
-    </h2>
-    <GovernmentComponents />
-  </section>
-
-  <section data-use-case-section="faq" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
-    <h2 id="faq" data-toc-title="FAQ" className="scroll-mt-36 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      {"FAQ"}
-    </h2>
-    <FAQAccordion faqs={governmentFaqs} askMode="ask-ai" />
-  </section>
-
-  <GovernmentContact />
 </div>

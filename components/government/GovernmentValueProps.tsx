@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   BarRow,
   Chip,
@@ -14,17 +14,23 @@ import gatewayStyles from "@/components/gateway/Gateway.module.css";
 import { CornerBox } from "@/components/ui/corner-box";
 import { cn } from "@/lib/utils";
 import {
-  auditRows,
+  boundaryRows,
+  boundaryStats,
   evalRuns,
   evalScores,
   evalStats,
   gatewayStats,
   guardrailRows,
+  hardeningRows,
+  hardeningStats,
+  openRows,
+  openStats,
   traceSpans,
   traceStats,
   traceUser,
-  valueProps,
+  type GovernmentPanel,
   type GovernmentValueProp,
+  type PanelRow,
 } from "./content";
 import styles from "./Government.module.css";
 
@@ -135,48 +141,98 @@ function GatewayPanel() {
   );
 }
 
-function GovernancePanel() {
+/** Two-column list of settings, as in an app's detail view. */
+function PairTable({
+  head,
+  rows,
+}: {
+  head: [string, string];
+  rows: PanelRow[];
+}) {
+  return (
+    <div className={cn(g.appTable, styles.pairTable, g.appFade)}>
+      <div className={cn(g.appRow, g.appRowHead)}>
+        <span>{head[0]}</span>
+        <span>{head[1]}</span>
+      </div>
+      {rows.map((row) => (
+        <div key={row.label} className={g.appRow}>
+          <span>{row.label}</span>
+          <span>
+            <Chip revoked={row.flag}>{row.value}</Chip>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BoundaryPanel() {
   return (
     <>
-      <ScreenHeader title="Audit logs" prefix="Organization /">
-        <span className={g.appButton}>
-          <Download aria-hidden />
-          Export
-        </span>
+      <ScreenHeader title="Deployment" prefix="Your network /">
+        <Chip>air-gapped</Chip>
       </ScreenHeader>
       <div className={g.appBody}>
-        <Section title="Recent events" note="Who changed and accessed what">
-          <div className={cn(g.appTable, styles.auditTable, g.appFade)}>
-            <div className={cn(g.appRow, g.appRowHead)}>
-              <span>Actor</span>
-              <span>Action</span>
-              <span className={styles.hideNarrow}>Target</span>
-            </div>
-            {auditRows.map((row) => (
-              <div key={row.action + row.actor} className={g.appRow}>
-                <span>{row.actor}</span>
-                <span>
-                  <Chip>{row.action}</Chip>
-                </span>
-                <span className={styles.hideNarrow}>{row.target}</span>
-              </div>
-            ))}
-          </div>
+        <Stats stats={boundaryStats} />
+        <Section title="Components" note="Nothing runs outside">
+          <PairTable head={["Component", "Runs in"]} rows={boundaryRows} />
         </Section>
       </div>
     </>
   );
 }
 
-const panels: Record<GovernmentValueProp["panel"], () => React.ReactElement> = {
+function HardeningPanel() {
+  return (
+    <>
+      <ScreenHeader title="Startup checks" prefix="langfuse-web /">
+        <Chip>FIPS mode</Chip>
+      </ScreenHeader>
+      <div className={g.appBody}>
+        <Stats stats={hardeningStats} />
+        <Section title="Checks" note="Fails closed">
+          <PairTable head={["Check", "Result"]} rows={hardeningRows} />
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function OpenPanel() {
+  return (
+    <>
+      <ScreenHeader title="langfuse" prefix="Source /">
+        <Chip>MIT</Chip>
+      </ScreenHeader>
+      <div className={g.appBody}>
+        <Stats stats={openStats} />
+        <Section title="Open standards" note="No lock-in">
+          <PairTable head={["Area", "Built on"]} rows={openRows} />
+        </Section>
+      </div>
+    </>
+  );
+}
+
+const panels: Record<GovernmentPanel, () => React.ReactElement> = {
   trace: TracePanel,
   evals: EvalsPanel,
   gateway: GatewayPanel,
-  governance: GovernancePanel,
+  boundary: BoundaryPanel,
+  hardening: HardeningPanel,
+  open: OpenPanel,
 };
 
 /** Vertical tabs beside an app-screen panel, like the /gateway value props. */
-export function GovernmentValueProps() {
+export function GovernmentValueProps({
+  id,
+  items,
+}: {
+  /** Prefix for the tab and panel ids, unique per section on the page. */
+  id: string;
+  items: GovernmentValueProp[];
+}) {
   const [active, setActive] = useState(0);
   // Clicking the open prop folds it, so only the titles show.
   const [open, setOpen] = useState(true);
@@ -200,7 +256,7 @@ export function GovernmentValueProps() {
         role="tablist"
         aria-orientation="vertical"
       >
-        {valueProps.map((prop, i) => {
+        {items.map((prop, i) => {
           const isActive = i === active;
           const isOpen = isActive && open;
           return (
@@ -208,10 +264,10 @@ export function GovernmentValueProps() {
               <button
                 type="button"
                 role="tab"
-                id={`government-value-tab-${i}`}
+                id={`${id}-tab-${i}`}
                 aria-selected={isActive}
                 aria-expanded={isOpen}
-                aria-controls="government-value-panel"
+                aria-controls={`${id}-panel`}
                 onClick={() => select(i)}
                 className={cn(
                   "block w-full cursor-pointer py-5 pr-4 text-left font-analog text-[22px] leading-[1.2] transition-colors",
@@ -231,7 +287,7 @@ export function GovernmentValueProps() {
                 // Every prop's details share one grid cell, so the open row is as
                 // tall as the longest one and the page doesn't jump on a switch.
                 <div className="grid max-w-[440px] pb-5">
-                  {valueProps.map((detail, j) => (
+                  {items.map((detail, j) => (
                     <div
                       key={detail.title}
                       aria-hidden={j !== i || undefined}
@@ -265,15 +321,15 @@ export function GovernmentValueProps() {
       </div>
 
       <CornerBox
-        id="government-value-panel"
+        id={`${id}-panel`}
         role="tabpanel"
-        aria-labelledby={`government-value-tab-${active}`}
+        aria-labelledby={`${id}-tab-${active}`}
         className="@container/panel min-w-0 rounded-[2px] @3xl:col-span-3 shadow-[-8px_18px_12px_rgba(0,0,0,0.02),-4px_8px_9px_rgba(0,0,0,0.03),-1px_2px_5px_rgba(0,0,0,0.04)]"
       >
         <div className={g.screen}>
           {/* Panels share one grid cell, so the window keeps its size. */}
           <div className={g.appWindow}>
-            {valueProps.map((prop, i) => {
+            {items.map((prop, i) => {
               const Panel = panels[prop.panel];
               return (
                 <div

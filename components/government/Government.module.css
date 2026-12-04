@@ -1,4 +1,4 @@
-/* /government: hero particle field, the boundary diagram and the trace panel. */
+/* /government: hero particle field, the boundary diagram and the value prop panels. */
 
 /* Copy inset, the same as the /gateway hero. */
 .hero {
@@ -102,16 +102,7 @@
   line-height: 16px;
 }
 
-.auditTable {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-@container panel (width < 460px) {
-  .auditTable .hideNarrow {
-    display: none;
-  }
-
-  .auditTable {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
+/* Two-column settings list in the value prop panels. */
+.pairTable {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
