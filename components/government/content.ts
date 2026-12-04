@@ -4,51 +4,39 @@
 //
 // Claims rules for this page: say "FIPS validated cryptographic modules" and
 // "Iron Bank-hardened UBI 9 images". Never say Langfuse is FIPS validated or
-// certified, never claim FedRAMP, NIST 800-53, STIG, CIS or impact levels, and
-// always label the AI Gateway as beta.
+// certified, and never claim FedRAMP, NIST 800-53 compliance, STIG, CIS or
+// impact levels.
 
-import type { ValuePropText } from "@/components/gateway/content";
+import type {
+  FeatureCard,
+  FeatureSketch,
+  ValuePropText,
+} from "@/components/gateway/content";
+import type { CustomLogo } from "@/components/shared/EnterpriseLogoGrid";
+import allocoreLogo from "./img/allocore.png";
+import asuLogo from "./img/asu.png";
+import californiaOdiLogo from "./img/california-odi.png";
+import govtechLogo from "./img/govtech.png";
+import caryLogo from "./img/town-of-cary.png";
 
 export const START_FREE_HREF = "/self-hosting";
+export const AIR_GAPPED_HREF =
+  "/resources/engineering/air-gapped-llm-observability";
 export const DOCS_HREF =
   "/self-hosting/configuration/hardening#hardening-for-government";
 
-export const customerNames = [
-  "GovTech",
-  "Allocore",
-  "Arizona State University",
-  "Town of Cary",
-  "State of California Office of Data and Innovation",
-] as const;
-
-// Boundary diagram. Keep the labels in sync with the figure in
-// md-override/government.md.
-export const boundary = {
-  network: "Your network",
-  clients: {
-    caption: "Your apps and agents",
-    items: ["Agents", "LLM apps", "Coding agents", "OpenTelemetry"],
+// Display heights balance the marks optically; wide wordmarks sit lower.
+export const customerLogos: CustomLogo[] = [
+  { name: "GovTech Singapore", logo: govtechLogo, displayHeight: 34 },
+  { name: "Allocore", logo: allocoreLogo, displayHeight: 18 },
+  { name: "Arizona State University", logo: asuLogo, displayHeight: 36 },
+  { name: "Town of Cary", logo: caryLogo, displayHeight: 30 },
+  {
+    name: "California Office of Data and Innovation",
+    logo: californiaOdiLogo,
+    displayHeight: 32,
   },
-  langfuse: [
-    {
-      title: "Langfuse Web and Worker",
-      details: ["Tracing and evaluations", "Prompts and audit logs"],
-    },
-    {
-      title: "AI Gateway (beta)",
-      details: ["Gateway keys and budgets", "Guardrails on PII and secrets"],
-    },
-  ],
-  stores: {
-    caption: "Your data stores",
-    items: ["Postgres", "ClickHouse", "Redis", "S3-compatible storage"],
-  },
-  models: {
-    caption: "Your model endpoints",
-    detail: "For evaluations and the gateway",
-  },
-  outside: "No telemetry, no vendor access, no connection back",
-};
+];
 
 export type GovernmentPanel =
   | "trace"
@@ -60,7 +48,6 @@ export type GovernmentPanel =
 
 export type GovernmentValueProp = {
   title: string;
-  beta?: boolean;
   body: ValuePropText[];
   panel: GovernmentPanel;
 };
@@ -87,7 +74,6 @@ export const qualityProps: GovernmentValueProp[] = [
   },
   {
     title: "Control AI at the entry point with AI Gateway",
-    beta: true,
     panel: "gateway",
     body: [
       "Route every model call through the ",
@@ -106,10 +92,7 @@ export const boundaryProps: GovernmentValueProp[] = [
     panel: "boundary",
     body: [
       "Every component runs in your network, ",
-      {
-        text: "fully air-gapped",
-        href: "/resources/engineering/air-gapped-llm-observability",
-      },
+      { text: "fully air-gapped", href: AIR_GAPPED_HREF },
       ". No telemetry, no connection back.",
     ],
   },
@@ -223,6 +206,126 @@ export const openRows: PanelRow[] = [
   { label: "Source", value: "GitHub" },
 ];
 
+// Security and compliance: the Enterprise controls government teams buy.
+
+export const airGappedCard = {
+  title: "Air-gapped deployment",
+  description:
+    "Install and run with no internet connection. Every component runs in your network, and nothing is sent to Langfuse.",
+  href: AIR_GAPPED_HREF,
+  hub: "Your network",
+  chips: [
+    "Langfuse Web",
+    "Worker",
+    "Postgres",
+    "ClickHouse",
+    "Redis",
+    "Blob storage",
+  ],
+};
+
+export const featureCardsTop: FeatureCard[] = [
+  {
+    title: "Project-level RBAC",
+    description:
+      "Give each member a role per project, from viewer to owner, so teams only see their own traces.",
+    href: "/docs/administration/rbac",
+    sketch: {
+      kind: "keys",
+      group: "project",
+      heading: "Roles",
+      rows: [
+        { label: "j.rivera", value: "owner", tone: "ok" },
+        { label: "a.chen", value: "member" },
+        { label: "m.okafor", value: "viewer" },
+      ],
+    },
+  },
+  {
+    title: "Audit logs",
+    description:
+      "Record who changed and who read what, including trace access, and export the log for review.",
+    href: "/docs/administration/audit-logs",
+    sketch: {
+      kind: "keys",
+      group: "organization",
+      heading: "Audit log",
+      rows: [
+        { label: "prompt.update", value: "j.rivera" },
+        { label: "trace.read", value: "a.chen" },
+        { label: "apiKey.delete", value: "admin" },
+      ],
+    },
+  },
+  {
+    title: "SCIM and IAM auth",
+    description:
+      "Provision users and roles from your identity provider, and connect to storage and models with IAM roles instead of keys.",
+    href: "/docs/administration/scim-and-org-api",
+    sketch: {
+      kind: "keys",
+      group: "identity",
+      heading: "Access",
+      rows: [
+        { label: "scim", value: "synced", tone: "ok" },
+        { label: "sso", value: "enforced", tone: "ok" },
+        { label: "s3", value: "iam role", tone: "ok" },
+      ],
+    },
+  },
+];
+
+export const featureCardsBottom: FeatureCard[] = [
+  {
+    title: "NIST hardening",
+    description:
+      "Harden the deployment for your assessment: SSO-only sign-in, session lifetimes, outbound URL allowlists and data retention.",
+    href: "/self-hosting/configuration/hardening",
+    sketch: {
+      kind: "keys",
+      group: "langfuse",
+      heading: "Hardening",
+      rows: [
+        { label: "sign-up", value: "disabled", tone: "ok" },
+        { label: "outbound", value: "allowlist", tone: "ok" },
+        { label: "retention", value: "90 days" },
+      ],
+    },
+  },
+  {
+    title: "FIPS compliance",
+    description:
+      "FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.",
+    href: "/self-hosting/configuration/fips-mode",
+    sketch: {
+      kind: "keys",
+      group: "startup",
+      heading: "FIPS check",
+      rows: [
+        { label: "cmvp #5573", value: "approved", tone: "ok" },
+        { label: "cmvp #5247", value: "approved", tone: "ok" },
+        { label: "md5", value: "refused", tone: "error" },
+      ],
+    },
+  },
+  {
+    title: "Support",
+    description:
+      "Named engineers help you deploy and operate Langfuse inside your boundary, in a dedicated Slack or Teams channel.",
+    href: "/support",
+    sketch: {
+      kind: "keys",
+      group: "enterprise",
+      heading: "Support",
+      rows: [
+        { label: "onboarding", value: "included", tone: "ok" },
+        { label: "channel", value: "slack, teams" },
+        { label: "security review", value: "supported", tone: "ok" },
+      ],
+    },
+  },
+];
+
 // Get started: three steps to the Government edition.
 export const steps = {
   mirror: {
@@ -262,3 +365,13 @@ export const configureVars: StepRow[] = [
   { label: "LANGFUSE_EE_LICENSE_KEY", value: "lf_gov_••••••••" },
   { label: "LANGFUSE_REQUIRE_FIPS", value: "true" },
 ];
+
+export const newsletterSketch = {
+  kind: "keys",
+  group: "langfuse",
+  heading: "Newsletter",
+  rows: [
+    { label: "features", value: "new", tone: "ok" },
+    { label: "releases", value: "new", tone: "ok" },
+  ],
+} satisfies FeatureSketch;

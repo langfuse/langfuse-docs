@@ -32,6 +32,15 @@ const LOGO_DISPLAY_HEIGHT = 56;
 
 type CompanyLogo = EnterpriseLogoCompany & {
   logo: StaticImageData;
+  /** Display height in px, for raster logos that aren't on the shared wordmark canvas. */
+  displayHeight?: number;
+};
+
+/** A logo outside the shared enterprise list, such as a page's own customers. */
+export type CustomLogo = {
+  name: string;
+  logo: StaticImageData;
+  displayHeight: number;
 };
 
 const logosByName: Record<string, StaticImageData> = {
@@ -73,16 +82,23 @@ const opticalScale: Record<string, number> = {
 const LogoImage = ({
   logo,
   name,
+  displayHeight,
   hoverable = true,
 }: {
   logo: StaticImageData;
   name: string;
+  displayHeight?: number;
   hoverable?: boolean;
 }) => {
-  const { width, height } = wordmarkDisplaySize(
-    logo,
-    LOGO_DISPLAY_HEIGHT * (opticalScale[name] ?? 1),
-  );
+  const { width, height } = displayHeight
+    ? {
+        width: (logo.width * displayHeight) / logo.height,
+        height: displayHeight,
+      }
+    : wordmarkDisplaySize(
+        logo,
+        LOGO_DISPLAY_HEIGHT * (opticalScale[name] ?? 1),
+      );
 
   return (
     <Image
@@ -130,6 +146,7 @@ function LogoMarqueeItems({
               hoverable={false}
               logo={company.logo}
               name={company.name}
+              displayHeight={company.displayHeight}
             />
           </div>
         );
@@ -145,6 +162,8 @@ interface EnterpriseLogoGridProps {
   names?: readonly string[];
   /** Hides the "Read story" tag on logos that link to a customer story. */
   hideStoryTags?: boolean;
+  /** Shows these logos instead of the shared enterprise list. */
+  logos?: readonly CustomLogo[];
 }
 
 export const EnterpriseLogoGrid = ({
@@ -152,13 +171,16 @@ export const EnterpriseLogoGrid = ({
   small = false,
   names,
   hideStoryTags = false,
+  logos,
 }: EnterpriseLogoGridProps) => {
   const shouldReduceMotion = useReducedMotion();
-  const selectedCompanies = names
-    ? names
-        .map((name) => companies.find((company) => company.name === name))
-        .filter((company): company is CompanyLogo => Boolean(company))
-    : visibleCompanies;
+  const selectedCompanies: CompanyLogo[] = logos
+    ? [...logos]
+    : names
+      ? names
+          .map((name) => companies.find((company) => company.name === name))
+          .filter((company): company is CompanyLogo => Boolean(company))
+      : visibleCompanies;
 
   return (
     <>
@@ -235,7 +257,11 @@ export const EnterpriseLogoGrid = ({
                   </div>
                 </div>
               )}
-              <LogoImage logo={company.logo} name={company.name} />
+              <LogoImage
+                logo={company.logo}
+                name={company.name}
+                displayHeight={company.displayHeight}
+              />
             </LinkBox>
           );
         })}

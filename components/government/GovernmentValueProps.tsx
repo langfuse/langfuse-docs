@@ -112,7 +112,7 @@ function GatewayPanel() {
   return (
     <>
       <ScreenHeader title="Guardrails" prefix="AI Gateway /">
-        <Chip>beta</Chip>
+        <Chip>organization</Chip>
       </ScreenHeader>
       <div className={g.appBody}>
         <Stats stats={gatewayStats} />
@@ -277,11 +277,6 @@ export function GovernmentValueProps({
                 )}
               >
                 {prop.title}
-                {prop.beta && (
-                  <span className="ml-2 inline-block border border-line-structure bg-surface-1 px-1.5 py-1 align-middle font-mono text-[11px] leading-none text-text-secondary">
-                    Beta
-                  </span>
-                )}
               </button>
               {isOpen && (
                 // Every prop's details share one grid cell, so the open row is as

@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { BLEED, useSidebarSeam } from "@/components/gateway/GatewayHero";
+import { EnterpriseLogoGrid } from "@/components/shared/EnterpriseLogoGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChladniField } from "./ChladniField";
-import { customerNames, DOCS_HREF, START_FREE_HREF } from "./content";
+import { customerLogos, DOCS_HREF, START_FREE_HREF } from "./content";
 import styles from "./Government.module.css";
 
 // "langfuse for Government" lockup with the self-hosted tag.
@@ -113,24 +114,20 @@ export function GovernmentHero() {
   );
 }
 
-/**
- * Customer band under the hero; its lines run to the page edges. The names are
- * set as text until cleared logo files are in the repo.
- */
+/** Logo band under the hero, like the /gateway one; its lines run to the page edges. */
 export function GovernmentHeroLogos() {
   return (
     <section
       data-use-case-section="logos"
-      aria-label="Public sector teams using Langfuse"
-      className="not-prose -mx-4 border-y border-line-structure px-6 py-6 sm:-mx-6 sm:px-8 md:-mx-8 md:px-10"
+      className="not-prose -mx-4 border-y border-line-structure px-6 py-2 sm:-mx-6 sm:px-8 md:-mx-8 md:px-10"
     >
-      <ul className="mx-auto grid grid-cols-2 items-center gap-x-6 gap-y-4 text-[15px] leading-[1.2] text-text-tertiary sm:flex sm:flex-wrap sm:justify-between xl:max-w-[840px]">
-        {customerNames.map((name) => (
-          <li key={name} className="font-analog sm:max-w-[200px]">
-            {name}
-          </li>
-        ))}
-      </ul>
+      <div className="mx-auto xl:max-w-[840px]">
+        <EnterpriseLogoGrid
+          logos={customerLogos}
+          className="sm:grid-cols-3 md:grid-cols-5 xl:grid-flow-col xl:auto-cols-max xl:grid-cols-none xl:justify-between xl:px-0"
+          hideStoryTags
+        />
+      </div>
     </section>
   );
 }

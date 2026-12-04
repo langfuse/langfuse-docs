@@ -259,7 +259,7 @@ function storeCurve(x1: number, y1: number, x2: number, y2: number) {
   return `M ${x1} ${y1} C ${mid} ${y1} ${mid} ${y2} ${bendEnd} ${y2} H ${x2 - sign * LINE_STOP}`;
 }
 
-function DesktopDiagram() {
+function DesktopDiagram({ gatewayDetail }: { gatewayDetail: string }) {
   return (
     <svg
       viewBox={`-8 0 ${WIDTH + 8} ${HEIGHT}`}
@@ -358,7 +358,7 @@ function DesktopDiagram() {
         x={LEFT}
         y={GATEWAY_Y}
         name="AI Gateway"
-        detail="Optional (beta)"
+        detail={gatewayDetail}
         image="langfuse/ai-gateway"
         icon={Waypoints}
         path="ai-gateway"
@@ -421,7 +421,7 @@ function DesktopDiagram() {
   );
 }
 
-function MobileDiagram() {
+function MobileDiagram({ gatewayDetail }: { gatewayDetail: string }) {
   return (
     <div
       className={styles.mobile}
@@ -440,7 +440,7 @@ function MobileDiagram() {
         </div>
         <MobileCard
           name="AI Gateway"
-          detail="Optional (beta)"
+          detail={gatewayDetail}
           image="langfuse/ai-gateway"
           icon={Waypoints}
           href="/self-hosting/configuration/ai-gateway"
@@ -488,7 +488,13 @@ function MobileDiagram() {
   );
 }
 
-export function SelfHostingArchitecture() {
+export function SelfHostingArchitecture({
+  gatewayBeta = true,
+}: {
+  /** Labels the AI Gateway as beta. */
+  gatewayBeta?: boolean;
+}) {
+  const gatewayDetail = gatewayBeta ? "Optional (beta)" : "Optional";
   return (
     <figure
       className={`not-prose ${styles.figure}`}
@@ -498,9 +504,9 @@ export function SelfHostingArchitecture() {
         <span className={styles.eyebrow}>Deployment architecture</span>
       </div>
       <div className={styles.desktop}>
-        <DesktopDiagram />
+        <DesktopDiagram gatewayDetail={gatewayDetail} />
       </div>
-      <MobileDiagram />
+      <MobileDiagram gatewayDetail={gatewayDetail} />
       <figcaption className={styles.caption}>
         <div className={styles.legend}>
           <span>

@@ -11,13 +11,13 @@ State-of-the-art AI engineering platform that fits your security needs. Fully ai
 
 [Start free](/self-hosting), [Read the docs](/self-hosting/configuration/hardening#hardening-for-government)
 
-Used by GovTech, Allocore, Arizona State University, Town of Cary and the State of California Office of Data and Innovation.
+Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary and the California Office of Data and Innovation.
 
 ## Some agents cannot fail
 
 - **Account for every AI decision.** Every model call and agent step is a [trace](/docs/observability/overview): who asked, what happened and why.
 - **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) on datasets before release, and score live traffic after it.
-- **Control AI at the entry point with AI Gateway (beta).** Route every model call through the [AI Gateway](/gateway), with approved models, budgets and [guardrails](/docs/gateway/features/guardrails).
+- **Control AI at the entry point with AI Gateway.** Route every model call through the [AI Gateway](/gateway), with approved models, budgets and [guardrails](/docs/gateway/features/guardrails).
 
 ## Your data can't leave your environment
 
@@ -25,14 +25,32 @@ Used by GovTech, Allocore, Arizona State University, Town of Cary and the State 
 - **Hardening your assessor can check.** [FIPS mode](/self-hosting/configuration/fips-mode) on validated modules, and [hardened images](/self-hosting/configuration/hardening#hardened-images) on Iron Bank UBI 9.
 - **Open and inspectable.** An [MIT-licensed core](/handbook/chapters/open-source) your assessor can read, built on OpenTelemetry.
 
-## See, test and govern every AI agent you run, without a single trace leaving your boundary
+## Enterprise security and compliance
 
-Figure: Langfuse for Government inside your network.
+- **[Air-gapped deployment](/resources/engineering/air-gapped-llm-observability):** Install and run with no internet connection. Every component runs in your network, and nothing is sent to Langfuse.
+- **[Project-level RBAC](/docs/administration/rbac):** Give each member a role per project, from viewer to owner, so teams only see their own traces.
+- **[Audit logs](/docs/administration/audit-logs):** Record who changed and who read what, including trace access, and export the log for review.
+- **[SCIM and IAM auth](/docs/administration/scim-and-org-api):** Provision users and roles from your identity provider, and connect to storage and models with IAM roles instead of keys.
+- **[NIST hardening](/self-hosting/configuration/hardening):** Harden the deployment for your assessment: SSO-only sign-in, session lifetimes, outbound URL allowlists and data retention.
+- **[FIPS compliance](/self-hosting/configuration/fips-mode):** FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.
+- **[Support](/support):** Named engineers help you deploy and operate Langfuse inside your boundary, in a dedicated Slack or Teams channel.
 
-1. Your apps and agents (agents, LLM apps, coding agents, OpenTelemetry) send traces and model calls to Langfuse, which runs in your network.
-2. Langfuse Web and Worker handle tracing and evaluations, prompts and audit logs. The AI Gateway (beta) applies gateway keys, budgets and guardrails on PII and secrets.
-3. Langfuse stores data in your Postgres, ClickHouse, Redis and S3-compatible storage, and calls your own model endpoints for evaluations and the gateway.
-4. Nothing crosses the boundary: no telemetry, no vendor access, no connection back.
+## [Self-host Langfuse](/self-hosting) inside the isolated network
+
+**Deployment architecture: your infrastructure (VPC / on-premises)**
+
+UI, API, and SDK clients send requests to [Langfuse Web](/self-hosting/deployment/infrastructure/containers) (`langfuse/langfuse`), which serves the UI and APIs. [Langfuse Worker](/self-hosting/deployment/infrastructure/containers) (`langfuse/worker`) processes events asynchronously.
+
+| Storage service                                                          | Purpose                                | Connections                                         |
+| ------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------- |
+| [PostgreSQL](/self-hosting/deployment/infrastructure/postgres)           | Transactional data                     | Web → PostgreSQL; Worker → PostgreSQL               |
+| [Redis / Valkey](/self-hosting/deployment/infrastructure/cache)          | Cache and job queue                    | Web → Redis / Valkey; Redis / Valkey → Worker       |
+| [ClickHouse](/self-hosting/deployment/infrastructure/clickhouse)         | Observability data                     | Web → ClickHouse; Worker → ClickHouse               |
+| [S3 / Blob storage](/self-hosting/deployment/infrastructure/blobstorage) | Raw events and multi-modal attachments | Web → S3 / Blob storage; Worker → S3 / Blob storage |
+
+Both containers can optionally connect to [LLM providers](/self-hosting/deployment/infrastructure/llm-api): Web for the playground, Worker for evaluations. Bring your own LLM API; it can also run in the same VPC or a peered VPC.
+
+The optional [Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) (`langfuse/ai-gateway`) receives model requests from apps and coding agents. Gateway → Web resolves gateway API keys and uploads traces; Gateway → LLM providers relays the requests.
 
 ## Get started: same Helm chart, two settings
 
@@ -45,3 +63,7 @@ Figure: Langfuse for Government inside your network.
 LANGFUSE_EE_LICENSE_KEY=lf_gov_••••••••
 LANGFUSE_REQUIRE_FIPS=true
 ```
+
+## Get updates
+
+Get the Langfuse newsletter with new features and releases. Subscribe on [langfuse.com/government](/government#updates).
