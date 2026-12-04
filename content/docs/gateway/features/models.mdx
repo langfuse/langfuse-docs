@@ -33,9 +33,9 @@ Organization owners and admins control which models people and API keys can call
 
 ## Available models [#available-models]
 
-Under **AI Gateway → Connections & Models → Models**, anyone with gateway access can inspect the models offered by each connection (including Viewers and the AI Gateway role). The table is read-only for model access and shows each model's routes and an **Access** column indicating whether it is **Available to you** or **Not available to you** under active [model access policies](#model-access-policies). Filter by **Available** to show only models you can call.
+Under **AI Gateway → Connections & Models → Models**, anyone with gateway access (including Viewers and the AI Gateway role) can see which models each connection offers and which ones they can call under active [model access policies](#model-access-policies).
 
-The gateway discovers models from each connection's `/models` endpoint (plus any custom models added by an admin). Models that only serve OpenAI Decisions or OpenAI Embeddings show a **Decisions** or **Embeddings** badge. Organization owners and admins can also add models with **+ Custom model**, view or add [model prices](/docs/observability/features/token-and-cost-tracking), and select **Refresh** to fetch the connection's current model list from the provider.
+The gateway discovers models from each connection's `/models` endpoint, alongside any custom models added by an admin. Models that only serve OpenAI Decisions or OpenAI Embeddings show a **Decisions** or **Embeddings** badge. Organization owners and admins can also add custom models, manage [model prices](/docs/observability/features/token-and-cost-tracking), and select **Refresh** to fetch the connection's current model list from the provider.
 
 <Callout type="warning">
   If a provider rejects a connection's API key during model discovery, for example
@@ -46,17 +46,16 @@ The gateway discovers models from each connection's `/models` endpoint (plus any
 
 ## Model access policies [#model-access-policies]
 
-Organization owners and admins decide which models people and API keys can call under **AI Gateway → Connections & Models → Access policies** (this tab is visible only to admins and owners). Select **+ Add policy** to open **Add access policy**, or edit an existing policy with **Edit access policy**. An organization can have up to 50 policies, and creating, editing, reassigning, and deleting policies are recorded in the [audit log](/docs/administration/audit-logs).
+Organization owners and admins manage model access under **AI Gateway → Connections & Models → Access policies** (hidden from other roles). An organization can have up to 50 policies, and creating, editing, reassigning, and deleting policies are recorded in the [audit log](/docs/administration/audit-logs).
 
 <Frame fullWidth>
   ![Connections & Models page on the Access policies tab listing the Default policy for Everyone (default) alongside custom policies for Engineering, Support, and a CI eval pipeline](/images/docs/ai-gateway/access-policies.png)
 </Frame>
 
-- **Default policy:** Adding your organization's first connection creates a `Default` policy that allows all priced models (`*`, with **Only allow models with a price** enabled) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**. If you delete it, callers without a matching custom policy can't call any model.
-- **Custom policies and precedence:** Under **Applies to**, assign a custom policy to up to 100 specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). When a caller matches one or more custom policies, those policies **replace** the **Everyone (default)** policy, and their allowed models are combined (unioned). Callers without a matching custom policy inherit the **Everyone (default)** policy.
-- **Only allow models with a price:** Blocks models without an organization or Langfuse [price](/docs/observability/features/token-and-cost-tracking). Providers that report billed cost directly (OpenRouter, Vercel AI Gateway, xAI) are always allowed.
+- **Default policy:** Adding your organization's first connection creates a `Default` policy allowing all priced models (`*`, with **Only allow models with a price** enabled) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a matching custom policy with no model access.
+- **Custom policies and precedence:** Assign a custom policy under **Applies to** to up to 100 specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies **replace** the **Everyone (default)** policy and are combined (unioned) when multiple match. Callers with no matching custom policy inherit **Everyone (default)**.
 
-Under **Models**, add patterns that match the [model ID](#model-ids) `<connection>:<model>`, ignoring case. Use `*` as a wildcard (for example `openai:gpt-5*`) and start with `-` to exclude (for example `-*opus*`). Every policy needs at least one include pattern (such as `*`):
+Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>`, ignoring case, with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern (such as `*`):
 
 | Patterns                                          | The policy allows                                                                  |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
