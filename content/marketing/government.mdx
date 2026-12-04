@@ -14,7 +14,7 @@ import { GovernmentFeatureGrid } from "@/components/government/GovernmentFeature
 import { GovernmentHero, GovernmentHeroLogos } from "@/components/government/GovernmentHero";
 import { GovernmentSteps } from "@/components/government/GovernmentSteps";
 import { GovernmentValueProps } from "@/components/government/GovernmentValueProps";
-import { boundaryProps, newsletterSketch, qualityProps } from "@/components/government/content";
+import { newsletterSketch, valueProps } from "@/components/government/content";
 
 <h1 className="sr-only">Govern your AI inside your walls with Langfuse for Government</h1>
 
@@ -24,18 +24,11 @@ import { boundaryProps, newsletterSketch, qualityProps } from "@/components/gove
 
 <div className="@container not-prose mx-auto xl:max-w-[896px]">
 
-  <section data-use-case-section="quality" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
-    <h2 id="quality" data-toc-title="Quality" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      {"Some agents "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"cannot fail"}</span>{"."}
+  <section data-use-case-section="value" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="value" data-toc-title="Why Langfuse" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Deliver "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"high-quality agents"}</span>{", without data leaving your environment."}
     </h2>
-    <GovernmentValueProps id="quality" items={qualityProps} />
-  </section>
-
-  <section data-use-case-section="boundary" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
-    <h2 id="your-environment" data-toc-title="Your environment" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      {"Your data "}<span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"can’t leave your environment"}</span>{"."}
-    </h2>
-    <GovernmentValueProps id="boundary" items={boundaryProps} />
+    <GovernmentValueProps id="value" items={valueProps} />
   </section>
 
   <section data-use-case-section="features" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
@@ -47,9 +40,12 @@ import { boundaryProps, newsletterSketch, qualityProps } from "@/components/gove
 
   <section data-use-case-section="architecture" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
     <h2 id="architecture" data-toc-title="Architecture" className="scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
-      <a href="/self-hosting" className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5 text-text-primary underline decoration-1 underline-offset-[6px] hover:decoration-2">{"Self-host Langfuse"}</a>{" inside the isolated network"}
+      <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">{"Self-host Langfuse"}</span>{" inside the isolated network"}
     </h2>
-    <SelfHostingArchitecture gatewayBeta={false} />
+    <div className="mx-auto max-w-[680px]">
+      <SelfHostingArchitecture gatewayBeta={false} />
+      <a href="/self-hosting/configuration/hardening#hardening-for-government" className="text-[13px] text-text-secondary underline decoration-line-structure underline-offset-4 hover:text-text-primary">{"Self-hosting for government →"}</a>
+    </div>
   </section>
 
   <section data-use-case-section="get_started" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">

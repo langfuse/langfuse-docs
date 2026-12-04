@@ -13,16 +13,11 @@ State-of-the-art AI engineering platform that fits your security needs. Fully ai
 
 Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary and the California Office of Data and Innovation.
 
-## Some agents cannot fail
+## Deliver high-quality agents, without data leaving your environment
 
-- **Account for every AI decision.** Every model call and agent step is a [trace](/docs/observability/overview): who asked, what happened and why.
+- **Account for every AI call.** Every model call and agent step is a [trace](/docs/observability/overview): who asked, what happened and why.
 - **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) on datasets before release, and score live traffic after it.
-- **Control AI at the entry point with AI Gateway.** Route every model call through the [AI Gateway](/gateway), with approved models, budgets and [guardrails](/docs/gateway/features/guardrails).
-
-## Your data can't leave your environment
-
 - **Runs inside your boundary.** Every component runs in your network, [fully air-gapped](/resources/engineering/air-gapped-llm-observability). No telemetry, no connection back.
-- **Hardening your assessor can check.** [FIPS mode](/self-hosting/configuration/fips-mode) on validated modules, and [hardened images](/self-hosting/configuration/hardening#hardened-images) on Iron Bank UBI 9.
 - **Open and inspectable.** An [MIT-licensed core](/handbook/chapters/open-source) your assessor can read, built on OpenTelemetry.
 
 ## Enterprise security and compliance
@@ -35,7 +30,7 @@ Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary 
 - **[FIPS compliance](/self-hosting/configuration/fips-mode):** FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.
 - **[Support](/support):** Named engineers help you deploy and operate Langfuse inside your boundary, in a dedicated Slack or Teams channel.
 
-## [Self-host Langfuse](/self-hosting) inside the isolated network
+## Self-host Langfuse inside the isolated network
 
 **Deployment architecture: your infrastructure (VPC / on-premises)**
 
@@ -51,6 +46,8 @@ UI, API, and SDK clients send requests to [Langfuse Web](/self-hosting/deploymen
 Both containers can optionally connect to [LLM providers](/self-hosting/deployment/infrastructure/llm-api): Web for the playground, Worker for evaluations. Bring your own LLM API; it can also run in the same VPC or a peered VPC.
 
 The optional [Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) (`langfuse/ai-gateway`) receives model requests from apps and coding agents. Gateway → Web resolves gateway API keys and uploads traces; Gateway → LLM providers relays the requests.
+
+[Self-hosting for government →](/self-hosting/configuration/hardening#hardening-for-government)
 
 ## Get started: same Helm chart, two settings
 

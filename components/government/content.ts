@@ -38,13 +38,7 @@ export const customerLogos: CustomLogo[] = [
   },
 ];
 
-export type GovernmentPanel =
-  | "trace"
-  | "evals"
-  | "gateway"
-  | "boundary"
-  | "hardening"
-  | "open";
+export type GovernmentPanel = "trace" | "evals" | "boundary" | "open";
 
 export type GovernmentValueProp = {
   title: string;
@@ -52,10 +46,10 @@ export type GovernmentValueProp = {
   panel: GovernmentPanel;
 };
 
-// "Some agents cannot fail."
-export const qualityProps: GovernmentValueProp[] = [
+// "Deliver high-quality agents, without data leaving your environment."
+export const valueProps: GovernmentValueProp[] = [
   {
-    title: "Account for every AI decision",
+    title: "Account for every AI call",
     panel: "trace",
     body: [
       "Every model call and agent step is a ",
@@ -73,40 +67,12 @@ export const qualityProps: GovernmentValueProp[] = [
     ],
   },
   {
-    title: "Control AI at the entry point with AI Gateway",
-    panel: "gateway",
-    body: [
-      "Route every model call through the ",
-      { text: "AI Gateway", href: "/gateway" },
-      ", with approved models, budgets and ",
-      { text: "guardrails", href: "/docs/gateway/features/guardrails" },
-      ".",
-    ],
-  },
-];
-
-// "Your data can't leave your environment."
-export const boundaryProps: GovernmentValueProp[] = [
-  {
     title: "Runs inside your boundary",
     panel: "boundary",
     body: [
       "Every component runs in your network, ",
       { text: "fully air-gapped", href: AIR_GAPPED_HREF },
       ". No telemetry, no connection back.",
-    ],
-  },
-  {
-    title: "Hardening your assessor can check",
-    panel: "hardening",
-    body: [
-      { text: "FIPS mode", href: "/self-hosting/configuration/fips-mode" },
-      " on validated modules, and ",
-      {
-        text: "hardened images",
-        href: "/self-hosting/configuration/hardening#hardened-images",
-      },
-      " on Iron Bank UBI 9.",
     ],
   },
   {
@@ -153,18 +119,6 @@ export const evalScores = [
   { name: "annotation queue", value: 0.62, label: "240 reviewed" },
 ];
 
-export const guardrailRows = [
-  { rule: "pii", action: "Redact" },
-  { rule: "secrets", action: "Block" },
-  { rule: "prompt-injection", action: "Log" },
-  { rule: "keyword-list", action: "Block" },
-];
-
-export const gatewayStats = [
-  { label: "Gateway keys", value: "128" },
-  { label: "Approved models", value: "6" },
-];
-
 export type PanelRow = { label: string; value: string; flag?: boolean };
 
 export const boundaryStats = [
@@ -174,24 +128,10 @@ export const boundaryStats = [
 
 export const boundaryRows: PanelRow[] = [
   { label: "Langfuse Web and Worker", value: "your registry" },
-  { label: "Postgres", value: "in network" },
-  { label: "ClickHouse", value: "in network" },
+  { label: "Postgres and ClickHouse", value: "in network" },
   { label: "Redis", value: "in network" },
   { label: "Blob storage", value: "S3-compatible" },
   { label: "Model endpoint", value: "optional" },
-];
-
-export const hardeningStats = [
-  { label: "Crypto", value: "FIPS 140-3" },
-  { label: "Base image", value: "UBI 9" },
-];
-
-export const hardeningRows: PanelRow[] = [
-  { label: "cmvp #5573", value: "approved" },
-  { label: "cmvp #5247", value: "approved" },
-  { label: "md5", value: "refused", flag: true },
-  { label: "user", value: "non-root" },
-  { label: "package manager", value: "none" },
 ];
 
 export const openStats = [
@@ -203,6 +143,7 @@ export const openRows: PanelRow[] = [
   { label: "Tracing", value: "OpenTelemetry" },
   { label: "Models", value: "your choice" },
   { label: "Deployment", value: "Helm, Compose" },
+  { label: "SDKs", value: "Python, JS/TS" },
   { label: "Source", value: "GitHub" },
 ];
 

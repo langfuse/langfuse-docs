@@ -19,10 +19,6 @@ import {
   evalRuns,
   evalScores,
   evalStats,
-  gatewayStats,
-  guardrailRows,
-  hardeningRows,
-  hardeningStats,
   openRows,
   openStats,
   traceSpans,
@@ -42,7 +38,7 @@ function TracePanel() {
       <ScreenHeader title="benefits-agent" prefix="Trace">
         <Chip>production</Chip>
       </ScreenHeader>
-      <div className={g.appBody}>
+      <div className={cn(g.appBody, styles.panelBody)}>
         <Stats stats={traceStats} />
         <Section title="Agent steps" note={traceUser}>
           <div className={cn(styles.traceTree, g.appFade)}>
@@ -76,7 +72,7 @@ function EvalsPanel() {
           New run
         </span>
       </ScreenHeader>
-      <div className={g.appBody}>
+      <div className={cn(g.appBody, styles.panelBody)}>
         <Stats stats={evalStats} />
         <Section title="Correctness by prompt version" note="Same dataset">
           <div className={g.appBars}>
@@ -100,39 +96,6 @@ function EvalsPanel() {
                 value={score.value}
                 label={score.label}
               />
-            ))}
-          </div>
-        </Section>
-      </div>
-    </>
-  );
-}
-
-function GatewayPanel() {
-  return (
-    <>
-      <ScreenHeader title="Guardrails" prefix="AI Gateway /">
-        <Chip>organization</Chip>
-      </ScreenHeader>
-      <div className={g.appBody}>
-        <Stats stats={gatewayStats} />
-        <Section title="Rules" note="Requests and responses">
-          <div className={cn(g.appTable, g.appFade)}>
-            <div className={cn(g.appRow, g.appRowHead)}>
-              <span>Rule</span>
-              <span>Scope</span>
-              <span>Action</span>
-            </div>
-            {guardrailRows.map((row) => (
-              <div key={row.rule} className={g.appRow}>
-                <span>{row.rule}</span>
-                <span>
-                  <Chip>organization</Chip>
-                </span>
-                <span>
-                  <Chip revoked={row.action === "Block"}>{row.action}</Chip>
-                </span>
-              </div>
             ))}
           </div>
         </Section>
@@ -173,26 +136,10 @@ function BoundaryPanel() {
       <ScreenHeader title="Deployment" prefix="Your network /">
         <Chip>air-gapped</Chip>
       </ScreenHeader>
-      <div className={g.appBody}>
+      <div className={cn(g.appBody, styles.panelBody)}>
         <Stats stats={boundaryStats} />
         <Section title="Components" note="Nothing runs outside">
           <PairTable head={["Component", "Runs in"]} rows={boundaryRows} />
-        </Section>
-      </div>
-    </>
-  );
-}
-
-function HardeningPanel() {
-  return (
-    <>
-      <ScreenHeader title="Startup checks" prefix="langfuse-web /">
-        <Chip>FIPS mode</Chip>
-      </ScreenHeader>
-      <div className={g.appBody}>
-        <Stats stats={hardeningStats} />
-        <Section title="Checks" note="Fails closed">
-          <PairTable head={["Check", "Result"]} rows={hardeningRows} />
         </Section>
       </div>
     </>
@@ -205,7 +152,7 @@ function OpenPanel() {
       <ScreenHeader title="langfuse" prefix="Source /">
         <Chip>MIT</Chip>
       </ScreenHeader>
-      <div className={g.appBody}>
+      <div className={cn(g.appBody, styles.panelBody)}>
         <Stats stats={openStats} />
         <Section title="Open standards" note="No lock-in">
           <PairTable head={["Area", "Built on"]} rows={openRows} />
@@ -218,9 +165,7 @@ function OpenPanel() {
 const panels: Record<GovernmentPanel, () => React.ReactElement> = {
   trace: TracePanel,
   evals: EvalsPanel,
-  gateway: GatewayPanel,
   boundary: BoundaryPanel,
-  hardening: HardeningPanel,
   open: OpenPanel,
 };
 
