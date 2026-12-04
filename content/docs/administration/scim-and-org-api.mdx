@@ -82,8 +82,9 @@ Okta uses `PUT` (see [Update a user's role in Okta](#okta-update-roles)) and Ent
   To avoid accidental role downgrades, make sure the `roles` attribute in your IdP is set to the correct value - e.g. `OWNER` for organization owners - **before** enabling SCIM provisioning.
 </Callout>
 
-To remove a user from an organization, call the `DELETE /Users/{id}` endpoint.
-This will not delete the user itself, only its membership with the organization.
+To remove a user from an organization, call the `DELETE /Users/{id}` endpoint, or send `active: false` with `PUT` or `PATCH`.
+This will not delete the user itself, only its membership with the organization, together with the user's project roles, group memberships, and API keys bound to the user there.
+If the user is provisioned again, project roles and API keys are not restored.
 
 SCIM provisioning does not set a password.
 A `password` attribute in the request body is accepted for compatibility — Okta sends a placeholder value on every user create, even when password sync is disabled — but Langfuse ignores it, so provisioned users never receive a credential from SCIM.
@@ -284,12 +285,13 @@ Sign-in is configured separately with [Enterprise SSO](/docs/administration/auth
 
 Once provisioning runs, changes in Entra ID apply to Langfuse as follows:
 
-| Change in Entra ID                    | Result in Langfuse                                           |
-| ------------------------------------- | ------------------------------------------------------------ |
-| Assign a user                         | The user joins the organization with the mapped role         |
-| Change the user's role                | The organization role is updated                             |
-| Unassign, disable, or delete the user | The user is removed from the organization; the account stays |
-| Change the user's email address       | Not applied; Langfuse keeps the previous address             |
+| Change in Entra ID                    | Result in Langfuse                                            |
+| ------------------------------------- | ------------------------------------------------------------- |
+| Assign a user                         | The user joins the organization with the mapped role          |
+| Change the user's role                | The organization role is updated                              |
+| Unassign, disable, or delete the user | The user is removed from the organization; the account stays  |
+| Assign the user again                 | The user rejoins with the mapped role; project roles are lost |
+| Change the user's email address       | Not applied; Langfuse keeps the previous address              |
 
 ##### Map roles [#entra-id-roles]
 
@@ -305,6 +307,10 @@ If `roles[primary eq "True"].value` is missing from the target attributes, add i
   App role values must be uppercase, for example `ADMIN`. Langfuse ignores other values when it updates a user, so an app role with the value `Admin` leaves the role unchanged.
 </Callout>
 
+<Callout type="warn">
+  Entra ID sends the mapped role on every sync, so it replaces organization roles set by hand in Langfuse. A **Constant** mapping gives every assigned user the same role, owners included. Before adding a mapping to a running setup, make sure it yields the right role for each user, for example an `OWNER` app role for your owners.
+</Callout>
+
 ##### Sync groups [#entra-id-groups]
 
 The **Provision Microsoft Entra ID Groups** mapping is enabled by default and syncs the names and members of assigned groups to Langfuse.
@@ -314,3 +320,10 @@ To sync users only, set **Enabled** to **No** on that mapping.
 <Callout type="info">
   Assigning groups to an enterprise application requires Microsoft Entra ID P1 or P2.
 </Callout>
+
+##### Troubleshooting [#entra-id-troubleshooting]
+
+- **Test Connection fails with `401`**: The **Secret Token** must be the secret key (`sk-lf-...`) of an organization API key, without a `Bearer` prefix.
+- **Unassigning or changing an owner fails with `403`**: Granting or removing `OWNER` requires an organization API key with full access, and the last owner cannot be removed.
+- **A group sync fails with `Members not found in organization`**: A member is not provisioned yet. Run **Provision on demand** for the user, then for the group.
+- **Provisioning is in quarantine**: Entra ID pauses after repeated failures. Fix the cause shown in **Provisioning logs**, then select **Restart provisioning**.
