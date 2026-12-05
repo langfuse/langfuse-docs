@@ -191,10 +191,11 @@ If you plan to use the [automated backfill](#historic-data) for historic data in
 Langfuse v4 requires more ClickHouse grants than v3. Apply them to the `CLICKHOUSE_USER` before you upgrade the server, otherwise the schema migrations or the background jobs fail with `Not enough privileges`:
 
 ```sql
--- Schema migrations: the v4 migrations add columns and indexes, replace views,
--- and change materialized view queries
+-- Schema migrations: the v4 migrations add and materialize columns and indexes,
+-- change table settings, replace views, and change materialized view queries
 GRANT DROP VIEW ON default.* TO 'user';
-GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
+GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
 
 -- System table reads for event propagation, the historic backfill, and the
