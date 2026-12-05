@@ -7,6 +7,9 @@ interface Window {
     isUserActionCompleted: boolean;
   };
   revisitCkyConsent?: () => void;
+  performBannerAction?: (
+    action: "accept_all" | "accept_partial" | "reject",
+  ) => void;
   Reo?: {
     init: (config: { clientID: string }) => void;
   };
