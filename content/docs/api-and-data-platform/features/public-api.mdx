@@ -114,7 +114,7 @@ Use the same credentials and regional base URL for the rest of the Public API.
 
 Both the Langfuse [Python SDK](/docs/observability/sdk/overview) and the [JS/TS SDK](/docs/observability/sdk/overview) provide a strongly-typed wrapper around our public REST API for your convenience. The API methods are accessible via the `api` property on the Langfuse client instance in both SDKs.
 
-You can use your editor's Intellisense to explore the API methods and their parameters. See [Query via SDKs](/docs/api-and-data-platform/features/query-via-sdk) for more examples.
+Use your editor's autocomplete to explore the methods on `langfuse.api` in either SDK or on `langfuse.async_api` for asynchronous calls in Python. See [Query via SDKs](/docs/api-and-data-platform/features/query-via-sdk) for more examples.
 
 <Callout type="info">
 
@@ -173,10 +173,6 @@ metrics = langfuse.api.metrics.metrics(query="""
   "toTimestamp": "2025-05-13T00:00:00Z"
 }
 """)
-
-# explore more endpoints via Intellisense
-langfuse.api.*
-await langfuse.async_api.*
 ```
 
 </Tab>
@@ -206,9 +202,6 @@ const metrics = await langfuse.api.metrics.metrics({
     toTimestamp: "2025-05-13T00:00:00Z"
   })
 });
-
-// explore more endpoints via Intellisense
-langfuse.api.*
 ```
 
 </Tab>
