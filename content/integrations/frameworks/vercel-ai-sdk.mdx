@@ -50,7 +50,7 @@ import { LangfuseSpanProcessor } from "@langfuse/otel";
 import { LangfuseVercelAiSdkIntegration } from "@langfuse/vercel-ai-sdk";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 
-const sdk = new NodeSDK({
+export const sdk = new NodeSDK({
   spanProcessors: [new LangfuseSpanProcessor()],
 });
 
@@ -117,6 +117,26 @@ const { text } = await propagateAttributes(
 AI SDK 7 excludes `runtimeContext` from telemetry events unless each top-level key is explicitly included. Langfuse maps included runtime context keys to observation metadata, except `langfusePrompt`, which links Langfuse Prompt Management versions to model-call observations.
 
 To disable telemetry for one call, set `telemetry: { isEnabled: false }`.
+
+### Run a one-off Node.js script
+
+The span processor batches spans for export. In a short-lived script, await `sdk.shutdown()` in a `finally` block so pending spans are exported before Node.js exits.
+
+```typescript filename="script.ts"
+import { sdk } from "./instrumentation";
+import { openai } from "@ai-sdk/openai";
+import { generateText } from "ai";
+
+try {
+  const { text } = await generateText({
+    model: openai("gpt-5.1"),
+    prompt: "Write a short sales follow-up email.",
+  });
+  console.log(text);
+} finally {
+  await sdk.shutdown();
+}
+```
 
 ## AI SDK v6 legacy setup
 
