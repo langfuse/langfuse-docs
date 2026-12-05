@@ -140,18 +140,18 @@ Langfuse records a [trace](/docs/observability/data-model) per request with type
 
 [Langfuse evaluations](/docs/evaluation/overview) include [LLM-as-a-judge evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge), [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) on live observations and experiments, custom scores via SDK/API, [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), and dataset experiments, Cloud and self-hosted. [CI/CD gates](/docs/evaluation/experiments/experiments-ci-cd) fail a pipeline on experiment results. Coding agents can run the same loop through the [CLI, MCP server, and agent skill](/docs/evaluation/more/agentic-access).
 
-Arize AX includes unlimited online and offline evaluations, human annotations, and labeling queues on all plans. The [Arize pricing page](https://arize.com/pricing/) lists agent-as-a-judge on all plans, plus session- and trajectory-level judges. Langfuse LLM-as-a-Judge targets observations (recommended) or traces (deprecated). For a multi-turn conversation, evaluate the observation that holds the history. The pattern is in [evaluating sessions](/resources/engineering/evaluating-sessions-conversations). Session scores and session annotation queues still apply.
+Arize AX includes unlimited online and offline evaluations, human annotations, and labeling queues on all plans. The [Arize pricing page](https://arize.com/pricing/) lists agent-as-a-judge on all plans, plus session- and trajectory-level judges. Langfuse LLM-as-a-Judge scores [observations or traces](/docs/evaluation/core-concepts#evaluation-targets). For a multi-turn conversation, evaluate the observation that holds the history, or the whole trace via its [trace messages](/docs/observability/features/messages). The pattern is in [evaluating sessions](/resources/engineering/evaluating-sessions-conversations). Session scores and session annotation queues still apply.
 
 Custom code evaluators are Enterprise-only on Arize AX. Langfuse code evaluators and CI gates run on every plan.
 
-| Feature           | Langfuse                                                                               | Arize AX                                                     |
-| ----------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| LLM-as-a-judge    | [Yes](/docs/evaluation/evaluation-methods/llm-as-a-judge) (observations + experiments) | Yes, on all plans, incl. session- and trajectory-level evals |
-| Code evaluators   | [Yes](/docs/evaluation/evaluation-methods/code-evaluators), every plan and self-hosted | Custom code evaluators: Enterprise-only                      |
-| Experiments       | [UI + SDK](/docs/evaluation/experiments/experiments-via-sdk), versioned datasets       | Unlimited datasets and experiments on all plans              |
-| CI/CD gates       | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd)                        | Via SDK / custom                                             |
-| Annotation queues | [UI + API](/docs/evaluation/evaluation-methods/annotation-queues)                      | Human annotations and labeling queues on all plans           |
-| Where evals run   | Cloud or self-hosted                                                                   | AX SaaS (self-host on Enterprise); Phoenix runs locally      |
+| Feature           | Langfuse                                                                                          | Arize AX                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| LLM-as-a-judge    | [Yes](/docs/evaluation/evaluation-methods/llm-as-a-judge) (observations, traces, and experiments) | Yes, on all plans, incl. session- and trajectory-level evals |
+| Code evaluators   | [Yes](/docs/evaluation/evaluation-methods/code-evaluators), every plan and self-hosted            | Custom code evaluators: Enterprise-only                      |
+| Experiments       | [UI + SDK](/docs/evaluation/experiments/experiments-via-sdk), versioned datasets                  | Unlimited datasets and experiments on all plans              |
+| CI/CD gates       | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd)                                   | Via SDK / custom                                             |
+| Annotation queues | [UI + API](/docs/evaluation/evaluation-methods/annotation-queues)                                 | Human annotations and labeling queues on all plans           |
+| Where evals run   | Cloud or self-hosted                                                                              | AX SaaS (self-host on Enterprise); Phoenix runs locally      |
 
 ---
 
