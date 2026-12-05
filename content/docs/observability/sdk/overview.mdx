@@ -264,7 +264,7 @@ If you create multiple `Langfuse` instances with the same `public_key`, the sing
 from langfuse import Langfuse
 
 langfuse = Langfuse(
-  public_key="your-public-key",
+  public_key="<your-project-id>",
   secret_key="your-secret-key",
   base_url="https://cloud.langfuse.com", # 🇪🇺 EU region
   # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -295,7 +295,7 @@ You can also pass the Langfuse credentials directly to the constructor:
 import { LangfuseClient } from "@langfuse/client";
 
 const langfuse = new LangfuseClient({
-  publicKey: "your-public-key",
+  publicKey: "<your-project-id>",
   secretKey: "your-secret-key",
   baseUrl: "https://cloud.langfuse.com", // or your self-hosted instance
 });

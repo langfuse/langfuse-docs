@@ -100,7 +100,8 @@ Use the [Public API](https://api.reference.langfuse.com/#tag/prompts/post/api/pu
 
 ```bash
 curl -X POST "https://cloud.langfuse.com/api/public/v2/prompts" \
-  -u "your-public-key:your-secret-key" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '{
     "type": "chat",
