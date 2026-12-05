@@ -261,6 +261,10 @@ Enable `langfuse.gateway.hpa.enabled` and raise `langfuse.gateway.hpa.minReplica
 
 When a pod stops, the chart waits `langfuse.gateway.preStopSleepSeconds` (10 s), drains for `langfuse.gateway.connectionDrainTimeoutSeconds` (300 s), uploads for `langfuse.gateway.telemetryShutdownTimeoutSeconds` (30 s), and kills the pod after `langfuse.gateway.terminationGracePeriodSeconds` (350 s), which must exceed the sum of the three.
 
+## Halo [#halo]
+
+Chart releases `>=2.1.0` support configuring [Halo](/self-hosting/configuration/halo) (public beta, `>=v4.28.0`) through `langfuse.aiFeatures`, including in-cluster worker-to-web MCP routing (`useInternalWebUrl: true`) and the optional AWS Lambda MicroVM sandbox. See the [self-hosted Halo guide](/self-hosting/configuration/halo#deployment-recipes) for `values.yaml` examples, Vertex AI configuration, and verification steps.
+
 ## Readme [#readme]
 
 Source: [langfuse/langfuse-k8s](https://github.com/langfuse/langfuse-k8s)
