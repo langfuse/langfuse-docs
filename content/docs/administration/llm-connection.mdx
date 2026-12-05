@@ -176,6 +176,46 @@ Example provider options for Google models (Google AI Studio and Google Vertex A
 
 `thinkingLevel` controls the reasoning depth, and `thinkingBudget` sets the token budget for thinking. These options are only valid for Google models that support thinking.
 
+#### Web search tools [#web-search-tools]
+
+Add the provider's built-in web search tool in the `tools` key of the provider options to let the model search the web in the [Playground](/docs/prompt-management/features/playground) and in [prompt experiments](/docs/evaluation/experiments/experiments-via-ui). The provider runs the search and returns the results to the model, so you do not need to mock a tool response. You can combine web search with custom tools that you define in the Playground.
+
+Web search is supported for the **OpenAI** and **Anthropic** adapters. Use the provider's own field names (snake_case).
+
+**OpenAI**: OpenAI runs web search only through the Responses API. Enable **Use Responses API** on the OpenAI LLM Connection in **Project Settings** > **LLM Connections**. Otherwise the request fails with `OpenAI tools in provider options require the Responses API`.
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_context_size": "medium",
+      "filters": { "allowed_domains": ["langfuse.com"] }
+    }
+  ]
+}
+```
+
+Supported fields: `search_context_size`, `filters` (`allowed_domains`, `blocked_domains`), `user_location`, and `external_web_access`. See the [OpenAI web search guide](https://platform.openai.com/docs/guides/tools-web-search).
+
+**Anthropic**: use one of the web search tool versions `web_search_20250305`, `web_search_20260209`, or `web_search_20260318`. If you set `name`, it must be `web_search`.
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search_20250305",
+      "name": "web_search",
+      "max_uses": 5
+    }
+  ]
+}
+```
+
+Supported fields: `max_uses`, `allowed_domains`, `blocked_domains`, and `user_location`. See the [Anthropic web search tool docs](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/web-search-tool).
+
+Langfuse rejects other tool types and unknown fields with an error that names the problem.
+
 ### Troubleshooting: "Blocked IP address detected" [#blocked-ip-address]
 
 Langfuse validates the base URL of every LLM connection against a server-side request forgery (SSRF) deny-list before it calls the endpoint on your behalf. The check runs when you save or test a connection, and again on every outbound request from the Playground, LLM-as-a-Judge evaluators, and experiments, including on each redirect.
