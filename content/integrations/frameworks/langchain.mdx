@@ -106,7 +106,7 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 
 ### Link a managed system prompt
 
-When you create an agent with a Langfuse text prompt, pass the compiled text to `system_prompt`. Include the original prompt object in the invocation's `langfuse_prompt` metadata so the callback can link the traced generation to that prompt version.
+When you create an agent with a Langfuse text prompt, pass the compiled text to `system_prompt`. Include the original prompt object in the invocation's `langfuse_prompt` metadata so the callback can link the traced generation to that [prompt version](/docs/prompt-management/features/link-to-traces).
 
 ```python
 from langchain.agents import create_agent
@@ -126,8 +126,6 @@ agent.invoke(
     },
 )
 ```
-
-See [Link Prompts to Traces](/docs/prompt-management/features/link-to-traces) for more ways to link a generation to a prompt version.
 
 </Tab>
 <Tab title="JS/TS SDK">
