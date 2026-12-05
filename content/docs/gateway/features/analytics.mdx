@@ -48,3 +48,10 @@ You can create [alerts](/docs/observability/features/alerts) in the [ingestion p
   Alerts notify you when a threshold is crossed. They do not stop traffic. To
   block requests once spend reaches a budget, set [budgets](/docs/gateway/features/budgets).
 </Callout>
+
+## Cancelled requests [#cancelled-requests]
+
+When a client disconnects or cancels a request in flight, how usage and cost are recorded (and counted toward [budgets](/docs/gateway/features/budgets)) depends on whether the request is streaming:
+
+- **Non-streaming requests:** The gateway lets the request finish with the provider in the background and records its usage and cost, marked as cancelled, because providers still bill non-streaming calls after a disconnect.
+- **Streaming requests:** The gateway stops the upstream request and records any usage received so far, marked as cancelled. Stopping the stream stops billing on providers that support stream cancellation, such as OpenAI and Anthropic, though recorded usage and cost may be partial if no final usage event arrived.
