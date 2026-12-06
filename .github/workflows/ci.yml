@@ -217,6 +217,9 @@ jobs:
           cache: true
           require-lockfile: true
 
+      - name: Check third-party iframes use ConsentEmbed
+        run: pnpm run lint:third-party-iframes
+
       - name: Build next.js app
         env:
           NEXT_PUBLIC_POSTHOG_KEY: phc_test_cookie_consent

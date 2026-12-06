@@ -47,15 +47,25 @@ export function readAdvertisementConsent(): ConsentState {
 // answer or when CookieYes fails to load. Callers fail closed and only enable
 // full tracking or analytics scripts on "granted".
 export function readAnalyticsConsent(): ConsentState {
+  return readAnsweredConsent("analytics");
+}
+
+// CookieYes "functional"-category consent, with the same semantics as
+// readAnalyticsConsent. Gates third-party embeds (ConsentEmbed).
+export function readFunctionalConsent(): ConsentState {
+  return readAnsweredConsent("functional");
+}
+
+function readAnsweredConsent(category: string): ConsentState {
   if (typeof window === "undefined") return "unknown";
 
   // The live API wins once it is conclusive, so an in-session revoke counts at
   // once; before the banner has loaded it reads as "not answered".
   try {
     const consent = window.getCkyConsent?.();
-    if (consent?.categories?.analytics === true) return "granted";
+    if (consent?.categories?.[category] === true) return "granted";
     if (
-      consent?.categories?.analytics === false &&
+      consent?.categories?.[category] === false &&
       consent.isUserActionCompleted
     )
       return "denied";
@@ -68,6 +78,99 @@ export function readAnalyticsConsent(): ConsentState {
     .split("; ")
     .find((cookie) => cookie.startsWith("cookieyes-consent="));
   if (!consentCookie) return "unknown";
-  if (consentCookie.includes("analytics:yes")) return "granted";
+  if (consentCookie.includes(`${category}:yes`)) return "granted";
   return consentCookie.includes("action:yes") ? "denied" : "unknown";
+}
+
+// How long to wait for CookieYes before treating it as blocked.
+export const COOKIEYES_LOAD_TIMEOUT_MS = 5_000;
+
+// app/layout.tsx loads `#cookieyes`, which loads `#cookieyes-banner`; the
+// banner script defines the API and fires `cookieyes_banner_load`.
+const COOKIEYES_SCRIPT_IDS = ["cookieyes", "cookieyes-banner"];
+
+const isCookieYesScriptError = (event: Event) =>
+  COOKIEYES_SCRIPT_IDS.includes((event.target as Element | null)?.id ?? "");
+
+// Script load errors don't bubble, so they are caught in the capture phase.
+// CookieYes is injected after hydration, after this module has run.
+let cookieYesFailed = false;
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "error",
+    (event) => {
+      if (isCookieYesScriptError(event)) cookieYesFailed = true;
+    },
+    true,
+  );
+}
+
+// CookieYes loads after hydration, so a click can come before its API exists.
+// Resolves true once it is available, and false outside production (where it
+// isn't loaded), when one of its scripts fails to load, or after the timeout.
+export function waitForCookieYes(
+  timeoutMs = COOKIEYES_LOAD_TIMEOUT_MS,
+): Promise<boolean> {
+  const ready = () => typeof window.revisitCkyConsent === "function";
+  if (ready()) return Promise.resolve(true);
+  if (process.env.NODE_ENV !== "production" || cookieYesFailed) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const onError = (event: Event) => {
+      if (isCookieYesScriptError(event)) finish();
+    };
+    const finish = () => {
+      clearTimeout(timer);
+      document.removeEventListener("cookieyes_banner_load", finish);
+      document.removeEventListener("error", onError, true);
+      resolve(ready());
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    document.addEventListener("cookieyes_banner_load", finish);
+    document.addEventListener("error", onError, true);
+  });
+}
+
+// Opens the CookieYes preference center. Returns false when CookieYes is not
+// available (not loaded yet, or blocked).
+export function openCookieSettings(): boolean {
+  if (typeof window.revisitCkyConsent !== "function") return false;
+  window.revisitCkyConsent();
+  return true;
+}
+
+const CKY_TOGGLE_PREFIXES = ["ckySwitch", "ckyCategoryDirect"];
+
+export type GrantCategoryResult = "granted" | "settings" | "unavailable";
+
+// Grants one category on top of the visitor's current choices, as if they had
+// switched it on in the preference center and saved: CookieYes's
+// "accept_partial" reads the category toggles from its preference center DOM
+// and records the result in its consent log. Without those toggles (or the
+// API), the preference center is opened instead so the visitor decides there.
+export function grantConsentCategory(category: string): GrantCategoryResult {
+  const consent = window.getCkyConsent?.();
+  const performBannerAction = window.performBannerAction;
+  if (
+    !consent ||
+    typeof performBannerAction !== "function" ||
+    !document.getElementById(`ckySwitch${category}`)
+  ) {
+    return openCookieSettings() ? "settings" : "unavailable";
+  }
+
+  // CookieYes accepts a category if either of its toggles is checked.
+  for (const prefix of CKY_TOGGLE_PREFIXES) {
+    const toggles = document.querySelectorAll<HTMLInputElement>(
+      `input[id^="${prefix}"]`,
+    );
+    for (const toggle of Array.from(toggles)) {
+      if (toggle.disabled) continue;
+      const slug = toggle.id.slice(prefix.length);
+      toggle.checked = slug === category || consent.categories?.[slug] === true;
+    }
+  }
+  performBannerAction("accept_partial");
+  return "granted";
 }
