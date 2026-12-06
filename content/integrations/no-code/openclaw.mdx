@@ -39,7 +39,7 @@ The [OpenClaw x Langfuse plugin](https://clawhub.ai/codecls/plugins/openclaw-x-l
 
 ### Set up Langfuse
 
-Sign up for [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting). Create a project and copy your public and secret API keys from the project settings.
+Sign up for [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting). Create a project and copy your project ID and secret key from the project settings.
 
 ### Install the plugin
 
@@ -61,7 +61,7 @@ Enable the plugin in `openclaw.json` and provide your Langfuse credentials:
       "langfuse-bridge": {
         "enabled": true,
         "config": {
-          "publicKey": "pk-lf-...",
+          "publicKey": "<your-project-id>",
           "secretKey": "sk-lf-...",
           "baseUrl": "https://cloud.langfuse.com"
         }

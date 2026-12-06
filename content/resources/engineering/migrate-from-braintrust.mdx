@@ -103,7 +103,7 @@ from langfuse import get_client
 get_client().flush()
 ```
 
-Configuration moves from `BRAINTRUST_API_KEY` to Langfuse's key pair (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`). There is no `init_logger` equivalent to call: the project is determined by the API keys. Nesting works the same way as in Braintrust: `@observe` on outer functions produces the trace hierarchy, and the wrapped OpenAI client attaches generations to the active span.
+Configuration moves from `BRAINTRUST_API_KEY` to Langfuse's project ID and secret key (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`). There is no `init_logger` equivalent to call: the project is determined by the API keys. Nesting works the same way as in Braintrust: `@observe` on outer functions produces the trace hierarchy, and the wrapped OpenAI client attaches generations to the active span.
 
 </Tab>
 <Tab>
@@ -185,10 +185,10 @@ If you used Braintrust's OTel integration (`braintrust[otel]` in Python or `@bra
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"  # EU region
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
-`AUTH_STRING` is your base64-encoded project keys (`echo -n "pk-lf-...:sk-lf-..." | base64`). Langfuse accepts OTLP over HTTP in protobuf and JSON encodings (no gRPC). Running both exporters in parallel during a validation window is a common way to de-risk the cutover.
+Langfuse accepts OTLP over HTTP in protobuf and JSON encodings (no gRPC). Running both exporters in parallel during a validation window is a common way to de-risk the cutover.
 
 While you are configuring the SDK, decide on a [sample rate](/docs/observability/features/sampling). `LANGFUSE_SAMPLE_RATE=0.1` keeps 10% of traces, which is often enough for monitoring high-volume endpoints while cutting ingestion cost proportionally. The default is 1.0 (keep everything).
 
@@ -394,7 +394,7 @@ Do not build a backfill on the legacy `/api/public/ingestion` endpoint: it is [d
 
 1. **Extract** log events with Braintrust's `GET /v1/project_logs/{project_id}/fetch` endpoint (Bearer auth against `https://api.braintrust.dev`), which returns spans with IDs, timing, input/output, and metrics.
 2. **Bound the window at cutover time.** Events after the new instrumentation went live are already in Langfuse; reingesting them duplicates data.
-3. **Transform to plain OTLP JSON** and POST to `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Basic auth and the `x-langfuse-ingestion-version: 4` header. Do not create the spans through an OTel tracer: tracers assign new timestamps and IDs, while raw JSON preserves the original span start and end times.
+3. **Transform to plain OTLP JSON** and POST to `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Bearer auth and the `x-langfuse-ingestion-version: 4` header. Do not create the spans through an OTel tracer: tracers assign new timestamps and IDs, while raw JSON preserves the original span start and end times.
 4. **Derive IDs deterministically** from Braintrust span/trace IDs (for example, a hash) so every source record maps to a stable Langfuse ID. Langfuse does [not deduplicate re-ingested IDs](/integrations/native/opentelemetry/migration-to-v4#export-complete-immutable-spans), so checkpoint accepted source IDs and resume an interrupted import by skipping them.
 5. **Map fields**: Braintrust span type → `langfuse.observation.type`, `input`/`output` → observation input/output, token counts from `metrics` → `langfuse.observation.usage_details`, errors → `langfuse.observation.level: ERROR`. Keep the source ID in `langfuse.trace.metadata.braintrust_span_id`.
 6. **Reconcile counts** per trace (source events vs destination observations) and spot-check timestamps in the Langfuse UI.

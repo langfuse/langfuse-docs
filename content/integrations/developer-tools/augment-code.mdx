@@ -609,7 +609,7 @@ Stdin payload fields (mirrors the bash PostToolUse hook):
 Environment variables
 ---------------------
 TRACE_TO_LANGFUSE          – must be "true" to enable  (or via .env file)
-LANGFUSE_PUBLIC_KEY        – Langfuse public key       (or via .env file)
+LANGFUSE_PUBLIC_KEY        – Langfuse project ID       (or via .env file)
 LANGFUSE_SECRET_KEY        – Langfuse secret key       (or via .env file)
 LANGFUSE_BASE_URL          – Langfuse host             (or via .env file)
 AUGGIE_LANGFUSE_DEBUG      – set to "true" for verbose logging
@@ -963,7 +963,7 @@ For each workspace where you want tracing enabled, create a `.env.langfuse.local
 
 ```bash
 TRACE_TO_LANGFUSE=true
-LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 LANGFUSE_SECRET_KEY=sk-lf-...
 LANGFUSE_BASE_URL=https://cloud.langfuse.com
 AUGGIE_LANGFUSE_DEBUG=false
@@ -985,7 +985,7 @@ The Python hooks look for `.env.langfuse.local` in this order:
 | Variable                    | Description                                                                                     | Required            |
 | --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------- |
 | `TRACE_TO_LANGFUSE`         | Set to `"true"` to enable tracing                                                               | Yes                 |
-| `LANGFUSE_PUBLIC_KEY`       | Your Langfuse public key                                                                        | Yes                 |
+| `LANGFUSE_PUBLIC_KEY`       | Your Langfuse project ID                                                                        | Yes                 |
 | `LANGFUSE_SECRET_KEY`       | Your Langfuse secret key                                                                        | Yes                 |
 | `LANGFUSE_BASE_URL`         | Langfuse base URL (`https://cloud.langfuse.com` for EU, `https://us.cloud.langfuse.com` for US) | No (defaults to EU) |
 | `AUGGIE_LANGFUSE_DEBUG`     | Set to `"true"` for verbose debug logging                                                       | No                  |
