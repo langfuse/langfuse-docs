@@ -105,6 +105,11 @@ type Tier = {
 
 const TEAMS_ADDON = "Teams add-on";
 const YEARLY_COMMITMENT = "Yearly Commitment";
+const BEST_EFFORT = "Best effort";
+const SUPPORT_POLICY_HREF =
+  "https://clickhouse.com/legal/support-services-policy";
+const SUPPORT_POLICY_DESCRIPTION =
+  "ClickHouse Support Services Policy. Business hours run Monday 00:00 UTC to Saturday 00:00 UTC.";
 
 const yearlyCommitmentBenefits = [
   "Custom volume pricing",
@@ -172,7 +177,7 @@ const tiers: Record<DeploymentOption, Tier[]> = {
       pill: "Unlimited Users",
       price: "$199",
       description:
-        "For scaling projects. Unlimited history, high rate limits, all features.",
+        "For scaling projects. 3 years data access, high rate limits, all features.",
       calloutLink: {
         text: "Discounts: Startups, EDU",
         href: "/pricing#discounts",
@@ -188,7 +193,7 @@ const tiers: Record<DeploymentOption, Tier[]> = {
         "Data retention management",
         "Unlimited annotation queues",
         "High rate limits",
-        "SOC2 & ISO27001 reports, HIPAA-ready region",
+        "SOC2 & ISO27001 reports",
         "Prioritized in-app support",
       ],
       addOn: {
@@ -557,32 +562,6 @@ const sections: Section[] = [
   {
     name: "Langfuse AI",
     features: [
-      {
-        name: "Halo (in-app agent)",
-        description:
-          "In-product AI assistant to explore your Langfuse project data and take selected actions with your approval.",
-        href: "/docs/api-and-data-platform/features/halo",
-        tiers: {
-          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-          selfHosted: {
-            "Open Source": true,
-            Enterprise: true,
-            Government: true,
-          },
-        },
-      },
-      {
-        name: "Halo usage limits",
-        href: "/docs/api-and-data-platform/features/halo",
-        tiers: {
-          cloud: {
-            Hobby: "Low",
-            Core: "Medium",
-            Pro: "High",
-            Enterprise: "High",
-          },
-        },
-      },
       {
         name: "MCP",
         description:
@@ -1257,7 +1236,12 @@ const sections: Section[] = [
         name: "In-app support",
         href: "/support#in-app",
         tiers: {
-          cloud: { Hobby: false, Core: true, Pro: true, Enterprise: true },
+          cloud: {
+            Hobby: false,
+            Core: true,
+            Pro: "Prioritized",
+            Enterprise: "Prioritized",
+          },
           selfHosted: {
             "Open Source": false,
             Enterprise: true,
@@ -1367,16 +1351,42 @@ const sections: Section[] = [
         },
       },
       {
-        name: "Response time SLO (Severity 1)",
-        href: "https://clickhouse.com/legal/support-services-policy",
-        description:
-          "Target initial response time for critical production issues. The 1-hour target applies 24/7 to committed Enterprise customers.",
+        name: "Response target (Severity 1)",
+        href: SUPPORT_POLICY_HREF,
+        description: `Target initial response to critical production issues, per the ${SUPPORT_POLICY_DESCRIPTION}`,
         tiers: {
           cloud: {
-            Hobby: "Best effort",
-            Core: "Best effort",
-            Pro: "Best effort",
-            Enterprise: "Committed: 1h (24/7); pay-as-you-go: Best effort",
+            Hobby: BEST_EFFORT,
+            Core: BEST_EFFORT,
+            Pro: BEST_EFFORT,
+            Enterprise: "Yearly commitment: 1h (24/7); otherwise best effort",
+          },
+        },
+      },
+      {
+        name: "Response target (Severity 2)",
+        href: SUPPORT_POLICY_HREF,
+        description: `Target initial response to major business impact, per the ${SUPPORT_POLICY_DESCRIPTION}`,
+        tiers: {
+          cloud: {
+            Hobby: BEST_EFFORT,
+            Core: BEST_EFFORT,
+            Pro: BEST_EFFORT,
+            Enterprise:
+              "Yearly commitment: 4 business hours; otherwise best effort",
+          },
+        },
+      },
+      {
+        name: "Response target (Severity 3)",
+        href: SUPPORT_POLICY_HREF,
+        description: `Target initial response to minor business impact and general questions, per the ${SUPPORT_POLICY_DESCRIPTION} The Pro target also applies with the Teams add-on.`,
+        tiers: {
+          cloud: {
+            Hobby: BEST_EFFORT,
+            Core: BEST_EFFORT,
+            Pro: "Yearly commitment: 24 business hours; otherwise best effort",
+            Enterprise: "24 business hours",
           },
         },
       },
@@ -1410,8 +1420,8 @@ const sections: Section[] = [
           cloud: {
             Hobby: "US, EU, or JP",
             Core: "US, EU, or JP",
-            Pro: "US, EU, JP, or HIPAA",
-            Enterprise: "US, EU, JP, or HIPAA",
+            Pro: "US, EU, or JP",
+            Enterprise: "US, EU, or JP",
           },
         },
       },
@@ -1812,18 +1822,6 @@ const sections: Section[] = [
         href: "/security/iso27701",
         tiers: {
           cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
-        },
-      },
-      {
-        name: "HIPAA-ready region",
-        href: "/security/hipaa",
-        tiers: {
-          cloud: {
-            Hobby: false,
-            Core: false,
-            Pro: true,
-            Enterprise: true,
-          },
         },
       },
       {
