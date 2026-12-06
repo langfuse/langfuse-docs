@@ -77,8 +77,8 @@ They need to be provided for the Langfuse Web and Langfuse Worker containers.
 
 Langfuse uses `default` as the cluster name if CLICKHOUSE_CLUSTER_ENABLED is set to `true`.
 You can overwrite this by setting `CLICKHOUSE_CLUSTER_NAME` to a different value.
-In that case, the database migrations will not apply correctly as they cannot run dynamically for different clusters.
-You must set `LANGFUSE_AUTO_CLICKHOUSE_MIGRATION_DISABLED = true` and run ClickHouse migrations manually.
+Since v4.28.1, the database migrations use this name as well.
+On earlier releases, they only apply to a cluster named `default`: set `LANGFUSE_AUTO_CLICKHOUSE_MIGRATION_DISABLED = true` and run the ClickHouse migrations manually.
 Clone the Langfuse repository, adjust the cluster name in `./packages/shared/clickhouse/migrations/clustered/*.sql` and run `cd ./packages/shared && sh ./clickhouse/scripts/up.sh`
 to manually apply the migrations.
 
@@ -118,7 +118,8 @@ GRANT ALTER UPDATE, ALTER DELETE ON default.* TO 'user';
 
 -- Apply schema migrations on startup
 GRANT CREATE, DROP TABLE, DROP VIEW ON default.* TO 'user';
-GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
+GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
 ```
 
