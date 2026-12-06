@@ -103,6 +103,30 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 [Example trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f409d99f1204374f3c12a1b44441f21e?timestamp=2025-10-21T14%3A01%3A18.661Z)
 
 </Steps>
+
+### Link a managed system prompt
+
+When you create an agent with a Langfuse text prompt, pass the compiled text to `system_prompt`. Include the original prompt object in the invocation's `langfuse_prompt` metadata so the callback can link the traced generation to that [prompt version](/docs/prompt-management/features/link-to-traces).
+
+```python
+from langchain.agents import create_agent
+
+prompt = langfuse.get_prompt("event-planner", type="text")
+agent = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[],
+    system_prompt=prompt.compile(),
+)
+
+agent.invoke(
+    {"messages": [{"role": "user", "content": "Draft an agenda."}]},
+    config={
+        "callbacks": [langfuse_handler],
+        "metadata": {"langfuse_prompt": prompt},
+    },
+)
+```
+
 </Tab>
 <Tab title="JS/TS SDK">
 
