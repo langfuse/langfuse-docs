@@ -65,14 +65,14 @@ export const valueProps: ValueProp[] = [
     title: "See all spend",
     panel: "spend",
     body: [
-      "The ",
+      "Monitor and govern all AI spend in real time, not when the monthly invoice arrives. The ",
       { text: "spend dashboard", href: "/docs/gateway/features/analytics" },
-      " shows what AI costs by model, user and key, ",
+      " shows cost by model, user and key, ",
       {
         text: "attributed",
         href: "/docs/gateway/features/api-keys#key-metadata",
       },
-      " to a person, service or team.",
+      " to each person, service or team.",
     ],
   },
   {
@@ -95,9 +95,9 @@ export const valueProps: ValueProp[] = [
     body: [
       {
         text: "Approve models",
-        href: "/docs/gateway/features/models#manage-models",
+        href: "/docs/gateway/features/models#model-access-policies",
       },
-      " centrally and limit each key to the models it needs. ",
+      " centrally with access policies and limit each key to the models it needs. ",
       {
         text: "Revoke keys",
         href: "/docs/gateway/features/api-keys#key-types",
@@ -111,19 +111,19 @@ export const valueProps: ValueProp[] = [
     title: "Improve AI usage",
     panel: "halo",
     body: [
-      "Every call becomes a ",
+      "Learn what your teams use AI for, what works and what wastes money, so you can make it better. Every call becomes a ",
       {
         text: "Langfuse trace",
         href: "/docs/gateway/features/tracing#ingestion-modes",
       },
-      ". Run ",
+      " you can run ",
       { text: "evals", href: "/docs/evaluation/overview" },
-      " on it, or ",
+      " on, or ",
       {
         text: "ask Halo",
         href: "/docs/api-and-data-platform/features/halo",
       },
-      " what drives cost and failures.",
+      " about.",
     ],
   },
 ];
@@ -288,7 +288,7 @@ export const featureCardsTop: FeatureCard[] = [
   {
     title: "Gateway keys",
     description:
-      "Hand out keys for people or services, labeled by team or cost center. Set expiration dates or revoke keys to stop traffic instantly.",
+      "Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.",
     href: "/docs/gateway/features/api-keys",
     sketch: {
       kind: "keys",
@@ -304,7 +304,7 @@ export const featureCardsTop: FeatureCard[] = [
   {
     title: "Spend dashboard",
     description:
-      "Spend by model, provider, user and key, with alerts on cost or request count and export to your data lake.",
+      "Real-time spend by model, provider, user and key, instead of a delayed monthly invoice. Get alerted when spend approaches or exceeds a threshold.",
     href: "/docs/gateway/features/analytics",
     sketch: {
       kind: "spend",
@@ -332,8 +332,8 @@ export const featureCardsBottom: FeatureCard[] = [
   {
     title: "Model controls",
     description:
-      "Turn models on or off per provider connection and limit each gateway key to certain models.",
-    href: "/docs/gateway/features/models",
+      "Decide which models each group, user, or API key can call with model access policies and per-key patterns.",
+    href: "/docs/gateway/features/models#model-access-policies",
     sketch: {
       kind: "models",
       rows: [
@@ -362,7 +362,7 @@ export const featureCardsBottom: FeatureCard[] = [
   {
     title: "Native Langfuse integration",
     description:
-      "Every call becomes a Langfuse trace, with no code changes. Run evals, search, or ask Halo what teams use AI for.",
+      "Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.",
     href: "/docs/gateway/features/tracing",
     sketch: {
       kind: "tracing",
@@ -440,8 +440,8 @@ export const steps = {
     href: "/docs/gateway/features/models",
   },
   keys: {
-    title: "Hand out gateway keys",
-    body: "Give each person or service its own key, with its own models and budget. Revoke it anytime.",
+    title: "Create gateway keys",
+    body: "Users create their own keys, without waiting on an admin. Each key gets its own models and budget, and you can revoke it anytime.",
     href: "/docs/gateway/features/api-keys",
   },
   url: {

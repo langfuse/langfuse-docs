@@ -14,18 +14,19 @@ function HeroCopy() {
     <>
       <GatewayLockup />
       <h2
-        id="see-and-control"
+        id="control-ai-usage"
         data-toc-title="Langfuse AI Gateway"
-        className="mt-4 text-balance text-[40px] leading-[1.02] tracking-[-0.02em] text-text-primary sm:text-[60px]"
+        // The offset is taller than the page above the heading, so its "On this page" link returns to the top.
+        className="mt-4 scroll-mt-[100vh] text-balance text-[40px] leading-[1.02] tracking-[-0.02em] text-text-primary sm:text-[60px]"
       >
         <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">
-          See and control
+          Control
         </span>{" "}
         all AI usage
       </h2>
       <p className="mt-4 max-w-[52ch] text-[18px] leading-[1.4] text-text-secondary">
-        Route every model call through one gateway. Track spend, set budgets and
-        manage access across your organization.
+        AI now runs in every team and across applications. Govern your AI
+        traffic centrally, with every call traced in Langfuse.
       </p>
       <div className="-mx-1 -mb-1 mt-6 flex flex-wrap gap-3">
         <Button
@@ -35,17 +36,17 @@ function HeroCopy() {
           className="w-auto"
           wrapperClassName="w-fit"
         >
-          Start free
+          Get started for free
         </Button>
         <Button
-          href="/docs/gateway/get-started/first-request"
+          href="/self-hosting/configuration/ai-gateway"
+          aria-label="Self-host"
           variant="secondary"
           size="default"
-          shortcutKey="d"
           className="w-auto"
           wrapperClassName="w-fit"
         >
-          Send your first request
+          Self-host
         </Button>
       </div>
     </>
