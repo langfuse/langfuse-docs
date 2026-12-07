@@ -289,17 +289,17 @@ Sign-in is configured separately with [Enterprise SSO](/docs/administration/auth
 4. **Assign users and groups, and start provisioning**:
    - Under **Users and groups**, click **Add user/group** and assign the users or [groups](#entra-id-groups) to sync. Under **Provisioning** > **Settings**, keep **Scope** set to **Sync only assigned users and groups**.
    - Test with **Provision on demand**: the user appears under **Organization Settings** > **Members** in Langfuse.
-   - Set **Provisioning Status** to **On**. Entra ID syncs about every 40 minutes, and failed operations are listed under **Provisioning logs**.
+   - Set **Provisioning Status** to **On**. The first sync can take longer for large directories; after that, Entra ID [syncs every 40 minutes](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/configure-automatic-user-provisioning-portal). Failed operations are listed under **Provisioning logs**.
 
 Once provisioning runs, changes in Entra ID apply to Langfuse as follows:
 
-| Change in Entra ID                    | Result in Langfuse                                                                                        |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Assign a user                         | The user joins the organization with the mapped role, or `NONE` without a [role mapping](#entra-id-roles) |
-| Change the user's mapped role         | The organization role is updated                                                                          |
-| Unassign, disable, or delete the user | The user loses their organization and project roles; their Langfuse account is kept                       |
-| Assign the user again                 | The user joins as a newly assigned user; previous project roles are not restored                          |
-| Change the user's email address       | Not applied; Langfuse keeps the previous address                                                          |
+| Change in Entra ID                    | Result in Langfuse                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Assign a user                         | The user joins the organization with the mapped role, or `NONE` without a [role mapping](#entra-id-roles)     |
+| Change the user's mapped role         | The organization role is updated                                                                              |
+| Unassign, disable, or delete the user | The user loses their organization roles, project roles, and group memberships; their Langfuse account is kept |
+| Assign the user again                 | The user joins as a newly assigned user; previous project roles are not restored                              |
+| Change the user's email address       | Not applied; Langfuse keeps the previous address                                                              |
 
 ##### Map roles [#entra-id-roles]
 
@@ -331,6 +331,7 @@ To sync users only, set **Enabled** to **No** on that mapping.
 
 ##### Troubleshooting [#entra-id-troubleshooting]
 
+- **A change does not show up in Langfuse yet**: Entra ID applies changes on its next sync, up to 40 minutes later. To sync a user or group right away, use [Provision on demand](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/provision-on-demand).
 - **Test Connection fails with `401`**: The **Secret Token** must be the secret key (`sk-lf-...`) of an organization API key, without a `Bearer` prefix.
 - **Unassigning or changing an owner fails with `403`**: Granting or removing `OWNER` requires an organization API key with full access, and the last owner cannot be removed.
 - **A group sync fails with `Members not found in organization`**: A member is not provisioned yet. Run **Provision on demand** for the user, then for the group.
