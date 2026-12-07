@@ -263,6 +263,14 @@ To stop syncing a group, open the **Push Groups** tab, select **Unlink pushed gr
 This guide covers how to provision users, their organization roles, and groups from Microsoft Entra ID (formerly Azure AD) to Langfuse.
 Sign-in is configured separately with [Enterprise SSO](/docs/administration/authentication-and-sso#sso); the provisioning app below only syncs users and groups.
 
+<Video
+  src="https://static.langfuse.com/docs-videos/scim_entra.mov"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Set up Microsoft Entra ID SCIM provisioning"
+  description="Microsoft Entra admin center: create a non-gallery enterprise application named Langfuse SCIM, set up provisioning with the Langfuse SCIM tenant URL and an organization secret key as the secret token, review the attribute mappings, assign users and groups, and turn provisioning on. The provisioned users and groups then appear in the Langfuse organization settings."
+/>
+
 1. **Create an enterprise application for provisioning**:
    - In the Microsoft Entra admin center, go to **Entra ID** > **Enterprise apps** > **New application** > **Create your own application**.
    - Enter `Langfuse SCIM` as the name, select **Integrate any other application you don't find in the gallery (Non-gallery)**, and click **Create**.
