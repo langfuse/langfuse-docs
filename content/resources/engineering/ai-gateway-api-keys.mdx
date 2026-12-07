@@ -70,12 +70,12 @@ To change metadata later, select **Edit key** in **AI Gateway → Gateway keys**
 
 ## Limit which models keys can call [#models]
 
-By default, a key can call every model enabled on your provider connections. To keep expensive or unapproved models out for everyone, turn them off per connection. To narrow one key, add model patterns such as `openai-prod:*` when you create it or with **Edit key**. See [restrict models per API key](/docs/gateway/features/models#restrict-models-per-key) and [control which models your company can use](/resources/engineering/ai-model-allowlist).
+By default, a key can call every model allowed by your organization's [model access policies](/docs/gateway/features/models#model-access-policies). To narrow one key further, add model patterns such as `openai-prod:*` when you create it or with **Edit key**. See [restrict models per API key](/docs/gateway/features/models#restrict-models-per-key) and [control which models your company can use](/resources/engineering/ai-model-allowlist).
 
 ## A rollout checklist [#checklist]
 
 1. Add provider connections and choose the [ingestion mode](/docs/gateway/features/tracing#ingestion-modes) in **AI Gateway → Overview**.
-2. Turn off models you don't want used, and plan which keys get model patterns.
+2. Set [model access policies](/docs/gateway/features/models#model-access-policies) for your organization, groups, users, or keys.
 3. Invite developers with the AI Gateway role, and ask each to create their own key.
 4. Issue one service account key per CI pipeline and shared service, with team metadata.
 5. Remove any shared provider keys from wikis, `.env` files, and CI secrets, and rotate the provider key once everyone has moved.
