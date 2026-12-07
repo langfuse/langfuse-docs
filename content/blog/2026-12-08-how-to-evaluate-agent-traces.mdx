@@ -122,14 +122,12 @@ Here are the policy-order and false-completion checks as evaluators:
 <Tabs items={["Code evaluator", "LLM-as-a-judge"]}>
 <Tab>
 
-Checks policy order (`verify_identity` before `issue_refund`) directly over `ctx.trace.threads`:
+Checks policy order (`verify_identity` before `issue_refund`) on a single-thread trace over `ctx.trace.threads[0]` (for traces with sub-agents or parallel calls, select the relevant thread — see [multi-threaded agents](/docs/evaluation/evaluation-methods/code-evaluators#multi-threaded-agents)):
 
 ```ts
 function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
-  const calls = ctx.trace.threads.flatMap((t) =>
-    t.messages.flatMap((m) =>
-      m.parts.filter((p) => p.type === "tool-call").map((p) => p.toolName),
-    ),
+  const calls = (ctx.trace.threads[0]?.messages ?? []).flatMap((m) =>
+    m.parts.filter((p) => p.type === "tool-call").map((p) => p.toolName),
   );
 
   const refundIdx = calls.indexOf("issue_refund");
@@ -148,7 +146,7 @@ function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
 </Tab>
 <Tab>
 
-Checks false completion by passing the normalized transcript through `{{messages}}`:
+Checks false completion by passing the normalized transcript through `{{messages}}` (defaults to the first thread; map to the relevant thread or `[*]` for [multi-threaded agents](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents)):
 
 ```text
 You are reviewing a completed agent trace formatted as a list of messages
