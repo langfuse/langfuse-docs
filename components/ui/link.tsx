@@ -16,7 +16,8 @@ import type { AnchorHTMLAttributes } from "react";
  *   ghost     — ghost button (hover background only)
  *
  * External URLs (http/https/mailto/tel) automatically get target="_blank"
- * and rel="noopener noreferrer" unless overridden.
+ * and rel="noopener noreferrer" unless overridden. Internal `.xml` URLs (RSS
+ * feeds) render as a plain <a> because they are not pages.
  */
 const linkVariants = cva(
   "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
@@ -58,6 +59,10 @@ function isExternal(href: string): boolean {
   );
 }
 
+function isNonPageFile(href: string): boolean {
+  return /\.xml(?:[?#]|$)/.test(href);
+}
+
 export function Link({
   href,
   variant,
@@ -88,6 +93,16 @@ export function Link({
         className={classes}
         {...props}
       >
+        {children}
+      </a>
+    );
+  }
+
+  // Internal non-page file (e.g. an RSS feed) — plain <a>: client-side
+  // navigation and prefetching only work for pages.
+  if (isNonPageFile(href)) {
+    return (
+      <a href={href} target={target} rel={rel} className={classes} {...props}>
         {children}
       </a>
     );

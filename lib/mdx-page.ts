@@ -2,6 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { buildCanonicalUrl, buildOgImageUrl, buildPageUrl } from "@/lib/og-url";
+import { rssFeedForPage } from "@/lib/rss";
 import type { ComponentType } from "react";
 
 type AnySource = {
@@ -127,6 +128,7 @@ export function buildSectionMetadata(
 ): Metadata {
   const pageData = page.data;
   const pagePath = `/${section}${slug.length > 0 ? `/${slug.join("/")}` : ""}`;
+  const rssFeed = rssFeedForPage(opts?.publicPath ?? pagePath);
   const canonicalUrl = buildCanonicalUrl(
     pageData.canonical ?? opts?.canonicalFallback ?? pagePath,
   );
@@ -158,14 +160,11 @@ export function buildSectionMetadata(
       // so a page with a `canonical` override still points at its own mirror.
       types: {
         "text/markdown": buildPageUrl(`${opts?.publicPath ?? pagePath}.md`),
-        // Let feed readers discover the changelog RSS feed from any entry.
-        ...(section === "changelog"
+        // Let feed readers discover the RSS feed for this page, if it has one.
+        ...(rssFeed
           ? {
               "application/rss+xml": [
-                {
-                  url: buildPageUrl("/changelog/rss.xml"),
-                  title: "Langfuse Changelog",
-                },
+                { url: buildPageUrl(rssFeed.path), title: rssFeed.title },
               ],
             }
           : {}),

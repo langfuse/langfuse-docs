@@ -1,32 +1,21 @@
-import {
-  CHANGELOG_RSS_PATH,
-  getChangelogIndexItems,
-} from "@/lib/changelog-index";
+import { getChangelogIndexItems } from "@/lib/changelog-index";
 import authorsData from "@/data/authors.json";
+import {
+  CHANGELOG_RSS,
+  SITE_URL,
+  absoluteUrl,
+  escapeXml,
+  rssResponse,
+} from "@/lib/rss";
 
 // The feed only depends on content files, so it is rendered once at build time.
 export const dynamic = "force-static";
-
-const SITE_URL = "https://langfuse.com";
 
 const authorsByKey = authorsData as Record<
   string,
   { firstName: string; name: string }
 >;
 const authors = Object.values(authorsByKey);
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function absoluteUrl(pathOrUrl: string): string {
-  return new URL(pathOrUrl, SITE_URL).toString();
-}
 
 /**
  * Resolves `author: Marc, Max` frontmatter to full names from data/authors.json,
@@ -100,7 +89,7 @@ export function GET() {
     <link>${SITE_URL}/changelog</link>
     <description>Latest product updates from the Langfuse team: new features, improvements, and release notes.</description>
     <language>en-us</language>
-    <atom:link href="${SITE_URL}${CHANGELOG_RSS_PATH}" rel="self" type="application/rss+xml" />
+    <atom:link href="${SITE_URL}${CHANGELOG_RSS.path}" rel="self" type="application/rss+xml" />
     <image>
       <url>${SITE_URL}/apple-touch-icon.png</url>
       <title>Langfuse Changelog</title>
@@ -111,10 +100,5 @@ ${lastBuildDate ? `    <lastBuildDate>${lastBuildDate}</lastBuildDate>\n` : ""}$
 </rss>
 `;
 
-  return new Response(xml, {
-    headers: {
-      "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
-    },
-  });
+  return rssResponse(xml);
 }

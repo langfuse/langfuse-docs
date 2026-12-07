@@ -3,14 +3,14 @@ import { ChangelogIndex } from "@/components/changelog/ChangelogIndex";
 import { ProductUpdateSignup } from "@/components/ProductUpdateSignup";
 import {
   CHANGELOG_ITEMS_PER_PAGE,
-  CHANGELOG_RSS_PATH,
   changelogPageHref,
   getChangelogIndexItems,
   parseChangelogPageParam,
 } from "@/lib/changelog-index";
+import { CHANGELOG_RSS } from "@/lib/rss";
 import { ContentColumns } from "@/components/layout";
 import { TextHighlight } from "@/components/ui/text-highlight";
-import { Link, linkVariants } from "@/components/ui/link";
+import { Link } from "@/components/ui/link";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
 
@@ -38,7 +38,7 @@ export async function generateMetadata({
       canonical,
       types: {
         "application/rss+xml": [
-          { url: CHANGELOG_RSS_PATH, title: "Langfuse Changelog" },
+          { url: CHANGELOG_RSS.path, title: CHANGELOG_RSS.title },
         ],
       },
     },
@@ -80,15 +80,9 @@ export default async function ChangelogIndexPage({ searchParams }: PageProps) {
               Roadmap
             </Link>{" "}
             to see what&apos;s next. Follow along via email or the{" "}
-            {/* Plain anchor: the feed is a route handler, not a page, so skip
-                client-side navigation and prefetching. */}
-            <a
-              href={CHANGELOG_RSS_PATH}
-              type="application/rss+xml"
-              className={linkVariants({ variant: "text" })}
-            >
+            <Link href={CHANGELOG_RSS.path} variant="text">
               RSS feed
-            </a>
+            </Link>
             .
           </Text>
         </div>

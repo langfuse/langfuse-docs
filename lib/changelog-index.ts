@@ -19,9 +19,6 @@ export type ChangelogPageItem = {
 
 export const CHANGELOG_ITEMS_PER_PAGE = 50;
 
-/** Public path of the changelog RSS feed (app/changelog/rss.xml/route.ts). */
-export const CHANGELOG_RSS_PATH = "/changelog/rss.xml";
-
 export function getChangelogIndexItems(): ChangelogPageItem[] {
   return changelogSource
     .getPages()
