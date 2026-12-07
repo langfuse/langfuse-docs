@@ -1,4 +1,6 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import { toIsoDate } from "@/lib/iso-date";
 import type { Metadata } from "next";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { buildCanonicalUrl, buildOgImageUrl, buildPageUrl } from "@/lib/og-url";
@@ -7,7 +9,7 @@ import {
   buildFaqPageJsonLd,
   getPageDates,
   markdownToPlainText,
-  resolveAuthorNames,
+  resolveAuthors,
   type ArticleSchemaType,
 } from "@/lib/structured-data";
 import type { ComponentType } from "react";
@@ -107,6 +109,59 @@ function enrichOgTitle(
 
 const OG_ARTICLE_SECTIONS = new Set(["blog", "changelog"]);
 
+// Blog posts and customer stories render their byline and date from the
+// `<BlogHeader>` props in the MDX body, not from frontmatter, and the two
+// disagree on some pages. Reading the props keeps the schema and the visible
+// header on one source.
+const BLOG_HEADER_SECTIONS = new Set(["blog", "users"]);
+const blogHeaderCache = new Map<
+  string,
+  { authors?: string[]; date?: string }
+>();
+
+function readBlogHeaderProps(fullPath: string | undefined): {
+  authors?: string[];
+  date?: string;
+} {
+  if (!fullPath) return {};
+  const cached = blogHeaderCache.get(fullPath);
+  if (cached) return cached;
+
+  let props: { authors?: string[]; date?: string } = {};
+  try {
+    const header = readFileSync(fullPath, "utf8").match(
+      /<BlogHeader\b([\s\S]*?)\/>/,
+    )?.[1];
+    if (header) {
+      const authorList = header.match(/\bauthors=\{\s*\[([^\]]*)\]\s*\}/)?.[1];
+      props = {
+        authors: authorList
+          ? [...authorList.matchAll(/["']([^"']+)["']/g)].map((m) => m[1])
+          : undefined,
+        date: header.match(/\bdate=["']([^"']+)["']/)?.[1],
+      };
+    }
+  } catch {
+    // Unreadable source: fall back to frontmatter.
+  }
+  blogHeaderCache.set(fullPath, props);
+  return props;
+}
+
+/** Publication dates and credited authors shared by OG tags and JSON-LD. */
+function getArticleFacts(pageData: any, section: string) {
+  const header = BLOG_HEADER_SECTIONS.has(section)
+    ? readBlogHeaderProps(pageData.info?.fullPath)
+    : {};
+  return {
+    ...getPageDates({
+      date: toIsoDate(header.date) ? header.date : pageData.date,
+      lastModified: pageData.lastModified,
+    }),
+    authors: resolveAuthors(header.authors, pageData.author),
+  };
+}
+
 /** Canonical URL, title, and OG image shared by metadata and JSON-LD. */
 function resolvePageSeo(
   page: { data: any },
@@ -195,9 +250,11 @@ export function buildSectionMetadata(
       ...(OG_ARTICLE_SECTIONS.has(section)
         ? {
             type: "article" as const,
-            publishedTime: getPageDates(pageData).datePublished,
-            modifiedTime: getPageDates(pageData).dateModified,
-            authors: resolveAuthorNames(pageData.author),
+            publishedTime: getArticleFacts(pageData, section).datePublished,
+            modifiedTime: getArticleFacts(pageData, section).dateModified,
+            authors: getArticleFacts(pageData, section).authors.map(
+              (a) => a.name,
+            ),
           }
         : { type: "website" as const }),
       images: [{ url: ogImage }],
@@ -257,8 +314,15 @@ export function buildSectionJsonLd(
   );
   if (canonicalUrl !== buildCanonicalUrl(pagePath)) return null;
 
-  const { datePublished, dateModified } = getPageDates(pageData);
-  const inLanguage = section === "academy/japan" ? "ja" : "en";
+  const { datePublished, dateModified, authors } = getArticleFacts(
+    pageData,
+    section,
+  );
+  // Japanese translations live under academy/japan or carry a `-jp` slug.
+  const inLanguage =
+    section === "academy/japan" || slug[slug.length - 1]?.endsWith("-jp")
+      ? "ja"
+      : "en";
 
   if (section === "faq") {
     if (slug.length !== 2 || slug[0] !== "all") return null;
@@ -292,7 +356,7 @@ export function buildSectionJsonLd(
     headline: seoTitle,
     description: pageData.description,
     image: ogImage,
-    author: pageData.author,
+    authors,
     datePublished,
     dateModified,
     inLanguage,

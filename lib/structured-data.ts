@@ -103,7 +103,7 @@ const PUBLISHER = {
 
 export type ArticleSchemaType = "BlogPosting" | "Article" | "TechArticle";
 
-type AuthorEntry = {
+export type AuthorEntry = {
   firstName: string;
   name: string;
   title?: string;
@@ -131,48 +131,55 @@ export function getPageDates(data: { date?: unknown; lastModified?: unknown }) {
   return { datePublished, dateModified };
 }
 
-// Same lookup order as `findAuthor` in components/Authors.tsx (key, first
-// name, full name), so the schema names the author the page shows. Unknown
-// names are skipped instead of throwing.
+// Resolves a frontmatter name (key, first name, or full name). A first name
+// shared by several authors is ambiguous and resolves to nobody rather than
+// guessing, so the schema never names the wrong person.
 function findAuthor(name: string): AuthorEntry | undefined {
+  if (AUTHORS[name]) return AUTHORS[name];
   const lower = name.toLowerCase();
-  return (
-    AUTHORS[name] ??
-    Object.values(AUTHORS).find((a) => a.firstName.toLowerCase() === lower) ??
-    Object.values(AUTHORS).find((a) => a.name.toLowerCase() === lower)
+  const byFirstName = Object.values(AUTHORS).filter(
+    (a) => a.firstName.toLowerCase() === lower,
   );
+  if (byFirstName.length === 1) return byFirstName[0];
+  return Object.values(AUTHORS).find((a) => a.name.toLowerCase() === lower);
 }
 
-/** Resolves a frontmatter `author` value (comma-separated) to author names. */
-export function resolveAuthorNames(author: unknown): string[] {
-  if (typeof author !== "string") return [];
-  return author
-    .split(",")
-    .map((a) => a.trim())
-    .filter(Boolean)
-    .map((a) => findAuthor(a)?.name)
-    .filter((a): a is string => Boolean(a));
+/**
+ * Resolves the authors a page credits. `keys` are exact authors.json ids, as
+ * passed to the byline (`<BlogHeader authors={[...]}>`), and win when given;
+ * otherwise the comma-separated frontmatter `author` value is used.
+ */
+export function resolveAuthors(
+  keys: string[] | undefined,
+  frontmatterAuthor: unknown,
+): AuthorEntry[] {
+  const found =
+    keys && keys.length > 0
+      ? keys.map((key) => AUTHORS[key])
+      : typeof frontmatterAuthor === "string"
+        ? frontmatterAuthor
+            .split(",")
+            .map((a) => a.trim())
+            .filter(Boolean)
+            .map(findAuthor)
+        : [];
+  return found.filter((a): a is AuthorEntry => Boolean(a));
 }
 
-function buildAuthorPeople(author: unknown) {
-  if (typeof author !== "string") return [];
-  return author
-    .split(",")
-    .map((a) => findAuthor(a.trim()))
-    .filter((a): a is AuthorEntry => Boolean(a))
-    .map((a) => {
-      const sameAs = [
-        a.github && `https://github.com/${a.github}`,
-        a.linkedin && `https://www.linkedin.com/in/${a.linkedin}`,
-        a.twitter && `https://twitter.com/${a.twitter}`,
-      ].filter(Boolean);
-      return {
-        "@type": "Person",
-        name: a.name,
-        ...(a.title ? { jobTitle: a.title } : {}),
-        ...(sameAs.length > 0 ? { url: sameAs[0], sameAs } : {}),
-      };
-    });
+function buildAuthorPeople(authors: AuthorEntry[]) {
+  return authors.map((a) => {
+    const sameAs = [
+      a.github && `https://github.com/${a.github}`,
+      a.linkedin && `https://www.linkedin.com/in/${a.linkedin}`,
+      a.twitter && `https://twitter.com/${a.twitter}`,
+    ].filter(Boolean);
+    return {
+      "@type": "Person",
+      name: a.name,
+      ...(a.title ? { jobTitle: a.title } : {}),
+      ...(sameAs.length > 0 ? { url: sameAs[0], sameAs } : {}),
+    };
+  });
 }
 
 function dropUndefined<T extends Record<string, unknown>>(obj: T): T {
@@ -187,7 +194,7 @@ export function buildArticleJsonLd({
   headline,
   description,
   image,
-  author,
+  authors = [],
   datePublished,
   dateModified,
   inLanguage,
@@ -197,13 +204,13 @@ export function buildArticleJsonLd({
   headline: string;
   description?: string | null;
   image?: string;
-  /** Frontmatter `author` value; pages without one are attributed to Langfuse. */
-  author?: unknown;
+  /** Credited authors; pages without any are attributed to Langfuse. */
+  authors?: AuthorEntry[];
   datePublished?: string;
   dateModified?: string;
   inLanguage: string;
 }) {
-  const people = buildAuthorPeople(author);
+  const people = buildAuthorPeople(authors);
   return dropUndefined({
     "@context": "https://schema.org",
     "@type": type,
