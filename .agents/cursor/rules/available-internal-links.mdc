@@ -152,8 +152,8 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Langfuse docs MCP server](/docs/docs-mcp.md): The Langfuse Docs MCP server exposes the Langfuse documentation to AI agents and coding assistants. How to connect it and which tools it provides.
 - [Concepts](/docs/evaluation/core-concepts.md): Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Datasets, and Experiments.
 - [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues.md): Manage your annotation tasks with ease using our new workflow tooling. Create queues, add traces to them, and get a simple UI to review and label LLM application traces in Langfuse.
-- [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators.md): Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations and experiments.
-- [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models.md): Use decision models to ask typed questions about observations and write structured evaluation scores.
+- [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators.md): Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations, traces, and experiments.
+- [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models.md): Use decision models to ask typed questions about observations or traces and write structured evaluation scores.
 - [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge.md): Learn how LLM-as-a-Judge evaluation works — use large language models to automatically score, evaluate, and monitor your LLM application outputs at scale with rubric-guided assessments.
 - [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk.md): Ingest custom scores via the Langfuse SDKs or API.
 - [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui.md): Annotate traces and observations with scores in the Langfuse UI to record human-in-the-loop evaluations.
@@ -165,7 +165,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk.md): Start experiments via the Langfuse SDK to programmatically test your application
 - [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui.md): Experiment with different prompt versions and models on a dataset and compare the results side-by-side directly from the Langfuse UI.
 - [Evaluate with Datasets](/docs/evaluation/get-started/offline.md): Run your first offline evaluation on a Langfuse dataset and compare prompt changes.
-- [Evaluate Production Traffic](/docs/evaluation/get-started/online.md): Score live production traces in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations.
+- [Evaluate Production Traffic](/docs/evaluation/get-started/online.md): Score live production traces in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
 - [Agentic access](/docs/evaluation/more/agentic-access.md): Let AI agents work with scores, datasets, experiments, evaluators, and annotation queues through the Agent Skill, CLI, or MCP server.
 - [Troubleshooting and FAQ](/docs/evaluation/more/troubleshooting-and-faq.md): Troubleshooting and FAQ for Langfuse Evaluation.
 - [Overview](/docs/evaluation/overview.md): With Langfuse you can capture all your LLM evaluations in one place. You can combine a variety of different evaluation metrics like model-based evaluations (LLM-as-a-Judge), human annotations or fully custom evaluation workflows via API/SDKs. This allows you to measure quality, tonality, factual accuracy, completeness, and other dimensions of your LLM application.
@@ -175,9 +175,9 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Concepts](/docs/gateway/concepts.md): How the Langfuse AI Gateway routes model calls, which keys and connections are involved, how a request reaches a model, and how each call becomes a Langfuse trace.
 - [Analytics](/docs/gateway/features/analytics.md): Track cost, requests, and tokens of the Langfuse AI Gateway per user, API key, and model, and build your own dashboards in the gateway's ingestion project.
 - [Authentication](/docs/gateway/features/api-keys.md): Gateway API keys authenticate clients to the Langfuse AI Gateway. Learn the difference between user keys and service account keys, who can create them, when they stop working, and how they set the trace user.
-- [Budgets](/docs/gateway/features/budgets.md): Set budgets that cap what each gateway key, each user, and the whole organization can spend on the Langfuse AI Gateway. The gateway rejects requests once a budget is reached.
+- [Budgets](/docs/gateway/features/budgets.md): Set budgets that cap what each gateway key, user, group, and the whole organization can spend on the Langfuse AI Gateway. The gateway rejects requests once a budget is reached.
 - [Guardrails](/docs/gateway/features/guardrails.md): Block, redact, or log PII, secrets, prompt injection, and harmful content with built-in rules, external providers, or decision models across AI Gateway requests and responses.
-- [Models and providers](/docs/gateway/features/models.md): See which models the Langfuse AI Gateway can call, enable or disable models per provider connection, and choose the right model ID for your client.
+- [Models and providers](/docs/gateway/features/models.md): See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
 - [REST API](/docs/gateway/features/rest-api.md): Base URLs, authentication, and endpoints of the Langfuse AI Gateway, including the models endpoints and the OpenAI Responses, OpenAI Chat Completions, and Anthropic Messages APIs.
 - [Tracing](/docs/gateway/features/tracing.md): What the Langfuse AI Gateway records for every model call, the FULL and USAGE ingestion modes, where gateway traces are stored, and the request headers that enrich them.
 - [Set up Gateway as an admin](/docs/gateway/get-started/admin-setup.md): Set up the Langfuse AI Gateway for an organization. Choose the ingestion project and ingestion mode, add provider connections, choose models, and give your team access.
@@ -203,6 +203,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Log Levels](/docs/observability/features/log-levels.md): Use Log Levels to control the verbosity of your logs and highlight errors and warnings.
 - [Masking](/docs/observability/features/masking.md): Configure masking to redact sensitive information from Langfuse SDK data and OpenTelemetry span attributes before they are sent to Langfuse.
 - [MCP Tracing](/docs/observability/features/mcp-tracing.md): End-to-end tracing of MCP clients and servers with Langfuse.
+- [Messages](/docs/observability/features/messages.md): Read a trace's LLM calls as trace messages, with repeated history removed. Learn how messages and threads are built, which message formats Langfuse reads, and why a trace can have no messages.
 - [Metadata](/docs/observability/features/metadata.md): Add custom metadata to your observations to better understand and correlate your observations
 - [Multi-Modality](/docs/observability/features/multi-modality.md): Langfuse fully supports multi-modal LLM traces, including text, images, audio, and attachments.
 - [Observation Types](/docs/observability/features/observation-types.md): Structured tracing with observation types in Langfuse
@@ -210,7 +211,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Event queuing/batching](/docs/observability/features/queuing-batching.md): Queuing/batching configuration for Langfuse Tracing.
 - [Releases & Versioning](/docs/observability/features/releases-and-versioning.md): Langfuse allows for rapid iteration on LLM applications by providing insights into the effect of experiments such as A/B tests on LLM costs, latencies and quality.
 - [Sampling](/docs/observability/features/sampling.md): Configure sampling to control the volume of traces collected by the Langfuse server.
-- [Sessions](/docs/observability/features/sessions.md): Track LLM chat conversations or threads across multiple observations and traces into a single session. Replay the entire interaction to debug or analyze the conversation.
+- [Sessions](/docs/observability/features/sessions.md): Track LLM chat conversations across multiple observations and traces into a single session. Replay the entire interaction to debug or analyze the conversation.
 - [Tags](/docs/observability/features/tags.md): Tags help to filter and organize traces and observations in Langfuse based on use case, functions/apis used, environment and other criteria.
 - [Token & Cost Tracking](/docs/observability/features/token-and-cost-tracking.md): Langfuse tracks usage and cost of LLM generations for various models (incl OpenAI, Anthropic, Google, and more). You can always add your own models.
 - [Topics](/docs/observability/features/topics.md): Continuously surface topics in your traces to understand which traces matter most.

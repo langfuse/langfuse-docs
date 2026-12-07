@@ -49,7 +49,7 @@ A gateway only produces a complete audit trail if traffic can't go around it:
 - **Keep provider keys in the gateway only.** Store provider API keys in gateway provider connections and remove them from applications, CI secrets, and developer machines.
 - **Give every person their own key.** User keys record their owner and stop working when that person leaves. See [gateway API keys](/resources/engineering/ai-gateway-api-keys).
 - **Give every service its own key.** Service account keys carry their own name as the trace user, so each pipeline shows up separately.
-- **Restrict models.** Only approved models can be called when you [use a model allowlist](/resources/engineering/ai-model-allowlist), per connection and per key.
+- **Restrict models.** Only approved models can be called when you use [model access policies](/resources/engineering/ai-model-allowlist) and per-key patterns.
 
 Key creation and revocation are written to [audit logs](/docs/administration/audit-logs) with the acting user, so the trail also covers who had access and when.
 

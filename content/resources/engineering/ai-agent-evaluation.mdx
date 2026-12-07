@@ -96,15 +96,17 @@ Two related patterns: in experiments, a tool-call assertion makes a good regress
 
 ## Judging task completion
 
-Task completion asks whether the agent achieved the user's goal, and it usually needs an LLM judge because "achieved the goal" is a semantic judgment over the whole run. The judge needs the overall input and final output, not an intermediate step.
+Task completion asks whether the agent achieved the user's goal, and it usually needs an LLM judge because "achieved the goal" is a semantic judgment over the whole trace. The judge needs the overall input and final output, not an intermediate step.
 
-In Langfuse, [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators run at the observation level, which is the recommended target as of July 2026 (trace-level judge evaluators are legacy). The pattern for whole-run judgments is to target the root observation of the agent, the [observation](/docs/observability/data-model#observations-traces-and-sessions) that records the overall request and final response, and map its input and output into the judge prompt. If your instrumentation does not yet write a summary of the run onto the root observation, add that first; the evaluator sees the observation it targets, not its children.
+In Langfuse, [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators can run at the observation level. One pattern for whole-trace judgments is to target the root observation of the agent, the [observation](/docs/observability/data-model#observations-traces-and-sessions) that records the overall request and final response, and map its input and output into the judge prompt. If your instrumentation does not yet write a summary of the trace onto the root observation, add that first; the evaluator sees the observation it targets, not its children.
 
 Concretely:
 
 1. Filter the evaluator to the root observation by name or type, optionally narrowed by trace attributes such as tags or user ID.
 2. Map `{{input}}` and `{{output}}` from the root observation's fields, and preview the populated prompt against matched data from the last 24 hours before activating.
 3. Set a sampling rate to control judge cost in production, and choose a score type: boolean for "task completed, yes or no", numeric for degrees of completion, categorical for outcome labels.
+
+To judge the whole trace without writing a summary onto the root observation, use a [trace evaluation](/docs/evaluation/core-concepts#evaluation-targets) instead. It reads the [trace messages](/docs/observability/features/messages) of every LLM call.
 
 For common dimensions you can skip prompt writing: Langfuse ships a catalog of managed evaluators, built with partners such as Ragas, covering dimensions like hallucination, context relevance, toxicity, and helpfulness. For experiments with ground truth, map the dataset item's expected output as the judge's reference. Evaluators and their rules can also be created through the stable [public API](https://api.reference.langfuse.com/#tag/evaluators), which is useful for version-controlling your evaluation setup.
 
@@ -215,7 +217,7 @@ Use reference-free methods: LLM-as-a-judge with a rubric (does the final answer 
 <Details id="trace-vs-observation-evals">
 <Summary>What is the difference between trace-level and observation-level evaluation?</Summary>
 
-Observation-level evaluators score one operation inside a trace (an LLM call, a tool execution, a retrieval), which makes them fast and precise; in Langfuse they are the recommended target, and trace-level judge evaluators are legacy. To evaluate a whole agent run, target the root observation that records the overall input and final output, and make sure your instrumentation writes the run's summary onto it, because an evaluator sees only the observation it targets.
+Observation-level evaluators score one operation inside a trace (an LLM call, a tool execution, a retrieval), which makes them fast and precise. [Trace evaluations](/docs/evaluation/core-concepts#evaluation-targets) score the whole trace from its [trace messages](/docs/observability/features/messages). To evaluate a whole trace with an observation-level evaluator instead, target the root observation that records the overall input and final output, and make sure your instrumentation writes a summary of the trace onto it, because an evaluator sees only the observation it targets.
 
 </Details>
 
