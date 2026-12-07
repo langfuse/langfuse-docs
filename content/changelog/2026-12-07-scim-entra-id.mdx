@@ -1,0 +1,40 @@
+---
+date: 2026-12-07
+title: Provision users and groups from Microsoft Entra ID
+description: Langfuse now supports Microsoft Entra ID as a SCIM identity provider, so users, their organization roles, and groups stay in sync with your Entra ID tenant.
+author: Jordi Bosch
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Users } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now use Microsoft Entra ID (formerly Azure AD) as your identity provider for SCIM provisioning in Langfuse. Connect an Entra ID enterprise application to the Langfuse SCIM endpoints with an organization API key, and Entra ID keeps your Langfuse organization in sync:
+
+- **Onboard and offboard automatically**: assigning a user to the app adds them to your organization, and unassigning them removes them from it.
+- **Manage roles in Entra ID**: map an app role or attribute to the Langfuse organization role, so role changes in Entra ID apply on the next sync.
+- **Sync groups**: assigned Entra ID groups and their members appear in Langfuse, where you give each group an organization or project role.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/scim_entra.mov"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Set up Microsoft Entra ID SCIM provisioning"
+  description="Microsoft Entra admin center: create a non-gallery enterprise application named Langfuse SCIM, set up provisioning with the Langfuse SCIM tenant URL and an organization secret key as the secret token, review the attribute mappings, assign users and groups, and turn provisioning on. The provisioned users and groups then appear in the Langfuse organization settings."
+/>
+
+<Cards num={2}>
+  <Card
+    title="Set up Microsoft Entra ID"
+    href="/docs/administration/scim-and-org-api#entra-id"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Group management via SCIM"
+    href="/docs/administration/scim-and-org-api#scim-groups"
+    icon={<Users />}
+    arrow
+  />
+</Cards>
