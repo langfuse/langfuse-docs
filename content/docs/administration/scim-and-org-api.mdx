@@ -273,10 +273,10 @@ Sign-in is configured separately with [Enterprise SSO](/docs/administration/auth
 
 1. **Create an enterprise application for provisioning**:
    - In the Microsoft Entra admin center, go to **Entra ID** > **Enterprise apps** > **New application** > **Create your own application**.
-   - Enter `Langfuse SCIM` as the name, select **Integrate any other application you don't find in the gallery (Non-gallery)**, and click **Create**.
+   - Enter a name, for example `Langfuse SCIM`, select **Integrate any other application you don't find in the gallery (Non-gallery)**, and click **Create**.
 2. **Connect Entra ID to Langfuse**:
    - In Langfuse, create an organization API key under **Organization Settings** > **API Keys** > **Create new API keys**.
-   - In the `Langfuse SCIM` app, open **Provisioning**, start a new configuration, and set **Provisioning Mode** to **Automatic** if asked. Under **Admin Credentials**, enter:
+   - In the new app, open **Provisioning**, start a new configuration, and set **Provisioning Mode** to **Automatic** if asked. Under **Admin Credentials**, enter:
      - **Authentication Method**: **Bearer Authentication**
      - **Tenant URL**: `https://your-langfuse-domain.com/api/public/scim?aadOptscim062020`. Use your self-hosted domain or one of the Langfuse Cloud domains. Keep `?aadOptscim062020`: it switches Entra ID to [SCIM-compliant `PATCH` requests](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility).
      - **Secret Token**: the secret key (`sk-lf-...`) of the organization API key.
@@ -307,7 +307,7 @@ Langfuse reads a user's organization role from the target attribute `roles[prima
 In **Provision Microsoft Entra ID Users**, click **Add New Mapping** and choose one of these options:
 
 - **Same role for every user**: set **Mapping type** to **Constant**, **Constant Value** to a role such as `MEMBER`, and **Target attribute** to `roles[primary eq "True"].value`.
-- **Role per user**: in **App registrations** > `Langfuse SCIM` > **App roles**, create an app role for each Langfuse role you use, with **Value** set to `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, or `OWNER`. Then add a mapping with **Mapping type** **Expression**, **Expression** `SingleAppRoleAssignment([appRoleAssignments])`, and **Target attribute** `roles[primary eq "True"].value`. Pick a role for each user when you assign them.
+- **Role per user**: in **App registrations** > your app > **App roles**, create an app role for each Langfuse role you use, with **Value** set to `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, or `OWNER`. Then add a mapping with **Mapping type** **Expression**, **Expression** `SingleAppRoleAssignment([appRoleAssignments])`, and **Target attribute** `roles[primary eq "True"].value`. Pick a role for each user when you assign them.
 
 If `roles[primary eq "True"].value` is missing from the target attributes, add it under **Show advanced options** > **Edit attribute list**.
 
