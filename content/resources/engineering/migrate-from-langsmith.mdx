@@ -34,6 +34,7 @@ Teams tend to evaluate a LangSmith-to-Langfuse move for a few recurring reasons:
 
 - **Pricing model.** LangSmith charges [per seat plus per trace, retention upgrade, and LangSmith Unit](https://www.langchain.com/pricing), with Tuned Evaluators billed per evaluation. Langfuse Cloud has [no seat fees on any plan](/pricing); platform price covers observability, evaluation, prompt management, and metrics.
 - **Retention.** LangSmith bills retention per trace, and the maximum paid window drops from 400 to [180 days in September 2026](https://docs.langchain.com/langsmith/usage-and-billing). Langfuse Pro and Enterprise retain traces for 3 years with no per-trace retention charge. If you have LangSmith history you care about, export it before it ages out.
+- **Training on customer trace data.** On LangSmith self-serve plans from December 1, 2026, LangChain may use trace inputs, outputs, and steps for training unless you opt out in settings; opting out later stops future use only. Enterprise agreements exclude training ([LangChain FAQ](https://kb.langchain.com/articles/1355426865-faqs-tos-privacy-policy-dpa-update-effective-december-1-2026)). Langfuse [does not train or fine-tune ML/LLM models on customer data](/security/privacy-faq), and you can [self-host on your own infrastructure](/self-hosting).
 - **Hosting and licensing.** LangSmith is proprietary SaaS; self-hosting is an Enterprise option. Langfuse's core is [MIT-licensed](https://github.com/langfuse/langfuse), and [self-hosting](/self-hosting) runs the same core product as [Langfuse Cloud](https://cloud.langfuse.com).
 - **Framework neutrality.** LangSmith is lowest-friction with LangChain and LangGraph. Langfuse is [OpenTelemetry-based](/integrations/native/opentelemetry) and framework-neutral, with [native integrations](/integrations) for LangChain, OpenAI, the Vercel AI SDK, Pydantic AI, and many more.
 
@@ -242,7 +243,7 @@ get_client().flush()  # required in short-lived scripts
 <Tab>
 
 ```bash
-npm install @langfuse/langchain @langfuse/otel @opentelemetry/sdk-node
+npm install @langfuse/langchain @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
 ```
 
 ```typescript

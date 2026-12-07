@@ -1,0 +1,111 @@
+---
+title: Budgets
+seoTitle: "Langfuse AI Gateway budgets: spend limits per key, user, group, and organization (beta)"
+description: Set budgets that cap what each gateway key, user, group, and the whole organization can spend on the Langfuse AI Gateway. The gateway rejects requests once a budget is reached.
+---
+
+import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
+
+# Budgets
+
+<AiGatewayBetaCallout />
+
+Budgets are spend limits: they cap what gateway traffic may cost in USD. Once a budget is reached, the gateway rejects new requests until the budget resets. Requests that are already in flight still complete.
+
+You manage budgets under **AI Gateway → Budgets**.
+
+<Frame fullWidth>
+  ![Budgets page with the organization budget, spend over time, and a table of gateway keys with their spend against each budget](/images/docs/ai-gateway/budgets.png)
+</Frame>
+
+## Budget types [#budget-types]
+
+| Budget                                 | Caps                                             | Who can set it                                    |
+| -------------------------------------- | ------------------------------------------------ | ------------------------------------------------- |
+| API key                                | One gateway key                                  | Admins and owners, and any user on their own keys |
+| User                                   | All gateway keys of one user                     | Admins and owners                                 |
+| [Group total](#group-budgets)          | Combined gateway spend of all members in a group | Admins and owners                                 |
+| [Group member default](#group-budgets) | Each group member without a custom user budget   | Admins and owners                                 |
+| [Default](#default-budgets)            | Each key or user without its own budget          | Admins and owners                                 |
+| [Organization](#organization-budget)   | All gateway spend of the organization            | Admins and owners                                 |
+
+A request counts against every budget that applies to it: its key's budget, the key owner's user budget (or inherited [group member default](#group-budgets)), all matching [group total budgets](#group-budgets), and the organization budget. Whichever is reached first blocks the request.
+
+## Set a budget [#set-a-budget]
+
+Select **Add budget**, or edit a row in the **Users**, **Groups**, or **API keys** table. You can also set a budget when you [create a key](/docs/gateway/features/api-keys#create-a-key). [Show traces](/docs/gateway/features/api-keys#show-traces) on a user or key row opens its traces.
+
+A budget resets daily (00:00 UTC), weekly (Monday), monthly (on the 1st), or never (default). It counts spend from when you set it. Changing the amount keeps the spend counted so far; changing the reset interval starts counting again.
+
+<Callout type="info">
+  Spend is calculated from model prices, so a key with a budget can only call
+  models that Langfuse has a [price](/docs/observability/features/token-and-cost-tracking)
+  for.
+</Callout>
+
+## Default budgets [#default-budgets]
+
+A default budget applies to every key without its own budget (including service account keys), and to every user without a custom or [group member default](#group-budgets) budget. Each key or user counts its own spend against the default; they don't share it. Admins and owners set one default for keys and one for users, from the **API keys** and **Users** tables.
+
+A key's or user's own budget replaces the default. Removing it puts the key or user back on the default.
+
+## Organization budget [#organization-budget]
+
+The organization budget caps the total gateway spend of the organization, across all users and keys. An organization has one organization budget. Admins and owners set it on the Budgets page, which also shows its current spend.
+
+## Group budgets [#group-budgets]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "team-add-on",
+    enterprise: "full",
+    selfHosted: "ee",
+  }}
+/>
+
+Organization admins and owners can set two independent budgets per [organization group](/docs/administration/scim-and-org-api#scim-groups) under **AI Gateway → Budgets → Groups**:
+
+- **Group total:** Caps combined spend across all members of the group. If a user belongs to multiple groups with group totals, every matching group total applies.
+- **Member default:** Sets a per-member user budget for each member without a custom user budget. When a user belongs to multiple groups with member defaults, the most permissive one wins: recurring intervals (**Daily**, **Weekly**, **Monthly**) outrank **Never**, and within those the higher 30-day equivalent allowance wins (**Monthly** > **Weekly** > **Daily** on ties).
+
+User-level precedence is: custom user budget, then winning group member default, then the organization's [default user budget](#default-budgets). Group budgets don't apply to [service account keys](/docs/gateway/features/api-keys#key-types).
+
+## Email alerts [#email-alerts]
+
+Under **Email alerts** on any budget, select which thresholds trigger an email: **85%**, **95%**, or **100%**. New budgets select **100%** by default.
+
+| Budget               | Recipients                                |
+| -------------------- | ----------------------------------------- |
+| API key              | Key owner and organization owners         |
+| User                 | The user and organization owners          |
+| Group total          | Organization owners                       |
+| Group member default | The affected user and organization owners |
+| Organization         | Organization owners                       |
+
+Each threshold emails once per reset period. If one request crosses multiple thresholds, only the highest newly crossed threshold sends an email. Changing only alert thresholds doesn't re-send alerts already sent in the current period.
+
+<Callout type="info">
+  On self-hosted Langfuse, budget emails require [transactional
+  emails](/self-hosting/configuration/transactional-emails).
+</Callout>
+
+## Reset a budget [#reset-a-budget]
+
+Select **Reset budget** in the row menu of a user or API key on **AI Gateway → Budgets** (or on a key in **AI Gateway → Gateway keys**), or select **Reset group budget** or **Reset member default** on a group.
+
+Resetting zeroes current-period spend immediately while keeping the limit, reset interval, and alert thresholds intact, so alerts can fire again in the new period. **Reset member default** resets spend for all members using that group's member default. Admins and owners can reset any budget except the organization budget; users can reset budgets on their own API keys. Resets are recorded in the [audit log](/docs/administration/audit-logs).
+
+<Callout type="info">
+  Resetting a user or key that inherits a [default budget](#default-budgets) or
+  [group member default](#group-budgets) creates a custom budget at the current
+  limit, so later changes to that default no longer apply to it. Organization
+  budgets can't be reset.
+</Callout>
+
+## When a budget is reached [#budget-reached]
+
+The gateway responds with `429` and the error code `spend_limit_exceeded`, and the message names the budget, for example: `This key's user has spent $12.00 of its $10.00 monthly budget.` See [AI Gateway errors](/faq/all/ai-gateway-error-codes) for the full list of error codes.
+
+To unblock a user or key before its next scheduled reset, [reset its budget](#reset-a-budget) or raise its limit.

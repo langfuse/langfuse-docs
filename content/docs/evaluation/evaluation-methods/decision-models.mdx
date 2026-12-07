@@ -1,14 +1,14 @@
 ---
 title: Decision model evaluators
 sidebarTitle: Decision model evaluators
-description: Use decision models to ask typed questions about observations and write structured evaluation scores.
+description: Use decision models to ask typed questions about observations or traces and write structured evaluation scores.
 ---
 
 import { FaqPreview } from "@/components/faq/FaqPreview";
 
 # Decision model evaluators
 
-Decision models answer **typed questions** about an observation instead of generating free-form text. Each Choice, Score, or Yes / no question writes one [score](/docs/evaluation/scores/overview).
+Decision models answer **typed questions** about an observation or trace instead of generating free-form text. Each Choice, Score, or Yes / no question writes one [score](/docs/evaluation/scores/overview).
 
 They are often cheaper to run than [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), which is why you would use them when you do not need written reasoning. Use an LLM judge when you do, or [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks.
 
@@ -19,13 +19,30 @@ They are often cheaper to run than [LLM-as-a-Judge](/docs/evaluation/evaluation-
   ![Decision-model evaluator with a Score question, mapped input, and live test results](/images/docs/evaluation/configure-decision-model-evaluator.png)
 </Frame>
 
+## Evaluation targets [#evaluation-targets]
+
+<EvaluationTargetsTree />
+
+See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
+
 ## Set up step-by-step [#set-up-step-by-step]
 
 <Steps>
 
+### Set up an LLM connection [#connect-a-provider]
+
+<span id="use-an-openai-decision-model" />
+<span id="add-a-typesafe-connection" />
+<span id="connect-openai" />
+<span id="connect-google-ai-studio" />
+<span id="connect-typesafe-jev" />
+<span id="connect-system-one-compatible" />
+
+Add an [LLM connection](/docs/administration/llm-connection) that serves a decision model under **Settings → LLM Connections** if you do not have one yet. See [provider-specific guidance](#provider-specific-guidance) for each provider.
+
 ### Create a decision-model evaluator [#create-a-jev-evaluator]
 
-Go to the [Evaluators page](https://cloud.langfuse.com/project/~/evals) and click **New evaluator**. Choose **New decision model evaluator**, then select a connection and model. Add the connection under **Settings → LLM Connections** if you do not have one yet.
+Go to the [Evaluators page](https://cloud.langfuse.com/project/~/evals) and click **New evaluator**. Under **Start from scratch**, choose **Decision model**, then select a connection and model.
 
 <Frame fullWidth>
   ![New decision model evaluator in the template gallery, with a Yes / no question](/images/docs/evaluation/create-decision-model-evaluator.png)
@@ -47,39 +64,83 @@ Add one question per criterion. For each question, pick the type, write the inst
   call.
 </Callout>
 
-<span id="build-the-state" />
+### Choose the scope [#choose-the-scope]
 
-### Map the model input
+On the right, under **Evaluate**, choose whether the evaluator scores single observations or whole traces, then filter to representative samples.
 
-Map the observation data the model should evaluate. How you map the input depends on the provider; see [provider-specific guidance](#provider-specific-guidance).
+<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tab>
+
+Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole trace, choose **Traces**, or filter on **Is Root Observation** and record the trace's overall input and output on the root observation.
+
+</Tab>
+<Tab>
+
+Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
+
+A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
+
+</Tab>
+</Tabs>
+
+### Build the state [#build-the-state]
+
+<span id="map-the-model-input" />
+
+The state is the input the decision model evaluates. How you map it depends on the provider; see [provider-specific guidance](#provider-specific-guidance).
+
+<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tab>
+
+Map the observation data the model should evaluate, such as its input and output.
+
+</Tab>
+<Tab>
+
+The state has a single `messages` key that reads the trace's messages. If the trace has several threads, see [Multi-threaded agents](#multi-threaded-agents).
+
+</Tab>
+</Tabs>
 
 ### Test the evaluator
 
-On the right, filter to representative sample observations, select one, and run the evaluator. The test panel shows one row per question with its probability distribution and confidence where available, along with the estimated cost. Use **Raw output** to inspect the provider request.
+Select a sample and run the evaluator. The test panel shows one row per question with its probability distribution and confidence where available, along with the estimated cost. Use **Raw output** to inspect the provider request.
+
+<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tab>
+
+The sample shows the observation's input, output, and metadata.
+
+</Tab>
+<Tab>
+
+The sample shows the trace's messages, the same data the evaluator reads. A trace without messages shows **This trace cannot be evaluated**; see [Why does my trace have no messages?](/faq/all/trace-has-no-messages)
+
+{/* Screenshot: decision-model test panel with a single-thread trace sample */}
+
+</Tab>
+</Tabs>
 
 ### Save the evaluator
 
 After saving, you can:
 
-- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations.
-- Continue without a rule. You can still use the evaluator for [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) or [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
-<span id="use-an-openai-decision-model" />
-<span id="add-a-typesafe-connection" />
-<span id="connect-openai" />
-<span id="connect-google-ai-studio" />
-<span id="connect-typesafe-jev" />
-<span id="connect-system-one-compatible" />
-
-## Connect a provider [#connect-a-provider]
-
-Add an [LLM connection](/docs/administration/llm-connection) under **Settings → LLM Connections** if you do not have one yet. Select that connection and a decision model when you create the evaluator.
-
-### Provider-specific guidance [#provider-specific-guidance]
+## Provider-specific guidance [#provider-specific-guidance]
 
 <FaqPreview tags={["decision-model-providers"]} />
+
+## Multi-threaded agents [#multi-threaded-agents]
+
+Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main agent's thread.
+
+The `messages` key reads the first thread by default. To evaluate another thread, map the key to that thread's messages, for example `$[1].messages` for the second thread. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents) for how each entry under **Threads** maps to a thread in the trace preview.
+
+See [Multi-threaded applications](/docs/observability/features/messages#multi-threaded) for how threads are built.
 
 ## FAQ
 
@@ -97,7 +158,14 @@ Decision models return the probability that the statement is true, not a hard la
 <Details>
 <Summary>Can I use decision-model evaluators in experiments and batch evaluation?</Summary>
 
-Yes. They run on incoming observations through rules, on historical observations through [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation), and on [experiments](/docs/evaluation/experiments/experiments-via-ui). Map the experiment fields your questions need into the provider input.
+Yes. They run on incoming observations and traces through rules, on historical observations through [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation), and on [experiments](/docs/evaluation/experiments/experiments-via-ui). Map the experiment fields your questions need into the provider input.
+
+</Details>
+
+<Details id="create-via-api">
+<Summary>Can I create decision-model evaluators via API?</Summary>
+
+Yes. The stable public evaluator endpoints accept `type: "decision_model"`, and evaluation rules can reference these evaluators. In the API, Yes / no questions use the type `boolean`. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
 
 </Details>
 

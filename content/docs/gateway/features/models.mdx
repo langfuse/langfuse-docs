@@ -1,7 +1,7 @@
 ---
 title: Models and providers
 seoTitle: "Langfuse AI Gateway models and providers (beta)"
-description: See which models the Langfuse AI Gateway can call, enable or disable models per provider connection, and choose the right model ID for your client.
+description: See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
 ---
 
 import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
@@ -10,31 +10,32 @@ import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 
 <AiGatewayBetaCallout />
 
-As an admin, you can manage which models are allowed to be used. This page explains where the model list comes from, how admins choose models, and which model ID to send.
+Organization owners and admins control which models people and API keys can call using model access policies. This page explains where the model list comes from, how access policies work, and which model ID to send.
 
 <Frame fullWidth>
-  ![Connections & Models page on the Models tab with a searchable model list filtered to one connection, an API format filter, and an Enabled switch per model](/images/docs/ai-gateway/models-manage.png)
+  ![Connections & Models page on the Models tab showing models for one connection with routes, per-million token prices, an Access column, an Available filter, and Custom model and Refresh buttons](/images/docs/ai-gateway/models-manage.png)
 </Frame>
 
 ## Supported providers [#supported-providers]
 
-| Provider                                                    | API formats                                                                                                                                   |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OpenAI](https://openai.com)                                | OpenAI Responses, OpenAI Chat Completions, OpenAI Decisions, OpenAI Embeddings                                                                |
-| [Anthropic](https://www.anthropic.com)                      | Anthropic Messages                                                                                                                            |
-| [Amazon Bedrock](https://aws.amazon.com/bedrock/)           | Anthropic Messages for Claude models; OpenAI Responses or Chat Completions for other models                                                   |
-| [Google AI Studio](https://aistudio.google.com)             | OpenAI Chat Completions, OpenAI Embeddings                                                                                                    |
-| [Google Vertex AI](https://cloud.google.com/vertex-ai)      | OpenAI Chat Completions for Gemini and open models, see [Vertex AI models](#vertex-models)                                                    |
-| [Microsoft Azure](https://ai.azure.com) (Microsoft Foundry) | Anthropic Messages for Claude models; OpenAI Chat Completions and OpenAI Embeddings for other models, plus OpenAI Responses for OpenAI models |
-| [OpenRouter](https://openrouter.ai)                         | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings                                                              |
-| [Vercel AI Gateway](https://vercel.com/ai-gateway)          | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Decisions, OpenAI Embeddings                                            |
-| [xAI](https://x.ai)                                         | OpenAI Responses, OpenAI Chat Completions                                                                                                     |
+| Provider                                                                           | API formats                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OpenAI](https://openai.com)                                                       | OpenAI Responses, OpenAI Chat Completions, OpenAI Decisions, OpenAI Embeddings                                                                |
+| [Anthropic](https://www.anthropic.com)                                             | Anthropic Messages                                                                                                                            |
+| [Alibaba Cloud](https://www.alibabacloud.com/help/en/model-studio/) (Model Studio) | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings, see [Alibaba Cloud setup](#alibaba-cloud)                   |
+| [Amazon Bedrock](https://aws.amazon.com/bedrock/)                                  | Anthropic Messages for Claude models; OpenAI Responses or Chat Completions for other models                                                   |
+| [Google AI Studio](https://aistudio.google.com)                                    | OpenAI Chat Completions, OpenAI Embeddings                                                                                                    |
+| [Google Vertex AI](https://cloud.google.com/vertex-ai)                             | OpenAI Chat Completions for Gemini and open models, see [Vertex AI models](#vertex-models)                                                    |
+| [Microsoft Azure](https://ai.azure.com) (Microsoft Foundry)                        | Anthropic Messages for Claude models; OpenAI Chat Completions and OpenAI Embeddings for other models, plus OpenAI Responses for OpenAI models |
+| [OpenRouter](https://openrouter.ai)                                                | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings                                                              |
+| [Vercel AI Gateway](https://vercel.com/ai-gateway)                                 | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Decisions, OpenAI Embeddings                                            |
+| [xAI](https://x.ai)                                                                | OpenAI Responses, OpenAI Chat Completions                                                                                                     |
 
 ## Available models [#available-models]
 
-You can find a list of every model gateway keys can call under **AI Gateway → Connections & Models → Models**. Everyone with gateway access can open this page, including Viewers and the AI Gateway role.
+Under **AI Gateway → Connections & Models → Models**, anyone with gateway access (including Viewers and the AI Gateway role) can see which models each connection offers and which ones they can call under active [model access policies](#model-access-policies).
 
-The list comes from each provider connection: the gateway pings the provider's own `/models` endpoint to check which models the connection can access. Models that only serve OpenAI Decisions or OpenAI Embeddings show a **Decisions** or **Embeddings** badge.
+The gateway discovers models from each connection's `/models` endpoint, alongside any custom models added by an admin. Models that only serve OpenAI Decisions or OpenAI Embeddings show a **Decisions** or **Embeddings** badge. Organization owners and admins can also add custom models, manage [model prices](/docs/observability/features/token-and-cost-tracking), and select **Refresh** to fetch the connection's current model list from the provider.
 
 <Callout type="warning">
   If a provider rejects a connection's API key during model discovery, for example
@@ -43,21 +44,54 @@ The list comes from each provider connection: the gateway pings the provider's o
   **AI Gateway → Connections & Models → Connections** to restore it.
 </Callout>
 
-## Manage models [#manage-models]
+## Model access policies [#model-access-policies]
 
-Gateway managers (Owners and Admins) can configure models per provider connection:
+Organization owners and admins manage model access under **AI Gateway → Connections & Models → Access policies** (hidden from other roles). An organization can have up to 50 policies, and creating, editing, reassigning, and deleting policies are recorded in the [audit log](/docs/administration/audit-logs).
 
-1. Go to **AI Gateway → Connections & Models → Models** and select a connection.
-2. Turn models on or off with the **Enabled** switch.
-3. Select **Refresh models for this connection** to fetch the connection's current model list from the provider.
+<Frame fullWidth>
+  ![Connections & Models page on the Access policies tab listing the Default policy for Everyone (default) alongside custom policies for Engineering, Support, and a CI eval pipeline](/images/docs/ai-gateway/access-policies.png)
+</Frame>
 
-A connection with every model enabled also allows models that the provider publishes later. As soon as you turn one model off, the connection keeps an explicit list. Select **Enable all** to go back to allowing every model.
+- **Default policy:** Adding your organization's first connection creates a `Default` policy allowing all priced models (`*`, with **Only allow models with a price** enabled) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a matching custom policy with no model access.
+- **Custom policies and precedence:** Assign a custom policy under **Applies to** to up to 100 specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies **replace** the **Everyone (default)** policy and are combined (unioned) when multiple match. Callers with no matching custom policy inherit **Everyone (default)**.
+
+Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>`, ignoring case, with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern (such as `*`):
+
+| Patterns                                          | The policy allows                                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `openai-prod:*`                                   | Every model offered by the `openai-prod` connection                                |
+| `*`, `-*opus*`                                    | Every model across all connections except models containing `opus`                 |
+| `openai-prod:o3*`, `anthropic-prod:claude-opus-*` | Matching `o3` models on `openai-prod` and `claude-opus` models on `anthropic-prod` |
+
+<Frame>
+  ![Add access policy dialog showing the Name, Models patterns, Only allow models with a price toggle, and the Applies to selector listing groups, users, and API keys](/images/docs/ai-gateway/access-policy-dialog.png)
+</Frame>
+
+<Callout type="info">
+  Patterns refer to connections by name. Renaming a connection updates patterns
+  that start with its exact name in both access policies and API keys, but not
+  patterns with a wildcard in the connection part, such as `open*:*`.
+</Callout>
+
+### Group policies [#group-policies]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "team-add-on",
+    enterprise: "full",
+    selfHosted: "ee",
+  }}
+/>
+
+Assigning a policy to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group policies don't apply to them; target the service account key directly or rely on **Everyone (default)**.
 
 ## Model IDs [#model-ids]
 
 Model IDs have the form `<connection>:<model>`, for example `openai-prod:<model>` or `openrouter:openai/<model>`. The prefix is the name of the provider connection that serves the request, and `<model>` uses that provider's own naming. This form works for every provider and is the only way to choose between connections that offer the same model. Renaming a connection changes its prefix, so update clients that use the old IDs.
 
-Coding agents that send plain model names also work for OpenAI (`gpt-`, `codex-`, `ft:`, and `text-embedding-` on `/openai/v1/embeddings`) and Anthropic (`claude-`) models. The gateway then uses the oldest OpenAI or Anthropic connection that supports the request's API format and has the model enabled. Connections to other providers, such as OpenRouter or Amazon Bedrock, are never used for plain model names.
+Coding agents that send plain model names also work for OpenAI (`gpt-`, `codex-`, `ft:`, and `text-embedding-` on `/openai/v1/embeddings`) and Anthropic (`claude-`) models. The gateway then uses the oldest OpenAI or Anthropic connection that supports the request's API format and allows the model under the caller's policies and key patterns. Connections to other providers, such as OpenRouter or Amazon Bedrock, are never used for plain model names.
 
 <Callout type="warning">
   Each request goes to one connection. If that connection fails, the gateway
@@ -66,29 +100,17 @@ Coding agents that send plain model names also work for OpenAI (`gpt-`, `codex-`
 
 ## Restrict models per API key [#restrict-models-per-key]
 
-You can limit each [gateway API key](/docs/gateway/features/api-keys) to some of the models. Add model patterns under **More options → Models** when you create a key, or select **Edit key** in **AI Gateway → Gateway keys** to change them later.
+You can further limit each [gateway API key](/docs/gateway/features/api-keys) under **Models** when you create a key, or select **Edit key** in **AI Gateway → Gateway keys** to change its patterns later.
 
-Patterns only narrow what admins [enabled for a connection](#manage-models); they never turn a model on. A key without patterns can call every enabled model, including ones enabled later. A pattern matches the [model ID](#model-ids) `<connection>:<model>`, ignoring case. `*` matches any characters, and a leading `-` excludes the matching models:
-
-| Patterns                                   | The key can call                                                |
-| ------------------------------------------ | --------------------------------------------------------------- |
-| `openai-prod:*`                            | Every enabled model of the `openai-prod` connection             |
-| `openai-prod:*`, `anthropic-prod:claude-*` | Those models plus the Claude models of `anthropic-prod`         |
-| `-openrouter:*`                            | Every enabled model except those of the `openrouter` connection |
-
-<Callout type="info">
-  Patterns refer to connections by name. Renaming a connection updates patterns
-  that start with its exact name, but not patterns with a wildcard in the
-  connection part, such as `open*:*`.
-</Callout>
+Key patterns only narrow what the caller's [model access policies](#model-access-policies) already allow; they never grant access to a blocked model. They use the same `<connection>:<model>` wildcard and `-` exclude syntax, except that a key without include patterns (such as `-openrouter:*`, or no patterns at all) allows every model permitted by the caller's policies that isn't excluded.
 
 ## Advanced connection settings [#advanced-connection-settings]
 
-Most connections don't need these. Use them when you add or edit an OpenAI or Anthropic connection and want to send requests through your own endpoint or attach extra HTTP headers.
+Most connections don't need these. Use them when you add or edit an OpenAI, Anthropic, or OpenRouter connection and want to pick a regional endpoint, send requests through your own endpoint, or attach extra HTTP headers.
 
 ### Custom base URL [#custom-base-url]
 
-OpenAI and Anthropic connections can send requests to another endpoint that serves the same API, such as an internal LLM proxy. When you add or edit the connection, set **API Base URL** under **Show advanced settings**.
+OpenAI, Anthropic, and OpenRouter connections can send requests to another endpoint that serves the same API, such as a regional data-residency endpoint or an internal LLM proxy. When you add or edit the connection, set **API Base URL** under **Show advanced settings**. OpenAI connections include regional data-residency presets alongside **Custom URL**.
 
 - End the URL at the API version, for example `https://llm.example.com/v1`. Anthropic URLs get `/v1` appended if it's missing. Query strings, fragments, and `{model}` aren't supported.
 - Changing the base URL of a saved connection requires its API key and extra header values again.
@@ -114,21 +136,66 @@ The same connections can send extra HTTP headers with every request, for example
 <Details id="new-models">
 <Summary>Why can't I call a new model?</Summary>
 
-A model the provider just released is available right away only on connections that have every model enabled. If an admin turned off any model on a connection, the connection keeps an explicit list, and new models stay off until an admin enables them under **AI Gateway → Connections & Models → Models**. Select **Refresh models for this connection** there if the model doesn't appear in the list yet.
+A newly released model is available when it matches your active [model access policies](#model-access-policies) (for example `*` or `openai-prod:gpt-*`), isn't excluded by your key's [model patterns](#restrict-models-per-key), and has a Langfuse or organization [price](/docs/observability/features/token-and-cost-tracking) if your policy has **Only allow models with a price** enabled (the `Default` policy does). Select **Refresh** under **AI Gateway → Connections & Models → Models** if the model doesn't appear in the list yet.
 
 </Details>
 
 <Details id="bedrock-models">
 <Summary>Why doesn't my Amazon Bedrock connection list any models?</Summary>
 
-A Bedrock connection takes an [Amazon Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) and an AWS region. To list models, the key needs the `bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles` permissions. Otherwise, add custom models to the connection on its models page. For [cross-region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html), use the inference profile ID as the model, for example `bedrock-prod:global.<bedrock-model-id>`.
+A Bedrock connection takes an AWS region and either an [Amazon Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) or an [IAM role](#bedrock-iam-role). To list models, the credentials need the `bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles` permissions. Otherwise, add custom models to the connection on its models page. For [cross-region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html), use the inference profile ID as the model, for example `bedrock-prod:global.<bedrock-model-id>`.
+
+</Details>
+
+<Details id="bedrock-iam-role">
+<Summary>How do I authenticate Amazon Bedrock with an IAM role?</Summary>
+
+Organization owners and admins can authenticate an Amazon Bedrock connection or [Bedrock guardrail](/docs/gateway/features/guardrails#amazon-bedrock) by letting Langfuse assume an IAM role in your AWS account instead of storing a Bedrock API key.
+
+1. Open the Bedrock connection under **AI Gateway → Connections & Models → Connections** (or the Bedrock guardrail under **AI Gateway → Guardrails**), pick the **AWS region**, set **Authentication method** to **IAM role**, and copy the **Langfuse cross-account role** ARN and **External ID** shown in the dialog. Each connection or guardrail gets its own external ID, which stays the same if you change the role ARN later.
+2. In AWS IAM, create a role in the same AWS partition as your selected region with this trust policy:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": { "AWS": "<langfuse-cross-account-role-arn>" },
+         "Action": "sts:AssumeRole",
+         "Condition": {
+           "StringEquals": { "sts:ExternalId": "<external-id>" }
+         }
+       },
+       {
+         "Effect": "Allow",
+         "Principal": { "AWS": "<langfuse-cross-account-role-arn>" },
+         "Action": ["sts:TagSession", "sts:SetSourceIdentity"]
+       }
+     ]
+   }
+   ```
+
+   To reuse one role across multiple Bedrock connections or guardrails, pass their external IDs as an array under `StringEquals`: `"sts:ExternalId": ["<external-id-1>", "<external-id-2>"]`.
+
+3. Attach the required permissions policy (include both if one role serves connections and guardrails):
+   - **Bedrock connections:** `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`, plus `bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles` to list models automatically (optional if you add custom models manually).
+   - **Bedrock guardrails:** `bedrock:ApplyGuardrail`.
+4. Paste the role's ARN (for example `arn:aws:iam::123456789012:role/LangfuseGatewayBedrock`) into **Role ARN** in Langfuse and save.
+
+<Callout type="info">
+  On self-hosted deployments, set
+  [`LANGFUSE_CROSS_ACCOUNT_ROLE_ARN`](/self-hosting/configuration#cross-account-role)
+  on the web container to enable IAM role authentication. Without it, the **IAM
+  role** option is disabled.
+</Callout>
 
 </Details>
 
 <Details id="azure-models">
 <Summary>Why doesn't my Microsoft Azure connection list any models?</Summary>
 
-A Microsoft Azure connection takes the name of a [Microsoft Foundry](https://ai.azure.com) resource, for example `my-resource` for `https://my-resource.services.ai.azure.com`, an API key of that resource, and an optional Foundry project name. Requests name a deployment, so the connection's models are the deployments of its project, for example `azure-prod:<deployment-name>`.
+A Microsoft Azure connection takes the name of a [Microsoft Foundry](https://ai.azure.com) resource, for example `my-resource` for `https://my-resource.services.ai.azure.com`, an API key or [Microsoft Entra ID credentials](#azure-entra-id), and an optional Foundry project name. Requests name a deployment, so the connection's models are the deployments of its project, for example `azure-prod:<deployment-name>`.
 
 <Callout type="info">
   Without a project name, the gateway lists the resource's default project,
@@ -139,16 +206,74 @@ A Microsoft Azure connection takes the name of a [Microsoft Foundry](https://ai.
 
 </Details>
 
+<Details id="azure-entra-id">
+<Summary>How do I authenticate Microsoft Azure with Microsoft Entra ID?</Summary>
+
+Organization owners and admins can authenticate a Microsoft Azure connection (`*.services.ai.azure.com`) with Microsoft Entra ID instead of an API key. Langfuse requests short-lived bearer tokens with the `https://ai.azure.com/.default` scope.
+
+**Service principal** works on Langfuse Cloud and self-hosted deployments:
+
+1. In the Azure portal, open **Microsoft Entra ID → App registrations → New registration**, create an app, and copy its **Directory (tenant) ID** and **Application (client) ID**.
+2. Open **Certificates & secrets → Client secrets → New client secret** and copy the secret **Value**.
+3. Open your Microsoft Foundry project, go to **Access control (IAM) → Add role assignment**, and assign the **Foundry User** role to that app registration.
+4. In Langfuse, open the Microsoft Azure connection under **AI Gateway → Connections & Models → Connections**, set **Authentication method** to **Service principal**, enter the **Tenant ID**, **Client ID**, and **Client secret**, and save.
+
+<Callout type="info">
+  On self-hosted deployments running on Azure, you can also use **Managed
+  identity** (Azure managed identity or AKS workload identity) with no stored
+  secret. Set
+  [`LANGFUSE_AI_GATEWAY_AZURE_MANAGED_IDENTITY_ENABLED=true`](/self-hosting/configuration/ai-gateway#configuration)
+  on the web container, assign **Foundry User** to the deployment's identity on
+  the Foundry project, and optionally enter a **User-assigned client ID**.
+  Managed identity is available only for `*.services.ai.azure.com` hosts.
+</Callout>
+
+If connection testing fails right after setup:
+
+- **`PermissionDenied` or `403`:** Azure RBAC assignments can take a few minutes to propagate. Wait and select **Test** again, which requests a fresh token instead of reusing a cached one.
+- **`401` audience mismatch:** Check that your connection targets a Microsoft Foundry (`*.services.ai.azure.com`) resource, which accepts tokens for `https://ai.azure.com/.default`.
+
+</Details>
+
 <Details id="vertex-models">
 <Summary>Which Google Vertex AI models can I call?</Summary>
 
-A Google Vertex AI connection takes a [service account key](https://cloud.google.com/iam/docs/keys-create-delete) (JSON) with the Vertex AI User role and a location, for example `global` or `us-central1`. The gateway calls Vertex AI's OpenAI-compatible Chat Completions endpoint, so it supports the models served there: Gemini and the open models Google hosts, such as Llama, DeepSeek, Qwen, and gpt-oss.
+A Google Vertex AI connection takes a [service account key](https://cloud.google.com/iam/docs/keys-create-delete) (JSON) with the Vertex AI User role and a location: `global`, multi-region `us` or `eu`, or a single region such as `us-central1`. The gateway calls Vertex AI's OpenAI-compatible Chat Completions endpoint, so it supports the models served there: Gemini and the open models Google hosts, such as Llama, DeepSeek, Qwen, and gpt-oss.
 
 The connection lists Gemini models as `google/<model>`, for example `vertex-prod:google/<model>`. Add open models as custom models on the connection's models page, using their Vertex AI model ID, for example `<publisher>/<model>`.
 
 <Callout type="info">
   Claude on Vertex AI isn't served by the Chat Completions endpoint, so a Vertex
   AI connection can't call Claude models.
+</Callout>
+
+</Details>
+
+<Details id="alibaba-cloud">
+<Summary>How do I set up an Alibaba Cloud connection?</Summary>
+
+Before adding an Alibaba Cloud (Model Studio) connection, finish Alibaba Cloud account verification and add a payment method so inference works. Standard models require no separate deployment.
+
+Create a region-specific pay-as-you-go API key (`sk-...`) in [Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/get-api-key). Token Plan and Coding Plan keys (`sk-sp-...`) aren't supported. Copy your [Workspace ID](https://www.alibabacloud.com/help/en/model-studio/obtain-the-app-id-and-workspace-id) from the Model Studio console to use a workspace-dedicated host ([regions and endpoints](https://www.alibabacloud.com/help/en/model-studio/regions)); it's required for Germany (Frankfurt) and Japan (Tokyo), and optional for regions with a legacy DashScope host:
+
+| Region              | Region ID        | Workspace-dedicated host                          | Legacy DashScope host                |
+| ------------------- | ---------------- | ------------------------------------------------- | ------------------------------------ |
+| Singapore (default) | `ap-southeast-1` | `<workspace-id>.ap-southeast-1.maas.aliyuncs.com` | `dashscope-intl.aliyuncs.com`        |
+| US (Virginia)       | `us-east-1`      | `<workspace-id>.us-east-1.maas.aliyuncs.com`      | `dashscope-us.aliyuncs.com`          |
+| Germany (Frankfurt) | `eu-central-1`   | `<workspace-id>.eu-central-1.maas.aliyuncs.com`   | Not supported                        |
+| Japan (Tokyo)       | `ap-northeast-1` | `<workspace-id>.ap-northeast-1.maas.aliyuncs.com` | Not supported                        |
+| China (Hong Kong)   | `cn-hongkong`    | `<workspace-id>.cn-hongkong.maas.aliyuncs.com`    | `cn-hongkong.dashscope.aliyuncs.com` |
+| China (Beijing)     | `cn-beijing`     | `<workspace-id>.cn-beijing.maas.aliyuncs.com`     | `dashscope.aliyuncs.com`             |
+
+Connections discover active text, reasoning, vision, and text-embedding models (Qwen and hosted third-party models). Retired models and Model Studio decision models aren't listed.
+
+<Callout type="info">
+  Langfuse includes default Singapore (International) USD prices for 32 current
+  Qwen text and embedding models ([Model Studio
+  pricing](https://www.alibabacloud.com/help/en/model-studio/model-pricing)).
+  Prices vary by region and deployment scope, and hosted third-party models have
+  no default prices yet. Add or override custom [model
+  prices](/docs/observability/features/token-and-cost-tracking) when needed.
 </Callout>
 
 </Details>
