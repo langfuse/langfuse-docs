@@ -49,7 +49,7 @@ The gateway discovers models from each connection's `/models` endpoint, alongsid
 Organization owners and admins manage model access under **AI Gateway → Connections & Models → Access policies** (hidden from other roles). An organization can have up to 50 policies, and creating, editing, reassigning, and deleting policies are recorded in the [audit log](/docs/administration/audit-logs).
 
 <Frame fullWidth>
-  ![Connections & Models page on the Access policies tab listing the Default policy for Everyone (default) alongside custom policies for Engineering, Support, and a CI eval pipeline](/images/docs/ai-gateway/access-policies.png)
+  ![Connections & Models page on the Access policies tab listing the Default policy for Everyone (default) alongside custom policies for Engineering and Platform Infra with their Request options](/images/docs/ai-gateway/access-policies.png)
 </Frame>
 
 - **Default policy:** Adding your organization's first connection creates a `Default` policy allowing all priced models (`*`, with **Only allow models with a price** enabled) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a matching custom policy with no model access.
@@ -63,8 +63,8 @@ Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>
 | `*`, `-*opus*`                                    | Every model across all connections except models containing `opus`                 |
 | `openai-prod:o3*`, `anthropic-prod:claude-opus-*` | Matching `o3` models on `openai-prod` and `claude-opus` models on `anthropic-prod` |
 
-<Frame>
-  ![Add access policy dialog showing the Name, Models patterns, Only allow models with a price toggle, and the Applies to selector listing groups, users, and API keys](/images/docs/ai-gateway/access-policy-dialog.png)
+<Frame fullWidth>
+  ![Add access policy dialog showing Name, Models, Only allow models with a price, Request options collapsed, and Applies to](/images/docs/ai-gateway/access-policy-dialog.png)
 </Frame>
 
 <Callout type="info">
@@ -72,6 +72,25 @@ Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>
   that start with its exact name in both access policies and API keys, but not
   patterns with a wildcard in the connection part, such as `open*:*`.
 </Callout>
+
+### Request options [#request-options]
+
+Under **Request options** in the policy dialog, you can disallow provider fast mode (**Allow fast mode**) and cap reasoning effort (**Limit reasoning level**) for models matched by that policy.
+
+<Frame fullWidth>
+  ![Add access policy dialog with Request options expanded, showing Allow fast mode turned off and Limit reasoning level enabled with High selected](/images/changelog/2026-12-07-ai-gateway-policy-request-options.png)
+</Frame>
+
+The gateway checks explicit request parameters only; requests that omit fast mode or reasoning effort pass unchanged. When multiple policies match the same caller and model, the most permissive option wins (fast mode allowed if any policy allows it, highest reasoning cap, or no cap). Violations fail before reaching the provider with HTTP `400` (`reasoning_level_not_allowed` or `fast_mode_not_allowed`).
+
+<Details>
+<Summary>Checked parameters and token budget mapping</Summary>
+
+- **Fast mode:** `service_tier` (`fast`, `priority`, `ultrafast`) on [OpenAI](https://developers.openai.com/api/docs/guides/fast-mode) and [Gemini](https://ai.google.dev/gemini-api/docs/openai); `speed: "fast"` on [Anthropic](https://platform.claude.com/docs/en/build-with-claude/fast-mode).
+- **Reasoning level:** `reasoning.effort` ([OpenAI](https://developers.openai.com/api/docs/guides/reasoning)), `reasoning_effort` ([Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)), `reasoning.max_tokens` ([OpenRouter](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)), `extra_body.google.thinking_config` ([Gemini](https://ai.google.dev/gemini-api/docs/openai)), `thinking_budget` ([Alibaba Cloud](https://www.alibabacloud.com/help/en/model-studio/deep-thinking)), and `output_config.effort` / `thinking.budget_tokens` ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/effort), [extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)).
+- **Token budgets:** `0` = disabled, `1`–`1,024` = **Low**, `1,025`–`8,192` = **Medium**, `8,193`–`24,576` = **High**, above `24,576` (or negative) = **Max**.
+
+</Details>
 
 ### Group policies [#group-policies]
 
