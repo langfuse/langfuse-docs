@@ -556,6 +556,19 @@ function assertNoGtm(requestedUrls, label) {
   );
 }
 
+async function waitForSignInProbe(requestedUrls) {
+  const probed = await waitForCondition(
+    () =>
+      requestedUrls.some(
+        (u) =>
+          isHostOrSubdomain(u, "cloud.langfuse.com") &&
+          parseUrl(u)?.pathname === "/api/auth/session",
+      ),
+    4_000,
+  );
+  assert.ok(probed, "Expected cloud region sign-in probe to run");
+}
+
 async function clickLaunchAppCta(page) {
   await page.evaluate(() => {
     let btn = document.getElementById("e2e-launch-app-cta");
@@ -1305,8 +1318,7 @@ function consentScenarios(browser, baseUrl) {
           true,
         ]);
 
-        // Wait for sign-in probes to settle, then click a launch-app CTA pre-consent.
-        await page.waitForTimeout(500);
+        await waitForSignInProbe(requestedUrls);
         await clickLaunchAppCta(page);
         await page.waitForTimeout(300);
         const entriesPreConsent = await readDataLayerEntries(page);
@@ -1345,7 +1357,7 @@ function consentScenarios(browser, baseUrl) {
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         await dispatchConsentUpdate(page, { analytics: false });
-        await page.waitForTimeout(500);
+        await waitForSignInProbe(requestedUrls);
         await clickLaunchAppCta(page);
         await page.waitForTimeout(300);
 
@@ -1379,16 +1391,7 @@ function consentScenarios(browser, baseUrl) {
       );
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const probed = await waitForCondition(
-          () =>
-            requestedUrls.some(
-              (u) =>
-                isHostOrSubdomain(u, "cloud.langfuse.com") &&
-                parseUrl(u)?.pathname === "/api/auth/session",
-            ),
-          4_000,
-        );
-        assert.ok(probed, "Expected cloud region sign-in probe to run");
+        await waitForSignInProbe(requestedUrls);
 
         await dispatchConsentUpdate(page, { analytics: true });
         const gtagLoaded = await waitForCondition(
