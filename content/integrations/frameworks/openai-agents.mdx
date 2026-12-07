@@ -236,7 +236,13 @@ Store your test cases as a Langfuse [dataset](https://langfuse.com/docs/evaluati
 
 </Tab>
 <Tab>
-Score agent runs in production without changing your code: create an [LLM-as-a-judge evaluator](https://langfuse.com/docs/evaluation/get-started/online) in Langfuse and attach it to incoming traces, for example filtered by trace name. Record user feedback or your own checks as [scores](https://langfuse.com/docs/evaluation/scores/overview) on the same traces.
+Score agent runs in production without changing your code. [Create an evaluator](https://langfuse.com/docs/evaluation/get-started/online) in Langfuse and attach it to incoming traces, for example filtered by trace name:
+
+- **[LLM-as-a-judge](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge)**: an LLM scores each trace against your rubric and explains the score.
+- **[Jev as a judge](https://langfuse.com/docs/evaluation/evaluation-methods/decision-models)**: TypeSafe's Jev decision model answers typed questions about each trace, at a lower cost than an LLM judge.
+- **[Code evaluators](https://langfuse.com/docs/evaluation/evaluation-methods/code-evaluators)**: Python or TypeScript code runs deterministic checks, such as which tool the agent called or whether the output has the right format.
+
+[Topics](https://langfuse.com/docs/observability/features/topics) groups similar production traces into clusters, so you can see what users ask the agent and where it struggles. Record user feedback or your own checks as [scores](https://langfuse.com/docs/evaluation/scores/overview) on the same traces.
 
 </Tab>
 
