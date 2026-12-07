@@ -53,7 +53,12 @@ function resolveAuthors(raw: unknown): string[] {
 
 function toRfc822(date: string | undefined): string | undefined {
   if (!date) return undefined;
-  const parsed = new Date(date);
+  // Changelog dates are calendar days (YYYY-MM-DD). Midnight UTC would show as
+  // the previous day in readers west of UTC, so pin them to noon UTC, which
+  // keeps the written day from UTC-11 to UTC+11.
+  const parsed = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00Z` : date,
+  );
   return Number.isNaN(parsed.getTime()) ? undefined : parsed.toUTCString();
 }
 
