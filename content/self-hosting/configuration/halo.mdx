@@ -13,19 +13,18 @@ description: Set up self-hosted Halo step by step — model, worker-to-web MCP c
 
 ## Set up Halo [#setup-overview]
 
-Setting up Halo takes four required steps and one optional step:
+Setting up Halo takes three required steps and one optional step:
 
-1. [Configure an instance-wide model](#configure-the-model) **(required)** — set your LLM provider and model on web and worker.
-2. [Connect the worker to Langfuse MCP](#langfuse-mcp) **(required if the worker cannot reach `NEXTAUTH_URL`)** — point the worker at web's built-in `/api/public/mcp` endpoint.
-3. [Enable Halo on web and worker](#enable-halo) **(required)** — set `LANGFUSE_IN_APP_AGENT_ENABLED=true` on both containers.
-4. [Turn on AI Features and verify](#turn-on-the-assistant) **(required)** — enable AI Features in organization Settings and send a test prompt.
-5. [Add an execution sandbox](#sandbox) **(optional, AWS only)** — add isolated file and code-execution tools with AWS Lambda MicroVMs.
+1. [Configure a model](#configure-the-model) **(required)**
+2. [Connect Halo with your Langfuse MCP](#langfuse-mcp) **(required if the worker cannot reach `NEXTAUTH_URL`)**
+3. [Enable Halo](#turn-on-the-assistant) **(required)**
+4. [Add an execution sandbox](#sandbox) **(optional)**
 
-Deploying with Docker Compose, Helm, or AWS Terraform? Copy a complete config in [Deployment examples](#deployment-recipes) to cover steps 1 to 3 at once, then complete [step 4](#turn-on-the-assistant).
+Deploying with Docker Compose, Helm, or AWS Terraform? Copy a complete config in [Deployment examples](#deployment-recipes) to set all environment variables at once, then turn on AI Features in [Enable Halo](#turn-on-the-assistant).
 
 <Steps>
 
-### Configure an instance-wide model [#configure-the-model]
+### Configure a model [#configure-the-model]
 
 Set these environment variables on **both `langfuse-web` and `langfuse-worker`**. Halo uses one instance-wide model (not per-project [LLM connections](/docs/administration/llm-connection)).
 
@@ -126,7 +125,7 @@ LANGFUSE_AI_VERTEX_LOCATION=global
   - **Silent misconfiguration:** Leaving a required provider variable unset (or passing a `LANGFUSE_AI_AWS_BEDROCK_REGION` / `LANGFUSE_AI_VERTEX_LOCATION` containing characters other than lowercase letters, numbers, and hyphens) leaves Langfuse AI unconfigured without failing at boot. The UI reports it only after a user sends a message.
 </Callout>
 
-### Connect the worker to Langfuse MCP [#langfuse-mcp]
+### Connect Halo with your Langfuse MCP [#langfuse-mcp]
 
 Halo's worker queries project data through the built-in [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) hosted by `langfuse-web` at `<base-url>/api/public/mcp`. By default, `<base-url>` is `NEXTAUTH_URL`.
 
@@ -154,21 +153,17 @@ curl -i http://langfuse-web:3000/api/public/mcp
 
 Expect `401 Unauthorized` (connectivity and Host validation passed; only Basic auth is missing). `403 Invalid Host header` means the hostname is missing from `LANGFUSE_MCP_ALLOWED_HOSTS` on web.
 
-### Enable Halo on web and worker [#enable-halo]
+### Enable Halo [#turn-on-the-assistant]
 
-Set `LANGFUSE_IN_APP_AGENT_ENABLED=true` on **both `langfuse-web` and `langfuse-worker`**, then recreate or redeploy both containers:
+1. Set `LANGFUSE_IN_APP_AGENT_ENABLED=true` on **both `langfuse-web` and `langfuse-worker`**, then recreate or redeploy both containers:
 
-```bash
-# On both langfuse-web and langfuse-worker
-LANGFUSE_IN_APP_AGENT_ENABLED=true
-```
+   ```bash
+   # On both langfuse-web and langfuse-worker
+   LANGFUSE_IN_APP_AGENT_ENABLED=true
+   ```
 
-### Turn on AI Features and verify [#turn-on-the-assistant]
-
-1. Sign in as an organization owner or administrator.
-2. Open organization **Settings** and turn on **AI Features** (or click the **Halo** launcher in the sidebar to open the enablement dialog).
-3. Open **Halo** in any project and send `"Summarize my most recent trace"`.
-4. Confirm the run transitions from queued to running to complete and returns data from your project.
+2. Sign in as an organization owner or administrator, open organization **Settings**, and turn on **AI Features** (or click the **Halo** launcher in the sidebar to open the enablement dialog).
+3. Open **Halo** in any project, send `"Summarize my most recent trace"`, and confirm the run completes and returns data from your project.
 
 If the launcher is hidden or the run fails, see [Troubleshoot self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo).
 
@@ -176,7 +171,7 @@ If the launcher is hidden or the run fails, see [Troubleshoot self-hosted Halo](
 
 ## Deployment examples [#deployment-recipes]
 
-These examples bundle steps 1 to 3 for each deployment method. After applying one, complete [Turn on AI Features and verify](#turn-on-the-assistant).
+These examples configure the environment variables for steps 1 to 3 at once. After applying one, turn on AI Features and verify in [Enable Halo](#turn-on-the-assistant).
 
 <Tabs items={["Docker Compose", "Kubernetes (Helm)", "AWS (Terraform)"]}>
 <Tab>
