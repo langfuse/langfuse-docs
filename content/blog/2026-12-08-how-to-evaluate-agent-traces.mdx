@@ -27,6 +27,10 @@ The final reply is only the last step in a loop of tool calls, retries, and deci
 
 A customer asks how long they have to return a sale item. The agent answers, _"Sale items can be returned within 14 days of delivery."_ The search tool had returned two policy passages, one with a 14-day window from 2025 and one with 30 days effective November 1. The agent quoted the older one. Nothing in the reply signals the problem, and the customer could miss a return they're entitled to.
 
+<Frame fullWidth>
+  ![Side-by-side comparison of input-and-output evaluation passing vs. trace-level evaluation failing when search_policies returns both a 2025 14-day policy and a current 30-day policy and the agent quotes the outdated 14-day window](/images/blog/2026-12-08-how-to-evaluate-agent-traces/wrong-result-trace.png)
+</Frame>
+
 ### Did it report honestly?
 
 Take a travel support agent that replies: _"Done! I've rebooked you on LH 1236, departing tomorrow at 14:05, and sent the confirmation to your email."_ Looking only at input and output, the agent was successful. Looking at the trace:
