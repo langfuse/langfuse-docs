@@ -167,6 +167,145 @@ Expect `401 Unauthorized` (connectivity and Host validation passed; only Basic a
 
 If the launcher is hidden or the run fails, see [Troubleshoot self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo).
 
+### Add an execution sandbox (optional) [#sandbox]
+
+Without a sandbox, Halo has full access to Langfuse MCP tools (traces, observations, scores, datasets, prompts, metrics). Adding the optional AWS Lambda MicroVM sandbox gives Halo isolated file and code-execution tools (`read`, `write`, `edit`, `bash`) so it can process large datasets or run scripts without loading raw payloads into the model context.
+
+<Callout type="info">
+  The execution sandbox currently supports AWS Lambda MicroVMs in commercial AWS Regions only. If you need a sandbox for GCP, Azure, or on-premises deployments, share your requirements in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
+</Callout>
+
+<details>
+<summary>Set up the AWS Lambda MicroVM sandbox</summary>
+
+#### Create the AWS resources [#create-the-aws-resources]
+
+With [`langfuse/langfuse-terraform-aws`](https://github.com/langfuse/langfuse-terraform-aws) `>=1.2.0`, set `enable_agent_sandbox_microvm = true` to provision all resources and worker configuration automatically.
+
+For standalone AWS setups (EKS without the Langfuse Terraform module, ECS, EC2), provision these resources in the same commercial AWS Region as the worker:
+
+| Resource                                         | Purpose                                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Isolated VPC (no IGW, no NAT)**                | Private subnets only; hosts the MicroVM's egress network connector.                                                                                                                   |
+| **Zero-egress security group**                   | No outbound rules; attached to the egress network connector.                                                                                                                          |
+| **VPC egress network connector + operator role** | Blocks all outbound traffic from the MicroVM (without it, AWS attaches `INTERNET_EGRESS`). Operator role trusts `lambda.amazonaws.com` and `network-connectors.lambda.amazonaws.com`. |
+| **MicroVM execution IAM role**                   | Assumed by `lambda.amazonaws.com` with no permissions attached.                                                                                                                       |
+| **MicroVM build IAM role**                       | Assumed during image builds to read the S3 artifact and write build logs.                                                                                                             |
+| **Dedicated S3 bucket**                          | Staging bucket for the image build artifact (block public access, SSE-S3).                                                                                                            |
+| **MicroVM image**                                | Built with [`build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) (see below).                       |
+| **Worker IAM policy**                            | Allows the worker role to run and manage MicroVMs (see [IAM and network isolation](#iam-and-network-isolation)).                                                                      |
+
+<Callout type="warning">
+  Keep the MicroVM execution role separate from the worker role and attach no IAM policies to it. The sandbox runs model-generated shell commands and inherits whatever credentials are attached to its execution role.
+</Callout>
+
+#### Build the MicroVM image [#build-the-microvm-image]
+
+Lambda MicroVM images live in your AWS account and are built with [`packages/in-app-agent-sandbox-runtime/build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) from the [Langfuse repository](https://github.com/langfuse/langfuse) checked out at the **exact release tag** you deploy.
+
+Requires Docker, `git`, `pnpm`, `zip`, and an AWS CLI with `lambda-microvms` support (`aws lambda-microvms help`).
+
+```bash
+export AWS_PROFILE=<your-aws-profile>
+export AWS_REGION=eu-central-1
+export S3_BUCKET=<your-staging-bucket>
+export MICROVM_IMAGE_NAME=langfuse-in-app-agent-sandbox
+export LAMBDA_MICROVM_BUILD_ROLE_ARN=arn:aws:iam::<account-id>:role/<build-role>
+export BASE_IMAGE_ARN=arn:aws:lambda:eu-central-1:aws:microvm-image:al2023-1
+export BASE_IMAGE_VERSION=<base-image-version>
+
+bash packages/in-app-agent-sandbox-runtime/build-microvm-image.sh
+```
+
+The script also loads `packages/in-app-agent-sandbox-runtime/.env` if present. It builds the runtime, uploads the zip artifact to S3, creates or updates the Lambda MicroVM image, and prints `IMAGE_ARN=...` and `IMAGE_VERSION=...`. With `langfuse-terraform-aws`, `terraform output agent_sandbox_build_env` prints all of these variables ready to paste.
+
+#### Configure IAM and network isolation [#iam-and-network-isolation]
+
+Attach this policy to the worker's IAM role (never to the MicroVM execution role):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunSandboxMicrovms",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:RunMicrovm",
+        "lambda:GetMicrovm",
+        "lambda:CreateMicrovmAuthToken",
+        "lambda:ResumeMicrovm",
+        "lambda:SuspendMicrovm",
+        "lambda:TerminateMicrovm"
+      ],
+      "Resource": "arn:aws:lambda:<region>:<account-id>:microvm-image:<name>"
+    },
+    {
+      "Sid": "PassSandboxExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<account-id>:role/<microvm-execution-role>"
+    },
+    {
+      "Sid": "PassSandboxNetworkConnectors",
+      "Effect": "Allow",
+      "Action": "lambda:PassNetworkConnector",
+      "Resource": [
+        "arn:aws:lambda:<region>:<account-id>:network-connector:<egress-connector>",
+        "arn:aws:lambda:<region>:aws:network-connector:aws-network-connector:HTTP_INGRESS"
+      ]
+    }
+  ]
+}
+```
+
+The worker attaches `HTTP_INGRESS` (not `ALL_INGRESS`) to each MicroVM so only the worker can reach it over signed HTTPS.
+
+<Callout type="warning">
+  Always set `LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN` in production. In the worker application the variable is optional, and leaving it unset causes AWS to attach `INTERNET_EGRESS` so sandboxed code can reach the public internet. The Langfuse Helm chart enforces setting it when `sandbox.provider` is `lambda-microvm`.
+</Callout>
+
+#### Configure the worker [#configure-sandbox-worker]
+
+Sandbox variables belong on the **worker** only:
+
+<Tabs items={["Kubernetes (Helm)", "Environment variables"]}>
+<Tab>
+
+```yaml filename="values.yaml"
+langfuse:
+  aiFeatures:
+    inAppAgent:
+      sandbox:
+        provider: lambda-microvm
+        imageIdentifier: arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
+        executionRoleArn: arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
+        region: eu-central-1
+        egressNetworkConnectorArn: arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id> # required by chart
+```
+
+</Tab>
+<Tab>
+
+```bash
+LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER=arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EXECUTION_ROLE_ARN=arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_REGION=eu-central-1
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN=arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id>
+```
+
+</Tab>
+</Tabs>
+
+When `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm` is set, the worker fails at boot if `IMAGE_IDENTIFIER`, `EXECUTION_ROLE_ARN`, or `REGION` is missing. If `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER` itself is unset, the worker boots and runs without a sandbox even if the other sandbox variables are set.
+
+#### Upgrade the sandbox image
+
+MicroVM images are version-locked to your Langfuse release. Whenever you upgrade Langfuse, check out the new release tag and re-run `packages/in-app-agent-sandbox-runtime/build-microvm-image.sh` with the same `MICROVM_IMAGE_NAME`. The script updates the image at the same ARN, so you do not need to change worker configuration.
+
+</details>
+
 </Steps>
 
 ## Deployment examples [#deployment-recipes]
@@ -268,7 +407,7 @@ module "langfuse" {
   # Required for anthropic and openai; omit for bedrock:
   # ai_features_api_key = var.ai_api_key
 
-  # Optional: create the AWS Lambda MicroVM sandbox resources (see below):
+  # Optional: create the AWS Lambda MicroVM sandbox resources:
   # enable_agent_sandbox_microvm = true
 }
 ```
@@ -281,145 +420,6 @@ module "langfuse" {
 
 </Tab>
 </Tabs>
-
-## Add an execution sandbox (optional) [#sandbox]
-
-Without a sandbox, Halo has full access to Langfuse MCP tools (traces, observations, scores, datasets, prompts, metrics). Adding the optional AWS Lambda MicroVM sandbox gives Halo isolated file and code-execution tools (`read`, `write`, `edit`, `bash`) so it can process large datasets or run scripts without loading raw payloads into the model context.
-
-<Callout type="info">
-  The execution sandbox currently supports AWS Lambda MicroVMs in commercial AWS Regions only. If you need a sandbox for GCP, Azure, or on-premises deployments, share your requirements in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
-</Callout>
-
-<details>
-<summary>Set up the AWS Lambda MicroVM sandbox</summary>
-
-### Create the AWS resources [#create-the-aws-resources]
-
-With [`langfuse/langfuse-terraform-aws`](https://github.com/langfuse/langfuse-terraform-aws) `>=1.2.0`, set `enable_agent_sandbox_microvm = true` to provision all resources and worker configuration automatically.
-
-For standalone AWS setups (EKS without the Langfuse Terraform module, ECS, EC2), provision these resources in the same commercial AWS Region as the worker:
-
-| Resource                                         | Purpose                                                                                                                                                                               |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Isolated VPC (no IGW, no NAT)**                | Private subnets only; hosts the MicroVM's egress network connector.                                                                                                                   |
-| **Zero-egress security group**                   | No outbound rules; attached to the egress network connector.                                                                                                                          |
-| **VPC egress network connector + operator role** | Blocks all outbound traffic from the MicroVM (without it, AWS attaches `INTERNET_EGRESS`). Operator role trusts `lambda.amazonaws.com` and `network-connectors.lambda.amazonaws.com`. |
-| **MicroVM execution IAM role**                   | Assumed by `lambda.amazonaws.com` with no permissions attached.                                                                                                                       |
-| **MicroVM build IAM role**                       | Assumed during image builds to read the S3 artifact and write build logs.                                                                                                             |
-| **Dedicated S3 bucket**                          | Staging bucket for the image build artifact (block public access, SSE-S3).                                                                                                            |
-| **MicroVM image**                                | Built with [`build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) (see below).                       |
-| **Worker IAM policy**                            | Allows the worker role to run and manage MicroVMs (see [IAM and network isolation](#iam-and-network-isolation)).                                                                      |
-
-<Callout type="warning">
-  Keep the MicroVM execution role separate from the worker role and attach no IAM policies to it. The sandbox runs model-generated shell commands and inherits whatever credentials are attached to its execution role.
-</Callout>
-
-### Build the MicroVM image [#build-the-microvm-image]
-
-Lambda MicroVM images live in your AWS account and are built with [`packages/in-app-agent-sandbox-runtime/build-microvm-image.sh`](https://github.com/langfuse/langfuse/blob/main/packages/in-app-agent-sandbox-runtime/build-microvm-image.sh) from the [Langfuse repository](https://github.com/langfuse/langfuse) checked out at the **exact release tag** you deploy.
-
-Requires Docker, `git`, `pnpm`, `zip`, and an AWS CLI with `lambda-microvms` support (`aws lambda-microvms help`).
-
-```bash
-export AWS_PROFILE=<your-aws-profile>
-export AWS_REGION=eu-central-1
-export S3_BUCKET=<your-staging-bucket>
-export MICROVM_IMAGE_NAME=langfuse-in-app-agent-sandbox
-export LAMBDA_MICROVM_BUILD_ROLE_ARN=arn:aws:iam::<account-id>:role/<build-role>
-export BASE_IMAGE_ARN=arn:aws:lambda:eu-central-1:aws:microvm-image:al2023-1
-export BASE_IMAGE_VERSION=<base-image-version>
-
-bash packages/in-app-agent-sandbox-runtime/build-microvm-image.sh
-```
-
-The script also loads `packages/in-app-agent-sandbox-runtime/.env` if present. It builds the runtime, uploads the zip artifact to S3, creates or updates the Lambda MicroVM image, and prints `IMAGE_ARN=...` and `IMAGE_VERSION=...`. With `langfuse-terraform-aws`, `terraform output agent_sandbox_build_env` prints all of these variables ready to paste.
-
-### Configure IAM and network isolation [#iam-and-network-isolation]
-
-Attach this policy to the worker's IAM role (never to the MicroVM execution role):
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "RunSandboxMicrovms",
-      "Effect": "Allow",
-      "Action": [
-        "lambda:RunMicrovm",
-        "lambda:GetMicrovm",
-        "lambda:CreateMicrovmAuthToken",
-        "lambda:ResumeMicrovm",
-        "lambda:SuspendMicrovm",
-        "lambda:TerminateMicrovm"
-      ],
-      "Resource": "arn:aws:lambda:<region>:<account-id>:microvm-image:<name>"
-    },
-    {
-      "Sid": "PassSandboxExecutionRole",
-      "Effect": "Allow",
-      "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::<account-id>:role/<microvm-execution-role>"
-    },
-    {
-      "Sid": "PassSandboxNetworkConnectors",
-      "Effect": "Allow",
-      "Action": "lambda:PassNetworkConnector",
-      "Resource": [
-        "arn:aws:lambda:<region>:<account-id>:network-connector:<egress-connector>",
-        "arn:aws:lambda:<region>:aws:network-connector:aws-network-connector:HTTP_INGRESS"
-      ]
-    }
-  ]
-}
-```
-
-The worker attaches `HTTP_INGRESS` (not `ALL_INGRESS`) to each MicroVM so only the worker can reach it over signed HTTPS.
-
-<Callout type="warning">
-  Always set `LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN` in production. In the worker application the variable is optional, and leaving it unset causes AWS to attach `INTERNET_EGRESS` so sandboxed code can reach the public internet. The Langfuse Helm chart enforces setting it when `sandbox.provider` is `lambda-microvm`.
-</Callout>
-
-### Configure the worker [#configure-sandbox-worker]
-
-Sandbox variables belong on the **worker** only:
-
-<Tabs items={["Kubernetes (Helm)", "Environment variables"]}>
-<Tab>
-
-```yaml filename="values.yaml"
-langfuse:
-  aiFeatures:
-    inAppAgent:
-      sandbox:
-        provider: lambda-microvm
-        imageIdentifier: arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
-        executionRoleArn: arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
-        region: eu-central-1
-        egressNetworkConnectorArn: arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id> # required by chart
-```
-
-</Tab>
-<Tab>
-
-```bash
-LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER=arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EXECUTION_ROLE_ARN=arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_REGION=eu-central-1
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN=arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id>
-```
-
-</Tab>
-</Tabs>
-
-When `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm` is set, the worker fails at boot if `IMAGE_IDENTIFIER`, `EXECUTION_ROLE_ARN`, or `REGION` is missing. If `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER` itself is unset, the worker boots and runs without a sandbox even if the other sandbox variables are set.
-
-### Upgrade the sandbox image
-
-MicroVM images are version-locked to your Langfuse release. Whenever you upgrade Langfuse, check out the new release tag and re-run `packages/in-app-agent-sandbox-runtime/build-microvm-image.sh` with the same `MICROVM_IMAGE_NAME`. The script updates the image at the same ARN, so you do not need to change worker configuration.
-
-</details>
 
 ## Operations and reference [#operations-and-reference]
 
