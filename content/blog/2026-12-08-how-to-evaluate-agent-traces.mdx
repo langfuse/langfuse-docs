@@ -19,7 +19,7 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
 
 Agents take dozens of steps before they answer, and most of the failures that matter happen along the way. Even if you are already tracing every tool call and retry, turning those traces into evals is how you catch them without reading every run by hand.
 
-Still, it is easy to either stay stuck on output-only checks or drown your team in noisy judges nobody acts on. Let's walk through what trace-level evals catch, how to split generic from agent-specific checks, and how to grow a high-signal setup from real traffic.
+In practice, evaluating agent traces looks a lot like process mining for non-deterministic software: checking whether each run followed the right sequence, avoided rework loops, and actually produced the outcome it claims. Let's walk through what trace-level evals catch, how to split generic from agent-specific checks, and how to grow a high-signal setup from real traffic.
 
 ## Output-only evals pass runs that actually failed [#why-trace-level-evals]
 
