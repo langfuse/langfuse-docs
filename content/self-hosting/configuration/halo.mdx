@@ -458,3 +458,16 @@ Automatic deletion of expired Halo conversations follows [project data retention
 - [Halo environment variable reference](/self-hosting/configuration#langfuse-assistant)
 - [Troubleshoot self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo)
 - [Halo feature documentation](/docs/api-and-data-platform/features/halo)
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="salt-on-worker">
+<Summary>Do I need to set `SALT` on the worker container?</Summary>
+
+Yes. `SALT` must be set on `langfuse-worker` and match the `SALT` value on `langfuse-web`. The worker boots without `SALT`, but Halo mints a temporary MCP API key for each run and fails if `SALT` is missing (`SALT is not set`) or differs from web. Standard deployments (Docker Compose, the Helm chart, and the AWS Terraform module) pass the same `SALT` to both containers automatically; custom deployments must set it on both.
+
+</Details>
+
+</FaqDetails>
