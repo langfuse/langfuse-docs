@@ -92,11 +92,11 @@ Langfuse (self-hosted) has extensive configuration options via environment varia
 
 ## IAM role authentication for customer AWS accounts [#cross-account-role]
 
-On self-hosted Enterprise, Langfuse can assume an intermediate IAM role, then assume a role in the customer's AWS account. Use this for [blob storage exports](/docs/api-and-data-platform/features/export-to-blob-storage#iam-role-auth), [External Media Storage](/docs/observability/features/multi-modality#external-s3-media), and [Amazon Bedrock LLM connections](/docs/administration/llm-connection#bedrock-iam-role) instead of storing access keys. Configure the variable on both the web and worker containers.
+Langfuse can assume an intermediate IAM role, then assume a role in the customer's AWS account instead of storing access keys. Set `LANGFUSE_CROSS_ACCOUNT_ROLE_ARN` on the web container for [AI Gateway Amazon Bedrock connections](/docs/gateway/features/models#bedrock-iam-role) and [Bedrock guardrails](/docs/gateway/features/guardrails#amazon-bedrock), and on both web and worker containers (Enterprise) for [blob storage exports](/docs/api-and-data-platform/features/export-to-blob-storage#iam-role-auth), [External Media Storage](/docs/observability/features/multi-modality#external-s3-media), and [Amazon Bedrock LLM connections](/docs/administration/llm-connection#bedrock-iam-role).
 
 <Callout type="info">
   If `LANGFUSE_CROSS_ACCOUNT_ROLE_ARN` is unset, the IAM role option is hidden
-  for storage and disabled for Bedrock LLM connections.
+  for storage and disabled for Bedrock connections and guardrails.
 </Callout>
 
 The IAM role the Langfuse containers use to access Langfuse's own buckets is documented on the [blob storage](/self-hosting/deployment/infrastructure/blobstorage#amazon-s3) page. `LANGFUSE_CROSS_ACCOUNT_ROLE_ARN` is a separate intermediate role that customer roles trust.
@@ -184,7 +184,7 @@ Halo is available from `>=v4.28.0`. It stays hidden until `LANGFUSE_IN_APP_AGENT
 
 ## AI Gateway [#ai-gateway]
 
-The AI Gateway (beta) runs as a separate container deployed with the [Helm chart](/self-hosting/deployment/kubernetes-helm#ai-gateway) or the [Docker Compose setup](/self-hosting/deployment/docker-compose#ai-gateway) and requires additional configuration. See the [AI Gateway configuration reference](/self-hosting/configuration/ai-gateway#configuration) for details.
+The AI Gateway (beta) runs as a separate container deployed with the [Helm chart](/self-hosting/deployment/kubernetes-helm#ai-gateway), the [Terraform modules](/self-hosting/configuration/ai-gateway#deploy), or the [Docker Compose setup](/self-hosting/deployment/docker-compose#ai-gateway) and requires additional configuration. See the [AI Gateway configuration reference](/self-hosting/configuration/ai-gateway#configuration) for all gateway and web variables, including `LANGFUSE_AI_GATEWAY_AZURE_MANAGED_IDENTITY_ENABLED` for self-hosted [Azure managed identity](/docs/gateway/features/models#azure-entra-id) connections.
 
 ## Additional Features
 

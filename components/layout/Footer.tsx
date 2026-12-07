@@ -1,6 +1,7 @@
 import { CornerBox } from "@/components/ui/corner-box";
 import { Link } from "@/components/ui/link";
 import { Text } from "@/components/ui/text";
+import { CookieSettingsButton } from "@/components/layout/CookieSettingsButton";
 import IconGithub from "@/components/icons/github";
 import IconDiscord from "@/components/icons/discord";
 import IconX from "@/components/icons/x";
@@ -196,7 +197,7 @@ export function Footer({ className }: { className?: string }) {
       <CornerBox className="flex flex-col -mt-px bg-transparent">
         {/* Bottom bar */}
         <div className="flex flex-wrap gap-y-2 gap-x-6 items-center px-4 py-2.5">
-          <div className="flex flex-wrap gap-y-1 gap-x-4 max-[390px]:gap-x-3">
+          <div className="flex flex-wrap items-center gap-y-1 gap-x-4 max-[390px]:gap-x-3">
             {bottomLinks.map((link) => (
               <Link key={link.name} href={link.href} className={linkClassName}>
                 <Text size="s" className={footerMonoLinkTextClassName}>
@@ -204,6 +205,10 @@ export function Footer({ className }: { className?: string }) {
                 </Text>
               </Link>
             ))}
+            <CookieSettingsButton
+              className={linkClassName}
+              textClassName={footerMonoLinkTextClassName}
+            />
           </div>
         </div>
       </CornerBox>
