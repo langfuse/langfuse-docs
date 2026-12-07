@@ -1,0 +1,34 @@
+---
+date: 2026-12-07
+title: Limit reasoning effort and fast mode in AI Gateway policies
+description: Cap reasoning effort and restrict provider fast mode per model access policy in the Langfuse AI Gateway.
+author: Tobias Wochinger
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, ShieldCheck } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now cap reasoning effort and disallow provider fast mode in [Langfuse AI Gateway](/docs/gateway/overview) [model access policies](/docs/gateway/features/models#request-options). Configure both under **Request options** for any policy, and the gateway rejects requests that exceed the cap or ask for fast mode with a `400` error before calling the provider.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Model access policies"
+    href="/docs/gateway/features/models#request-options"
+    icon={<ShieldCheck />}
+    arrow
+  />
+</Cards>
