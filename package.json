@@ -24,7 +24,7 @@
     "link-check": "node scripts/check-links.js",
     "sitemap-check": "node scripts/check-sitemap-links.js",
     "lint:third-party-iframes": "node scripts/check-third-party-iframes.mjs",
-    "test:cookie-consent": "node --test scripts/test-cookie-consent.mjs && node scripts/test-cookie-consent-e2e.mjs",
+    "test:cookie-consent": "pnpm run lint:third-party-iframes && node --test scripts/test-cookie-consent.mjs && node scripts/test-cookie-consent-e2e.mjs",
     "test:link-check": "node --test scripts/check-links.test.js scripts/check-sitemap-links.test.js",
     "test:mcp": "node --test --test-force-exit scripts/mcp.test.mjs",
     "qa-chatbot:seed-general": "npx tsx components/qaChatbot/datasets/seed_general_qa_chatbot_dataset.ts",
