@@ -83,8 +83,8 @@ Okta uses `PUT` (see [Update a user's role in Okta](#okta-update-roles)) and Ent
 </Callout>
 
 To remove a user from an organization, call the `DELETE /Users/{id}` endpoint, or send `active: false` with `PUT` or `PATCH`.
-This will not delete the user itself, only its membership with the organization, together with the user's project roles, group memberships, and API keys bound to the user there.
-If the user is provisioned again, project roles and API keys are not restored.
+This will not delete the user itself, only its membership with the organization, together with the user's project roles, group memberships, and [gateway keys](/docs/gateway/features/api-keys#key-types).
+If the user is provisioned again, project roles and gateway keys are not restored.
 
 SCIM provisioning does not set a password.
 A `password` attribute in the request body is accepted for compatibility — Okta sends a placeholder value on every user create, even when password sync is disabled — but Langfuse ignores it, so provisioned users never receive a credential from SCIM.
@@ -293,13 +293,13 @@ Sign-in is configured separately with [Enterprise SSO](/docs/administration/auth
 
 Once provisioning runs, changes in Entra ID apply to Langfuse as follows:
 
-| Change in Entra ID                    | Result in Langfuse                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Assign a user                         | The user joins the organization with the mapped role, or `NONE` without a [role mapping](#entra-id-roles)     |
-| Change the user's mapped role         | The organization role is updated                                                                              |
-| Unassign, disable, or delete the user | The user loses their organization roles, project roles, and group memberships; their Langfuse account is kept |
-| Assign the user again                 | The user joins as a newly assigned user; previous project roles are not restored                              |
-| Change the user's email address       | Not applied; Langfuse keeps the previous address                                                              |
+| Change in Entra ID                    | Result in Langfuse                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Assign a user                         | The user joins the organization with the mapped role, or `NONE` without a [role mapping](#entra-id-roles)                   |
+| Change the user's mapped role         | The organization role is updated                                                                                            |
+| Unassign, disable, or delete the user | The user loses their organization roles, project roles, group memberships, and gateway keys; their Langfuse account is kept |
+| Assign the user again                 | The user joins as a newly assigned user; previous project roles and gateway keys are not restored                           |
+| Change the user's email address       | Not applied; Langfuse keeps the previous address                                                                            |
 
 ##### Map roles [#entra-id-roles]
 
