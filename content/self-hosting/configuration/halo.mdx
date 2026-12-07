@@ -10,7 +10,7 @@ sidebarTitle: "Halo"
 This guide covers the infrastructure setup for the self-hosted Halo. For an introduction to the feature, see [Halo](/docs/api-and-data-platform/features/halo).
 
 <Callout type="info">
-  Halo is in public beta from Langfuse `>=v4.28.0` (Google Vertex AI from `>=v4.39.0`; `LANGFUSE_MCP_BASE_URL` from `>=v4.25.0`). It is included in Langfuse OSS with no license required; only automatic [conversation retention](#conversation-retention) requires an Enterprise or Government license. Subscribe to the [OSS newsletter](/self-hosting/oss-newsletter) for updates.
+  Halo is in public beta on self-hosted deployments from Langfuse `>=v4.39.0`. It is not covered by SemVer, and its configuration may change between releases. It is included in Langfuse OSS with no license required; only automatic [conversation retention](#conversation-retention) requires an Enterprise or Government license. [Subscribe to Langfuse OSS updates](/self-hosting/oss-newsletter) to hear when it leaves beta.
 </Callout>
 
 ## Set up Halo [#setup-overview]
@@ -18,7 +18,7 @@ This guide covers the infrastructure setup for the self-hosted Halo. For an intr
 1. [Configure a model](#configure-the-model)
 2. [Connect Halo with your Langfuse MCP](#langfuse-mcp)
 3. [Enable Halo](#turn-on-the-assistant)
-4. [Add an execution sandbox](#sandbox) (optional)
+4. [Add a code execution sandbox](#sandbox) (optional)
 
 Deploying with Docker Compose, Helm, or AWS Terraform? Copy a complete config in [Deployment examples](#deployment-recipes) to set all environment variables at once, then turn on AI Features in [Enable Halo](#turn-on-the-assistant).
 
@@ -101,7 +101,7 @@ LANGFUSE_AI_AWS_BEDROCK_REGION=eu-central-1
 </Tab>
 <Tab>
 
-Available from Langfuse `>=v4.39.0`. Works with Anthropic Claude and Google Gemini models through Google Vertex AI (including Gemini Enterprise Agent Platform).
+Works with Anthropic Claude and Google Gemini models through Google Vertex AI (including Gemini Enterprise Agent Platform).
 
 ```bash
 LANGFUSE_AI_PROVIDER=vertex
@@ -167,12 +167,12 @@ Expect `401 Unauthorized` (connectivity and Host validation passed; only Basic a
 
 If the launcher is hidden or the run fails, see [Troubleshoot self-hosted Halo](/faq/all/troubleshoot-self-hosted-halo).
 
-### Add an execution sandbox (optional) [#sandbox]
+### Add a code execution sandbox (optional) [#sandbox]
 
 Without a sandbox, Halo has full access to Langfuse MCP tools (traces, observations, scores, datasets, prompts, metrics). Adding the optional AWS Lambda MicroVM sandbox gives Halo isolated file and code-execution tools (`read`, `write`, `edit`, `bash`) so it can process large datasets or run scripts without loading raw payloads into the model context.
 
 <Callout type="info">
-  The execution sandbox currently supports AWS Lambda MicroVMs in commercial AWS Regions only. If you need a sandbox for GCP, Azure, or on-premises deployments, share your requirements in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
+  The code execution sandbox currently supports AWS Lambda MicroVMs in commercial AWS Regions only. If you need a sandbox for GCP, Azure, or on-premises deployments, share your requirements in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
 </Callout>
 
 <details>
@@ -207,11 +207,11 @@ Requires Docker, `git`, `pnpm`, `zip`, and an AWS CLI with `lambda-microvms` sup
 
 ```bash
 export AWS_PROFILE=<your-aws-profile>
-export AWS_REGION=eu-central-1
+export AWS_REGION=<region>
 export S3_BUCKET=<your-staging-bucket>
 export MICROVM_IMAGE_NAME=langfuse-in-app-agent-sandbox
 export LAMBDA_MICROVM_BUILD_ROLE_ARN=arn:aws:iam::<account-id>:role/<build-role>
-export BASE_IMAGE_ARN=arn:aws:lambda:eu-central-1:aws:microvm-image:al2023-1
+export BASE_IMAGE_ARN=arn:aws:lambda:<region>:aws:microvm-image:al2023-1
 export BASE_IMAGE_VERSION=<base-image-version>
 
 bash packages/in-app-agent-sandbox-runtime/build-microvm-image.sh
@@ -278,10 +278,10 @@ langfuse:
     inAppAgent:
       sandbox:
         provider: lambda-microvm
-        imageIdentifier: arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
+        imageIdentifier: arn:aws:lambda:<region>:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
         executionRoleArn: arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
-        region: eu-central-1
-        egressNetworkConnectorArn: arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id> # required by chart
+        region: <region>
+        egressNetworkConnectorArn: arn:aws:lambda:<region>:<account-id>:network-connector:<id> # required by chart
 ```
 
 </Tab>
@@ -289,10 +289,10 @@ langfuse:
 
 ```bash
 LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER=arn:aws:lambda:eu-central-1:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_IMAGE_IDENTIFIER=arn:aws:lambda:<region>:<account-id>:microvm-image:langfuse-in-app-agent-sandbox
 LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EXECUTION_ROLE_ARN=arn:aws:iam::<account-id>:role/langfuse-sandbox-exec
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_REGION=eu-central-1
-LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN=arn:aws:lambda:eu-central-1:<account-id>:network-connector:<id>
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_REGION=<region>
+LANGFUSE_IN_APP_AGENT_SANDBOX_AWS_LAMBDA_MICROVM_EGRESS_NETWORK_CONNECTOR_ARN=arn:aws:lambda:<region>:<account-id>:network-connector:<id>
 ```
 
 </Tab>
