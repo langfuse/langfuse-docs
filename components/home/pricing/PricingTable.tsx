@@ -969,6 +969,18 @@ const sections: Section[] = [
           },
         },
       },
+      {
+        name: "Group Budgets, Model Access Policies, and Guardrail Targets",
+        href: "/docs/gateway/features/budgets#group-budgets",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: false,
+            Pro: TEAMS_ADDON,
+            Enterprise: true,
+          },
+        },
+      },
     ],
   },
   {
