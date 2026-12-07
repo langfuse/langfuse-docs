@@ -101,7 +101,21 @@ Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI 
 
 ## Targets [#targets]
 
-Under **Applies to**, assign a guardrail to **Everyone** in the organization or to up to 100 specific users and [gateway API keys](/docs/gateway/features/api-keys). Select multiple rows in the table to update targets or delete guardrails in bulk.
+Under **Applies to**, assign a guardrail to **Everyone** in the organization or to up to 100 specific [groups](#group-targets), users, and [gateway API keys](/docs/gateway/features/api-keys). Select multiple rows in the table to update targets or delete guardrails in bulk.
+
+### Group targets [#group-targets]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "team-add-on",
+    enterprise: "full",
+    selfHosted: "ee",
+  }}
+/>
+
+Assigning a guardrail to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all requests made with user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group targets don't apply to them. Members who can't manage the gateway see targeted groups redacted as `Group` in the read-only view.
 
 ## Flagged requests and traces [#monitoring]
 

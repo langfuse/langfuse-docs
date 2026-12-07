@@ -20,6 +20,14 @@ import { V4CutoverDate } from "@/components/V4CutoverDate";
   }}
 />
 
+<Callout type="info">
+  This guide only applies when you move legacy trace evaluators (v3) to Langfuse
+  v4. To evaluate whole traces on v4, use [trace
+  evaluations](/docs/evaluation/core-concepts#evaluation-targets) (beta,
+  Langfuse Cloud). They read the trace's messages instead of trace input and
+  output.
+</Callout>
+
 Trace-level evaluators use Langfuse's old trace-centric data model and are deprecated as part of [Langfuse v4](/docs/v4). Existing evaluators continue to run while you upgrade.
 
 Observation-level evaluators run in real time and scale with larger traces and higher evaluation volume. Any future multi-span support will also use the observations-first data model, so upgrading is the foundation for future evaluation capabilities.

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   useCallback,
-  useEffect,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -36,8 +35,6 @@ import {
   valueProps,
   type ValueProp,
 } from "./content";
-
-const ROTATE_MS = 10000;
 
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -509,21 +506,8 @@ const panels: Record<ValueProp["panel"], () => React.ReactElement> = {
 
 export function GatewayValueProps() {
   const [active, setActive] = useState(0);
-  // Clicking the open prop folds it; rotation pauses until another is picked.
+  // Clicking the open prop folds it, so only the titles show.
   const [open, setOpen] = useState(true);
-  // Bumped on every change so the progress bar animation restarts.
-  const [tick, setTick] = useState(0);
-  // Rotation waits while keyboard focus is inside the list, so a focused link stays.
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (!open || paused) return;
-    const timer = setTimeout(() => {
-      setActive((a) => (a + 1) % valueProps.length);
-      setTick((t) => t + 1);
-    }, ROTATE_MS);
-    return () => clearTimeout(timer);
-  }, [tick, open, paused]);
 
   const select = useCallback(
     (index: number) => {
@@ -533,7 +517,6 @@ export function GatewayValueProps() {
       }
       setActive(index);
       setOpen(true);
-      setTick((t) => t + 1);
     },
     [active, open],
   );
@@ -544,25 +527,12 @@ export function GatewayValueProps() {
         className="flex flex-col border-t border-line-structure @3xl:col-span-2"
         role="tablist"
         aria-orientation="vertical"
-        onFocus={(event) => {
-          if (event.target.matches(":focus-visible")) setPaused(true);
-        }}
-        onBlur={(event) => {
-          if (!paused || event.currentTarget.contains(event.relatedTarget)) {
-            return;
-          }
-          setPaused(false);
-          setTick((t) => t + 1);
-        }}
       >
         {valueProps.map((prop, i) => {
           const isActive = i === active;
           const isOpen = isActive && open;
           return (
-            <div
-              key={prop.title}
-              className="relative border-b border-line-structure"
-            >
+            <div key={prop.title} className="border-b border-line-structure">
               <button
                 type="button"
                 role="tab"
@@ -582,7 +552,7 @@ export function GatewayValueProps() {
               </button>
               {isOpen && (
                 // Every prop's details share one grid cell, so the open row is as
-                // tall as the longest one and the page doesn't jump on rotation.
+                // tall as the longest one and the page doesn't jump on a switch.
                 <div className="grid max-w-[440px] pb-5">
                   {valueProps.map((detail, j) => (
                     <div
@@ -611,20 +581,6 @@ export function GatewayValueProps() {
                     </div>
                   ))}
                 </div>
-              )}
-              {isOpen && (
-                <span
-                  key={tick}
-                  aria-hidden
-                  className={cn(
-                    "absolute bottom-[-1px] left-0 h-0.5 bg-text-primary",
-                    styles.progress,
-                  )}
-                  style={{
-                    animationDuration: `${ROTATE_MS}ms`,
-                    animationPlayState: paused ? "paused" : "running",
-                  }}
-                />
               )}
             </div>
           );
