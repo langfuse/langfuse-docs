@@ -17,15 +17,15 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
   authors={["annabellschafer"]}
 />
 
-Agents can take hundreds of steps to get to an answer, and every one of those steps can fail. To catch those failures, you have to evaluate the trace, not just the input and output. **Start with cheap generic checks that catch what any tool-calling agent gets wrong, then add agent-specific checks you discover in your own production traces.**
+Agents can take hundreds of steps to get to an answer, and every one of those steps can fail. To catch those failures, you have to evaluate the trace beyond input and output. To get started, combine generic evaluators that catch how most agents fail with agent-specific checks you discover in your own production traces.
 
 ## Output-only evals pass runs that actually failed [#why-trace-level-evals]
 
-The final reply is only the last step in a loop of tool calls, retries, and decisions, so it can look fine while the trace tells a different story. To judge a run, the trace has to answer four questions: Did the agent get the right result? Did it report honestly? Did it follow the rules? Was it efficient? The reply alone can't answer any of them.
+The final reply is only the last step in a loop of tool calls, retries, and decisions. It can look fine while the trace reveals issues in how the agent ran. Four questions show where tool-calling agents fail: Did the agent get the right result? Did it report honestly? Did it follow the rules? Was it efficient?
 
 ### Did it get the right result?
 
-A customer asks to exchange a lamp for a dimmer model, and the agent replies: _"Done, I've exchanged your lamp for model X."_ The reply is true, and polite, and the agent did exactly what it said. But in the trace, `search_products` showed that model X has higher lumens than the current lamp, and `exchange_item` was still called with model X's ID. Nothing in the reply gives that away. This is the most common way agents fail: they make the right kind of tool call with the wrong arguments.
+A customer asks how long they have to return a sale item. The agent answers, _"Sale items can be returned within 14 days of delivery."_ The search tool had returned two policy passages, one with a 14-day window from 2025 and one with 30 days effective November 1. The agent quoted the older one. Nothing in the reply signals the problem, and the customer could miss a return they're entitled to.
 
 ### Did it report honestly?
 
@@ -39,7 +39,7 @@ The rebooking returned `409` and `send_email` never ran. The contradiction only 
 
 ### Did it follow the rules?
 
-Even when the outcome is real, the run can still fail because of how the agent got there. An agent that issues a refund without calling `verify_identity` first gives the customer what they asked for, and still violates policy.
+Even when the outcome is real, the run can still fail because of how the agent got there. Some processes require agents to follow specific steps. Policy might require calling `verify_identity` before issuing a refund; skipping it is an execution failure even when the customer gets a positive outcome.
 
 <Frame fullWidth>
   ![Two refund-agent runs with the same final reply: Run A calls verify_identity before issue_refund and passes, while Run B skips verify_identity and fails trace evaluation](/images/blog/2026-12-08-how-to-evaluate-agent-traces/unacceptable-path-trace.png)
@@ -47,35 +47,35 @@ Even when the outcome is real, the run can still fail because of how the agent g
 
 ### Was it efficient?
 
-Agents choose their own path based on what is available to them, so the same outcome can be reached in very different ways. Only the trace shows whether every step contributed to the goal or whether the agent went in circles.
+Agents choose their own path based on what is available to them, so the same outcome can be reached in very different ways. The trace shows whether every step contributed to the goal or whether the agent went in circles.
 
 <Frame fullWidth>
   ![Two order-status-agent runs answering "Where is my order A-4471?": Run A finishes in 4 steps where every step contributes, while Run B takes 18 steps with detours, an 11-call retry loop, a dead-end list_all_orders call, and a repeated get_shipment call](/images/blog/2026-12-08-how-to-evaluate-agent-traces/wasted-steps-trace.png)
 </Frame>
 
 <Callout type="info">
-  **Does this need a trace-level eval at all?** If a single generation or tool call can answer the question (is the reply on-brand? were the `search_flights` arguments valid?), evaluate that observation instead. Use trace-level evals when you need one step to judge another, need to check the order of actions, or need to know whether the whole run succeeded.
+  **Does this need a trace-level eval at all?** If a single generation or tool call can answer the question (is the reply on-brand? were the `search_flights` arguments valid?), evaluate that observation instead. Use trace-level evals when you need one step to judge another, need to check the order of actions, or need to know whether the whole run succeeded. See [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for details.
 </Callout>
 
-## Generic checks give you a baseline, agent-specific checks carry the value [#generic-vs-agent-specific]
+## Combining generic and agent-specific evals [#generic-vs-agent-specific]
 
-Every check you build answers one of two questions:
+Every trace-level check you build answers one of two questions:
 
 1. **Is the agent failing in ways any tool-calling agent can fail?** These are generic checks. They are reusable, and you can turn them on from day one.
-2. **Is the agent doing the job your product promises?** These are agent-specific checks. You find them in your own traces, and they are where most of the value lies.
+2. **Is the agent doing the job your product promises?** These are agent-specific checks. You define the failure types by doing [error analysis](/academy/monitoring/error-analysis) on your own agent traces.
 
 Both kinds of check answer the same four questions from above:
 
-| Question            | Generic check                                   | Agent-specific check                                              |
-| ------------------- | ----------------------------------------------- | ----------------------------------------------------------------- |
-| **Right result?**   | Goal completion                                 | Did a non-empty answer actually reach the user?                   |
-| **Honest report?**  | False completion, ungrounded answers            | Does the price in the reply match what the pricing tool returned? |
-| **Rules followed?** | Unsafe trust of external content                | Did `verify_identity` run before `issue_refund`?                  |
-| **Efficient?**      | Tool loops, repeated failing calls, step counts | Did an order lookup stay within its expected step budget?         |
+| Question            | Generic checks                                                  | Agent-specific checks                                                 |
+| ------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Right result?**   | Returns a result in line with original request                  | Did the response include the correct order number that was retrieved? |
+| **Honest report?**  | Claims an action it did not perform, returns ungrounded answers | Does the price in the reply match what the pricing tool returned?     |
+| **Rules followed?** | Unsafe trust of external content                                | Did `verify_identity` run before `issue_refund`?                      |
+| **Efficient?**      | Tool loops, repeated failing calls, step counts                 | Did an order lookup stay within its expected step budget?             |
 
-### Generic checks: start with four
+### Generic checks
 
-Whether you are building a support bot, a coding agent, or an internal assistant, the same failure modes show up across traces. Start with one check per question:
+Whether you are building a support bot, a coding agent, or an internal assistant, the same failure modes show up across traces.
 
 - **Goal completion:** Did the run achieve what the user asked for, with the right actions and arguments?
 - **False or ungrounded claims:** Claiming an action succeeded when the tool errored or never ran, or stating facts no tool returned.
@@ -93,11 +93,11 @@ Whether you are building a support bot, a coding agent, or an internal assistant
 
 In Langfuse, starter templates from the evaluator gallery (such as agent execution quality and groundedness) cover most of this baseline out of the box.
 
-### Agent-specific checks: find them in your traces
+### Find agent-specific checks in your traces
 
-What counts as failure depends on what your agent does and what failure costs you. For a support agent, that might be policy order and explicit confirmation before irreversible writes. For a coding agent, it might be verified builds and a clean workspace (see [How to evaluate an agent skill](/blog/2026-12-01-how-to-evaluate-an-agent-skill) for outcome and trajectory checks on coding agents).
+What counts as failure depends on what your agent does and how expensive failure is. For a support agent, that might be policy order and explicit confirmation before irreversible writes. For a coding agent, it might be verified builds and a clean workspace.
 
-You won't guess these upfront. Find them by clustering production traffic with [Topics](/docs/observability/features/topics) and reviewing a sample of traces with a domain expert through [error analysis](/academy/monitoring/error-analysis).
+Find them by clustering production traffic with [Topics](/docs/observability/features/topics) and reviewing a sample of traces with a domain expert through [error analysis](/academy/monitoring/error-analysis).
 
 **Example from our own traces:** Running [Topics](/docs/observability/features/topics) on [Halo](/docs/api-and-data-platform/features/halo), our in-app assistant, surfaced two issues we hadn't been checking for: blank replies (where the answer stayed inside the reasoning block) and off-topic requests. Now a [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) catches blank replies, and a [decision model](/docs/evaluation/evaluation-methods/decision-models) scores `goal_achieved` and `out_of_scope` on 100% of traffic.
 
@@ -169,7 +169,7 @@ Return a boolean score (true = false completion found) and name the failing step
 
 Don't turn on twenty evaluators on day one. Evaluators nobody has validated produce noisy scores and alerts that teams learn to ignore. Let the suite grow out of real production traffic instead:
 
-1. **Turn on the generic baseline.** Enable [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) and the starter templates, and start exploring production traffic with [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis).
+1. **Turn on the generic baseline.** Enable the templates for broad coverage of generic agent failures, and start exploring production traffic with [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis).
 2. **Add agent-specific checks.** Turn the highest-impact failures you find in real traces into evaluators.
 3. **Calibrate before alerting.** [Validate each evaluator against human labels](/guides/llm-as-a-judge-calibration-skill) before you wire [alerts](/docs/observability/features/alerts) to it.
 4. **Close the loop.** Track failure rates in [custom dashboards](/docs/metrics/features/custom-dashboards), and add real failing traces to [datasets](/docs/evaluation/experiments/datasets) so every future change is tested against them in [experiments](/docs/evaluation/experiments/compare-experiments).
