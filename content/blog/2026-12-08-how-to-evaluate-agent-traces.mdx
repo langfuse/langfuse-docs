@@ -17,7 +17,9 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
   authors={["annabellschafer"]}
 />
 
-Agents can take hundreds of steps to get to an answer, and every one of those steps can fail. To catch those failures, you have to evaluate the trace beyond input and output. To get started, combine generic evaluators that catch how most agents fail with agent-specific checks you discover in your own production traces.
+Agents take dozens of steps before they answer, and most of the failures that matter happen along the way. Even if you are already tracing every tool call and retry, turning those traces into evals is how you catch them without reading every run by hand.
+
+Still, it is easy to either stay stuck on output-only checks or drown your team in noisy judges nobody acts on. Let's walk through what trace-level evals catch, how to split generic from agent-specific checks, and how to grow a high-signal setup from real traffic.
 
 ## Output-only evals pass runs that actually failed [#why-trace-level-evals]
 
