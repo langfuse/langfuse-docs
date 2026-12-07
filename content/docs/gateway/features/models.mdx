@@ -75,30 +75,20 @@ Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>
 
 ### Request options [#request-options]
 
-Expand **Request options** in the policy dialog to restrict fast mode and cap reasoning effort for models matched by that policy:
+Under **Request options** in the policy dialog, you can disallow provider fast mode (**Allow fast mode**) and cap reasoning effort (**Limit reasoning level**) for models matched by that policy.
 
 <Frame>
   ![Add access policy dialog with Request options expanded, showing Allow fast mode turned off and Limit reasoning level enabled with High selected across Minimal, Low, Medium, High, X-High, and Max](/images/docs/ai-gateway/access-policy-request-options.png)
 </Frame>
 
-- **Allow fast mode** (on by default): Turn off to block provider fast or priority tiers, such as `service_tier: "fast"` or `"priority"` on [OpenAI](https://developers.openai.com/api/docs/guides/fast-mode) and [Gemini](https://ai.google.dev/gemini-api/docs/openai), or `speed: "fast"` on [Anthropic](https://platform.claude.com/docs/en/build-with-claude/fast-mode).
-- **Limit reasoning level** (off by default): Turn on and select a **Maximum reasoning level** (**Minimal**, **Low**, **Medium**, **High**, **X-High**, or **Max**) to block explicit reasoning effort or thinking token budgets above that cap.
-
-The gateway checks explicit parameters on OpenAI Chat Completions, OpenAI Responses (including `/responses/compact`), and Anthropic Messages requests. Requests that omit reasoning effort or fast mode (or pass `null`) pass unchanged; the gateway doesn't rewrite requests or override provider defaults.
-
-When multiple policies match the same caller and model, the most permissive option wins: fast mode is allowed if any matching policy allows it, and the highest reasoning cap applies (no cap beats any cap).
-
-Requests that exceed a policy's cap or ask for disallowed fast mode are rejected before calling the provider with HTTP `400` (`invalid_request_error`), error code `reasoning_level_not_allowed` or `fast_mode_not_allowed`, and recorded as rejected generations in Langfuse.
+The gateway checks explicit request parameters only; requests that omit fast mode or reasoning effort pass unchanged. When multiple policies match the same caller and model, the most permissive option wins (fast mode allowed if any policy allows it, highest reasoning cap, or no cap). Violations fail before reaching the provider with HTTP `400` (`reasoning_level_not_allowed` or `fast_mode_not_allowed`).
 
 <Details>
-<Summary>Inspected request parameters and token budget mapping</Summary>
+<Summary>Checked parameters and token budget mapping</Summary>
 
-- **Fast mode** (all three formats): `service_tier` (`fast`, `priority`, `ultrafast`) and `speed` (`fast`), matched case-insensitively. Other tiers such as `default`, `auto`, and `flex` pass.
-- **OpenAI Responses:** `reasoning.effort` ([OpenAI reasoning](https://developers.openai.com/api/docs/guides/reasoning)) and `reasoning.max_tokens` ([OpenRouter reasoning tokens](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)).
-- **OpenAI Chat Completions:** `reasoning_effort` ([OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)), `reasoning.effort` and `reasoning.max_tokens` ([OpenRouter](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)), `extra_body.google.thinking_config.thinking_level` and `thinking_budget` ([Gemini OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)), and `thinking_budget` ([Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/deep-thinking)).
-- **Anthropic Messages:** `output_config.effort` ([Anthropic effort](https://platform.claude.com/docs/en/build-with-claude/effort)) and `thinking.budget_tokens` when `thinking.type` is `enabled` ([Anthropic extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)). Setting `thinking.type: "enabled"` without `budget_tokens` is allowed only under the **Max** cap; `thinking.type: "disabled"` and `"adaptive"` pass unless `output_config.effort` exceeds the cap.
-- **Token budget mapping:** `0` is treated as disabled, `1` to `1,024` as **Low**, `1,025` to `8,192` as **Medium**, `8,193` to `24,576` as **High**, and values above `24,576` (or negative dynamic budgets) as **Max**.
-- **Malformed or unknown values:** Unrecognized effort values, unrecognized `thinking.type` values, and duplicate keys for inspected parameters are rejected.
+- **Fast mode:** `service_tier` (`fast`, `priority`, `ultrafast`) on [OpenAI](https://developers.openai.com/api/docs/guides/fast-mode) and [Gemini](https://ai.google.dev/gemini-api/docs/openai); `speed: "fast"` on [Anthropic](https://platform.claude.com/docs/en/build-with-claude/fast-mode).
+- **Reasoning level:** `reasoning.effort` ([OpenAI](https://developers.openai.com/api/docs/guides/reasoning)), `reasoning_effort` ([Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)), `reasoning.max_tokens` ([OpenRouter](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)), `extra_body.google.thinking_config` ([Gemini](https://ai.google.dev/gemini-api/docs/openai)), `thinking_budget` ([Alibaba Cloud](https://www.alibabacloud.com/help/en/model-studio/deep-thinking)), and `output_config.effort` / `thinking.budget_tokens` ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/effort), [extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)).
+- **Token budgets:** `0` = disabled, `1`–`1,024` = **Low**, `1,025`–`8,192` = **Medium**, `8,193`–`24,576` = **High**, above `24,576` (or negative) = **Max**.
 
 </Details>
 
