@@ -77,6 +77,10 @@ Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>
 
 Expand **Request options** in the policy dialog to restrict fast mode and cap reasoning effort for models matched by that policy:
 
+<Frame>
+  ![Add access policy dialog with Request options expanded, showing Allow fast mode turned off and Limit reasoning level enabled with High selected across Minimal, Low, Medium, High, X-High, and Max](/images/docs/ai-gateway/access-policy-request-options.png)
+</Frame>
+
 - **Allow fast mode** (on by default): Turn off to block provider fast or priority tiers, such as `service_tier: "fast"` or `"priority"` on [OpenAI](https://developers.openai.com/api/docs/guides/fast-mode) and [Gemini](https://ai.google.dev/gemini-api/docs/openai), or `speed: "fast"` on [Anthropic](https://platform.claude.com/docs/en/build-with-claude/fast-mode).
 - **Limit reasoning level** (off by default): Turn on and select a **Maximum reasoning level** (**Minimal**, **Low**, **Medium**, **High**, **X-High**, or **Max**) to block explicit reasoning effort or thinking token budgets above that cap.
 
