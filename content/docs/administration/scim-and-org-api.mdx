@@ -21,7 +21,7 @@ Via organization-scoped API keys, you can administer projects, users, and projec
 Langfuse is open and meant to be extended via custom workflows and integrations.
 You can use these endpoints to automate project and user management on your Langfuse organization.
 
-This documentation covers organization management APIs, SCIM-compliant user and group provisioning endpoints, and includes a comprehensive guide for setting up Okta authentication, user provisioning, and group push with Langfuse.
+This documentation covers organization management APIs, SCIM-compliant user and group provisioning endpoints, and includes setup guides for provisioning users and groups from [Okta](#okta) and [Microsoft Entra ID](#entra-id).
 
 <Callout type="info">
 
@@ -33,6 +33,7 @@ If you self-host Langfuse, you can use the [Instance Management API](/self-hosti
 
 Authenticate with the API using [Basic Auth](https://en.wikipedia.org/wiki/Basic_access_authentication).
 Organization scoped API keys can be created via the [Instance Management API](/self-hosting/administration/instance-management-api) or in the Organization Settings within the Langfuse UI.
+Clients that only send a bearer token, such as [Microsoft Entra ID](#entra-id), can send the secret key alone as `Authorization: Bearer sk-lf-...`.
 
 Example:
 
@@ -67,11 +68,12 @@ To create a new user within Langfuse, you can use the SCIM-style endpoints and `
 This will create a new user if the email does not exist yet.
 Then it will add the user to the organization with role `NONE` (unless a `roles` attribute is provided, see [Okta guide below](#okta)).
 
-To change a user's organization role later, send `PUT /Users/{id}` with `active: true` and the new role in `roles`, for example `"roles": ["ADMIN"]`.
-This is how Okta pushes role changes, see [Update a user's role in Okta](#okta-update-roles).
+To change a user's organization role later, send `PUT /Users/{id}` with `active: true` and the new role in `roles`, for example `"roles": ["ADMIN"]`, or a `PATCH /Users/{id}` that replaces `roles`.
+Okta uses `PUT` (see [Update a user's role in Okta](#okta-update-roles)) and Entra ID uses `PATCH` (see [Map roles in Entra ID](#entra-id-roles)).
 
 - Only the first value of `roles` is used.
 - If `roles` is missing or empty, the user's current role is left unchanged. A periodic IdP sync that does not send roles therefore cannot downgrade anyone.
+- Role values are case-sensitive. An unknown value, such as `admin`, is rejected with `400` when a user is created and ignored when a user is updated.
 - Granting or removing `OWNER` requires an organization API key with full access. The last owner of an organization cannot be demoted or removed.
 - SCIM sets the organization role only. Project-level roles are managed with the project membership endpoints (see above).
 
@@ -80,8 +82,9 @@ This is how Okta pushes role changes, see [Update a user's role in Okta](#okta-u
   To avoid accidental role downgrades, make sure the `roles` attribute in your IdP is set to the correct value - e.g. `OWNER` for organization owners - **before** enabling SCIM provisioning.
 </Callout>
 
-To remove a user from an organization, call the `DELETE /Users/{id}` endpoint.
-This will not delete the user itself, only its membership with the organization.
+To remove a user from an organization, call the `DELETE /Users/{id}` endpoint, or send `active: false` with `PUT` or `PATCH`.
+This will not delete the user itself, only its membership with the organization, together with the user's project roles, group memberships, and [gateway keys](/docs/gateway/features/api-keys#key-types).
+If the user is provisioned again, project roles and gateway keys are not restored.
 
 SCIM provisioning does not set a password.
 A `password` attribute in the request body is accepted for compatibility — Okta sends a placeholder value on every user create, even when password sync is disabled — but Langfuse ignores it, so provisioned users never receive a credential from SCIM.
@@ -101,7 +104,7 @@ The following SCIM endpoints are available:
 - `POST /Users`
 - `GET /Users/{id}`
 - `PUT /Users/{id}` (provision, deprovision, or change the organization role)
-- `PATCH /Users/{id}` (only `replace` of `active`, to provision or deprovision)
+- `PATCH /Users/{id}` (`add` and `replace` of `active` and `roles`, to provision, deprovision, or change the organization role; other attributes are ignored)
 - `DELETE /Users/{id}`
 
 ## Group Management via SCIM [#scim-groups]
@@ -254,3 +257,82 @@ To stop syncing a group, open the **Push Groups** tab, select **Unlink pushed gr
 - **A pushed group shows `Linked group is missing in Langfuse`**: Okta still links the group to an ID that does not exist in this Langfuse organization, for example after you changed the **SCIM connector base URL** or the organization API key to another organization or instance. Okta keeps the old user and group IDs, so for each affected group select **Unlink pushed group** with **Leave the group in the target app**, unassign and reassign the affected users (or their assignment group) so Okta provisions them again, and then push the groups again. **Retry All Groups** reuses the old member IDs and fails again.
 - **A push rule does not pick up groups you unlinked**: Okta does not re-push groups that were unlinked from a rule. Deactivate and reactivate the rule from its status menu, or push the groups by name.
 - **A group is pushed but grants no access**: SCIM never assigns roles. Assign the group a role under **Organization Settings** > **Groups** or **Project Settings** > **Groups**.
+
+#### Microsoft Entra ID [#entra-id]
+
+This guide covers how to provision users, their organization roles, and groups from Microsoft Entra ID (formerly Azure AD) to Langfuse.
+Sign-in is configured separately with [Enterprise SSO](/docs/administration/authentication-and-sso#sso); the provisioning app below only syncs users and groups.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/scim_entra_blurred.mov"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Set up Microsoft Entra ID SCIM provisioning"
+  description="Microsoft Entra admin center: create a non-gallery enterprise application named Langfuse SCIM, set up provisioning with the Langfuse SCIM tenant URL and an organization secret key as the secret token, review the attribute mappings, assign users and groups, and turn provisioning on. The provisioned users and groups then appear in the Langfuse organization settings."
+/>
+
+1. **Create an enterprise application for provisioning**:
+   - In the Microsoft Entra admin center, go to **Entra ID** > **Enterprise apps** > **New application** > **Create your own application**.
+   - Enter a name, for example `Langfuse SCIM`, select **Integrate any other application you don't find in the gallery (Non-gallery)**, and click **Create**.
+2. **Connect Entra ID to Langfuse**:
+   - In Langfuse, create an organization API key under **Organization Settings** > **API Keys** > **Create new API keys**.
+   - In the new app, open **Provisioning**, start a new configuration, and set **Provisioning Mode** to **Automatic** if asked. Under **Admin Credentials**, enter:
+     - **Authentication Method**: **Bearer Authentication**
+     - **Tenant URL**: `https://your-langfuse-domain.com/api/public/scim?aadOptscim062020`. Use your self-hosted domain or one of the Langfuse Cloud domains. Keep `?aadOptscim062020`: it switches Entra ID to [SCIM-compliant `PATCH` requests](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility).
+     - **Secret Token**: the secret key (`sk-lf-...`) of the organization API key.
+   - Click **Test Connection** and save.
+3. **Check the user mapping**:
+   - Open **Attribute mapping** > **Provision Microsoft Entra ID Users**.
+   - Langfuse identifies users by `userName`, which must be the email address they sign in with. If your users' `userPrincipalName` differs from their email address, change the source attribute of `userName` to `mail`.
+   - Keep the other default mappings. Langfuse ignores attributes it does not store.
+   - Optional: to set organization roles from Entra ID, add the role mapping described in [Map roles](#entra-id-roles) now. Without it, new users join with the role `NONE`, and you assign roles in Langfuse.
+4. **Assign users and groups, and start provisioning**:
+   - Under **Users and groups**, click **Add user/group** and assign the users or [groups](#entra-id-groups) to sync. Under **Provisioning** > **Settings**, keep **Scope** set to **Sync only assigned users and groups**.
+   - Test with **Provision on demand**: the user appears under **Organization Settings** > **Members** in Langfuse.
+   - Set **Provisioning Status** to **On**. The first sync can take longer for large directories; after that, Entra ID [syncs every 40 minutes](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/configure-automatic-user-provisioning-portal). Failed operations are listed under **Provisioning logs**.
+
+Once provisioning runs, changes in Entra ID apply to Langfuse as follows:
+
+| Change in Entra ID                    | Result in Langfuse                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Assign a user                         | The user joins the organization with the mapped role, or `NONE` without a [role mapping](#entra-id-roles)                   |
+| Change the user's mapped role         | The organization role is updated                                                                                            |
+| Unassign, disable, or delete the user | The user loses their organization roles, project roles, group memberships, and gateway keys; their Langfuse account is kept |
+| Assign the user again                 | The user joins as a newly assigned user; previous project roles and gateway keys are not restored                           |
+| Change the user's email address       | Not applied; Langfuse keeps the previous address                                                                            |
+
+##### Map roles [#entra-id-roles]
+
+Langfuse reads a user's organization role from the target attribute `roles[primary eq "True"].value`.
+In **Provision Microsoft Entra ID Users**, click **Add New Mapping** and choose one of these options:
+
+- **Same role for every user**: set **Mapping type** to **Constant**, **Constant Value** to a role such as `MEMBER`, and **Target attribute** to `roles[primary eq "True"].value`.
+- **Role per user**: in **App registrations** > your app > **App roles**, create an app role for each Langfuse role you use, with **Value** set to `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, or `OWNER`. Then add a mapping with **Mapping type** **Expression**, **Expression** `SingleAppRoleAssignment([appRoleAssignments])`, and **Target attribute** `roles[primary eq "True"].value`. Pick a role for each user when you assign them.
+
+If `roles[primary eq "True"].value` is missing from the target attributes, add it under **Show advanced options** > **Edit attribute list**.
+
+<Callout type="info">
+  App role values must be uppercase, for example `ADMIN`. Langfuse ignores other values when it updates a user, so an app role with the value `Admin` leaves the role unchanged.
+</Callout>
+
+<Callout type="warn">
+  Entra ID sends the mapped role on every sync, so it replaces organization roles set by hand in Langfuse. A **Constant** mapping gives every assigned user the same role, owners included. Before adding a mapping to a running setup, make sure it yields the right role for each user, for example an `OWNER` app role for your owners.
+</Callout>
+
+##### Sync groups [#entra-id-groups]
+
+The **Provision Microsoft Entra ID Groups** mapping is enabled by default and syncs the names and members of assigned groups to Langfuse.
+Assign the groups in step 4, then give each group a role under **Organization Settings** > **Groups** or **Project Settings** > **Groups**. See [Group Management via SCIM](#scim-groups) for how group roles combine.
+To sync users only, set **Enabled** to **No** on that mapping.
+
+<Callout type="info">
+  Assigning groups to an enterprise application requires Microsoft Entra ID P1 or P2.
+</Callout>
+
+##### Troubleshooting [#entra-id-troubleshooting]
+
+- **A change does not show up in Langfuse yet**: Entra ID applies changes on its next sync, up to 40 minutes later. To sync a user or group right away, use [Provision on demand](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/provision-on-demand).
+- **Test Connection fails with `401`**: The **Secret Token** must be the secret key (`sk-lf-...`) of an organization API key, without a `Bearer` prefix.
+- **Unassigning or changing an owner fails with `403`**: Granting or removing `OWNER` requires an organization API key with full access, and the last owner cannot be removed.
+- **A group sync fails with `Members not found in organization`**: A member is not provisioned yet. Run **Provision on demand** for the user, then for the group.
+- **Provisioning is in quarantine**: Entra ID pauses after repeated failures. Fix the cause shown in **Provisioning logs**, then select **Restart provisioning**.
