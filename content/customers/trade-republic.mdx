@@ -1,31 +1,30 @@
 ---
-title: "How Trade Republic migrates live LLM workflows to agentic harnesses with Langfuse"
-seoTitle: "How Trade Republic migrates live LLM workflows to agentic harnesses with Langfuse"
-date: September 18, 2026
-description: "Trade Republic's Ops Tools team on self-hosted Langfuse, and how homework and exam datasets make migrating production LLM processes to ReAct agents safer."
+title: "How Trade Republic uses Langfuse to turn production LLM workflows into AI agents and tools"
+seoTitle: "How Trade Republic uses Langfuse to turn production LLM workflows into AI agents and tools"
+date: November 30, 2026
+description: "Trade Republic, a German bank with 10M+ customers, uses Langfuse to trace and evaluate LLM workflows and migrate them to AI agents through a semi-automated evaluation flywheel."
 ogImage: /images/customers/trade-republic/ogImage.png
 tag: customer-story
 customerLogo: "/images/customers/trade-republic/trade-republic-light.png"
 customerLogoDark: "/images/customers/trade-republic/trade-republic-dark.png"
-customerQuote: "You can connect Claude Code to your Langfuse MCP - or the CLI directly - and it starts fixing and trying until it is fixed."
-customerQuoteHighlight: "until it is fixed"
-customerQuoteTag: "Video story"
+customerQuote: "These kinds of processes are very, very easy for your product teams to understand, especially when you have Langfuse."
+customerQuoteHighlight: "especially when you have Langfuse"
 quoteAuthor: "Paolo Tamagnini"
 quoteRole: "Senior Data Scientist"
 quoteCompany: "Trade Republic"
-ctaLabel: "Watch"
 showInCustomerIndex: true
 ---
 
 import { BlogHeader } from "@/components/blog/BlogHeader";
 import { CustomerQuote } from "@/components/customers/CustomerQuote";
+import { ImpactChart } from "@/components/customers/ImpactChart";
 import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
 
 <BlogHeader
-  title="How Trade Republic migrates live LLM workflows to agentic harnesses with Langfuse"
-  description="Trade Republic's Ops Tools team on self-hosted Langfuse, and how homework and exam datasets make migrating production LLM processes to ReAct agents safer."
+  title="How Trade Republic uses Langfuse to turn production LLM workflows into AI agents and tools"
+  description="Trade Republic, a German bank with 10M+ customers, uses Langfuse to trace and evaluate LLM workflows and migrate them to AI agents through a semi-automated evaluation flywheel."
   customerLogo="/images/customers/trade-republic/trade-republic-light.png"
-  date="September 18, 2026"
+  date="November 30, 2026"
 />
 
 <iframe
@@ -43,37 +42,142 @@ import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
   <a href="https://www.youtube.com/watch?v=spDdtN__nQQ">Watch on YouTube</a>
 </p>
 
-## Highlights from the talk [#highlights-from-the-talk]
+## Summary [#summary]
 
-[Trade Republic](https://traderepublic.com/) is one of Europe's largest fintechs and a fully licensed bank, with over 10 million customers and €150 billion in assets under management. In this talk, Paolo Tamagnini (Senior Data Scientist, Ops Tools) explains how the team uses [self-hosted](/self-hosting) Langfuse to migrate production LLM processes - sequenced prompts with predetermined flows - into more modern ReAct agent architectures with tools.
+<ImpactChart
+  items={[
+    {
+      area: "Trace and evaluate",
+      impact:
+        "Trade Republic, a German bank with 10M+ customers, uses Langfuse to trace and evaluate LLM workflows.",
+    },
+    {
+      area: "Migrate with a flywheel",
+      impact:
+        "The team migrates workflows to AI agents through a semi-automated evaluation flywheel built on Langfuse tracing, scores, and datasets, with held-out test sets confirming each fix.",
+    },
+    {
+      area: "Less code, accuracy so far",
+      impact:
+        "So far, the new agent-based workflow runs on less code and fewer prompts, with accuracy matching or improving on the original workflows.",
+    },
+  ]}
+/>
 
-They started with Langfuse about two years ago on Postgres, then upgraded to ClickHouse when they moved to a newer version, and rolled it out from a single team to more teams while clearing bank compliance requirements.
+## About Trade Republic
+
+[Trade Republic](https://traderepublic.com/) is one of Europe's largest fintechs and a fully licensed German bank. It lets customers start investing with as little as €1, earn the ECB rate on unlimited cash, and get 1% "Saveback" on spending. More than 10 million customers hold a combined €150 billion in assets on the platform, and around 70% of them are first-time investors.
+
+Paolo Tamagnini is a senior data scientist on Trade Republic's operations tooling team. Since he joined the company two years ago, his team has built a series of LLM-powered services, many of them designed around the limits of earlier models. Today's models have improved a lot since then, and so have the architectures built around them.
+
+At [ClickHouse Open House 2026](https://www.youtube.com/watch?v=spDdtN__nQQ) in Amsterdam, Paolo shared how his team uses Langfuse to migrate those early workflows to AI agents without breaking what's already in production. As he puts it, "We're not talking about 'Hey, there's a great MCP, we just connect it to a coding harness and it runs.' Here we really have very different services doing very specific tasks."
+
+## Deploying Langfuse at Trade Republic
+
+Trade Republic adopted Langfuse in 2024, running the open-source, [self-hosted](/self-hosting) version in its own environment. "We're super happy with it," Paolo says.
+
+As a licensed bank, Trade Republic requires all third-party software to clear strict security requirements. Langfuse went through this before rollout, and today each upgrade to a newer version goes through security testing and sign-off.
+
+When the team first deployed Langfuse, it ran on Postgres. The platform later migrated to [ClickHouse](/self-hosting/deployment/infrastructure/clickhouse), which, as Paolo says, "made it super fast and way easier to manage." He notes that the current ClickHouse backend scales well with Trade Republic's traffic.
+
+Within Paolo's team, Langfuse has since become central to how they build and evaluate LLM services.
+
+## The older pattern: modular LLM processes
+
+Trade Republic built its first LLM-powered services with what the team calls LLM processes. In Paolo's words, an LLM process is "one task, broken into a chain of validated, model-agnostic LLM calls." Others might call them "workflows," but the team prefers "processes," partly because, as he notes, "business people understand processes better."
+
+Each process follows a set of design principles:
+
+- Decompose task into a sequence of LLM calls
+- Validate between each step
+- Keep every module model-agnostic
+- Chain-of-thought for explainability
+
+A process might begin as a sketch in Figma, then become code that less technical colleagues can inspect.
 
 <CustomerQuote
-  quote="We're still a bank, so we had to follow very strict compliance - and we were able to go through it. We're using the open-source self-hosted version of Langfuse and we don't see any limitations there."
+  quote="These kinds of processes are very, very easy for your product teams to understand, especially when you have Langfuse."
   name="Paolo Tamagnini"
   role="Senior Data Scientist"
   company="Trade Republic"
 />
 
-Many of their early "LLM processes" were easy for product teams to sketch in Figma and inspect in Langfuse: summarize an incident, classify it, score severity, trigger an action. That pattern worked well with earlier models. As reasoning models improved, they wanted agentic setups where a single prompt calls tools instead of a fixed chain of isolated prompts - but the workflows were already in production, so a naive rewrite was too risky.
+To illustrate how an LLM process works, Paolo uses a hypothetical example. A service receives an internal message, summarizes it, detects the type of event, rates how urgent it is on a scale of one to five, and triggers an action. Each step can use a different model with its own parameters (a smaller one for summarizing, a larger one for scoring), while product and AI experts review every prompt, input, and output. "This is a very limited, fast, cheap process in terms of tokens, and the product team understands it," he says. "It's all very transparent on Langfuse."
 
-Their answer is Langfuse plus the evaluation flywheel: [trace](/docs/observability/overview) every run, [score](/docs/evaluation/scores/overview) good and bad examples (human annotation, deterministic checks, or [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)), fix failures (including via coding agents connected through the Langfuse MCP or CLI), and store cases in [datasets](/docs/evaluation/experiments/datasets).
+<Frame fullWidth>
+  ![Hypothetical LLM process: an internal message is summarized, classified by event type, scored for severity from 1 to 5, then triggers an action](/images/customers/trade-republic/llm-process.png)
+</Frame>
+
+For retrieval, Paolo recommends pairing RAG with a taxonomy. In the example, the product team defines a list of every type of event that can happen, the LLM classifies the incoming message against it, and the matching article loads into context. Paolo compares it to using a book's index to find the right chapter. "Sure, you can use embedding models to find a chunk of text that matches," he says. "But if you have an index, why not use the index?" When a message doesn't match any category, the process falls back to RAG, searching the wider knowledge base.
+
+## LLM workflows vs. ReAct agents
+
+LLM workflows worked well at first, Paolo says, especially with older models. But as teams add more features, prompts, and steps, processes get harder to manage, and an agent with tools starts to look like the better design. "You no longer have modular, separated prompts that are totally isolated," he explains. "You have a single prompt connected to a series of tools."
+
+While an LLM process follows a predetermined flow, a ReAct agent (which alternates between reasoning and acting through tool calls) decides which tools to use and in what order. In the same example, an agent might look up the relevant policy, apply it, and trigger an action. "You can kind of tell what's going to happen," Paolo says, but the flow is no longer fixed in code.
+
+<Frame fullWidth>
+  ![LLM processes chain hand-wired prompts in a fixed order, while a ReAct agent calls tools dynamically from a single prompt](/images/customers/trade-republic/workflows-vs-react.png)
+</Frame>
+
+LLM processes chain hand-wired prompts in a fixed order, giving teams more control, while a ReAct agent calls tools dynamically from a single prompt, trading control for flexibility.
+
+Each design has its place. Processes are best suited to tasks like translation, summarization, and QA. They're safer to validate, track, and trust, with lower, capped latency and cost. Agents are better for chat, investigations, and exploratory tasks, but they're harder to validate, their latency and cost are uncapped, and they require an even more data-driven approach.
+
+Paolo notes that reasoning models have shifted that balance, and it's "now less risky" to migrate a process to an agent. However, he adds that not everything needs to be an agent; for a small translation or summarization task, migrating may not make sense.
+
+For systems that are worth migrating, the hard part is doing it safely. "It's already running, it's already in production," Paolo says, "so there's a lot of risk that you're going to break something that is working, and at the same time that it's going to do something you don't want."
+
+## The AI engineering flywheel
+
+Trade Republic's answer starts with what Paolo calls "the AI engineering flywheel," a feedback loop with a Langfuse feature behind each of its six steps:
+
+- **Trace:** [Tracing](/docs/observability/overview) records each process's execution, including intermediate steps, decisions, and reasoning.
+- **Score:** Each trace is [scored](/docs/evaluation/scores/overview) as a good or bad example, using [human annotation](/docs/evaluation/evaluation-methods/scores-via-ui), deterministic checks against ground-truth data, or an [LLM judge](/docs/evaluation/evaluation-methods/llm-as-a-judge).
+- **Fix:** A coding agent connects to Langfuse through the [MCP server](/docs/api-and-data-platform/features/mcp-server) or [CLI](/docs/api-and-data-platform/features/cli) and edits the prompt or code behind a faulty trace until it's fixed.
+- **Validate:** The faulty trace is rerun with the fix multiple times in the Langfuse [playground](/docs/prompt-management/features/playground).
+- **Collect:** The stable, verified example, along with its inputs and mocked API requests, goes into a [dataset](/docs/evaluation/experiments/datasets).
+- **Run:** Langfuse [experiments](/docs/evaluation/core-concepts#experiments) run every collected example in [CI](/docs/evaluation/experiments/experiments-ci-cd) or locally.
+
+As Paolo notes, the fifth step is the one that's easy to forget.
 
 <CustomerQuote
-  quote="You can connect Claude Code to your Langfuse MCP - or the CLI directly - and it starts fixing and trying until it is fixed."
+  quote="What do you do, just push the PR? No, you actually need to take this example and store it in a dataset."
   name="Paolo Tamagnini"
   role="Senior Data Scientist"
   company="Trade Republic"
 />
 
-For architecture migrations they split data into a homework set (for iterating prompts and tools) and an exam set (held-out topics so coding agents cannot few-shot memorize the fix). An LLM judge compares the deployed workflow against the ReAct agent; only when both sets pass do they ship.
+Every fix adds a new example, and each fix has to pass all the examples that came before it. "That's basically the feedback loop everyone talks about," he says.
+
+## The extended flywheel: homework vs. exam
+
+To migrate between architectures, the team extends the flywheel with two separate datasets, which Paolo calls the homework set and the exam set. "Everyone in machine learning talks about training and testing," he says. "Here we're not training anything."
+
+That flywheel is the [AI engineering loop](/academy/ai-engineering-loop): production traces become the examples, and a change has to pass them before it ships.
+
+The homework set holds dozens of messages with the same intent, all about a single scenario. It's what the agent's prompts are tuned on. The exam set is held out during tuning and mirrors the homework's intent with a different scenario, so it can't be memorized.
+
+The team runs the existing LLM process and the new ReAct agent side by side on the homework set, with the process as the baseline and the agent as the challenger. "Now you make them compete," Paolo says, "and then you can have a custom LLM judge on Langfuse that scores the trace." The judge flags regressions, where the process gets an answer right and the agent gets it wrong. For these, a second "Supreme Court" judge inspects the Langfuse traces to diagnose the problem. "This will tell you the tool is missing, the description of the tool is not correct, whatever the issue is," he says. A coding agent then pulls the trace data and the ReAct agent's reasoning through the [Langfuse API](/docs/api-and-data-platform/features/public-api) and proposes a fix.
+
+After that comes the exam. As Paolo warns, a coding agent can make the homework pass without improving anything by pasting the failing examples and their answers straight into the prompt, a shortcut known as few-shotting. "Any coding agent is smart," he says. "They can simply few-shot the thing." The exam set catches this, because its scenario never appears in the prompt. Only fixes that hold on both sets move forward to the team's standard review and release process. If a fix doesn't hold, it goes back to the homework.
+
+The team used this approach to migrate a production LLM workflow to the new architecture through a semi-automated process. "It's actually easier than manually deciding which tools and which tool descriptions," Paolo says, "because you have this dataset that you're sitting on." The migration consolidated scattered modules into one agent with tools, which is now being rolled out gradually. So far, accuracy has held up and even improved in places, while cost rose at first and then came back down.
+
+## Making it cheap and fast
+
+The new agent is leaner than the workflow it's replacing. "Each step in the process was its own prompt with its own validation, and there was all your code connecting these prompts, and all of that code is gone," Paolo says. In its place is a growing collection of examples. "You end up with something smaller, but it needs all these dataset examples to validate it."
+
+[Cost](/academy/experiments/cost-optimization) needs watching, too. An agent can do more than a hard-coded process allows, but it may also make more calls than it needs to. Paolo notes that the old processes could reach a cache hit rate above 90% by ordering their inputs consistently, while an agent's varying paths and reasoning tend to lose the cache. Providers like Anthropic and OpenAI charge less for cached tokens, so "you need to keep an eye on how you edit the prompt during the trace so that you don't break this cache," he says. "And that's the game, right?"
 
 <CustomerQuote
-  quote="You start with the homework set… you have your already deployed workflow and your ReAct agent, you make them compete, and a custom LLM judge scores the trace. Then you need the exam dataset to see if the issue was actually fixed - because coding agents are smart and can simply few-shot the homework."
+  quote="It's not just making something work, but making it cheap and fast."
   name="Paolo Tamagnini"
   role="Senior Data Scientist"
   company="Trade Republic"
 />
 
-<CustomerStoryCTA />
+<CustomerStoryCTA
+  title="Migrating LLM workflows to agents?"
+  description="Try Langfuse Cloud for free."
+/>
