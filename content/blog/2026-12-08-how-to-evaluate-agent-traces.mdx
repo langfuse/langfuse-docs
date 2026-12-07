@@ -1,7 +1,7 @@
 ---
 title: "How to evaluate agent traces"
 date: 2026/12/08
-description: "Agents can fail on every step they take. Start with cheap generic checks, then add agent-specific checks from your own traces."
+description: "A practical framework for turning production agent traces into high-signal evaluations."
 tag: guide, agents, evaluation
 author: Annabell
 highlight: true
@@ -12,18 +12,18 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
 
 <BlogHeader
   title="How to evaluate agent traces"
-  description="Agents can fail on every step they take. Start with cheap generic checks, then add agent-specific checks from your own traces."
+  description="A practical framework for turning production agent traces into high-signal evaluations."
   date="December 8, 2026"
   authors={["annabellschafer"]}
 />
 
-Agents take dozens of steps before they answer, and most of the failures that matter happen along the way. Even if you are already tracing every tool call and retry, turning those traces into evals is how you catch them without reading every run by hand.
+Agents take dozens of steps before they answer, and most of the failures that matter happen along the way. Tracing captures every tool call and retry; evals are how you surface what actually broke without reading runs by hand.
 
-In practice, evaluating agent traces looks a lot like process mining for non-deterministic software: checking whether each run followed the right sequence, avoided rework loops, and actually produced the outcome it claims. Let's walk through what trace-level evals catch, how to split generic from agent-specific checks, and how to grow a high-signal setup from real traffic.
+In practice, this looks a lot like process mining for non-deterministic software: checking whether each run followed the right sequence, avoided rework loops, and actually produced the outcome it claims. Let's walk through what trace-level evals catch, how to split generic from agent-specific checks, and how to grow your setup from real traffic.
 
 ## Output-only evals pass runs that actually failed [#why-trace-level-evals]
 
-The final reply is only the last step in a loop of tool calls, retries, and decisions. It can look fine while the trace reveals issues in how the agent ran. Four questions show where tool-calling agents fail: Did the agent get the right result? Did it report honestly? Did it follow the rules? Was it efficient?
+A final reply can look completely fine even when the run went sideways steps earlier. Four questions cover where tool-calling agents fail: Did it get the right result? Did it report honestly? Did it follow the rules? Was it efficient?
 
 ### Did it get the right result?
 
