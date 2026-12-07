@@ -970,7 +970,7 @@ const sections: Section[] = [
         },
       },
       {
-        name: "Group Budgets, Model Access Policies, and Guardrail Targets",
+        name: "Group Budgets, Group Policies, and Group Guardrail Targets",
         href: "/docs/gateway/features/budgets#group-budgets",
         tiers: {
           cloud: {
