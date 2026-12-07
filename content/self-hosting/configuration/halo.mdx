@@ -282,13 +282,16 @@ module "langfuse" {
 </Tab>
 </Tabs>
 
-## Add an execution sandbox (optional, AWS) [#sandbox]
+## Add an execution sandbox (optional) [#sandbox]
 
 Without a sandbox, Halo has full access to Langfuse MCP tools (traces, observations, scores, datasets, prompts, metrics). Adding the optional AWS Lambda MicroVM sandbox gives Halo isolated file and code-execution tools (`read`, `write`, `edit`, `bash`) so it can process large datasets or run scripts without loading raw payloads into the model context.
 
 <Callout type="info">
   The execution sandbox currently supports AWS Lambda MicroVMs in commercial AWS Regions only. If you need a sandbox for GCP, Azure, or on-premises deployments, share your requirements in [GitHub Discussions](https://github.com/orgs/langfuse/discussions).
 </Callout>
+
+<details>
+<summary>Set up the AWS Lambda MicroVM sandbox</summary>
 
 ### Create the AWS resources [#create-the-aws-resources]
 
@@ -415,6 +418,8 @@ When `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm` is set, the worker 
 ### Upgrade the sandbox image
 
 MicroVM images are version-locked to your Langfuse release. Whenever you upgrade Langfuse, check out the new release tag and re-run `packages/in-app-agent-sandbox-runtime/build-microvm-image.sh` with the same `MICROVM_IMAGE_NAME`. The script updates the image at the same ARN, so you do not need to change worker configuration.
+
+</details>
 
 ## Operations and reference [#operations-and-reference]
 
