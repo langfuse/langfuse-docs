@@ -51,7 +51,7 @@ You should see your LLM calls, tool calls, and other important steps represented
 
 For example
 
-- an LLM call should show up as a <Fan size={16} className="text-muted-magenta inline" /> `generation`. This is important because a `generation` can carry [cost, token usage, and model information](#track-model-tokens-and-cost-on-generations).
+- an LLM call should show up as a <Fan size={16} className="text-muted-magenta inline" /> `generation`. This is important because a `generation` can carry [cost, token usage, and model information](#track-model-tokens-and-cost-on-generations), and only generations create the trace's [messages](/docs/observability/features/messages).
 - a tool call should show up as a <Wrench size={16} className="text-orange-600 inline" /> `tool`. You can then filter on tool call observations when you create [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators.
 
 Framework integrations typically set these types automatically. If you're instrumenting manually, you can set them via the `as_type` parameter (Python) or `asType` (JS/TS). See the [observation types docs](/docs/observability/features/observation-types) for a full list.
@@ -144,7 +144,7 @@ Typical input/output for `GENERATION` observations:
 
 <Callout type="info">
 
-Most inputs/outputs can be rendered as a readable, role-labeled conversation rather than a raw JSON blob. If yours show up as raw JSON, you can take a look at the formatting: it should be a list of messages in the standard OpenAI format (each with a `role` and `content`), and it renders tool calls as cards only when they sit in an assistant message's `tool_calls` array with each call's `arguments` given as a JSON-encoded string (for example `"{\"location\": \"Paris\"}"`).
+Most inputs/outputs can be rendered as readable, role-labeled messages rather than a raw JSON blob. If yours show up as raw JSON, check that they use a [supported message format](/docs/observability/features/messages#supported-formats).
 
 </Callout>
 
