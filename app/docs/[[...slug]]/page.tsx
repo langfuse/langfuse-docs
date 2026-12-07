@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { source } from "@/lib/source";
 import { DocsChromePage } from "@/components/DocsChromePage";
-import { buildSectionMetadata } from "@/lib/mdx-page";
+import { buildSectionJsonLd, buildSectionMetadata } from "@/lib/mdx-page";
 import GatewayUpdateSignup from "@/components-mdx/gateway-update-signup.mdx";
 import { hasGatewaySignupFooter } from "@/lib/gateway-update-signup";
 
@@ -17,6 +17,7 @@ export default async function DocPage({ params }: PageProps) {
   return (
     <DocsChromePage
       page={page}
+      jsonLd={buildSectionJsonLd(page, "docs", "Docs", slug)}
       bottomSuffix={
         hasGatewaySignupFooter(`/docs/${slug.join("/")}`) ? (
           <GatewayUpdateSignup />

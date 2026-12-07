@@ -7,6 +7,7 @@ import { DocsTocFooter } from "@/components/DocsTocFooter";
 import { DocBodyChrome } from "@/components/DocBodyChrome";
 import { DocsAndPageFooter } from "@/components/DocsAndPageFooter";
 import { DocsBreadcrumb } from "@/components/DocsBreadcrumb";
+import { JsonLd } from "@/components/JsonLd";
 import { getMDXComponents } from "@/mdx-components";
 import { CONTENT_DIR_TO_URL_PREFIX } from "@/lib/content-dir-map.js";
 
@@ -74,6 +75,7 @@ export async function DocsChromePage({
   bodyChromeProps,
   topPrefix,
   bottomSuffix,
+  jsonLd,
 }: {
   page: LoadedPage;
   /** Collection directory override for collections nested in another one, e.g. `content/academy/japan`. */
@@ -84,6 +86,8 @@ export async function DocsChromePage({
   topPrefix?: ReactNode;
   /** Optional node rendered inside DocBodyChrome, after the MDX body. */
   bottomSuffix?: ReactNode;
+  /** Page-level JSON-LD from `buildSectionJsonLd`; omitted when null. */
+  jsonLd?: Record<string, unknown> | null;
 }) {
   const data = page.data;
   const loaded =
@@ -110,6 +114,7 @@ export async function DocsChromePage({
       }}
       footer={{ component: <DocsAndPageFooter /> }}
     >
+      {jsonLd ? <JsonLd data={jsonLd} /> : null}
       <DocBodyChrome {...bodyChromeProps}>
         {topPrefix}
         <MDX components={getMDXComponents()} />
