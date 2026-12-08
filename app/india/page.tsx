@@ -30,7 +30,7 @@ const ogImageUrl = buildDefaultSiteOgImageUrl();
 export const metadata: Metadata = {
   title: "Langfuse Cloud India: LLM Observability Hosted in Mumbai",
   description:
-    "Langfuse Cloud India launches in early 2027 on AWS and ClickHouse Cloud in Mumbai (ap-south-1) so customer data stays in India. Register for the waitlist or talk to our India team.",
+    "Langfuse Cloud India launches in early 2027 on AWS and ClickHouse Cloud in Mumbai (ap-south-1) so customer data stays in India. Register for the waitlist.",
   alternates: {
     canonical: "https://langfuse.com/india",
   },

@@ -1,6 +1,6 @@
 ---
 title: Langfuse Cloud India
-description: Langfuse Cloud India launches in early 2027 on AWS and ClickHouse Cloud in Mumbai (ap-south-1) so customer data stays in India. Register for the waitlist or talk to our India team.
+description: Langfuse Cloud India launches in early 2027 on AWS and ClickHouse Cloud in Mumbai (ap-south-1) so customer data stays in India. Register for the waitlist.
 ---
 
 # Langfuse Cloud, coming to India
