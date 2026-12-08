@@ -109,3 +109,12 @@ Resetting zeroes current-period spend immediately while keeping the limit, reset
 The gateway responds with `429` and the error code `spend_limit_exceeded`, and the message names the budget, for example: `This key's user has spent $12.00 of its $10.00 monthly budget.` See [AI Gateway errors](/faq/all/ai-gateway-error-codes) for the full list of error codes.
 
 To unblock a user or key before its next scheduled reset, [reset its budget](#reset-a-budget) or raise its limit.
+
+## Cancelled and interrupted requests [#cancelled-requests]
+
+When a provider reports final usage, spend is counted from those token counts. When a client disconnects or a request is cut off before final usage arrives, how spend (and the recorded generation) is counted depends on whether the request is streaming:
+
+- **Non-streaming requests:** If a client disconnects, the gateway lets the request finish with the provider in the background and counts the provider-reported usage and cost toward budgets (marked as cancelled on the generation), because providers still bill non-streaming calls after a disconnect. Non-streaming usage is never estimated.
+- **Streaming requests:** If a client disconnects, the gateway stops the upstream request (which stops billing on providers that support stream cancellation, such as OpenAI and Anthropic) and marks the generation as cancelled. If a `2xx` stream ends without final usage (client disconnect, timeout, or upstream error) and the provider didn't report a failure, the gateway keeps any real counts already reported (such as Anthropic's initial input and cache counts) and estimates the rest from the request and streamed text at 4 bytes per token.
+
+Estimated counts are charged to budgets and marked with `langfuse.gateway.usage.estimated = true` in generation metadata. Estimates skip non-text payloads (images, base64 audio, and encrypted or hidden reasoning), and input isn't estimated (recorded as `0`) for bodies over 5 MiB or OpenAI Responses requests using stored context (`previous_response_id`, `conversation`, or `prompt`).

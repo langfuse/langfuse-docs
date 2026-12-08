@@ -23,7 +23,7 @@ You can find it under **AI Gateway → Overview**. What you see depends on your 
 
 ## Charts are only using gateway data [#data-source]
 
-The charts read the generations the gateway records in its [ingestion project](/docs/gateway/get-started/admin-setup#configure-the-gateway). Only calls made with a gateway key are considered. SDK traces sent to the same project don't impact gateway analytics numbers.
+The charts read the generations the gateway records in its [ingestion project](/docs/gateway/get-started/admin-setup#configure-the-gateway), including [cancelled and interrupted requests](/docs/gateway/features/budgets#cancelled-requests). Only calls made with a gateway key are considered. SDK traces sent to the same project don't impact gateway analytics numbers.
 
 <Callout type="info">
   Analytics need recorded traces. `USAGE` [ingestion
@@ -48,12 +48,3 @@ You can create [alerts](/docs/observability/features/alerts) in the [ingestion p
   Alerts notify you when a threshold is crossed. They do not stop traffic. To
   block requests once spend reaches a budget, set [budgets](/docs/gateway/features/budgets).
 </Callout>
-
-## Cancelled and interrupted requests [#cancelled-requests]
-
-When a provider reports final usage, the gateway records those counts and counts their cost toward [budgets](/docs/gateway/features/budgets). When a client disconnects or a request is cut off before final usage arrives, behavior depends on whether the request is streaming:
-
-- **Non-streaming requests:** If a client disconnects, the gateway lets the request finish with the provider in the background and records the provider-reported usage and cost, marked as cancelled, because providers still bill non-streaming calls after a disconnect. Non-streaming usage is never estimated.
-- **Streaming requests:** If a client disconnects, the gateway stops the upstream request (which stops billing on providers that support stream cancellation, such as OpenAI and Anthropic) and marks the generation as cancelled. If a `2xx` stream ends without final usage (client disconnect, timeout, or upstream error) and the provider didn't report a failure, the gateway keeps any real counts already reported (such as Anthropic's initial input and cache counts) and estimates the rest from the request and streamed text at 4 bytes per token.
-
-Estimated generations carry `langfuse.gateway.usage.estimated = true` in metadata and count toward budgets. Estimates skip non-text payloads (images, base64 audio, and encrypted or hidden reasoning), and input isn't estimated (recorded as `0`) for bodies over 5 MiB or OpenAI Responses requests using stored context (`previous_response_id`, `conversation`, or `prompt`).
