@@ -92,6 +92,8 @@ Connect an external guardrail under **AI Gateway → Guardrails → Add guardrai
 | [Lakera Guard](#lakera-guard)           | **Block**, **Log**   | **EU** (`eu.api.lakera.ai`, default), **US** (`us.api.lakera.ai`), **Singapore** (`ap-southeast-1.api.lakera.ai`) |
 | [Decision model](#decision-model)       | **Block**, **Log**   | Existing OpenAI or Vercel AI Gateway connection                                                                   |
 
+Missing a guardrail? [Request a new guardrail](#request-guardrail) in GitHub Discussions.
+
 ### Decision model [#decision-model]
 
 Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
