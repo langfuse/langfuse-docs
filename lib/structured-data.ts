@@ -145,25 +145,26 @@ function findAuthor(name: string): AuthorEntry | undefined {
 }
 
 /**
- * Resolves the authors a page credits. `keys` are exact authors.json ids, as
- * passed to the byline (`<BlogHeader authors={[...]}>`), and win when given;
- * otherwise the comma-separated frontmatter `author` value is used.
+ * Resolves the authors a page credits. `keys` are the entries passed to the
+ * byline (`<BlogHeader authors={[...]}>`) and win when any of them resolves;
+ * otherwise the comma-separated frontmatter `author` value is used. Both go
+ * through `findAuthor`, matching how the byline resolves them.
  */
 export function resolveAuthors(
   keys: string[] | undefined,
   frontmatterAuthor: unknown,
 ): AuthorEntry[] {
-  const found =
-    keys && keys.length > 0
-      ? keys.map((key) => AUTHORS[key])
-      : typeof frontmatterAuthor === "string"
-        ? frontmatterAuthor
-            .split(",")
-            .map((a) => a.trim())
-            .filter(Boolean)
-            .map(findAuthor)
-        : [];
-  return found.filter((a): a is AuthorEntry => Boolean(a));
+  const resolve = (names: string[]) =>
+    names
+      .map((n) => n.trim())
+      .filter(Boolean)
+      .map(findAuthor)
+      .filter((a): a is AuthorEntry => Boolean(a));
+  const fromHeader = resolve(keys ?? []);
+  if (fromHeader.length > 0) return fromHeader;
+  return typeof frontmatterAuthor === "string"
+    ? resolve(frontmatterAuthor.split(","))
+    : [];
 }
 
 function buildAuthorPeople(authors: AuthorEntry[]) {
