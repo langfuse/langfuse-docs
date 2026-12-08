@@ -29,13 +29,15 @@ pip install "locus-sdk[openai,telemetry]" langfuse
 
 Get your API keys from your [Langfuse project settings](https://cloud.langfuse.com/project/~/settings/api-keys), and set the key for your model provider.
 
-```bash filename=".env"
-LANGFUSE_SECRET_KEY="sk-lf-..."
-LANGFUSE_PUBLIC_KEY="pk-lf-..."
-LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
+```python
+import os
+
+os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..."
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
+os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"  # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
-OPENAI_API_KEY="sk-proj-..."
+os.environ["OPENAI_API_KEY"] = "sk-proj-..."
 ```
 
 ### Initialize the Langfuse client
