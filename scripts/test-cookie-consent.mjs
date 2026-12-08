@@ -833,6 +833,83 @@ test("PostHogProvider: client-side navigation during wait then accept sends both
   }
 });
 
+test("PostHogProvider: queued SPA pageview picks up asynchronous <title> updates without mutating prior queued views", (t) => {
+  const t0 = new Date("2026-11-26T12:00:00.000Z");
+  const prevMutationObserver = globalThis.MutationObserver;
+  const observers = new Set();
+  globalThis.MutationObserver = class FakeMutationObserver {
+    constructor(cb) {
+      this.cb = cb;
+      this.active = false;
+    }
+    observe() {
+      this.active = true;
+      observers.add(this);
+    }
+    disconnect() {
+      this.active = false;
+      observers.delete(this);
+    }
+  };
+  const notifyHeadMutation = () => {
+    for (const obs of [...observers]) {
+      if (obs.active) obs.cb([], obs);
+    }
+  };
+
+  const h = createPostHogHarness(t, {
+    initialConsent: "unknown",
+    initialPath: "/docs",
+    initialHref: "https://langfuse.com/docs",
+    initialTitle: "Docs",
+    now: t0,
+  });
+  globalThis.document.head = {};
+
+  try {
+    h.mount();
+    t.mock.timers.tick(2_000);
+    h.cookieYesFirstVisitLoad();
+
+    // Simulate Next.js App Router removing the old <title> before mounting the
+    // new route's <title> when pathname commits.
+    t.mock.timers.tick(1_000);
+    h.navigate({
+      path: "/pricing",
+      href: "https://langfuse.com/pricing",
+      title: "",
+    });
+
+    // Empty intermediate head mutation must not clobber; final title updates
+    // the queued /pricing view while leaving /docs untouched.
+    notifyHeadMutation();
+    globalThis.document.title = "Pricing";
+    notifyHeadMutation();
+
+    // Moving to a third route disconnects the /pricing observer so its title is
+    // not overwritten by the next route's title.
+    t.mock.timers.tick(500);
+    h.navigate({
+      path: "/blog",
+      href: "https://langfuse.com/blog",
+      title: "",
+    });
+    globalThis.document.title = "Blog";
+    notifyHeadMutation();
+
+    t.mock.timers.tick(1_000);
+    h.answerBanner("granted");
+
+    assert.equal(h.pageviews.length, 3);
+    assert.equal(h.pageviews[0].properties.title, "Docs");
+    assert.equal(h.pageviews[1].properties.title, "Pricing");
+    assert.equal(h.pageviews[2].properties.title, "Blog");
+  } finally {
+    h.cleanup();
+    globalThis.MutationObserver = prevMutationObserver;
+  }
+});
+
 test("PostHogProvider: accept after timeout does not resend current page; next navigation is identified", (t) => {
   const t0 = new Date("2026-11-26T12:00:00.000Z");
   const h = createPostHogHarness(t, {
