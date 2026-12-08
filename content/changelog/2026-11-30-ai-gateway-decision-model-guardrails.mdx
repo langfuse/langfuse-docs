@@ -1,0 +1,35 @@
+---
+date: 2026-11-30
+title: Use decision models as AI Gateway guardrails
+description: Define yes/no guardrail checks backed by a decision model on your AI Gateway connections, set probability thresholds, and test sample prompts before saving.
+author: Tobias Wochinger
+ogImage: /images/docs/ai-gateway/decision-model-guardrail.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, ShieldCheck } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now add [decision-model guardrails](/docs/gateway/features/guardrails#decision-model) in the [Langfuse AI Gateway](/docs/gateway/overview) using any decision model on your existing OpenAI or Vercel AI Gateway connections. Write yes/no questions with per-question probability thresholds to block or log matching requests and responses.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Guardrails"
+    href="/docs/gateway/features/guardrails#decision-model"
+    icon={<ShieldCheck />}
+    arrow
+  />
+</Cards>

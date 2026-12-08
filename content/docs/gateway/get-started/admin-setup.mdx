@@ -1,7 +1,7 @@
 ---
 title: Set up Gateway as an admin
 seoTitle: "Set up the Langfuse AI Gateway for your team (beta)"
-description: Set up the Langfuse AI Gateway for an organization. Choose the ingestion project and ingestion mode, add provider connections, choose models, and give your team access.
+description: "Set up the Langfuse AI Gateway for an organization: pick the ingestion project and mode, add provider connections and models, and give your team access."
 ---
 
 import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
@@ -34,7 +34,7 @@ Go to **AI Gateway → Overview** and choose:
 
 ### Add provider connections [#add-provider-connections]
 
-On the same page, select **Add connection** and add [API keys](/docs/gateway/concepts#credential-types) for model providers you’d like to use. The connection's **name** becomes the prefix of its [model IDs](/docs/gateway/features/models#model-ids).
+On the same page, select **Add connection** and add [API keys](/docs/gateway/concepts#credential-types) for model providers you’d like to use. Amazon Bedrock can also use an [IAM role](/docs/gateway/features/models#bedrock-iam-role), and Microsoft Azure can use [Microsoft Entra ID](/docs/gateway/features/models#azure-entra-id). The connection's **name** becomes the prefix of its [model IDs](/docs/gateway/features/models#model-ids).
 
 <Frame>
   ![Add connection dialog with the provider, name, and secret key fields](/images/docs/ai-gateway/setup-add-provider-credential.png)
@@ -48,13 +48,13 @@ For the providers you can add and how to point a connection at your own endpoint
   and LLM-as-a-Judge.
 </Callout>
 
-### Configure allowed models (optional) [#choose-models]
+### Configure model access policies (optional) [#choose-models]
 
-By default, a connection allows every model the provider offers, including models the provider publishes later. To restrict a connection to selected models, turn models off on its models page. See [Models and providers](/docs/gateway/features/models#manage-models).
+Adding your first connection creates a `Default` policy allowing all priced models for everyone. To control which models specific groups, users, or API keys can call, add or edit policies under **AI Gateway → Connections & Models → Access policies**. See [model access policies](/docs/gateway/features/models#model-access-policies).
 
 ### Set spend budgets (optional) [#set-spend-budgets]
 
-Optionally set an organization budget and a default per-user budget during setup. You can add or adjust key, user, default, and organization limits anytime under **AI Gateway → Budgets**. See [Budgets](/docs/gateway/features/budgets).
+Optionally set an organization budget and a default per-user budget during setup. You can add or adjust key, user, group, default, and organization limits anytime under **AI Gateway → Budgets**. See [Budgets](/docs/gateway/features/budgets).
 
 ### Give your team access [#give-your-team-access]
 

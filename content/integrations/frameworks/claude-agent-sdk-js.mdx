@@ -27,22 +27,20 @@ This notebook demonstrates how to use the [`ClaudeAgentSDKInstrumentation`](http
 Install the necessary packages:
 
 ```bash
-npm install @anthropic-ai/claude-agent-sdk @arizeai/openinference-instrumentation-claude-agent-sdk @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
+npm install @anthropic-ai/claude-agent-sdk @arizeai/openinference-instrumentation-claude-agent-sdk @langfuse/otel @opentelemetry/api "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" zod
 ```
-
-> **Note**: This cookbook uses **Deno.js** for execution, which requires different syntax for importing packages and setting environment variables. For Node.js applications, the setup process is similar but uses standard `npm` packages and `process.env`.
 
 ## Step 2: Configure Environment
 
 Set up your Langfuse and Anthropic API keys. You can get Langfuse keys by signing up for a free [Langfuse Cloud](https://langfuse.com/cloud) account or by [self-hosting Langfuse](https://langfuse.com/self-hosting). Get your Anthropic API key from the [Anthropic Console](https://console.anthropic.com/).
 
 ```typescript
-Deno.env.set("ANTHROPIC_API_KEY", "sk-ant-...");
+process.env.ANTHROPIC_API_KEY = "sk-ant-...";
 
-Deno.env.set("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
-Deno.env.set("LANGFUSE_SECRET_KEY", "sk-lf-...");
+process.env.LANGFUSE_PUBLIC_KEY = "pk-lf-...";
+process.env.LANGFUSE_SECRET_KEY = "sk-lf-...";
 
-Deno.env.set("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); // 🇪🇺 EU region
+process.env.LANGFUSE_BASE_URL = "https://cloud.langfuse.com"; // 🇪🇺 EU region
 // Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 ```
 
@@ -53,17 +51,13 @@ Set up the OpenTelemetry SDK with the `LangfuseSpanProcessor` and the [`ClaudeAg
 We also provide a custom [`shouldExportSpan`](https://langfuse.com/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) filter to include spans from the `@arizeai/openinference-instrumentation-claude-agent-sdk` instrumentation scope alongside the default Langfuse filter.
 
 ```typescript
-import { NodeSDK } from "npm:@opentelemetry/sdk-node";
-import { LangfuseSpanProcessor, isDefaultExportSpan } from "npm:@langfuse/otel";
-import { ClaudeAgentSDKInstrumentation } from "npm:@arizeai/openinference-instrumentation-claude-agent-sdk";
+import { trace } from "@opentelemetry/api";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { LangfuseSpanProcessor, isDefaultExportSpan } from "@langfuse/otel";
+import { ClaudeAgentSDKInstrumentation } from "@arizeai/openinference-instrumentation-claude-agent-sdk";
 
-import * as ClaudeAgentSDKModule from "npm:@anthropic-ai/claude-agent-sdk";
-
-// Create mutable copy — Deno's ESM namespace objects are read-only
-const ClaudeAgentSDK = { ...ClaudeAgentSDKModule };
-
-const instrumentation = new ClaudeAgentSDKInstrumentation();
-instrumentation.manuallyInstrument(ClaudeAgentSDK);
+import * as ClaudeAgentSDKModule from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
 
 const sdk = new NodeSDK({
   spanProcessors: [
@@ -74,10 +68,17 @@ const sdk = new NodeSDK({
           "@arizeai/openinference-instrumentation-claude-agent-sdk",
     }),
   ],
-  instrumentations: [instrumentation],
 });
 
 sdk.start();
+
+// Create the instrumentation after `sdk.start()` so it uses the registered tracer provider
+const instrumentation = new ClaudeAgentSDKInstrumentation({
+  tracerProvider: trace.getTracerProvider(),
+});
+const ClaudeAgentSDK = instrumentation.manuallyInstrument({
+  ...ClaudeAgentSDKModule,
+});
 ```
 
 ## Step 4: Run the Agent
@@ -85,12 +86,41 @@ sdk.start();
 Use the Claude Agent SDK's `query()` function to run an agent. All agent steps, tool calls, and model completions are automatically traced and sent to Langfuse.
 
 ```typescript
-const { query } = ClaudeAgentSDK;
+const { query, tool, createSdkMcpServer } = ClaudeAgentSDK;
+
+const getWeather = tool(
+  "get_weather",
+  "Gets the current weather for a given city",
+  {
+    city: z.string().describe("The city name"),
+  },
+  async ({ city }) => {
+    const weatherData: Record<string, string> = {
+      Berlin: "Cloudy, 15°C",
+      "New York": "Sunny, 24°C",
+    };
+
+    const weather = weatherData[city] ?? "Weather data not available";
+    return {
+      content: [{ type: "text", text: `Weather in ${city}: ${weather}` }],
+    };
+  },
+);
+
+const weatherServer = createSdkMcpServer({
+  name: "weather",
+  version: "1.0.0",
+  tools: [getWeather],
+});
 
 for await (const message of query({
-  prompt: "What is the capital of France? Answer in a single sentence.",
+  prompt: "What's the weather like in Berlin and New York?",
   options: {
-    model: "claude-sonnet-4-5",
+    model: "claude-sonnet-4-6",
+    systemPrompt:
+      "You are a friendly travel assistant who helps with weather information.",
+    mcpServers: { weather: weatherServer },
+    allowedTools: ["mcp__weather__get_weather"],
   },
 })) {
   if (message.type === "assistant") {
@@ -107,7 +137,7 @@ After running the agent, navigate to your Langfuse Trace Table. You will find de
 
 ![Claude Agent SDK JS/TS example trace in Langfuse](https://langfuse.com/images/cookbook/integration_claude_agent_sdk/claude-agent-sdk-js-example-trace.png)
 
-[Link to example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/96f872a9582504826774a153dd23cfc4?observation=4dab2d5a8f86b306&timestamp=2026-03-13T10%3A09%3A28.575Z&traceId=96f872a9582504826774a153dd23cfc4)
+[Link to example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/64d95fb0af297cf3c102f415130e76fa?observation=0e96f0dfb2465dee)
 
 </Steps>
 

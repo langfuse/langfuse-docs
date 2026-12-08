@@ -1,0 +1,62 @@
+---
+date: 2026-12-04
+title: Evaluate your agent execution at the trace level
+seoTitle: Langfuse trace evaluations beta
+description: Score whole traces. LLM-as-a-Judge, decision model, and code evaluators can now read trace messages.
+badge: Beta
+author: Marlies Mayerhofer
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, CircleHelp, MessagesSquare } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now evaluate whole traces. [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision model](/docs/evaluation/evaluation-methods/decision-models), and [code](/docs/evaluation/evaluation-methods/code-evaluators) evaluators read a trace's [messages](/docs/observability/features/messages) to score the full trace.
+
+- **Judge a whole trace.** Score whether the agent solved the user's task, with every tool call and intermediate step in view.
+- **Check the messages in code.** Count tool calls, confirm that a required step happened, or validate the final answer with a code evaluator.
+- **Classify every trace with a decision model.** Label how each trace ended, such as `answered`, `escalated`, or `refused`, as a categorical score you can filter and chart.
+
+## Get started [#get-started]
+
+A trace's [messages](/docs/observability/features/messages) capture: the system prompt, user input, tool calls and results, and the assistant's final response. The trace's **Messages** tab shows each message once, even when later LLM calls resend earlier ones. A trace evaluator reads exactly these messages.
+
+<Frame fullWidth>
+  ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
+</Frame>
+
+To score your traces, follow [Evaluate production traffic](/docs/evaluation/get-started/online#manual-setup):
+
+1. Create an evaluator with [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge#set-up-step-by-step), a [decision model](/docs/evaluation/evaluation-methods/decision-models#set-up-step-by-step), or [code](/docs/evaluation/evaluation-methods/code-evaluators#set-up-step-by-step).
+2. Under **Evaluate**, choose **Traces**, then test the evaluator on a matching trace.
+3. Attach a rule so Langfuse scores new matching traces.
+
+Trace evaluations are in open beta on Langfuse Cloud.
+
+Share feedback in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21450).
+
+<Cards num={3}>
+  <Card
+    title="Evaluation targets"
+    href="/docs/evaluation/core-concepts#evaluation-targets"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Messages"
+    href="/docs/observability/features/messages"
+    icon={<MessagesSquare />}
+    arrow
+  />
+  <Card
+    title="Why does my trace have no messages?"
+    href="/faq/all/trace-has-no-messages"
+    icon={<CircleHelp />}
+    arrow
+  />
+</Cards>
+
+<Callout type="info">
+Trace evaluations are the recommended way to evaluate at the trace level in Langfuse v4 and replace legacy trace evaluators (v3). They run on traces written directly to the v4 events table, which needs a [compatible SDK or ingestion method](/faq/all/trace-evaluation-not-running#ingestion). To keep a legacy evaluator as an observation-level evaluator instead, follow the [upgrade guide](/faq/all/llm-as-a-judge-migration).
+</Callout>

@@ -3,7 +3,7 @@ title: "Langfuse launches Topics"
 date: 2026/11/24
 description: "A clustered map of your production traces. See what users ask, how they felt, how it went and what went wrong, without reading every trace."
 tag: announcement
-author: Hande
+author: Hande, Lysander, Nimar, Trang
 highlight: true
 ---
 
@@ -12,7 +12,7 @@ import { BlogHeader } from "@/components/blog/BlogHeader";
 <BlogHeader
   title="Langfuse launches Topics"
   description="A clustered map of your production traces. See what users ask, how they felt, how it went and what went wrong, without reading every trace."
-  authors={["handekafkas"]}
+  authors={["handekafkas", "lysanderkiesel", "nimarblume", "trangnguyen"]}
   date="November 24, 2026"
 />
 
@@ -138,7 +138,7 @@ Topics is available today in public beta on [Langfuse Cloud](/cloud), in all reg
 
 Open **Topics** in your project and click **Set up topics**. Choose the facets and your models, select which traces to cover, and start analyzing. The first topics appear about five minutes after setup.
 
-Each facet summary counts as one [billable unit](/docs/administration/billable-units) in Langfuse, and your provider bills the model calls on your own key.
+A trace with four new model-generated facet results adds four [billable units](/docs/observability/features/topics#models-and-costs), however many topics those results lead to. Reusing results in another map adds zero units. Your provider bills the model calls on your own key.
 
 Read the [Topics docs](/docs/observability/features/topics) for the full setup.
 

@@ -150,6 +150,7 @@ export const MARKETING_SLUGS = marketingSource
 export const USE_CASE_SECTIONS = new Set<string>([
   "chat-agents",
   "coding-agents",
+  "gateway",
   "workflow-automation",
   "financial-services",
   "healthcare",
@@ -193,6 +194,7 @@ export const DEDICATED_MARKETING_SLUGS = new Set<string>([
   "india",
   "japan",
   "events",
+  "reinvent",
 ]);
 
 export const DEDICATED_APP_SECTIONS = new Set<string>([

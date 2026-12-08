@@ -2,8 +2,8 @@
 title: "Vercel AI SDK with the Langfuse AI Gateway"
 sidebarTitle: Vercel AI SDK (gateway)
 seoTitle: "Use the Vercel AI SDK with the Langfuse AI Gateway (beta)"
-description: Call OpenAI and Anthropic models through the Langfuse AI Gateway with the Vercel AI SDK by pointing its OpenAI and Anthropic providers at the gateway.
-logo: /images/integrations/vercel_ai_sdk_icon.png
+description: Call models through the Langfuse AI Gateway with the Vercel AI SDK by pointing its OpenAI or Anthropic provider at the gateway.
+logo: /images/integrations/vercel_ai_sdk_icon.svg
 logoAppearance: multicolor
 category: Integrations
 ---
@@ -19,7 +19,7 @@ import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-i
 The [Vercel AI SDK](https://ai-sdk.dev/docs/introduction) is a lightweight toolkit that lets developers call and stream responses from AI models (like OpenAI, Anthropic, or any compliant provider) directly in web apps with simple server/client functions.
 </AiGatewayIntegrationIntro>
 
-Use the [AI SDK](https://ai-sdk.dev/docs/introduction) by Vercel with the gateway by pointing its OpenAI or Anthropic provider at the gateway. Each provider needs the matching provider connection in your organization: `OPENAI` for OpenAI models, `ANTHROPIC` for Anthropic models.
+Use the [AI SDK](https://ai-sdk.dev/docs/introduction) by Vercel with the gateway by pointing its OpenAI or Anthropic provider at the gateway. Each provider needs a connection in your organization that supports its API format: the OpenAI provider works with any connection that serves the OpenAI format, and the Anthropic provider with any connection that serves Anthropic Messages. See [supported providers](/docs/gateway/features/models#supported-providers).
 
 <Callout type="info">
   For tracing the Vercel AI SDK without the gateway, see the [Vercel AI SDK integration](/integrations/frameworks/vercel-ai-sdk).

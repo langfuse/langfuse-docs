@@ -48,7 +48,7 @@ In summary, once your deployment runs the v4 defaults (write mode `events_only`)
 - **SDKs**: Python SDK v2 and older and JS/TS SDK v3 and older are rejected at ingestion; see [SDK upgrade](#sdk-upgrade).
 - **Ingestion APIs**: the legacy batch ingestion endpoints are replaced by OpenTelemetry-based ingestion; see [API changes](#api-changes).
 - **Read APIs**: the deprecated read endpoints for traces, observations, sessions, scores, metrics, and dataset runs are replaced by newer APIs; see [API changes](#api-changes).
-- **Evaluators**: trace-level and legacy-dataset LLM-as-a-Judge evaluators stop running; see [evaluations](#evaluations).
+- **Evaluators**: legacy trace and legacy-dataset LLM-as-a-Judge evaluators stop running; see [evaluations](#evaluations).
 - **Exports**: the "Traces and observations (legacy)" export source stops producing data; see [batch exports and integrations](#exports).
 
 All of these keep working while you run the `legacy` or `dual` write mode, so you decide when the breaking changes take effect during your migration.
@@ -156,7 +156,19 @@ Do not create new experiment data through `POST /api/public/dataset-run-items`; 
 
 ### Evaluations [#evaluations]
 
-Trace-based and legacy-dataset-based LLM-as-a-Judge evaluators perform lookups on the old tables. They are marked as `Legacy` in the UI, keep working during the `legacy` and `dual` write phases, and stop running after the [cutover](#cutover) to `events_only`. Migrate them to observation-level evaluators before the cutover; see the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration).
+Legacy trace evaluators (v3) and legacy-dataset LLM-as-a-Judge evaluators perform lookups on the old tables. They are marked as `Legacy` in the UI, keep working during the `legacy` and `dual` write phases, and stop running after the [cutover](#cutover) to `events_only`. Before the cutover, migrate them to observation-level evaluators (see the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration)), or recreate legacy trace evaluators as [trace evaluations](/docs/evaluation/core-concepts#evaluation-targets).
+
+Trace evaluations read the new tables and only score traces that are written to them directly:
+
+| Write mode    | Legacy trace evaluators | Trace evaluations              |
+| ------------- | ----------------------- | ------------------------------ |
+| `legacy`      | Run on all traces       | Not available                  |
+| `dual`        | Run on all traces       | Run on directly written traces |
+| `events_only` | Stop running            | Run on all traces              |
+
+In `dual`, trace evaluations skip traces that reach the new tables through the [dual-write pipeline](#dual-write); with `LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR=direct`, every OpenTelemetry trace is written directly. Users create trace evaluations in the new experience, so set `LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN=true` to let them switch to it.
+
+Legacy trace evaluators also score every trace in `dual`. Once a trace evaluation produces the scores you expect, deactivate the legacy trace evaluator it replaces; otherwise, each trace is scored twice.
 
 ### Batch exports and integrations [#exports]
 
@@ -256,7 +268,7 @@ The only decision to make is the **write mode** you start with. It controls whic
 
 <Tab>
 
-**Choose this if** all producers already use compatible SDKs ([see below](#sdk-upgrade)) and you do not depend on [deprecated endpoints](#api-changes) or [trace-level evaluators](#evaluations). Typical for small setups that can coordinate an SDK upgrade ahead of the server upgrade.
+**Choose this if** all producers already use compatible SDKs ([see below](#sdk-upgrade)) and you do not depend on [deprecated endpoints](#api-changes) or [legacy trace evaluators](#evaluations). Typical for small setups that can coordinate an SDK upgrade ahead of the server upgrade.
 
 No configuration is needed; this is the v4 default. Writes go exclusively to the new `events` tables, and the [historic backfill](#historic-backfill) starts automatically after the upgrade. Data from incompatible SDKs is rejected.
 
@@ -334,7 +346,7 @@ Every migrated producer that meets the real-time thresholds writes into the new 
 Producers are only one side; everything that reads from Langfuse needs to move to the new data model as well before the cutover:
 
 - **API consumers** that call the [deprecated endpoints](#api-changes): move them to the Observations API v2, Metrics API v2, Scores API v3, and experiments API. See the [API migration guide](/faq/all/deprecated-api-migration).
-- **[Trace-level evaluators](#evaluations)**: recreate them as observation-level evaluators. See the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration).
+- **[Legacy trace evaluators](#evaluations)**: recreate them as observation-level evaluators ([evaluator upgrade guide](/faq/all/llm-as-a-judge-migration)) or as trace evaluations.
 - **[Export configurations](#exports)**: switch blob storage, PostHog, and Mixpanel integrations to the enriched observations source.
 
 The [general v4 upgrade guide](/faq/all/upgrade-to-langfuse-v4) walks through the same checklist with per-feature instructions.
@@ -384,7 +396,7 @@ Once all producers run compatible SDKs **and** historic data is covered (backfil
 # LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN=true
 ```
 
-This stops all writes into the old `traces`/`observations` tables and reduces load, storage, and S3 costs. From this point, the [deprecated endpoints](#api-changes) return `404`, incompatible SDKs are rejected, and [trace-level evaluators](#evaluations) stop running. This is the point of commitment.
+This stops all writes into the old `traces`/`observations` tables and reduces load, storage, and S3 costs. From this point, the [deprecated endpoints](#api-changes) return `404`, incompatible SDKs are rejected, and [legacy trace evaluators](#evaluations) stop running. This is the point of commitment.
 
 ### Clean up storage (optional) [#cleanup]
 

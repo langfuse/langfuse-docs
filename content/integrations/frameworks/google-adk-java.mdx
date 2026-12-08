@@ -1,0 +1,167 @@
+---
+title: Observability for Google ADK for Java with Langfuse
+sidebarTitle: Google ADK (Java)
+logo: /images/integrations/google_adk_icon.png
+description: Learn how to trace Google ADK for Java agents with Langfuse via OpenTelemetry to see every agent run, LLM call, and tool call.
+category: Integrations
+---
+
+# Trace Google ADK for Java with Langfuse
+
+<a href="https://langfuse.com/integrations/frameworks/google-adk"><img className="inline" alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white" /></a> <a href="https://langfuse.com/integrations/frameworks/google-adk-java"><img className="inline" alt="Java" src="https://img.shields.io/badge/Java-d4d4d8?style=flat&logo=openjdk&logoColor=black" /></a>
+
+This guide shows how to trace agents built with the [Agent Development Kit (ADK) for Java](https://github.com/google/adk-java) with **Langfuse**. ADK for Java creates OpenTelemetry spans for every agent run, LLM call, and tool call. You export them to the Langfuse [OpenTelemetry endpoint](/integrations/native/opentelemetry).
+
+> **What is the Agent Development Kit?** [Google's Agent Development Kit](https://google.github.io/adk-docs/) is an open-source framework for building, orchestrating, and deploying AI agents.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM engineering platform that helps teams trace, debug, and evaluate their LLM applications.
+
+<Steps>
+
+## Step 1: Add dependencies
+
+Add ADK and the OpenTelemetry SDK with the OTLP exporter to your `pom.xml`:
+
+```xml
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-bom</artifactId>
+            <version>1.49.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<dependencies>
+    <dependency>
+        <groupId>com.google.adk</groupId>
+        <artifactId>google-adk</artifactId>
+        <version>1.16.0</version>
+    </dependency>
+    <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-sdk</artifactId>
+    </dependency>
+    <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-exporter-otlp</artifactId>
+    </dependency>
+</dependencies>
+```
+
+## Step 2: Set up environment variables
+
+Get your Langfuse API keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or your [self-hosted](/self-hosting) instance. ADK only records prompts, responses, and tool arguments on its spans when `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS` is set to `true`.
+
+```bash
+export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+# Gemini API key from Google AI Studio: https://aistudio.google.com/app/apikey
+export GOOGLE_API_KEY="..."
+
+# Record prompts, responses, and tool arguments on the spans
+export ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS="true"
+```
+
+## Step 3: Export OpenTelemetry spans to Langfuse
+
+Register a global OpenTelemetry SDK that exports to Langfuse. ADK picks up the global SDK when its classes are first loaded, so call this method before you create an agent.
+
+```java
+import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
+import io.opentelemetry.sdk.OpenTelemetrySdk;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.export.BatchSpanProcessor;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public class LangfuseTracing {
+
+  public static SdkTracerProvider init() {
+    String auth = Base64.getEncoder().encodeToString(
+        (System.getenv("LANGFUSE_PUBLIC_KEY") + ":" + System.getenv("LANGFUSE_SECRET_KEY"))
+            .getBytes(StandardCharsets.UTF_8));
+
+    OtlpHttpSpanExporter exporter = OtlpHttpSpanExporter.builder()
+        .setEndpoint(System.getenv("LANGFUSE_BASE_URL") + "/api/public/otel/v1/traces")
+        .addHeader("Authorization", "Basic " + auth)
+        .addHeader("x-langfuse-ingestion-version", "4")
+        .build();
+
+    SdkTracerProvider tracerProvider = SdkTracerProvider.builder()
+        .addSpanProcessor(BatchSpanProcessor.builder(exporter).build())
+        .build();
+
+    OpenTelemetrySdk.builder().setTracerProvider(tracerProvider).buildAndRegisterGlobal();
+    return tracerProvider;
+  }
+}
+```
+
+## Step 4: Run an agent
+
+This example runs an agent that answers a question with a tool.
+
+```java
+import com.google.adk.agents.LlmAgent;
+import com.google.adk.runner.InMemoryRunner;
+import com.google.adk.sessions.Session;
+import com.google.adk.tools.Annotations.Schema;
+import com.google.adk.tools.FunctionTool;
+import com.google.genai.types.Content;
+import com.google.genai.types.Part;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+public class WeatherAgent {
+
+  public static Map<String, Object> getWeather(
+      @Schema(name = "city", description = "The city to look up the weather for") String city) {
+    return Map.of("city", city, "forecast", "sunny", "temperature_celsius", 22);
+  }
+
+  public static void main(String[] args) {
+    SdkTracerProvider tracerProvider = LangfuseTracing.init();
+
+    LlmAgent agent = LlmAgent.builder()
+        .name("weather_agent")
+        .model("gemini-3.5-flash")
+        .description("Answers weather questions with the getWeather tool.")
+        .instruction("You are a weather assistant. Always call getWeather before answering.")
+        .tools(FunctionTool.create(WeatherAgent.class, "getWeather"))
+        .build();
+
+    InMemoryRunner runner = new InMemoryRunner(agent);
+    Session session =
+        runner.sessionService().createSession(runner.appName(), "user-123").blockingGet();
+
+    Content message = Content.fromParts(Part.fromText("What is the weather in Berlin?"));
+    runner.runAsync("user-123", session.id(), message).blockingForEach(event -> {
+      if (event.finalResponse()) {
+        System.out.println(event.stringifyContent());
+      }
+    });
+
+    // Flush spans in short-lived applications
+    tracerProvider.forceFlush().join(10, TimeUnit.SECONDS);
+    tracerProvider.shutdown().join(10, TimeUnit.SECONDS);
+  }
+}
+```
+
+## Step 5: View traces in Langfuse
+
+Open your Langfuse project to see the trace with the agent run, the LLM calls, and the tool call.
+
+![Google ADK for Java example trace in Langfuse](https://langfuse.com/images/cookbook/integration-google-adk/google-adk-java-example-trace.png)
+
+[Example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/7893e21c200d38af0097d8fb03a062e0?observation=a2f646e48f4a153d)
+
+</Steps>
