@@ -72,6 +72,12 @@ For work inside Langfuse, use Halo for the same investigation and resource-manag
   ]}
 />
 
+## Create and maintain dashboards [#dashboards]
+
+Ask Halo to build a dashboard around a question, such as cost per request, error rate, or latency by workflow. It can combine independently filtered queries, calculate formulas, and add Markdown section headings and explanations. Review and approve its proposed changes before they are saved.
+
+You can ask Halo to update an existing dashboard after changing observation names, metadata, or instrumentation. Include the dashboard and what changed so it can check the affected filters and calculations. See [Custom dashboards](/docs/metrics/features/custom-dashboards#ai) for example prompts and formula behavior.
+
 ## How it works [#how-it-works]
 
 Halo uses the same [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) project tools that external agents can connect to, together with documentation search and sandboxed code execution. The in-app experience adds your current UI context (the trace, observation, session, or dashboard you are viewing, plus your name, browser language, and timezone), background execution, notifications, and approvals in Langfuse.

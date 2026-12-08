@@ -1,18 +1,18 @@
 ---
 title: Langfuse MCP server
 sidebarTitle: MCP Server
-description: The Langfuse MCP server gives AI agents read and write access to evaluators, scores, datasets, experiments, prompts, traces and metrics in a Langfuse project.
+description: The Langfuse MCP server gives AI agents read and write access to evaluations, prompts, project data, dashboards, and widgets.
 ---
 
 # Langfuse MCP server
 
-The Langfuse [MCP](https://modelcontextprotocol.io) server lets AI agents set up and run evals, manage prompts and read traces in a Langfuse project. It covers evaluators and evaluation rules, scores, datasets and experiments, annotation queues, prompts, observations and metrics, and nearly half of its tools are for evaluation.
+The Langfuse [MCP](https://modelcontextprotocol.io) server lets AI agents set up evaluations, manage prompts, investigate traces, and build dashboards in a Langfuse project.
 
 If you have feedback or ideas for new tools, please [share them on GitHub](https://github.com/orgs/langfuse/discussions/10605).
 
 <Callout type="info">
 
-If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). This MCP server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
+If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). For [dashboard creation and maintenance](#dashboards), prefer MCP: its guide provides the current widget schema and examples. This server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
 
 </Callout>
 
@@ -409,6 +409,20 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 ## Bundled skills [#bundled-skills]
 
 The MCP server bundles the official [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) (`langfuse`) and migration skill (`migrate-to-langfuse`) via the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`). Clients that support MCP skills, such as Claude Code 2.1.331 or later, discover and load them automatically once connected, and self-hosted deployments serve the skills matching their Langfuse version. If your client does not support MCP skills, [install the skill from GitHub](/docs/api-and-data-platform/features/agent-skill#install) instead.
+
+## Create and maintain dashboards [#dashboards]
+
+Use MCP to turn an investigation into a saved dashboard, or to maintain an existing dashboard when observation names, metadata, or tracing structure change. Agents can create charts with multiple queries and formulas, add Markdown context, and arrange saved widgets on dashboards.
+
+The agent should start with `getDashboardWidgetGuide`. It returns the current definition schema, executable examples, and limits, including how to compare a small set of populations when a breakdown is unsupported. The authoring flow is:
+
+1. Discover the project's fields and actual values, then validate queries over the intended date range.
+2. Save each chart or Markdown widget with `saveDashboardWidget`, then place it with `addDashboardPlacement`.
+3. Read back the dashboard and widgets to verify what was saved. For edits, fetch the current widget and pass its `revision` as `expectedRevision` with the complete definition.
+
+All MCP widget writes use the current definition format. `renderWidget` can preview an unsaved definition or an existing widget; clients supporting [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) display the chart inline, while other clients receive a text result. Existing tabbed Home cards can be converted with `convertDashboardPlacement`; the guide explains the required selections and read path.
+
+External MCP tools use the project key's permissions and your client's approval controls. [Halo](/docs/api-and-data-platform/features/halo#approvals) adds approval inside Langfuse. See [Dashboard tools and APIs](/docs/metrics/features/custom-dashboards#manage-dashboards-via-api) for the distinction between MCP widget authoring and classic REST writes.
 
 ## Filter logical root observations [#logical-root-observations]
 
