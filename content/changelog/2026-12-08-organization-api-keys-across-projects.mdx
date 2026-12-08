@@ -1,0 +1,64 @@
+---
+date: 2026-12-08
+title: Use one API key across all your projects
+description: Organization API keys now work with the SDKs, the public API, and the MCP server in every project of your organization.
+author: Mark Salpeter
+canonical: /docs/administration/rbac#api-keys
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, Plug } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now use an organization API key with the SDKs, the public API, and the MCP server in any project of your organization. Each request names its project by ID, and the key's role decides what it may do there.
+
+- Trace several applications into their own projects from one deployment with a single key.
+- Give a coding agent one MCP connection that lists your projects with `listProjects` and works in the one you ask for.
+- Script reports or exports across every project in your organization.
+
+## Get started
+
+Create a key in **Organization Settings → API Keys**, then set the project ID where the SDKs expect the public key:
+
+```bash filename=".env"
+LANGFUSE_SECRET_KEY="sk-lf-..."
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
+LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+```
+
+For the public API, send the secret key as a Bearer token and the project ID in the `langfuse-project-id` header:
+
+```bash
+curl -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
+  https://cloud.langfuse.com/api/public/traces
+```
+
+The key dialog shows the MCP setup command for your coding agent.
+
+<Callout type="info">
+Existing project API keys keep working unchanged, with their public key or the project ID.
+</Callout>
+
+<Cards num={3}>
+  <Card
+    title="API keys"
+    href="/docs/administration/rbac#api-keys"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Public API authentication"
+    href="/docs/api-and-data-platform/features/public-api#authentication"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="MCP server setup"
+    href="/docs/api-and-data-platform/features/mcp-server#set-up"
+    icon={<Plug />}
+    arrow
+  />
+</Cards>
