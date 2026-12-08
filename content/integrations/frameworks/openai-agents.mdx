@@ -201,16 +201,32 @@ You can use Langfuse to evaluate and test applications built on the OpenAI Agent
 
 <Tabs items={["Evaluate with datasets", "Run evals in CI/CD", "Evaluate production traffic"]}>
 <Tab>
-Run the agent on a dataset with the [experiment runner](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk). Each item creates a trace with the agent's model calls, tool calls and handoffs, and each evaluator adds a score to it. The example reuses the `agent` from the function tool example above.
+Store test cases in a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets) and run the agent on them with the [experiment runner](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk). Each item creates a trace with the agent's model calls, tool calls and handoffs, and each evaluator adds a score to it. The example reuses the `agent` from the function tool example above.
 
 ```python
 from langfuse import Evaluation, get_client
 
 langfuse = get_client()
 
+# Create a dataset with test cases
+langfuse.create_dataset(name="openai-agents-weather-tests")
+for question in [
+    "What's the weather in Tokyo?",
+    "Do I need an umbrella in London today?",
+    "Wie ist das Wetter in Berlin?",
+    "Compare the weather in Paris and Rome.",
+    "Is it a good day for a picnic in Sydney?",
+    "Weather in NYC?",
+]:
+    langfuse.create_dataset_item(
+        dataset_name="openai-agents-weather-tests",
+        input=question,
+        expected_output="sunny",
+    )
+
 # Run the agent from the function tool example on one dataset item
 async def run_agent(*, item, **kwargs):
-    result = await Runner.run(agent, item["input"])
+    result = await Runner.run(agent, item.input)
     return result.final_output
 
 # Score the output against the expected answer
@@ -220,19 +236,16 @@ def contains_expected(*, output, expected_output, **kwargs):
         value=1.0 if expected_output.lower() in output.lower() else 0.0,
     )
 
-result = langfuse.run_experiment(
+dataset = langfuse.get_dataset("openai-agents-weather-tests")
+result = dataset.run_experiment(
     name="Weather agent",
-    data=[
-        {"input": "What's the weather in Tokyo?", "expected_output": "sunny"},
-        {"input": "What's the weather in Berlin?", "expected_output": "sunny"},
-    ],
     task=run_agent,
     evaluators=[contains_expected],
 )
 print(result.format())
 ```
 
-Store your test cases as a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets) to [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) in the UI.
+Open the experiment link printed by `result.format()` to see each item's output, trace and score, and [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) after you change the agent.
 
 </Tab>
 <Tab>
@@ -268,7 +281,7 @@ jobs:
           langfuse_base_url: https://cloud.langfuse.com # EU region
           # langfuse_base_url: https://us.cloud.langfuse.com # US region
           experiment_path: experiments/weather_agent.py
-          dataset_name: weather-agent-tests
+          dataset_name: openai-agents-weather-tests
           github_token: ${{ github.token }}
 ```
 
@@ -279,7 +292,7 @@ from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 
 OpenAIAgentsInstrumentor().instrument()
 
-THRESHOLD = 0.9
+THRESHOLD = 0.8
 
 
 @function_tool
