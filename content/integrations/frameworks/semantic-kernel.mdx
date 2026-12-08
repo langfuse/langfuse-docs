@@ -74,8 +74,8 @@ Now, we initialize the [OpenLit instrumentation SDK](https://docs.openlit.io/lat
 ```python
 import openlit
 
-# Initialize OpenLIT instrumentation. The disable_batch flag is set to true to process traces immediately. Also set the langfuse tracer to use the langfuse tracer.
-openlit.init(tracer=langfuse._otel_tracer, disable_batch=True)
+# Initialize OpenLIT instrumentation. The disable_batch flag is set to true to process traces immediately.
+openlit.init(disable_batch=True)
 ```
 
 ### Step 4: Basic Semantic Kernel Application
@@ -89,7 +89,7 @@ from semantic_kernel.connectors.ai.open_ai import OpenAIChatCompletion
 kernel = Kernel()
 
 kernel.add_service(
-    OpenAIChatCompletion(),
+    OpenAIChatCompletion(ai_model_id="gpt-4o-mini"),
 )
 ```
 
@@ -134,7 +134,7 @@ After executing the application, navigate to your Langfuse Trace Table. You will
 
 ![Langfuse Trace of Semantic Kernel Application](https://langfuse.com/images/cookbook/integration-semantic-kernel/sematric-kernel-example-trace.png)
 
-For a live example, you can explore this public trace: [Langfuse Semantic Kernel Trace Example](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/51d7ea51af5cf9048f607ac6abb79b4f?timestamp=2025-06-04T08:17:14.026Z&display=details)
+For a live example, you can explore this public trace: [Langfuse Semantic Kernel Trace Example](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/4c4fcbb477c705f247472842fbdda3c0?observation=336dc5476da052bc)
 
 </Steps>
 

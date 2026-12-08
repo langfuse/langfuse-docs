@@ -23,12 +23,12 @@ We'll guide you through a simple example of building a Strands agent and integra
 ### Step 1: Install Dependencies
 
 <Callout type="info" emoji="ℹ️">
-To enable OTEL exporting, install Strands with the otel extra: pip install 'strands-agents[otel]'
+To enable OTEL exporting, install Strands with the otel extra: pip install 'strands-agents[otel,openai]'
 
 </Callout>
 
 ```python
-%pip install "strands-agents[otel]" strands-agents-tools langfuse
+%pip install "strands-agents[otel,openai]" strands-agents-tools langfuse
 ```
 
 ### Step 2: Set Environment Variables
@@ -97,7 +97,7 @@ After running the agent, you can navigate to your Langfuse project to view the d
 
 ![Example trace of a Strands agent interaction in Langfuse](https://langfuse.com/images/cookbook/integration_aws_strands_agents/strands-agents-trace.png)
 
-[Public Example Strands Agent Trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/0ae7922f829ca2f4562f89b3de8c395d?observation=c25fa54dfca06243&timestamp=2026-03-11T09:25:37.373Z&traceId=0ae7922f829ca2f4562f89b3de8c395d)
+[Public Example Strands Agent Trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/d0708626a94d177e713ddf82c2af92c3?observation=43c7d8d6c052fcdc)
 
 </Steps>
 
