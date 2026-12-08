@@ -126,7 +126,14 @@ GRANT ALTER SETTINGS, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
 GRANT ALTER DROP COLUMN ON default.* TO 'user';
 ```
 
-If a migration fails with `Not enough privileges`, the schema version stays marked as dirty and the web container exits on startup. Add the missing grant, run `migrate force <previous version>` to mark the last successful version as clean, and restart the web container to apply the migration again. Run `migrate` inside the web container with the connection string shown in [rolling back without a restore](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#rollback-without-restore).
+### Recover from a migration that failed on privileges [#user-permissions-failed-migration]
+
+When a migration fails with `Not enough privileges`, the migration tool marks the schema version as dirty and refuses to run further migrations, so the web container exits on startup. Add the missing grant first. Then check whether the failed migration was partially applied (see [handling failed migrations](/faq/all/self-hosting-clickhouse-handling-failed-migrations)), and clear the dirty flag with `migrate force`:
+
+- **A startup (up) migration failed, dirty version `N`:** run `migrate force <N-1>`, then restart the web container. It applies migration `N` again.
+- **A schema rewind (down) failed, dirty version `N`:** the failed step is the down migration of version `N+1`. Run `migrate force <N+1>`, then re-run the same `goto` command. Do not start a web container of the newer version in between, because it would apply the up migrations again.
+
+A web container that exits on startup cannot run `migrate`. Start a one-off container from the same web image with the entrypoint overridden and the same ClickHouse environment variables, for example `docker run --rm -it --env-file <web env file> --entrypoint sh langfuse/langfuse:<version>`. In it, use the `migrate` commands from [rolling back without a restore](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#rollback-without-restore), with `force <version>` instead of `goto 37`.
 
 ### System tables [#user-permissions-system-tables]
 
