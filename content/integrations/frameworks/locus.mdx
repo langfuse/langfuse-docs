@@ -22,7 +22,7 @@ Locus emits OpenTelemetry spans named per the [GenAI semantic conventions](https
 ### Install dependencies
 
 ```bash
-pip install "locus-sdk[telemetry]" langfuse
+pip install "locus-sdk[openai,telemetry]" langfuse
 ```
 
 ### Set environment variables
@@ -89,15 +89,19 @@ langfuse.flush()
 
 ### View the trace in Langfuse
 
-Open [Tracing](https://cloud.langfuse.com/project/~/traces) in your Langfuse project and find the `invoke_agent support-agent` trace. Each `locus.iteration` holds one `chat` generation with the model and token usage, followed by the tools that call asked for: here an `execute_tool lookup_order` span with the tool's input and output.
+Open [Tracing](https://cloud.langfuse.com/project/~/traces) in your Langfuse project and find the `invoke_agent support-agent` trace. Each `locus.iteration` holds one `chat` generation with the model and token usage, followed by the tools that call asked for: here `lookup_order`, with the tool's input and output.
+
+<Frame>
+  ![A Locus support agent in Langfuse: two iterations, each with a chat generation and its token usage, and the lookup_order tool call with its input and output](/images/cookbook/integration-locus/locus-trace.png)
+</Frame>
 
 </Steps>
 
 ## What the trace contains
 
 - One trace per `agent.run_sync(...)`, `agent.arun(...)` or `agent.run(...)` call, rooted at `invoke_agent <agent name>`.
-- `gen_ai.conversation.id` is the agent's `thread_id`, so runs on the same thread are grouped into one Langfuse [session](/docs/observability/features/sessions).
-- A sub-agent exposed as a tool files its `invoke_agent` span under the orchestrator's `execute_tool` span, so a multi-agent run is one trace.
+- Pass `thread_id=` to `run_sync` or `arun` to group runs into one Langfuse [session](/docs/observability/features/sessions): the hook sets it as `gen_ai.conversation.id`. Without a `thread_id`, a run has no session.
+- A sub-agent exposed with `agent.as_tool()` appears as its own `invoke_agent` observation under the tool call that invoked it, so a multi-agent run is one trace.
 - Locus doesn't record prompts or completions on spans. Generations show the model, token usage and latency, not the message text.
 
 ## Export without the Langfuse SDK
