@@ -380,7 +380,12 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     // keep the queued view's title in sync until it flushes or the route moves on.
     if (typeof MutationObserver === "undefined" || !document.head) return;
     const observer = new MutationObserver(() => {
-      if (!holdingRef.current || !queueRef.current.includes(entry)) {
+      if (
+        !holdingRef.current ||
+        pathnameRef.current !== pathname ||
+        window.location.pathname !== entry.properties.$pathname ||
+        !queueRef.current.includes(entry)
+      ) {
         observer.disconnect();
         return;
       }

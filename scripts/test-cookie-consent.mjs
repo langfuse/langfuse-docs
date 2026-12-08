@@ -886,16 +886,21 @@ test("PostHogProvider: queued SPA pageview picks up asynchronous <title> updates
     globalThis.document.title = "Pricing";
     notifyHeadMutation();
 
-    // Moving to a third route disconnects the /pricing observer so its title is
-    // not overwritten by the next route's title.
+    // Simulate the next route's URL and <title> committing before React runs
+    // the previous pathname effect's cleanup: the MutationObserver microtask
+    // must see the location change, disconnect, and leave /pricing untouched.
     t.mock.timers.tick(500);
+    globalThis.window.location.pathname = "/blog";
+    globalThis.window.location.href = "https://langfuse.com/blog";
+    globalThis.document.title = "Blog";
+    notifyHeadMutation();
+
+    // Finish the React navigation to /blog; its queued entry picks up "Blog".
     h.navigate({
       path: "/blog",
       href: "https://langfuse.com/blog",
-      title: "",
+      title: "Blog",
     });
-    globalThis.document.title = "Blog";
-    notifyHeadMutation();
 
     t.mock.timers.tick(1_000);
     h.answerBanner("granted");
