@@ -1,0 +1,116 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace the OpenAI Agents SDK for JS/TS with Langfuse
+sidebarTitle: OpenAI Agents (JS/TS)
+logo: /images/integrations/openai_icon.svg
+description: Open source tracing and observability for the OpenAI Agents SDK in JavaScript and TypeScript. See every tool call, handoff and LLM call of your agents in Langfuse.
+category: Integrations
+---
+
+# Trace the OpenAI Agents SDK for JS/TS with Langfuse
+
+<a href="https://langfuse.com/integrations/frameworks/openai-agents"><img className="inline" alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white" /></a> <a href="https://langfuse.com/integrations/frameworks/openai-agents-js"><img className="inline" alt="JS/TS" src="https://img.shields.io/badge/JS/TS-d4d4d8?style=flat&logo=javascript&logoColor=white" /></a>
+
+This notebook shows how to trace the [OpenAI Agents SDK for TypeScript](https://openai.github.io/openai-agents-js/) with **Langfuse**, with every agent run, tool call, handoff and LLM call in one trace.
+
+> **What is the OpenAI Agents SDK?** The [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/) is a lightweight, open-source framework for building AI agents and multi-agent workflows with tools, handoffs, and guardrails.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM engineering platform that helps teams trace, debug, and evaluate their LLM applications.
+
+<Steps>
+## Step 1: Install dependencies
+
+```bash
+npm install @openai/agents zod @arizeai/openinference-instrumentation-openai-agents @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
+```
+
+> **Note**: This cookbook uses **Deno.js** for execution, which requires different syntax for importing packages and setting environment variables. For Node.js applications, the setup process is similar but uses standard `npm` packages and `process.env`.
+
+## Step 2: Set up environment variables
+
+Get your Langfuse API keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or your [self-hosted](https://langfuse.com/self-hosting) instance.
+
+```typescript
+Deno.env.set("OPENAI_API_KEY", "sk-proj-...");
+
+Deno.env.set("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+Deno.env.set("LANGFUSE_SECRET_KEY", "sk-lf-...");
+
+Deno.env.set("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); // 🇪🇺 EU region
+// Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+```
+
+## Step 3: Initialize OpenTelemetry with Langfuse
+
+Set up the OpenTelemetry SDK with the `LangfuseSpanProcessor` and register the [`OpenAIAgentsInstrumentation`](https://github.com/Arize-ai/openinference/tree/main/js/packages/openinference-instrumentation-openai-agents) from OpenInference. It bridges the SDK's built-in tracing to OpenTelemetry spans and replaces the default export to the OpenAI dashboard. To keep both, pass `{ exclusiveProcessor: false }` to `manuallyInstrument`.
+
+The custom [`shouldExportSpan`](https://langfuse.com/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) filter includes spans from the `@arizeai/openinference-instrumentation-openai-agents` instrumentation scope alongside the default Langfuse filter.
+
+```typescript
+import { NodeSDK } from "npm:@opentelemetry/sdk-node";
+import { LangfuseSpanProcessor, isDefaultExportSpan } from "npm:@langfuse/otel";
+import { OpenAIAgentsInstrumentation } from "npm:@arizeai/openinference-instrumentation-openai-agents";
+
+import * as agents from "npm:@openai/agents";
+
+const sdk = new NodeSDK({
+  spanProcessors: [
+    new LangfuseSpanProcessor({
+      shouldExportSpan: ({ otelSpan }) =>
+        isDefaultExportSpan(otelSpan) ||
+        otelSpan.instrumentationScope.name ===
+          "@arizeai/openinference-instrumentation-openai-agents",
+    }),
+  ],
+});
+
+sdk.start();
+
+const instrumentation = new OpenAIAgentsInstrumentation();
+instrumentation.manuallyInstrument(agents);
+```
+
+## Step 4: Run the agent
+
+Define an agent with a tool and run it. The agent run, the tool call, and the LLM calls are sent to Langfuse.
+
+```typescript
+import { z } from "npm:zod";
+
+const { Agent, run, tool } = agents;
+
+const getWeather = tool({
+  name: "get_weather",
+  description: "Get the current weather for a city.",
+  parameters: z.object({ city: z.string() }),
+  execute: async ({ city }) => `The weather in ${city} is sunny and 22°C.`,
+});
+
+const agent = new Agent({
+  name: "Weather Assistant",
+  instructions:
+    "You are a helpful assistant. Use the weather tool to answer questions about the weather.",
+  model: "gpt-5.5",
+  tools: [getWeather],
+});
+
+const result = await run(agent, "What is the weather in Berlin?");
+console.log(result.finalOutput);
+
+// Flush spans in short-lived applications
+await sdk.shutdown();
+```
+
+## Step 5: View traces in Langfuse
+
+Open your Langfuse project to see the trace with the agent run, the tool call, and the LLM calls including token usage and cost.
+
+![OpenAI Agents SDK JS/TS example trace in Langfuse](https://langfuse.com/images/cookbook/integration_openai-agents/openai-agents-js-example-trace.png)
+
+[Example trace in Langfuse](PENDING)
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more-js.mdx";
+
+<LearnMore />
