@@ -23,7 +23,7 @@ You can find it under **AI Gateway → Overview**. What you see depends on your 
 
 ## Charts are only using gateway data [#data-source]
 
-The charts read the generations the gateway records in its [ingestion project](/docs/gateway/get-started/admin-setup#configure-the-gateway). Only calls made with a gateway key are considered. SDK traces sent to the same project don't impact gateway analytics numbers.
+The charts read the generations the gateway records in its [ingestion project](/docs/gateway/get-started/admin-setup#configure-the-gateway), including [cancelled and interrupted requests](/docs/gateway/features/budgets#cancelled-requests). Only calls made with a gateway key are considered. SDK traces sent to the same project don't impact gateway analytics numbers.
 
 <Callout type="info">
   Analytics need recorded traces. `USAGE` [ingestion
