@@ -4,7 +4,9 @@ seoTitle: "Langfuse AI Gateway models and providers (beta)"
 description: See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
 ---
 
+import { ArrowUpRight } from "lucide-react";
 import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
+import { Button } from "@/components/ui/button";
 
 # Models and providers
 
@@ -30,6 +32,21 @@ Organization owners and admins control which models people and API keys can call
 | [OpenRouter](https://openrouter.ai)                                                | API key                                                                                             | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Embeddings                                                              |
 | [Vercel AI Gateway](https://vercel.com/ai-gateway)                                 | API key                                                                                             | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Decisions, OpenAI Embeddings                                            |
 | [xAI](https://x.ai)                                                                | API key                                                                                             | OpenAI Responses, OpenAI Chat Completions                                                                                                     |
+
+<div className="not-prose mt-4">
+  <Button
+    variant="secondary"
+    size="default"
+    href="https://github.com/langfuse/langfuse/issues/new?template=ai-gateway-request.yml&title=feat%28ai-gateway%29%3A+support+new+provider%3A+&category=Provider"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Request a new provider"
+    icon={<ArrowUpRight className="size-3.5" />}
+    iconPosition="end"
+  >
+    <span>Request a new provider</span>
+  </Button>
+</div>
 
 ## Available models [#available-models]
 
