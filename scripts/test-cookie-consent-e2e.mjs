@@ -13,6 +13,12 @@ const COOKIEYES_SCRIPT_URL =
   "https://cdn-cookieyes.com/client_data/40247147630c6589ad01a874/script.js";
 const GOOGLE_ADS_ID = "AW-10855791654";
 const GOOGLE_ADS_TAG_URL = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`;
+const CLOUD_REGION_HOSTS = [
+  "cloud.langfuse.com",
+  "us.cloud.langfuse.com",
+  "jp.cloud.langfuse.com",
+  "hipaa.cloud.langfuse.com",
+];
 const EXPECTED_CONSENT_DEFAULT = [
   "consent",
   "default",
@@ -301,6 +307,7 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
     cookieyesScriptBody,
     cookieyesBannerBody,
     blockCookieYes = false,
+    holdCookieYes = false,
     realGtag = false,
   } = options;
   const context = await browser.newContext({
@@ -396,6 +403,18 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
 
   const capturedEvents = [];
   const requestedUrls = [];
+  let resolvePostHogInit;
+  let posthogInitAt = null;
+  const posthogInitPromise = new Promise((resolve) => {
+    resolvePostHogInit = resolve;
+  });
+  const fulfilledSignInRegions = new Set();
+  let releaseCookieYes = () => {};
+  const cookieyesGate = holdCookieYes
+    ? new Promise((resolve) => {
+        releaseCookieYes = resolve;
+      })
+    : null;
 
   await context.route("**/*", async (route) => {
     const request = route.request();
@@ -427,6 +446,10 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
       }
 
       if (parsed.pathname.includes("/config.js")) {
+        if (posthogInitAt === null) {
+          posthogInitAt = Date.now();
+          resolvePostHogInit(posthogInitAt);
+        }
         await route.fulfill({
           status: 200,
           headers: corsHeaders,
@@ -482,7 +505,11 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
         });
         return;
       }
-      await new Promise((resolve) => setTimeout(resolve, COOKIEYES_DELAY_MS));
+      if (cookieyesGate) {
+        await cookieyesGate;
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, COOKIEYES_DELAY_MS));
+      }
       if (blockCookieYes) {
         await route.abort("blockedbyclient");
         return;
@@ -514,6 +541,7 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
         contentType: "application/json",
         body: "{}",
       });
+      fulfilledSignInRegions.add(parsed.hostname);
       return;
     }
 
@@ -543,8 +571,40 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
     });
   });
 
+  // posthog-js invokes the `loaded` callback (which queues the landing
+  // $pageview and arms the 10s hold timer) synchronously before
+  // RemoteConfigLoader requests `/config.js`. Waiting on that request yields a
+  // causal upper bound on PostHog init, independent of hydration timing after
+  // `window.load`.
+  async function waitForPostHogInit(timeoutMs = 15_000) {
+    if (posthogInitAt !== null) return posthogInitAt;
+    let timer;
+    try {
+      return await Promise.race([
+        posthogInitPromise,
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () =>
+              reject(new Error("Timed out waiting for PostHog to initialize")),
+            timeoutMs,
+          );
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const page = await context.newPage();
-  return { context, page, capturedEvents, requestedUrls };
+  return {
+    context,
+    page,
+    capturedEvents,
+    requestedUrls,
+    waitForPostHogInit,
+    fulfilledSignInRegions,
+    releaseCookieYes,
+  };
 }
 
 function assertNoGtm(requestedUrls, label) {
@@ -556,17 +616,32 @@ function assertNoGtm(requestedUrls, label) {
   );
 }
 
-async function waitForSignInProbe(requestedUrls) {
+async function waitForSignInProbe(page, fulfilledSignInRegions) {
   const probed = await waitForCondition(
-    () =>
-      requestedUrls.some(
-        (u) =>
-          isHostOrSubdomain(u, "cloud.langfuse.com") &&
-          parseUrl(u)?.pathname === "/api/auth/session",
-      ),
-    4_000,
+    () => CLOUD_REGION_HOSTS.every((host) => fulfilledSignInRegions.has(host)),
+    10_000,
   );
-  assert.ok(probed, "Expected cloud region sign-in probe to run");
+  assert.ok(
+    probed,
+    `Expected all cloud region sign-in probes (${CLOUD_REGION_HOSTS.join(", ")}) to run, got: ${JSON.stringify([...fulfilledSignInRegions])}`,
+  );
+  // Wait for Chromium's renderer to receive every region's response and settle
+  // fetch().then(r => r.json()) so ConversionTracker's snapshot is resolved.
+  await page.waitForFunction(
+    (hosts) => {
+      const names = new Set(
+        performance.getEntriesByType("resource").map((entry) => entry.name),
+      );
+      return hosts.every((host) =>
+        names.has(`https://${host}/api/auth/session`),
+      );
+    },
+    CLOUD_REGION_HOSTS,
+    { timeout: 10_000 },
+  );
+  await page.evaluate(
+    () => new Promise((resolve) => setTimeout(() => setTimeout(resolve, 0), 0)),
+  );
 }
 
 async function clickLaunchAppCta(page) {
@@ -724,7 +799,7 @@ async function navigateDocsLink(page) {
 // banner only after CookieYes has reported its defaults, as a visitor would.
 async function waitForCookieYesFirstVisitEvents(page) {
   await page.waitForFunction(() => window.__ckyFirstVisitPending !== true, {
-    timeout: 10_000,
+    timeout: 10_000 + COOKIEYES_DELAY_MS,
   });
 }
 
@@ -852,7 +927,8 @@ const FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_BANNER = `(() => {
       }),
     );
   };
-  document.addEventListener("cookieyes_banner_load", () => {
+  const addModal = () => {
+    if (document.querySelector(".cky-modal")) return;
     const modal = document.createElement("div");
     modal.className = "cky-modal";
     modal.hidden = true;
@@ -865,7 +941,12 @@ const FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_BANNER = `(() => {
       modal.appendChild(toggle);
     }
     document.body.appendChild(modal);
-  }, { once: true });
+  };
+  if (window.__ckyFirstVisitPending === false) {
+    addModal();
+  } else {
+    document.addEventListener("cookieyes_banner_load", addModal, { once: true });
+  }
 })();`;
 
 const FIRST_VISIT_WITH_PREFERENCES_CONTEXT = {
@@ -1039,16 +1120,15 @@ function consentScenarios(browser, baseUrl) {
     // - CookieYes blocked (~10s cookieless)
     // - Accept after timeout (no resend for current page; next navigation is identified)
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadEnd = Date.now();
-        await page.waitForTimeout(5_000);
+        const posthogInitAt = await waitForPostHogInit();
+        await page.waitForTimeout(
+          Math.max(0, posthogInitAt + 5_000 - Date.now()),
+        );
         assert.deepEqual(
           capturedEvents,
           [],
@@ -1069,19 +1149,15 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(capturedEvents[0].distinct_id, "$posthog_cookieless");
         assert.equal(capturedEvents[0].current_url, `${baseUrl}/docs`);
         assert.equal(capturedEvents[0].pathname, "/docs");
-        const elapsed = capturedEvents[0].receivedAt - loadStart;
+        const elapsed = capturedEvents[0].receivedAt - posthogInitAt;
         assert.ok(
           elapsed >= 9_000 && elapsed <= 15_000,
           `Expected ~10s flush on no answer, got ${elapsed}ms`,
         );
         const ts = Date.parse(capturedEvents[0].timestamp);
-        // Queued when PostHog initializes, sent ~10s later. Init can finish
-        // after window `load` once CookieYes is async, so `load` is not a
-        // tight bound. The timestamp still has to be that queue time.
-        const heldFor = capturedEvents[0].receivedAt - ts;
         assert.ok(
-          ts >= loadStart - 500 && heldFor >= 8_000 && heldFor <= 14_000,
-          `Expected original queue timestamp on no answer (held ${heldFor}ms, load ${loadStart}..${loadEnd}), got ${ts}`,
+          ts >= loadStart - 500 && ts <= posthogInitAt + 500,
+          `Expected original load timestamp (${loadStart}..${posthogInitAt}) on no answer, got ${ts}`,
         );
         await assertNoPostHogStorage(page, "no answer timeout");
         console.log("PASS: no answer (10s timeout)");
@@ -1090,15 +1166,22 @@ function consentScenarios(browser, baseUrl) {
       }
     },
     async () => {
-      const { context, page, capturedEvents, requestedUrls } =
-        await createIsolatedContext(browser, baseUrl, {
-          blockCookieYes: true,
-        });
+      const {
+        context,
+        page,
+        capturedEvents,
+        requestedUrls,
+        waitForPostHogInit,
+      } = await createIsolatedContext(browser, baseUrl, {
+        blockCookieYes: true,
+      });
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadEnd = Date.now();
-        await page.waitForTimeout(5_000);
+        const posthogInitAt = await waitForPostHogInit();
+        await page.waitForTimeout(
+          Math.max(0, posthogInitAt + 5_000 - Date.now()),
+        );
         assert.deepEqual(
           capturedEvents,
           [],
@@ -1122,19 +1205,15 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(capturedEvents[0].distinct_id, "$posthog_cookieless");
         assert.equal(capturedEvents[0].current_url, `${baseUrl}/docs`);
         assert.equal(capturedEvents[0].pathname, "/docs");
-        const elapsed = capturedEvents[0].receivedAt - loadStart;
+        const elapsed = capturedEvents[0].receivedAt - posthogInitAt;
         assert.ok(
           elapsed >= 9_000 && elapsed <= 15_000,
           `Expected ~10s flush when CookieYes is blocked, got ${elapsed}ms`,
         );
         const ts = Date.parse(capturedEvents[0].timestamp);
-        // Same as the no-answer case: an aborted CookieYes script does not
-        // keep PostHog's init inside the load event. Require the 10s hold
-        // instead of a 500ms window around `load`.
-        const heldFor = capturedEvents[0].receivedAt - ts;
         assert.ok(
-          ts >= loadStart - 500 && heldFor >= 8_000 && heldFor <= 14_000,
-          `Expected original queue timestamp when CookieYes is blocked (held ${heldFor}ms, load ${loadStart}..${loadEnd}), got ${ts}`,
+          ts >= loadStart - 500 && ts <= posthogInitAt + 500,
+          `Expected original load timestamp (${loadStart}..${posthogInitAt}) when CookieYes is blocked, got ${ts}`,
         );
         await assertNoPostHogStorage(page, "CookieYes blocked timeout");
         assertNoGtm(requestedUrls, "CookieYes blocked timeout");
@@ -1144,13 +1223,11 @@ function consentScenarios(browser, baseUrl) {
       }
     },
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
+        await waitForPostHogInit();
         const gotTimeout = await waitForCondition(
           () =>
             capturedEvents.some(
@@ -1239,17 +1316,14 @@ function consentScenarios(browser, baseUrl) {
         "Expected no parser-blocking CookieYes <script> in the SSR HTML",
       );
 
-      const { context, page, requestedUrls } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        {
+      const { context, page, requestedUrls, fulfilledSignInRegions } =
+        await createIsolatedContext(browser, baseUrl, {
           cookieyesScriptBody:
             "window.__dataLayerAtCookieYesRun = Array.isArray(window.dataLayer) ? window.dataLayer.map((e) => Array.from(e)) : null;\n" +
             "window.__cookieYesRanAt = performance.now();\n" +
             'window.__hydratedAtCookieYesRun = Object.keys(document.getElementById("consent-defaults") ?? {}).some((key) => key.startsWith("__reactFiber$"));\n' +
             FIRST_VISIT_COOKIEYES_SCRIPT,
-        },
-      );
+        });
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         const cookieYesRan = await waitForCondition(
@@ -1326,7 +1400,7 @@ function consentScenarios(browser, baseUrl) {
           true,
         ]);
 
-        await waitForSignInProbe(requestedUrls);
+        await waitForSignInProbe(page, fulfilledSignInRegions);
         await clickLaunchAppCta(page);
         await page.waitForTimeout(300);
         const entriesPreConsent = await readDataLayerEntries(page);
@@ -1357,15 +1431,12 @@ function consentScenarios(browser, baseUrl) {
 
     // 0b. Reject keeps Google unrequested; Accept loads gtag.js after defaults and fires launchApp conversion.
     async () => {
-      const { context, page, requestedUrls } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, requestedUrls, fulfilledSignInRegions } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         await dispatchConsentUpdate(page, { analytics: false });
-        await waitForSignInProbe(requestedUrls);
+        await waitForSignInProbe(page, fulfilledSignInRegions);
         await clickLaunchAppCta(page);
         await page.waitForTimeout(300);
 
@@ -1392,14 +1463,14 @@ function consentScenarios(browser, baseUrl) {
     },
 
     async () => {
-      const { context, page, requestedUrls } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        { ...FIRST_VISIT_CONTEXT, realGtag: true },
-      );
+      const { context, page, requestedUrls, fulfilledSignInRegions } =
+        await createIsolatedContext(browser, baseUrl, {
+          ...FIRST_VISIT_CONTEXT,
+          realGtag: true,
+        });
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        await waitForSignInProbe(requestedUrls);
+        await waitForSignInProbe(page, fulfilledSignInRegions);
 
         await dispatchConsentUpdate(page, { analytics: true });
         const gtagLoaded = await waitForCondition(
@@ -1461,12 +1532,17 @@ function consentScenarios(browser, baseUrl) {
 
     // 1. Returning visitor with stored consent: identified pageview immediately, no delay.
     async () => {
-      const { context, page, capturedEvents, requestedUrls } =
-        await createIsolatedContext(browser, baseUrl, GRANTED_CONTEXT);
+      const {
+        context,
+        page,
+        capturedEvents,
+        requestedUrls,
+        waitForPostHogInit,
+      } = await createIsolatedContext(browser, baseUrl, GRANTED_CONTEXT);
       try {
         const startAt = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadedAt = Date.now();
+        const posthogInitAt = await waitForPostHogInit();
         const gotPageview = await waitForCondition(
           () => capturedEvents.some((ev) => ev.event === "$pageview"),
           4_000,
@@ -1487,8 +1563,8 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(pageviews[0].current_url, `${baseUrl}/docs`);
         assert.equal(pageviews[0].pathname, "/docs");
         assert.ok(
-          pageviews[0].receivedAt - loadedAt < 4_000,
-          `Expected immediate send (no 10s wait), took ${pageviews[0].receivedAt - loadedAt}ms`,
+          pageviews[0].receivedAt - posthogInitAt < 4_000,
+          `Expected immediate send (no 10s wait), took ${pageviews[0].receivedAt - posthogInitAt}ms after PostHog init`,
         );
         const ts = Date.parse(pageviews[0].timestamp);
         assert.ok(
@@ -1520,11 +1596,12 @@ function consentScenarios(browser, baseUrl) {
     // 1b. Returning visitor with stored ad consent: the stored grant reaches
     // dataLayer before gtag.js, even when CookieYes loads after it.
     async () => {
-      const { context, page, requestedUrls } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        RETURNING_GRANTED_CONTEXT,
-      );
+      const { context, page, requestedUrls, fulfilledSignInRegions } =
+        await createIsolatedContext(
+          browser,
+          baseUrl,
+          RETURNING_GRANTED_CONTEXT,
+        );
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
         const configured = await waitForCondition(async () => {
@@ -1535,6 +1612,7 @@ function consentScenarios(browser, baseUrl) {
           );
         }, 6_000);
         assert.ok(configured, "Expected gtag config for a returning visitor");
+        await waitForSignInProbe(page, fulfilledSignInRegions);
         await clickLaunchAppCta(page);
 
         const entries = await readDataLayerEntries(page);
@@ -1563,15 +1641,12 @@ function consentScenarios(browser, baseUrl) {
 
     // 2. Returning visitor who rejected earlier: cookieless pageview immediately, no delay.
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        DENIED_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, DENIED_CONTEXT);
       try {
         const startAt = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadedAt = Date.now();
+        const posthogInitAt = await waitForPostHogInit();
         const gotPageview = await waitForCondition(
           () => capturedEvents.some((ev) => ev.event === "$pageview"),
           4_000,
@@ -1589,7 +1664,10 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(capturedEvents[0].distinct_id, "$posthog_cookieless");
         assert.equal(capturedEvents[0].current_url, `${baseUrl}/docs`);
         assert.equal(capturedEvents[0].pathname, "/docs");
-        assert.ok(capturedEvents[0].receivedAt - loadedAt < 4_000);
+        assert.ok(
+          capturedEvents[0].receivedAt - posthogInitAt < 4_000,
+          `Expected immediate send (no 10s wait), took ${capturedEvents[0].receivedAt - posthogInitAt}ms after PostHog init`,
+        );
         const ts = Date.parse(capturedEvents[0].timestamp);
         assert.ok(
           ts >= startAt - 1_000 && ts <= capturedEvents[0].receivedAt + 1_000,
@@ -1603,17 +1681,16 @@ function consentScenarios(browser, baseUrl) {
 
     // 3. Accept 5s after load, after CookieYes's initial default consent update: exactly one identified $pageview with original load timestamp and URL; no cookieless pageview.
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadEnd = Date.now();
+        const posthogInitAt = await waitForPostHogInit();
         await waitForCookieYesFirstVisitEvents(page);
-        await page.waitForTimeout(Math.max(0, loadEnd + 5_000 - Date.now()));
+        await page.waitForTimeout(
+          Math.max(0, posthogInitAt + 5_000 - Date.now()),
+        );
         assert.deepEqual(
           capturedEvents,
           [],
@@ -1644,11 +1721,11 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(pageviews[0].current_url, `${baseUrl}/docs`);
         assert.equal(pageviews[0].pathname, "/docs");
         const ts = Date.parse(pageviews[0].timestamp);
-        // Init can finish after window `load` (CookieYes is async). The
-        // timestamp must still be the queued view, well before Accept.
         assert.ok(
-          ts >= loadStart - 500 && ts <= acceptAt - 1_000,
-          `Expected original queue timestamp (after ${loadStart}, well before accept ${acceptAt}), got ${ts}`,
+          ts >= loadStart - 500 &&
+            ts <= posthogInitAt + 500 &&
+            ts <= acceptAt - 1_000,
+          `Expected original load timestamp (${loadStart}..${posthogInitAt}, well before accept ${acceptAt}), got ${ts}`,
         );
 
         const storage = await inspectStorage(page);
@@ -1661,17 +1738,16 @@ function consentScenarios(browser, baseUrl) {
 
     // 4. Reject 5s after load, after CookieYes's initial default consent update: exactly one cookieless $pageview, sent on the reject, with original timestamp and URL.
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadEnd = Date.now();
+        const posthogInitAt = await waitForPostHogInit();
         await waitForCookieYesFirstVisitEvents(page);
-        await page.waitForTimeout(Math.max(0, loadEnd + 5_000 - Date.now()));
+        await page.waitForTimeout(
+          Math.max(0, posthogInitAt + 5_000 - Date.now()),
+        );
         assert.deepEqual(capturedEvents, []);
 
         const rejectAt = Date.now();
@@ -1696,8 +1772,10 @@ function consentScenarios(browser, baseUrl) {
         );
         const ts = Date.parse(capturedEvents[0].timestamp);
         assert.ok(
-          ts >= loadStart - 500 && ts <= rejectAt - 1_000,
-          `Expected original queue timestamp before reject, got ${ts} vs reject ${rejectAt}`,
+          ts >= loadStart - 500 &&
+            ts <= posthogInitAt + 500 &&
+            ts <= rejectAt - 1_000,
+          `Expected original load timestamp (${loadStart}..${posthogInitAt}, well before reject ${rejectAt}), got ${ts}`,
         );
         await assertNoPostHogStorage(page, "reject within 10s");
         console.log("PASS: reject 5s after load");
@@ -1708,14 +1786,12 @@ function consentScenarios(browser, baseUrl) {
 
     // 5. Page hidden (visibilitychange) or left (pagehide) before 10s: one cookieless $pageview via beacon.
     ...["visibilitychange", "pagehide"].map((exitKind) => async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
+        const posthogInitAt = await waitForPostHogInit();
         await waitForCookieYesFirstVisitEvents(page);
         await page.waitForTimeout(500);
         assert.deepEqual(capturedEvents, []);
@@ -1751,8 +1827,10 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(capturedEvents[0].pathname, "/docs");
         const ts = Date.parse(capturedEvents[0].timestamp);
         assert.ok(
-          ts >= loadStart - 500 && ts <= exitAt - 800,
-          `Expected original queue timestamp on ${exitKind}, got ${ts} vs exit ${exitAt}`,
+          ts >= loadStart - 500 &&
+            ts <= posthogInitAt + 500 &&
+            ts <= exitAt - 800,
+          `Expected original load timestamp (${loadStart}..${posthogInitAt}, before exit ${exitAt}) on ${exitKind}, got ${ts}`,
         );
 
         const storage = await assertNoPostHogStorage(page, exitKind);
@@ -1768,34 +1846,40 @@ function consentScenarios(browser, baseUrl) {
 
     // 6. Client-side navigation during the wait, then accept: two identified pageviews with own URLs and timestamps in order.
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        FIRST_VISIT_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, FIRST_VISIT_CONTEXT);
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
+        const posthogInitAt = await waitForPostHogInit();
         const firstTitle = await page.title();
-        // Long enough that PostHog's init, which can land after window `load`,
-        // still finishes before the navigation that queues the second view.
-        await page.waitForTimeout(2_500);
+        await page.waitForTimeout(1_000);
         assert.deepEqual(capturedEvents, []);
 
         const navStart = Date.now();
         const secondPathname = await navigateDocsLink(page);
-        const navEnd = Date.now();
-        await waitForCondition(
-          async () => (await page.title()) !== firstTitle,
-          5_000,
+        const titleChanged = await waitForCondition(async () => {
+          const title = await page.title();
+          return Boolean(title) && title !== firstTitle;
+        }, 5_000);
+        assert.ok(
+          titleChanged,
+          `Expected page title to change from ${JSON.stringify(firstTitle)} after SPA navigation`,
         );
+        // Yield a macrotask so PostHogProvider's passive [pathname] effect has
+        // queued the second pageview before we record navEnd.
+        await page.evaluate(
+          () => new Promise((resolve) => setTimeout(resolve, 0)),
+        );
+        const navEnd = Date.now();
         const secondTitle = await page.title();
         assert.notEqual(
           secondTitle,
           firstTitle,
           `Expected distinct page titles across SPA navigation, both were ${JSON.stringify(firstTitle)}`,
         );
-        await page.waitForTimeout(1_000);
+        await waitForCookieYesFirstVisitEvents(page);
+        await page.waitForTimeout(Math.max(0, navEnd + 1_000 - Date.now()));
         assert.deepEqual(
           capturedEvents,
           [],
@@ -1842,15 +1926,15 @@ function consentScenarios(browser, baseUrl) {
         const ts0 = Date.parse(pageviews[0].timestamp);
         const ts1 = Date.parse(pageviews[1].timestamp);
         assert.ok(
-          ts0 >= loadStart - 500 && ts0 <= navStart,
-          `Expected first pageview timestamp before navigation (${loadStart}..${navStart}), got ${ts0}`,
+          ts0 >= loadStart - 500 && ts0 <= posthogInitAt + 500,
+          `Expected first pageview timestamp near load (${loadStart}..${posthogInitAt}), got ${ts0}`,
         );
         assert.ok(
           ts1 > ts0 &&
             ts1 >= navStart - 500 &&
-            ts1 <= navEnd + 1_000 &&
+            ts1 <= navEnd + 500 &&
             ts1 <= acceptAt - 500,
-          `Expected second pageview timestamp (${ts1}) after first (${ts0}) and before accept (${acceptAt})`,
+          `Expected second pageview timestamp (${ts1}) after first (${ts0}), near nav (${navStart}..${navEnd}), and before accept (${acceptAt})`,
         );
 
         const storage = await inspectStorage(page);
@@ -1863,13 +1947,11 @@ function consentScenarios(browser, baseUrl) {
 
     // 7. Revoke after granting: cookie removed, no resend for current page, next navigation is cookieless.
     async () => {
-      const { context, page, capturedEvents } = await createIsolatedContext(
-        browser,
-        baseUrl,
-        GRANTED_CONTEXT,
-      );
+      const { context, page, capturedEvents, waitForPostHogInit } =
+        await createIsolatedContext(browser, baseUrl, GRANTED_CONTEXT);
       try {
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
+        await waitForPostHogInit();
         const gotInitial = await waitForCondition(
           () =>
             capturedEvents.some(
@@ -2135,10 +2217,10 @@ function embedScenarios(browser, baseUrl) {
       // E2b. Cookie settings clicked while CookieYes is still loading opens the
       // preference center once it loads, instead of reporting it blocked.
       async () => {
-        const { context, page } = await createIsolatedContext(
+        const { context, page, releaseCookieYes } = await createIsolatedContext(
           browser,
           baseUrl,
-          FIRST_VISIT_WITH_PREFERENCES_CONTEXT,
+          { ...FIRST_VISIT_WITH_PREFERENCES_CONTEXT, holdCookieYes: true },
         );
         try {
           await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -2156,6 +2238,7 @@ function embedScenarios(browser, baseUrl) {
             "Expected CookieYes to still be loading at the click",
           );
           await settings.click();
+          releaseCookieYes();
           const opened = await waitForCondition(
             () => page.evaluate(() => window.__ckyRevisits === 1),
             6_000 + COOKIEYES_DELAY_MS,
@@ -2172,6 +2255,7 @@ function embedScenarios(browser, baseUrl) {
             `PASS: early Cookie settings click waits for CookieYes (${embedPage.label})`,
           );
         } finally {
+          releaseCookieYes();
           await context.close();
         }
       },
