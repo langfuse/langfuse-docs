@@ -1,80 +1,112 @@
 ---
 title: Documentation
-description: "How Langfuse treats documentation as product: who owns which pages, how docs get written and reviewed, and the standards they follow."
+description: "Principles for writing good Langfuse docs: how to think like a first-time reader, decide where a new feature belongs, avoid walls of text, and work with coding agents."
 ---
 
 # Documentation
 
-_"Documentation is product"_ and we care a lot about it as it helps us efficiently scale to a large and growing community.
-Docs are maintained by Product Engineering and GTM teams together; the [owner](/handbook/how-we-work/ownership) of a product feature/area is responsible to keep docs in order.
+_"Documentation is product"_ and we treat it with the same [agency and taste](/handbook/how-we-work/principles) as the code we ship. Docs are maintained by Product Engineering and GTM together; the [owner](/handbook/how-we-work/ownership) of a product area is responsible for keeping its docs accurate and clean.
 
-## How to make edits to Langfuse Documentation
+Everything lives in [langfuse/langfuse-docs](https://github.com/langfuse/langfuse-docs). Make changes via pull requests.
 
-The documentation page (and website) is in the [langfuse/langfuse-docs](https://github.com/langfuse/langfuse-docs) repo.
-Follow the [README.md](https://github.com/langfuse/langfuse-docs/blob/master/README.md) to set up the project on your local machine.
-Make changes via Pull Requests. Anyone can make changes, contributions welcome.
+## Write for the reader who doesn't care about your feature
 
-## How to write good technical documentation?
+When you spend two weeks building a feature, it feels like the center of the product. To someone landing on Langfuse for the first time, it isn't. They are trying to understand Langfuse as a whole and get their core job done.
 
-- Be clear about your objective and audience
-- Include links to other related documentation pages
-- Start high-level for novice users and incrementally build up customization/complexity when needed
-- Familiarize yourself with [diataxis](https://diataxis.fr) and the difference of:
-  - Tutorials
-  - How-to Guides
-  - References
-  - Explanations
-- For an exhaustive list of SDK configuration options or API routes, refer to references
+Every sentence, heading, and sidebar entry you add competes with everything else on the page. Before you write anything, read the surrounding docs as a first-time user who has never heard of your PR:
 
-Good reads:
+- **Skip what the UI already shows.** Don't narrate dialog fields, buttons, click-paths, or default filter states that anyone with the screen open can already see.
+- **Skip internals that don't change what the reader does.** Implementation details belong in code or engineering blog posts, not in user-facing setup guides.
+- **Resolve every reference.** If you introduce a term or link to another section, make sure a newcomer can actually understand it there. Don't add defensive notes explaining the absence of something the page never brought up, and don't leave history about retired features on evergreen pages.
+- **Keep pages evergreen.** Avoid hard-coding today's provider lists, model picks, counts, or "coming soon / not yet" notes. They go stale the week after you merge.
 
-- [leerob.com/docs](https://leerob.com/docs)
-- [Posthog _How we write docs?_](https://posthog.com/handbook/content/docs)
-- [Mintlify Docs Guide](https://www.mintlify.com/guides/introduction)
+## Size the docs to the feature's real weight
 
-## Redirects when moving or renaming pages
+Most docs bloat comes from treating every shipped change like a flagship launch. Ask how important your change is relative to everything else in Langfuse, and pick the smallest home that fits:
 
-When you move or rename a documentation page, always add a redirect from the old URL to the new one. This preserves user experience (bookmarks, shared links) and SEO (search engines transfer ranking to the new URL).
+| What you shipped                                            | Where it belongs                                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Self-explanatory UI tweak or small fix                      | Often **no docs edit at all**, or just a [changelog](/changelog) entry.                                                    |
+| New setting, option, or incremental capability              | A short edit on the **existing feature page**. Rewriting an existing sentence is often better than adding a new paragraph. |
+| Troubleshooting, edge case, or long provider-specific setup | Its own FAQ page in `content/faq/all/`, tagged so `<FaqPreview>` surfaces it and linked from the feature page.             |
+| Distinct new capability inside a product area               | A dedicated page under that area's **Features** folder.                                                                    |
+| New product area or core workflow shift                     | Overview, Get started, Concepts, and top-level navigation. This is rare.                                                   |
 
-**Where:** All redirects live in [lib/redirects.js](https://github.com/langfuse/langfuse-docs/blob/master/lib/redirects.js). Next.js and Cloudflare Pages both use this file.
+Be especially protective of three high-traffic surfaces:
 
-**How:**
+- **Overview pages** exist to explain why a product area matters, show it visually, and point readers to getting started. Every element has to earn its place. You almost never need to touch an Overview page for a new feature.
+- **Get started guides** take a reader from zero to working as fast as possible. Keep optional features out of the core `<Steps>` flow and put them under Next steps if they belong there at all.
+- **The sidebar** is finite real estate. Adding a prominent sidebar slot or a new category makes every existing item harder to scan. Default to an existing page, a Features subpage, or an FAQ before asking for top-level placement.
 
-1. For page moves/renames, use **permanent redirects** (they are applied as 301 so search engines update their index).
-2. At the bottom of `lib/redirects.js`, add a new dated constant (e.g. `myPageMoveRedirects202601`) with a short comment describing the change.
-3. Add one or more `[oldPath, newPath]` tuples. Paths are relative to the site root (e.g. `/docs/evaluation/data-model` → `/docs/evaluation/experiments/data-model`). You can include hash fragments for specific sections (e.g. `"/docs/foo#section"`).
-4. Spread your new constant into the `permanentRedirects` array.
+One trap to avoid: _"a similar niche section is already on this page"_ is not a reason to add another one at top-level prominence. If only a subset of users need it, put it in a closing FAQ or a linked FAQ page.
 
-**Important:** Permanent redirects can only be added, not removed (browsers and search engines may cache them). Use a descriptive constant name and comment so future readers understand why the redirect exists.
+## Think about discovery paths, not sidebar real estate
 
-**Example prompt for Cursor / Claude Code:** You can ask the AI to add redirects for all page changes on your current branch. Copy-paste something like:
+"How will users find this if it's not in the sidebar or Overview?" is the right question, and the sidebar is usually the wrong answer. Think about where a user actually is when they need your feature:
 
-> Look at the git diff on my current branch for the `content/` directory. For every file that was moved or renamed (or whose path changed), add a permanent redirect in `lib/redirects.js`: old URL → new URL. Use the same pattern as existing redirects: create a new dated constant (e.g. `myChangeRedirects202601`) with a short comment, add `[oldPath, newPath]` tuples (paths relative to site root, e.g. `/docs/foo` not `content/docs/foo.mdx`), and spread it into the `permanentRedirects` array. Only add redirects for pages that actually changed path; do not add redirects for edits to existing files.
+- **Inside the parent workflow.** Link to it from the concept or feature page they are already reading, at the exact moment it becomes relevant.
+- **In the product itself.** In-app links, empty states, and tooltips reach users with zero docs-navigation overhead.
+- **Search and Ask AI.** Clear titles, concrete headings, and focused FAQ pages make a feature findable when someone searches for the problem it solves.
+- **The changelog.** Use [changelog](/changelog) entries to announce new capabilities to existing users, then link to the evergreen docs page for details.
+
+## Order by how many readers need it
+
+Never order a page by when a feature shipped. Put things in the order a reader needs them:
+
+1. Anything the reader needs to decide whether to take a path
+2. The default path most people should follow
+3. Optional and advanced settings
+4. Edge cases
+5. Troubleshooting and FAQ at the bottom
+
+A newly shipped advanced setting can live on the page without jumping ahead of the core workflow.
+
+## One home per fact, and cut half your draft
+
+Every evergreen fact in Langfuse docs should have **one** source of truth. Other docs pages, changelogs, and blog posts link to that home instead of copy-pasting setup steps, option tables, or troubleshooting lists. (When multiple pages genuinely need the exact same snippet equally, extract a shared component.)
+
+The flip side matters just as much: don't leave evergreen behavior, limits, or settings _only_ in a changelog or blog post. Announcements scroll off the page; someone reading the docs six months later still needs the canonical docs page to be complete and accurate.
+
+Finally, readers hate walls of text. Once you have a first draft, re-read it and aim to cut 50% of it. Most sections fit in a few sentences. If a paragraph is hard to write, figure out the one thing the reader actually needs to know and say that.
+
+## Humans own judgment; agents handle mechanics
+
+Our repo encodes structural and mechanical rules in `.agents/` ([AGENTS.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md), [page-types.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [review-guidelines.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md)): page templates, `<AvailabilityBanner />` usage, changelog format, redirects, formatting, and link checks. Let your coding agent enforce those.
+
+What you should **not** outsource to an agent is editorial judgment. If you tell an agent "document my PR," it will happily create a new page, add it to the sidebar, pad it with obvious UI descriptions, and repeat context from three other pages. You still own:
+
+- **Deciding whether and where something belongs** before the agent starts writing.
+- **Thinking like a first-time user** and spotting what adds noise versus what actually helps.
+- **Cutting the draft down** until every remaining line earns its place.
 
 ## Changelog
 
-For new capabilities and updates, we write [changelog](/changelog) posts.
+For new capabilities and meaningful updates, we write [changelog](/changelog) posts so that:
 
-Motivation:
+- Existing users get new value by adopting what we shipped
+- Teams evaluating Langfuse see items from their wishlist land and get started
+- People following along see that this team ships
 
-- People who are using Langfuse should get new value by starting to use the new feature
-- People who've been considering Langfuse for some time finally see the features from their wishlist and get started because of it
-- People who aren't using Langfuse should think "this team ships"
+Lead with what's now possible, include a screenshot or `.mp4` video for UI changes, and link to the evergreen docs instead of reproducing setup steps or reference tables in the post.
 
-## Documentation/Changelog Reviews
+## Redirects when moving or renaming pages
 
-The [owner](/handbook/how-we-work/ownership) of a feature/area is responsible to maintain its documentation.
+When you move or rename a published page, add a permanent (301) redirect in [lib/redirects.js](https://github.com/langfuse/langfuse-docs/blob/main/lib/redirects.js) so bookmarks, shared links, and search rankings stay intact:
 
-Sometimes it's hard though to write good docs if you are very much in the weeds. Felix and Jannik are happy to help with PR reviews to get the docs right.
+1. At the bottom of `lib/redirects.js`, add a dated constant (e.g. `myPageMoveRedirects202601`) with a short comment describing the change.
+2. Add `[oldPath, newPath]` tuples relative to the site root (e.g. `"/docs/old-path"` → `"/docs/new-path"`, optionally with `#section`).
+3. Spread the new constant into `permanentRedirects`.
 
-No hard rules here, it's up to you:
+Permanent redirects are cached by browsers and search engines, so only add them — never remove old ones. You can ask your coding agent to generate redirects for every moved or renamed path in your branch's `content/` diff.
 
-- If changes were major or you think a 2nd pair of eyes makes sense (we're happy to take a look in any case!)
-- If you added a headline (h2, h3) showing in the "on this page," it's probably worth a review
-- If you're doing a changelog post, usually getting a review is a good idea
+## Documentation and changelog reviews
 
-Steps:
+The [owner](/handbook/how-we-work/ownership) of a feature or area owns its docs, and you can ship routine edits without waiting on permission.
 
-1. Decide if you need a docs review and if it should be before or after feature release
-2. Assign Felix or Jannik as reviewer on the docs change PR - they commit to same-day reviews. If it's too late in the day, then the next morning.
-3. In most cases, we'll just release the docs for you and notify you; sometimes we might sync back
+Because it's hard to see your own work with fresh eyes when you're deep in the weeds, ask for a second pair of eyes when:
+
+- You're adding a new page, a new sidebar item, or a prominent heading (`h2`/`h3`)
+- You're making major structural changes to an existing page
+- You're publishing a changelog post
+
+Assign Felix or Jannik on the PR for a same-day review (or next morning if late in the day). In most cases they will merge and notify you, or sync back if something needs rethinking.
