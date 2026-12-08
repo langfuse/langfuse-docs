@@ -197,9 +197,9 @@ Each child call is represented as a sub-span under the top-level **Joke workflow
 
 ## Evaluate OpenAI Agents SDK agents [#evaluation]
 
-Langfuse evaluates OpenAI Agents SDK agents on the same traces: test the agent on a dataset before you ship, and score production runs with LLM-as-a-judge.
+Langfuse evaluates OpenAI Agents SDK agents on the same traces: test the agent on a dataset before you ship, gate pull requests in CI, and score production runs with LLM-as-a-judge.
 
-<Tabs items={["Evaluate with a dataset", "Evaluate production traffic"]}>
+<Tabs items={["Evaluate with a dataset", "Run evals in CI/CD", "Evaluate production traffic"]}>
 <Tab>
 Run the agent on a dataset with the [experiment runner](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk). Each item creates a trace with the agent's model calls, tool calls and handoffs, and each evaluator adds a score to it. The example reuses the `agent` from the function tool example above.
 
@@ -232,7 +232,122 @@ result = langfuse.run_experiment(
 print(result.format())
 ```
 
-Store your test cases as a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets) to [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) in the UI. To run the experiment on every pull request and block a release when scores drop, see [Experiments in CI/CD](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd).
+Store your test cases as a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets) to [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) in the UI.
+
+</Tab>
+<Tab>
+Run the experiment on every pull request with the [Langfuse experiment action](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd) and fail the build when scores drop below a threshold. The action loads your test cases from a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets), calls the `experiment` function in your script and posts the scores as a pull request comment.
+
+```yaml title=".github/workflows/agent-evals.yml"
+name: Agent evals
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install openai-agents openinference-instrumentation-openai-agents
+
+      # Pin to a release from github.com/langfuse/experiment-action/releases
+      - uses: langfuse/experiment-action@<release tag>
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        with:
+          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          langfuse_base_url: https://cloud.langfuse.com # EU region
+          # langfuse_base_url: https://us.cloud.langfuse.com # US region
+          experiment_path: experiments/weather_agent.py
+          dataset_name: weather-agent-tests
+          github_token: ${{ github.token }}
+```
+
+```python title="experiments/weather_agent.py"
+from agents import Agent, Runner, function_tool
+from langfuse import Evaluation, RegressionError, RunnerContext
+from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
+
+OpenAIAgentsInstrumentor().instrument()
+
+THRESHOLD = 0.9
+
+
+@function_tool
+def get_weather(city: str) -> str:
+    return f"The weather in {city} is sunny."
+
+
+agent = Agent(
+    name="Hello world",
+    instructions="You are a helpful agent.",
+    tools=[get_weather],
+)
+
+
+# Run the agent on one dataset item
+async def run_agent(*, item, **kwargs):
+    result = await Runner.run(agent, item.input)
+    return result.final_output
+
+
+# Score each output against the expected answer
+def contains_expected(*, output, expected_output, **kwargs):
+    return Evaluation(
+        name="contains_expected",
+        value=1.0 if expected_output.lower() in output.lower() else 0.0,
+    )
+
+
+# Average the item scores across the run
+def avg_contains_expected(*, item_results, **kwargs):
+    scores = [
+        evaluation.value
+        for item in item_results
+        for evaluation in item.evaluations
+        if evaluation.name == "contains_expected"
+    ]
+    return Evaluation(
+        name="avg_contains_expected",
+        value=sum(scores) / len(scores) if scores else 0.0,
+    )
+
+
+# Called by the GitHub Action with the dataset loaded
+def experiment(context: RunnerContext):
+    result = context.run_experiment(
+        name="PR gate: weather agent",
+        task=run_agent,
+        evaluators=[contains_expected],
+        run_evaluators=[avg_contains_expected],
+    )
+
+    score = next(
+        (e.value for e in result.run_evaluations if e.name == "avg_contains_expected"),
+        0.0,
+    )
+    if score < THRESHOLD:
+        # Fails the CI job and adds the scores to the PR comment
+        raise RegressionError(
+            result=result,
+            metric="avg_contains_expected",
+            value=score,
+            threshold=THRESHOLD,
+        )
+
+    return result
+```
+
+For release policies, approved baselines and all action inputs, see [Experiments in CI/CD](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd).
 
 </Tab>
 <Tab>
