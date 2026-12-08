@@ -49,9 +49,11 @@ You can create [alerts](/docs/observability/features/alerts) in the [ingestion p
   block requests once spend reaches a budget, set [budgets](/docs/gateway/features/budgets).
 </Callout>
 
-## Cancelled requests [#cancelled-requests]
+## Cancelled and interrupted requests [#cancelled-requests]
 
-When a client disconnects or cancels a request in flight, how usage and cost are recorded (and counted toward [budgets](/docs/gateway/features/budgets)) depends on whether the request is streaming:
+When a provider reports final usage, the gateway records those counts and counts their cost toward [budgets](/docs/gateway/features/budgets). When a client disconnects or a request is cut off before final usage arrives, behavior depends on whether the request is streaming:
 
-- **Non-streaming requests:** The gateway lets the request finish with the provider in the background and records its usage and cost, marked as cancelled, because providers still bill non-streaming calls after a disconnect.
-- **Streaming requests:** The gateway stops the upstream request and records any usage received so far, marked as cancelled. Stopping the stream stops billing on providers that support stream cancellation, such as OpenAI and Anthropic, though recorded usage and cost may be partial if no final usage event arrived.
+- **Non-streaming requests:** If a client disconnects, the gateway lets the request finish with the provider in the background and records the provider-reported usage and cost, marked as cancelled, because providers still bill non-streaming calls after a disconnect. Non-streaming usage is never estimated.
+- **Streaming requests:** If a client disconnects, the gateway stops the upstream request (which stops billing on providers that support stream cancellation, such as OpenAI and Anthropic) and marks the generation as cancelled. If a `2xx` stream ends without final usage (client disconnect, timeout, or upstream error) and the provider didn't report a failure, the gateway keeps any real counts already reported (such as Anthropic's initial input and cache counts) and estimates the rest from the request and streamed text at 4 bytes per token.
+
+Estimated generations carry `langfuse.gateway.usage.estimated = true` in metadata and count toward budgets. Estimates skip non-text payloads (images, base64 audio, and encrypted or hidden reasoning), and input isn't estimated (recorded as `0`) for bodies over 5 MiB or OpenAI Responses requests using stored context (`previous_response_id`, `conversation`, or `prompt`).
