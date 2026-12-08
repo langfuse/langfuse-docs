@@ -50,10 +50,15 @@ os.environ.setdefault("OPENAI_API_KEY", "sk-proj-...");
 With the environment variables set, we can now initialize the Langfuse client. `get_client()` initializes the Langfuse client using the credentials provided in the environment variables.
 
 ```python
-from langfuse import get_client
+from langfuse import Langfuse
+from langfuse.span_filter import is_default_export_span
 
-# Initialise Langfuse client and verify connectivity
-langfuse = get_client()
+# Initialise Langfuse client and verify connectivity.
+# Skip the per-token streaming spans so that traces stay readable.
+langfuse = Langfuse(
+    should_export_span=lambda span: span.name != "new_token"
+    and is_default_export_span(span)
+)
 assert langfuse.auth_check(), "Langfuse auth failed - check your keys ✋"
 
 ```
@@ -73,7 +78,6 @@ BeeAIInstrumentor().instrument()
 ```python
 import asyncio
 from beeai_framework.agents.react import ReActAgent
-from beeai_framework.agents.types import AgentExecutionConfig
 from beeai_framework.backend.chat import ChatModel
 from beeai_framework.backend.types import ChatModelParameters
 from beeai_framework.memory import TokenMemory
@@ -102,14 +106,12 @@ agent = ReActAgent(
 # Run the agent
 async def main():
     response = await agent.run(
-        prompt="I'm planning a trip to Barcelona, Spain. Can you research key attractions and landmarks I should visit, and also tell me what the current weather conditions are like there?",
-        execution=AgentExecutionConfig(
-            max_retries_per_step=3,
-            total_max_retries=10,
-            max_iterations=5
-        ),
+        "I'm planning a trip to Barcelona, Spain. Can you research key attractions and landmarks I should visit, and also tell me what the current weather conditions are like there?",
+        max_retries_per_step=3,
+        total_max_retries=10,
+        max_iterations=5,
     )
-    print("Agent Response:", response.result.text)
+    print("Agent Response:", response.last_message.text)
     return response
 
 # Run the example
@@ -123,7 +125,7 @@ After executing the application, navigate to your Langfuse Trace Table. You will
 
 ![Langfuse Trace](https://langfuse.com/images/cookbook/integration_beeai/beeai-trace.png)
 
-[View trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/096fc09a30ab90d2431778f9ee2b3936?timestamp=2025-08-01T13%3A56%3A54.163Z&display=details)
+[View trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/9dffe181020e3836837a3e60dbb8c9dc?observation=14a5416e7d3bf6d9)
 
 </Steps>
 
