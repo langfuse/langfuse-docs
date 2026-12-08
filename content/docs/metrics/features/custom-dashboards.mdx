@@ -114,7 +114,11 @@ Choose the interface that matches the work:
 | [Widget REST API](https://api.reference.langfuse.com/#tag/unstabledashboardwidgets) | Reading widgets and creating or updating classic single-query widgets                       |
 | [Metrics API](/docs/metrics/features/metrics-api)                                   | Querying aggregates for your own reporting; it does not save dashboards                     |
 
-The [CLI](/docs/api-and-data-platform/features/cli) follows the REST API contracts. REST widget create and update requests do not accept the multi-query or Markdown `definition` field. Use the UI or MCP to author those widgets. REST reads include their definition; a classic REST update of a widget with a saved definition returns `409` instead of overwriting it.
+The [CLI](/docs/api-and-data-platform/features/cli) follows the REST API contracts. REST widget create and update requests do not accept the multi-query or Markdown `definition` field. Use the UI or MCP to author those widgets. REST reads include their definition.
+
+<Callout type="warning">
+**Saving a classic widget upgrades its format.** Editing and saving a classic widget in the UI, even just changing its name, gives it a saved definition. Subsequent classic REST updates return `409` instead of overwriting that definition. If an automation updates the widget through REST or the CLI, switch it to MCP before saving the widget in the editor.
+</Callout>
 
 The definition's `schemaVersion` identifies the complete widget format; `kind` distinguishes `multiQuery` and `markdown`. A widget's `revision` identifies its latest saved edit. MCP updates require the current `expectedRevision` and complete definition; fetch the widget again if an update conflicts.
 
