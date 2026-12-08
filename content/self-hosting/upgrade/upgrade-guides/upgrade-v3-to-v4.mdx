@@ -255,12 +255,14 @@ WHERE finished_at IS NULL;
 ```
 
 **Take a database backup.**
-Snapshot or back up both PostgreSQL and ClickHouse immediately before the server upgrade. There is no automatic downgrade path back to v3 once the v4 schema migrations have been applied — going back requires a [manual schema rewind](#rollback-without-restore) or restoring this backup (see [rollback and safety](#rollback)).
+Snapshot or back up both PostgreSQL and ClickHouse immediately before the server upgrade. There is no automatic downgrade path back to v3 once the v4 schema migrations have been applied — going back requires a [manual schema rewind](#rollback-without-restore) (on v4.82.0 or earlier) or restoring this backup (see [rollback and safety](#rollback)).
 
 ### Perform the upgrade
 
 Perform a regular [server upgrade](/self-hosting/upgrade) to the latest Langfuse v4 release.
 All ClickHouse schema migrations (the new `events` tables) are applied automatically on startup. Deployments that ran the Langfuse v4 preview (v3-tagged images with the preview environment variables) are handled as well: existing tables are detected and skipped.
+
+**Upgrade to v4.82.0 first if you want to keep a PostgreSQL rollback option.** PostgreSQL schemas up to and including v4.82.0 are compatible with v3 for rollbacks. Beyond v4.82.0, we recommend restoring a backup and then rolling back (see [rollback and safety](#rollback)). Stay on v4.82.0 until you no longer need to roll back, for example until you complete the [cutover](#cutover), and take a new PostgreSQL backup before you upgrade past it.
 
 The only decision to make is the **write mode** you start with. It controls which tables ingestion writes to, and thereby how much of the v3 behavior you retain. The `legacy` and `dual` modes are migration utilities, not permanent operating modes: they will be removed in an upcoming major version, so plan to complete the [cutover](#cutover) to `events_only` as part of your migration.
 
@@ -489,7 +491,7 @@ Track progress on the background migrations page in the UI; see [background migr
 
 ### Rolling back without a restore [#rollback-without-restore]
 
-While you run the `legacy` or `dual` write mode, a rollback to v3 loses no data: the tables that the v4 migrations dropped are not used by the latest v3 releases at runtime (they were superseded during v3, which is why v4 drops them), and everything written to the new `events` tables is also present in the old tables. The only blocker is the ClickHouse schema version, and you can rewind it with the `migrate` binary and migration files that ship in the v4 web image:
+While you run the `legacy` or `dual` write mode on v4.82.0 or earlier, a rollback to v3 loses no data: the tables that the v4 migrations dropped are not used by the latest v3 releases at runtime (they were superseded during v3, which is why v4 drops them), and everything written to the new `events` tables is also present in the old tables. The only blocker is the ClickHouse schema version, and you can rewind it with the `migrate` binary and migration files that ship in the v4 web image:
 
 ```bash
 # Run inside a v4 web container of the SAME version that is deployed,
@@ -507,7 +509,9 @@ migrate -source file://clickhouse/migrations/clustered \
   goto 37
 ```
 
-Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICKHOUSE_MIGRATION_SSL=true`. Version `37` is the schema version of the latest v3 releases. The rewind removes the `events` tables and recreates the tables that v4 dropped. PostgreSQL needs no changes: the latest v3 releases run against the v4 Postgres schema, and the v4 backfill entries stay dormant on v3 as long as `LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL` is not set to `true`. Afterwards, deploy the **latest** v3 images.
+Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICKHOUSE_MIGRATION_SSL=true`. Version `37` is the schema version of the latest v3 releases. The rewind removes the `events` tables and recreates the tables that v4 dropped. PostgreSQL needs no changes: PostgreSQL schemas up to and including v4.82.0 are compatible with the latest v3 releases, and the v4 backfill entries stay dormant on v3 as long as `LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL` is not set to `true`. Afterwards, deploy the **latest** v3 images.
+
+**Beyond v4.82.0, restore PostgreSQL from a backup before you roll back.** Later releases change the PostgreSQL schema in ways v3 does not support: from v4.83.0, v3 can no longer create models, and from v4.84.0, it can no longer add, remove, or change organization and project memberships. Restore PostgreSQL from a backup taken on v4.82.0 or earlier, for example the [backup taken before the upgrade](#step-2-prerequisites), then rewind ClickHouse as described above and deploy the latest v3 images. PostgreSQL changes made after that backup are lost.
 
 **The cutover is the point of commitment.** Once you complete the [cutover](#cutover) to `events_only`, new data lands only in the new tables. Rolling back to a v3 read path from that point would miss the data written since the switch.
 
