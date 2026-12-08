@@ -1,0 +1,148 @@
+---
+title: "How to evaluate a RAG pipeline: retrieval quality and hallucinations"
+seoTitle: "RAG Evaluation: Measure Retrieval Quality and Hallucinations"
+description: "Evaluate a RAG pipeline step by step: retrieval metrics such as recall@k and context relevance, faithfulness for hallucinations, and how to tell which step failed."
+tags: [guide, evaluation]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to evaluate a RAG pipeline: retrieval quality and hallucinations
+
+A RAG pipeline has two steps that fail in different ways. Retrieval can return the wrong documents, and generation can ignore or contradict the right ones. A single "answer quality" score can't tell you which one happened, so RAG evaluation scores each step on its own.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Trace the retrieval step and the generation step separately. Score retrieval with recall@k when you know the relevant documents, and with a context relevance judge when you don't. Score generation with faithfulness, which catches hallucinations by checking every claim against the retrieved context, and with answer relevance. Run all of it on a fixed dataset before a release and on sampled production traces afterwards. In Langfuse, these are [experiments](/docs/evaluation/experiments/experiments-via-sdk) and [evaluators](/docs/evaluation/core-concepts#evaluators-and-rules) on the same traces you already use for debugging.
+
+## The metrics and what each one needs [#metrics]
+
+| Step       | Metric             | Question                                                 | Needs labels?         | Method                                                               |
+| ---------- | ------------------ | -------------------------------------------------------- | --------------------- | -------------------------------------------------------------------- |
+| Retrieval  | Recall@k, hit rate | Were the documents that contain the answer in the top k? | Relevant document IDs | Code                                                                 |
+| Retrieval  | Context relevance  | Are the retrieved chunks about the question?             | No                    | LLM-as-a-judge                                                       |
+| Generation | Faithfulness       | Is every claim in the answer supported by the context?   | No                    | [LLM-as-a-judge](/resources/engineering/rag-faithfulness-evaluation) |
+| Generation | Answer relevance   | Does the answer address the question?                    | No                    | [LLM-as-a-judge](/resources/engineering/answer-relevance-evaluation) |
+| End to end | Answer correctness | Does the answer match a reference answer?                | Reference answers     | LLM-as-a-judge or code                                               |
+
+Start with one retrieval metric and faithfulness. Together they separate the two failure types, and neither needs reference answers.
+
+## Make both steps visible in the trace [#instrument]
+
+An evaluator can only score what was recorded. Record the retrieval as its own observation with the query as input and the retrieved documents as output, and keep the context next to the answer on the generation:
+
+```python
+from langfuse import observe
+from langfuse.openai import OpenAI
+
+from my_app import vector_store  # your retriever
+
+client = OpenAI()
+
+
+@observe(as_type="retriever")
+def retrieve(question: str) -> list[dict]:
+    # Each document: {"id": "...", "text": "..."}
+    return vector_store.search(question, k=5)
+
+
+@observe()
+def answer(question: str) -> dict:
+    documents = retrieve(question)
+    context = "\n\n".join(d["text"] for d in documents)
+    response = client.chat.completions.create(
+        model="gpt-4.1-mini",
+        messages=[
+            {"role": "system", "content": "Answer using only the provided context."},
+            {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"},
+        ],
+    )
+    return {
+        "answer": response.choices[0].message.content,
+        "contexts": [d["text"] for d in documents],
+        "document_ids": [d["id"] for d in documents],
+    }
+```
+
+The `retriever` [observation type](/docs/observability/features/observation-types) lets evaluators filter to exactly these steps.
+
+## Evaluate retrieval quality [#retrieval]
+
+**With labels.** If a dataset item lists the documents that contain the answer, retrieval quality is arithmetic. Recall@k is the share of relevant documents that appear in the top k results:
+
+```python
+from langfuse import Evaluation, get_client
+
+langfuse = get_client()
+dataset = langfuse.get_dataset("support-rag-cases")
+
+
+def recall_at_k(*, output, expected_output, **kwargs):
+    relevant = set(expected_output["relevant_document_ids"])
+    retrieved = set(output["document_ids"])
+    return Evaluation(name="recall_at_k", value=len(relevant & retrieved) / len(relevant))
+
+
+result = dataset.run_experiment(
+    name="chunk-size-512",
+    task=lambda *, item, **kwargs: answer(item.input["question"]),
+    evaluators=[recall_at_k],
+)
+print(result.format())
+```
+
+Run it for each retrieval change, such as chunk size, embedding model, or reranker, and [compare the runs](/docs/evaluation/experiments/compare-experiments).
+
+**Without labels.** On production traffic nobody has labeled the relevant documents. Use an [LLM-as-a-judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge) that reads the question and the retrieved chunks and scores how many are relevant. Target the retriever observations and sample to control cost.
+
+## Evaluate hallucinations [#hallucinations]
+
+In a RAG pipeline, a hallucination is a claim the retrieved context doesn't support. The metric is faithfulness: split the answer into claims, check each against the context, and report the share that is supported. It needs no reference answer, so it runs on any trace. [RAG faithfulness evaluation](/resources/engineering/rag-faithfulness-evaluation) has the judge prompt and a runnable experiment. For fabrication outside the retrieved context, see [hallucination detection](/resources/engineering/hallucination-detection).
+
+## Read the scores together [#diagnose]
+
+| Retrieval score | Faithfulness | What happened                                    | Where to fix                          |
+| --------------- | ------------ | ------------------------------------------------ | ------------------------------------- |
+| Low             | High         | The model stayed within context that was wrong   | Chunking, embeddings, query rewriting |
+| High            | Low          | The context had the answer and the model left it | Answering prompt, model               |
+| Low             | Low          | The model filled gaps in poor context            | Retrieval first, then the prompt      |
+| High            | High         | Grounded answer; check answer relevance next     | Nothing, or the answer format         |
+
+## Before release and in production [#offline-online]
+
+- **Before release:** keep a dataset of real questions, with relevant document IDs where you have them, and run it on every change to the index, the retriever, or the prompt. [LLM regression testing](/resources/engineering/llm-regression-testing) shows how to fail CI on a drop.
+- **In production:** run the context relevance and faithfulness evaluators on a sample of traces, and add the low-scoring ones to the dataset.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="ground-truth">
+<Summary>Can I evaluate a RAG pipeline without ground truth?</Summary>
+
+Yes. Context relevance, faithfulness, and answer relevance compare the question, the retrieved context, and the answer with each other, so they need no reference data. Labels are only needed for recall@k and answer correctness.
+
+</Details>
+
+<Details id="ragas">
+<Summary>Do I need Ragas to evaluate RAG?</Summary>
+
+No. Ragas is a library that implements these metrics, and you can use it with Langfuse, see [evaluation of RAG pipelines with Ragas](/resources/engineering/evaluation-of-rag-with-ragas). You can also write the judges yourself or use the managed evaluators in Langfuse.
+
+</Details>
+
+<Details id="rag-agents">
+<Summary>How is evaluating a RAG agent different?</Summary>
+
+An agent decides whether and how often to retrieve, so you also check the retrieval decision and the rewritten query. See [evaluating RAG agents](/resources/engineering/ai-agent-evaluation#evaluating-rag-agents).
+
+</Details>
+
+<Details id="which-first">
+<Summary>Which RAG metric should I set up first?</Summary>
+
+Faithfulness on production traces. It needs no labels and catches the failure users notice most: a confident answer that the sources don't support.
+
+</Details>
+
+</FaqDetails>

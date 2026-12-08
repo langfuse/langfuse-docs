@@ -1,0 +1,71 @@
+---
+title: "Portkey AI gateway alternatives"
+seoTitle: "Portkey Alternatives: Open Source and Hosted AI Gateways Compared"
+description: "Alternatives to the Portkey AI gateway compared: Langfuse AI Gateway, LiteLLM, Bifrost, OpenRouter, Cloudflare, and Kong, by license, deployment, and features."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# Portkey AI gateway alternatives
+
+Portkey is an AI gateway with an open source core and a hosted control plane: one API over many providers, with fallbacks, load balancing, caching, and guardrails. Since May 2026 it is part of Palo Alto Networks and is offered as the Prisma AIRS AI Gateway. Teams that evaluate alternatives usually want a vendor-neutral or fully open source gateway, a deployment that keeps the control plane in their own network, or observability and evaluation in the same product.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** For an open source gateway where every call is also a trace you can evaluate, use the [Langfuse AI Gateway](/docs/gateway/overview), on Langfuse Cloud or fully self-hosted. For the closest match to Portkey's routing features in open source, look at LiteLLM and Bifrost. If you want to stay on Portkey for routing, you can [trace it with Langfuse](/integrations/gateways/portkey).
+
+## Comparison [#comparison]
+
+| Gateway                                                                | License and deployment                                      | Routing and reliability                     | Governance                                            | Observability                                    |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------ |
+| [Portkey](https://portkey.ai/)                                         | MIT gateway; hosted or hybrid control plane                 | Retries, fallbacks, load balancing, caching | Guardrails; budget limits on higher plans             | Built-in logs and analytics                      |
+| [Langfuse AI Gateway](/docs/gateway/overview) (beta)                   | Open source; Cloud or fully self-hosted                     | None yet, fallbacks are on the roadmap      | User keys, budgets, model policies, guardrails        | Every call is a Langfuse trace, with evaluations |
+| [LiteLLM](https://github.com/BerriAI/litellm)                          | MIT with enterprise directory; self-hosted                  | Retries, fallbacks, load balancing, caching | Virtual keys, teams, budgets; SSO and audit logs paid | Logging callbacks to external tools              |
+| [Bifrost](https://github.com/maximhq/bifrost)                          | Apache-2.0; self-hosted                                     | Retries, fallbacks, load balancing, caching | Virtual keys and budgets; guardrails paid             | Prometheus and OpenTelemetry export              |
+| [OpenRouter](https://openrouter.ai/)                                   | Hosted                                                      | Provider failover, model fallbacks          | Per-key limits, model allowlists                      | Exports traces to external tools                 |
+| [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/) | Hosted                                                      | Caching, rate limiting, fallbacks           | Rate and budget limits through routes                 | Logs, analytics, OpenTelemetry export            |
+| [Kong AI Gateway](https://github.com/Kong/kong)                        | Apache-2.0 core, enterprise plugins; self-hosted or Konnect | Load balancing in the enterprise plugin     | API gateway policies applied to LLM traffic           | Through Kong plugins                             |
+
+Details are from each project's repository and docs, checked December 2026.
+
+## Langfuse AI Gateway compared with Portkey [#langfuse-vs-portkey]
+
+- **API formats.** Portkey translates the OpenAI format and Anthropic Messages to any provider. The Langfuse AI Gateway serves the native OpenAI and Anthropic APIs unchanged for its [supported providers](/docs/gateway/features/models#supported-providers), so official SDKs and coding agents such as Claude Code and Codex work by changing the base URL and key.
+- **Deployment.** Portkey's hybrid model runs the data plane in your VPC and keeps the control plane at Portkey. The Langfuse AI Gateway [self-hosts completely](/resources/engineering/self-hosted-ai-gateway), as a stateless container next to Langfuse.
+- **Governance.** Both issue keys and enforce limits. Langfuse ties each [key](/docs/gateway/features/api-keys) to a user or service account and sets [budgets](/docs/gateway/features/budgets) per key, user, group, and organization, plus [model access policies](/docs/gateway/features/models#model-access-policies) and [guardrails](/docs/gateway/features/guardrails).
+- **Observability.** Portkey has request logs and analytics. In Langfuse, gateway calls are traces in the same project as your application traces, so [evaluations](/docs/evaluation/overview), annotation, and dashboards apply to them, and SDK or OpenTelemetry spans merge into the same trace.
+- **Reliability.** Portkey has retries, fallbacks, load balancing, and caching. The Langfuse AI Gateway has none of these yet.
+
+<Callout type="info">
+  If fallbacks or caching are a hard requirement today, keep a routing gateway
+  for that traffic. See [provider
+  fallback](/resources/engineering/llm-provider-fallback) for the options.
+</Callout>
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="open-source">
+<Summary>What is the best open source alternative to Portkey?</Summary>
+
+For governance with tracing and evaluation, the Langfuse AI Gateway. For a routing layer with fallbacks and caching, LiteLLM or Bifrost. See [open source LLM gateways compared](/resources/engineering/open-source-llm-gateways).
+
+</Details>
+
+<Details id="keep-portkey">
+<Summary>Can I use Langfuse with Portkey?</Summary>
+
+Yes. The [Portkey integration](/integrations/gateways/portkey) traces requests that go through Portkey, so you can keep its routing and use Langfuse for tracing and evaluation.
+
+</Details>
+
+<Details id="migrate">
+<Summary>How do I move from Portkey to the Langfuse AI Gateway?</Summary>
+
+Add a provider connection for each provider, create a gateway key per developer and service, and change the base URL, key, and model ID in each client. Requests that used Portkey configs for fallbacks or caching need that logic elsewhere, since the Langfuse AI Gateway sends each request to one connection.
+
+</Details>
+
+</FaqDetails>

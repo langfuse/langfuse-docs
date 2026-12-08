@@ -1,0 +1,116 @@
+---
+title: "How to evaluate whether your agent called the right tools with the right arguments"
+seoTitle: "Agent Tool Call Evaluation: Right Tools, Right Arguments"
+description: "Evaluate agent tool calls with deterministic checks: compare tool selection and arguments against expected calls in a dataset, then score production traces."
+tags: [guide, agents, evaluation]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to evaluate whether your agent called the right tools with the right arguments
+
+An agent can produce a plausible final answer after calling the wrong tool, or the right tool with a wrong ID, date, or amount. Reading the answer won't show it. Tool-call evaluation checks the calls themselves, and most of it is deterministic code.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Store the expected tool calls with each test case, run the agent against the dataset, and compare what it called with what it should have called. Score tool selection and argument correctness separately so a failure tells you which one broke. Keep an LLM judge for the one question code can't answer: whether a tool was the appropriate choice when there is no expected call. In Langfuse, [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) read recorded tool calls as a structured field, in experiments and on production traces.
+
+## What to check [#checks]
+
+| Check             | Question                                              | Method         | Needs expected calls? |
+| ----------------- | ----------------------------------------------------- | -------------- | --------------------- |
+| Tool selection    | Did the agent call the expected tools, and no others? | Code           | Yes                   |
+| Arguments         | Do the arguments match the expected values?           | Code           | Yes                   |
+| Argument validity | Do the arguments parse and contain required fields?   | Code           | No                    |
+| Call budget       | Did the agent stay under a maximum number of calls?   | Code           | No                    |
+| Appropriateness   | Was this tool a reasonable choice for the request?    | LLM-as-a-judge | No                    |
+
+## Store the expected tool calls in the dataset [#dataset]
+
+Each [dataset](/docs/evaluation/experiments/datasets) item holds a user request and the calls a correct run makes. List only the arguments that must match; free-text arguments such as a search query rarely have one right value.
+
+```json
+{
+  "input": { "message": "Refund order 8841, the blender arrived broken." },
+  "expected_output": {
+    "tool_calls": [
+      { "name": "get_order", "arguments": { "order_id": "8841" } },
+      { "name": "create_refund", "arguments": { "order_id": "8841", "reason": "damaged" } }
+    ]
+  }
+}
+```
+
+## Score selection and arguments with a code evaluator [#code-evaluator]
+
+A code evaluator that targets the experiment reads the calls the agent made from `ctx.observation.tool_calls` and the expected calls from `ctx.experiment.item_expected_output`:
+
+```python
+def evaluate(ctx):
+    expected = ctx.experiment.item_expected_output["tool_calls"]
+    actual = ctx.observation.tool_calls
+
+    expected_names = [call["name"] for call in expected]
+    actual_names = [call.name for call in actual]
+    right_tools = sorted(actual_names) == sorted(expected_names)
+
+    # An expected call matches if a call with the same name contains its arguments
+    def is_matched(expected_call):
+        return any(
+            call.name == expected_call["name"]
+            and isinstance(call.arguments, dict)
+            and all(call.arguments.get(k) == v for k, v in expected_call["arguments"].items())
+            for call in actual
+        )
+
+    matched = sum(is_matched(call) for call in expected)
+
+    return EvaluationResult(scores=[
+        Score(name="right_tools", value=right_tools, data_type="BOOLEAN"),
+        Score(name="argument_match", value=matched / len(expected), data_type="NUMERIC"),
+        Score(name="tool_call_count", value=len(actual), data_type="NUMERIC"),
+    ])
+```
+
+Compare sorted names when order doesn't matter, and the lists as they are when it does, for example when the agent must look up an order before refunding it. Run the dataset as an [experiment](/docs/evaluation/experiments/experiments-via-sdk) on every prompt, model, or tool-description change, and [fail CI](/docs/evaluation/experiments/experiments-ci-cd) when `right_tools` drops.
+
+<Callout type="info">
+  Tool calls are read from the observation the evaluator targets. Target the
+  generation that decides on the tools, not the tool executions that follow it.
+</Callout>
+
+## Score production traces [#production]
+
+Production traffic has no expected calls, so run the checks that need none:
+
+- **Code evaluator:** argument validity and call budget on every sampled generation. These cost nothing to run, so they work as an alerting signal.
+- **LLM-as-a-judge:** map the **Tool Calls** variable in an [LLM-as-a-judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge) and ask whether the chosen tools fit the user's request.
+
+When a production run fails a check, add its input to the dataset with the calls it should have made. Tool calls are one layer of [AI agent evaluation](/resources/engineering/ai-agent-evaluation), next to task completion and trajectory.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="without-expected-calls">
+<Summary>Can I evaluate tool calls without expected calls?</Summary>
+
+Yes, partly. Argument validity, call budget, and banned tools need no reference, and an LLM judge can rate whether a tool fit the request. Checking that the agent called exactly the right tool with exactly the right arguments needs expected calls.
+
+</Details>
+
+<Details id="many-valid-paths">
+<Summary>What if several tool sequences are correct?</Summary>
+
+Assert on what must be true in every correct run: the tools that have to be called, the arguments that have to match, and a call budget. Leave the rest unchecked, or store several accepted sequences per item and pass if one matches.
+
+</Details>
+
+<Details id="tool-results">
+<Summary>Does this check whether the agent used the tool result correctly?</Summary>
+
+No. That is a question about the final answer. Score it with a task completion judge, see [AI agent evaluation](/resources/engineering/ai-agent-evaluation).
+
+</Details>
+
+</FaqDetails>

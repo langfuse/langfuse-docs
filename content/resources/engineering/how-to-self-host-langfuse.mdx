@@ -1,0 +1,133 @@
+---
+title: "How to self-host Langfuse: what it takes and the simplest path"
+seoTitle: "How to Self-Host Langfuse: Effort, Components, Simplest Path"
+description: "Is self-hosting Langfuse complex? What the components are for, how to start with Docker Compose in minutes, and how managed data stores cut production work."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+import ArchitectureDiagram from "@/components-mdx/architecture-diagram-v3.mdx";
+
+# How to self-host Langfuse: what it takes and the simplest path
+
+"Self-hosting Langfuse is complex" is a common summary, and it mixes up two different things. Trying Langfuse on your own machine is a clone and a `docker compose up`. Running it in production means operating four data stores, and how much work that is depends almost entirely on whether you run those stores yourself or use managed services.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Langfuse is open source and you self-host the same software that runs Langfuse Cloud. To evaluate it, [Docker Compose](/self-hosting/deployment/docker-compose) starts everything on one machine in a few minutes. For production, use the [Helm chart](/self-hosting/deployment/kubernetes-helm) or the Terraform modules for [AWS](/self-hosting/deployment/aws), [Azure](/self-hosting/deployment/azure), and [GCP](/self-hosting/deployment/gcp), and point them at managed Postgres, Redis, object storage, and ClickHouse where you can. The ongoing work is ClickHouse capacity and upgrades. If nobody on your team should own that, [Langfuse Cloud](/cloud) has the same features and SDKs.
+
+<ArchitectureDiagram />
+
+## Why there are several components [#components]
+
+Langfuse stores traces for applications that produce millions of observations per day, and reads them back in dashboards and filters. One database can't do both well, so each component has one job:
+
+| Component             | Job                                                    | Managed option              |
+| --------------------- | ------------------------------------------------------ | --------------------------- |
+| Langfuse Web          | UI and APIs                                            | Container, stateless        |
+| Langfuse Worker       | Processes ingested events in the background            | Container, stateless        |
+| Postgres              | Users, projects, prompts, and other transactional data | Any managed Postgres        |
+| ClickHouse            | Traces, observations, and scores                       | ClickHouse Cloud or BYOC    |
+| Redis or Valkey       | Queue and cache                                        | Any managed Redis or Valkey |
+| S3-compatible storage | Incoming events, multi-modal files, exports            | S3, GCS, Azure Blob Storage |
+
+The two Langfuse containers are stateless. Everything that needs backups and capacity planning is in the four data stores, and all four are standard open source systems that cloud providers offer as a service. See the [architecture overview](/self-hosting#architecture).
+
+## Level 1: try it on one machine [#docker-compose]
+
+Docker Compose runs all services on a laptop or a single VM. You need git and Docker:
+
+```bash
+git clone https://github.com/langfuse/langfuse.git
+cd langfuse
+# create a .env with random secrets, see the guide below
+docker compose up -d
+```
+
+The [Docker Compose guide](/self-hosting/deployment/docker-compose) has the one-time script that generates the secrets. The web container is usually ready after 2 to 3 minutes at `http://localhost:3000`, where you sign up as the first user. Plan for at least 4 cores, 16 GiB of memory, and 100 GiB of disk on a VM.
+
+<Callout type="info">
+  Docker Compose has no high availability, scaling, or backups. Use it for
+  local development and evaluation, not as the production deployment.
+</Callout>
+
+## Level 2: production [#production]
+
+Pick the deployment method that matches the platform you already run:
+
+| You run            | Use                                                                                                                                    | What it sets up                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Kubernetes         | [Helm chart](/self-hosting/deployment/kubernetes-helm)                                                                                 | Web and worker, plus bundled data stores or connections to external ones |
+| AWS, Azure, or GCP | Terraform module for [AWS](/self-hosting/deployment/aws), [Azure](/self-hosting/deployment/azure), [GCP](/self-hosting/deployment/gcp) | The containers and the data stores in your cloud account                 |
+
+With Helm, the install is two commands once the cluster prerequisites are in place:
+
+```bash
+helm repo add langfuse https://langfuse.github.io/langfuse-k8s
+helm install langfuse langfuse/langfuse -n langfuse --create-namespace
+```
+
+The minimum size is small: 2 CPU and 4 GiB each for web, worker, and Postgres, 1 CPU and 1.5 GiB for Redis, and 2 CPU and 8 GiB for ClickHouse. See the [minimum requirements](/self-hosting/configuration/scaling#minimum-infrastructure-requirements).
+
+## What keeps production simple [#keep-it-simple]
+
+Most of the complexity people report comes from operating databases, not from Langfuse. These choices remove most of it:
+
+- **Use managed data stores.** Point Langfuse at managed Postgres, managed Redis or Valkey, and your cloud's object storage. That leaves two stateless containers and ClickHouse.
+- **Don't run ClickHouse yourself unless you want to.** ClickHouse Cloud or BYOC takes over sizing, upgrades, and backups for the store that needs the most attention. See [ClickHouse for self-hosted Langfuse](/resources/engineering/clickhouse-for-self-hosted-langfuse).
+- **Let upgrades apply themselves.** Within a major version, database migrations run automatically when the containers start, so an upgrade is a new image tag. Major versions have [upgrade guides](/self-hosting/upgrade).
+- **Script the first setup.** [Headless initialization](/self-hosting/administration/headless-initialization) creates the organization, project, and API keys from environment variables, so a deployment is repeatable.
+- **Add optional services later.** The AI Gateway, Halo, and code evaluators are separate, optional pieces. Start with tracing, prompts, and evaluations.
+
+Before go-live, walk through the [production checklist](/resources/engineering/self-hosted-langfuse-production-checklist).
+
+## Where the real work is [#real-work]
+
+Self-hosting is not free of effort, and it helps to know where it goes:
+
+- **ClickHouse capacity.** Disk grows with trace volume. Someone needs to watch it, set retention, and keep ClickHouse on a supported version.
+- **Sizing.** Load depends on observations per trace, not on requests. Measure a typical day before you plan capacity, see [scaling](/self-hosting/configuration/scaling).
+- **Upgrades.** Langfuse releases often. Upgrading regularly is easier than skipping many versions.
+
+If that ownership doesn't exist on your team, choose Cloud. [Self-hosted vs Cloud](/resources/engineering/self-hosted-vs-cloud) walks through the decision.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="how-long">
+<Summary>How long does it take to self-host Langfuse?</Summary>
+
+A local instance with Docker Compose takes a few minutes, most of it downloading about 1 GB of images. A production deployment adds the work of any production service: sizing, TLS, SSO, backups, and monitoring. The Helm chart and Terraform modules cover the deployment itself, and the [production checklist](/resources/engineering/self-hosted-langfuse-production-checklist) lists the rest.
+
+</Details>
+
+<Details id="kubernetes-required">
+<Summary>Do I need Kubernetes to self-host Langfuse?</Summary>
+
+No. The Terraform modules deploy to AWS, Azure, and GCP, and any platform that runs containers and reaches the four data stores works. Kubernetes with Helm is the most common production setup.
+
+</Details>
+
+<Details id="free">
+<Summary>Is self-hosted Langfuse free?</Summary>
+
+Yes. Langfuse is open source under the MIT license, and the core platform needs no license key. Some add-on features require a [license key](/self-hosting/license-key), see [self-hosted pricing](/pricing-self-host).
+
+</Details>
+
+<Details id="same-as-cloud">
+<Summary>Is the self-hosted version the same as Langfuse Cloud?</Summary>
+
+Yes, it is the same software and architecture, and the SDKs and integrations work identically against both. To switch later, see [moving between Cloud and self-hosted](/resources/engineering/self-hosted-vs-cloud#move-between).
+
+</Details>
+
+<Details id="single-vm">
+<Summary>Can I run production on a single VM?</Summary>
+
+It runs, but Docker Compose on one VM has no redundancy and no backups, so a disk failure loses your data. For anything you depend on, use a production deployment method with managed data stores.
+
+</Details>
+
+</FaqDetails>
