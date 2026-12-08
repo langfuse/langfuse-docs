@@ -120,7 +120,13 @@ GRANT ALTER UPDATE, ALTER DELETE ON default.* TO 'user';
 GRANT CREATE, DROP TABLE, DROP VIEW ON default.* TO 'user';
 GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+
+-- Rewind the schema with down migrations, for example to roll back to v3
+GRANT ALTER DROP COLUMN ON default.* TO 'user';
 ```
+
+If a migration fails with `Not enough privileges`, the schema version stays marked as dirty and the web container exits on startup. Add the missing grant, run `migrate force <previous version>` to mark the last successful version as clean, and restart the web container to apply the migration again. Run `migrate` inside the web container with the connection string shown in [rolling back without a restore](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#rollback-without-restore).
 
 ### System tables [#user-permissions-system-tables]
 
