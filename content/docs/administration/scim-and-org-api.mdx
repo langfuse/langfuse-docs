@@ -59,7 +59,7 @@ Those include the following routes:
 
 See [API Reference](https://api.reference.langfuse.com) for more details.
 
-## User Management via SCIM
+## User Management via SCIM [#user-management-via-scim]
 
 In addition, we implement the following [SCIM](https://datatracker.ietf.org/doc/html/rfc7642) compliant endpoints.
 Use `/api/public/scim` as the base URI for them.
@@ -76,6 +76,7 @@ Okta uses `PUT` (see [Update a user's role in Okta](#okta-update-roles)) and Ent
 - Role values are case-sensitive. An unknown value, such as `admin`, is rejected with `400` when a user is created and ignored when a user is updated.
 - Granting or removing `OWNER` requires an organization API key with full access. The last owner of an organization cannot be demoted or removed.
 - SCIM sets the organization role only. Project-level roles are managed with the project membership endpoints (see above).
+- `AI_GATEWAY` is a valid role. It can call the [AI Gateway](/docs/gateway/overview) and manage its own gateway keys, with no project access. See [organization roles](/docs/administration/rbac).
 
 <Callout type="warn">
   When SCIM deprovisions and re-provisions a user (e.g. during initial SCIM setup or IdP sync), the user's organization role may be overwritten with the role configured in the SCIM `roles` attribute (defaulting to `NONE`).
@@ -202,10 +203,10 @@ After your OIDC SSO app is in place, create a second Okta application for SCIM:
      - **Variable Name**: `roles`
      - **External Name**: `roles`
      - **External Namespace**: `urn:ietf:params:scim:schemas:core:2.0:User`
-     - **Attribute members**: `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, `OWNER`
+     - **Attribute members**: `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, `OWNER`, `AI_GATEWAY`
      - **Attribute type**: `Personal`
    - In the **Provisioning** tab, modify the `roles` attribute to set default permissions for new users.
-   - You can set it for all users of the application to provide a default. Set it to "NONE", "VIEWER", "MEMBER", "ADMIN", or "OWNER".
+   - You can set it for all users of the application to provide a default. Set it to "NONE", "VIEWER", "MEMBER", "ADMIN", "OWNER", or "AI_GATEWAY".
 5. **Assign Users**:
    - Navigate to the **Assignments** tab.
    - Click **Assign** > **Assign to People**.

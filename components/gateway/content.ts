@@ -262,6 +262,7 @@ export const providerCard = {
   chips: [
     "OpenAI",
     "Anthropic",
+    "Alibaba Cloud (Model Studio)",
     "Amazon Bedrock",
     "Google AI Studio",
     "Google Vertex AI",
@@ -274,6 +275,7 @@ export const providerCard = {
   icons: {
     OpenAI: "/images/integrations/openai_icon.svg",
     Anthropic: "/images/integrations/anthropic_icon.png",
+    "Alibaba Cloud (Model Studio)": "/images/integrations/qwen_icon.png",
     "Amazon Bedrock": "/images/integrations/bedrock_icon.svg",
     "Google AI Studio": "/images/integrations/google_gemini_icon.svg",
     "Google Vertex AI": "/images/integrations/vertexai_icon.png",
@@ -316,7 +318,7 @@ export const featureCardsTop: FeatureCard[] = [
   {
     title: "Budgets",
     description:
-      "Avoid overspending by setting spend limits per key, per user, or for the whole organization. Get notified before hitting the limit.",
+      "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
     href: "/docs/gateway/features/budgets",
     sketch: {
       kind: "budget",
