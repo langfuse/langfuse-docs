@@ -247,6 +247,8 @@ print(result.format())
 
 Open the experiment link printed by `result.format()` to see each item's output, trace and score, and [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) after you change the agent.
 
+![Experiment comparison in Langfuse with each dataset item's input, expected output, agent output and score for two runs](/images/cookbook/integration_openai-agents/openai-agents-experiment-compare.webp)
+
 </Tab>
 <Tab>
 Run the experiment on every pull request with the [Langfuse experiment action](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd) and fail the build when scores drop below a threshold. The action loads your test cases from a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets), calls the `experiment` function in your script and posts the scores as a pull request comment.
