@@ -28,14 +28,14 @@ Most docs bloat comes from treating every shipped change like a flagship launch.
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Self-explanatory UI tweak or small fix                      | Often **no docs edit at all**, or just a [changelog](/changelog) entry.                                                    |
 | New setting, option, or incremental capability              | A short edit on the **existing feature page**. Rewriting an existing sentence is often better than adding a new paragraph. |
-| Troubleshooting, edge case, or long provider-specific setup | Its own FAQ page in `content/faq/all/`, tagged so `<FaqPreview>` surfaces it and linked from the feature page.             |
+| Troubleshooting, edge case, or long provider-specific setup | Its own FAQ page in `content/faq/all/`, tagged so `FaqPreview` surfaces it and linked from the feature page.               |
 | Distinct new capability inside a product area               | A dedicated page under that area's **Features** folder.                                                                    |
 | New product area or core workflow shift                     | Overview, Get started, Concepts, and top-level navigation. This is rare.                                                   |
 
 Be especially protective of three high-traffic surfaces:
 
 - **Overview pages** exist to explain why a product area matters, show it visually, and point readers to getting started. Every element has to earn its place. You almost never need to touch an Overview page for a new feature.
-- **Get started guides** take a reader from zero to working as fast as possible. Keep optional features out of the core `<Steps>` flow and put them under Next steps if they belong there at all.
+- **Get started guides** take a reader from zero to working as fast as possible. Keep optional features out of the core setup steps and put them under Next steps if they belong there at all.
 - **The sidebar** is finite real estate. Adding a prominent sidebar slot or a new category makes every existing item harder to scan. Default to an existing page, a Features subpage, or an FAQ before asking for top-level placement.
 
 One trap to avoid: _"a similar niche section is already on this page"_ is not a reason to add another one at top-level prominence. If only a subset of users need it, put it in a closing FAQ or a linked FAQ page.
@@ -71,7 +71,7 @@ Finally, readers hate walls of text. Once you have a first draft, re-read it and
 
 ## Humans own judgment; agents handle mechanics
 
-Our repo encodes structural and mechanical rules in `.agents/` ([AGENTS.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md), [page-types.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [review-guidelines.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md)): page templates, `<AvailabilityBanner />` usage, changelog format, redirects, formatting, and link checks. Let your coding agent enforce those.
+Our repo encodes structural and mechanical rules in `.agents/` ([AGENTS.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md), [page-types.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [review-guidelines.md](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md)): page templates, `AvailabilityBanner` usage, changelog format, redirects, formatting, and link checks. Let your coding agent enforce those.
 
 What you should **not** outsource to an agent is editorial judgment. If you tell an agent "document my PR," it will happily create a new page, add it to the sidebar, pad it with obvious UI descriptions, and repeat context from three other pages. You still own:
 
