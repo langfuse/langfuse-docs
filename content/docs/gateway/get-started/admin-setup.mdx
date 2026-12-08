@@ -60,6 +60,8 @@ Optionally set an organization budget and a default per-user budget during setup
 
 Use **Notify your team** to email teammates. People who are not in the organization yet are invited with the AI Gateway role: they can call the gateway, manage their own keys, and see [analytics](/docs/gateway/features/analytics) of their own usage, but can't see any projects. This role suits people who only need to call models, for example developers who use the gateway for their coding agent.
 
+On Langfuse Cloud Enterprise and self-hosted Enterprise Edition, you can onboard users from your identity provider via [SCIM](/docs/administration/scim-and-org-api). Provisioned users default to the `NONE` organization role, so assign them `AI_GATEWAY` or `MEMBER` to call the gateway, or `ADMIN` or `OWNER` to manage it.
+
 <Callout type="info">
   You can change anyone's role later in the organization's members settings,
   for example to let them see their traces in the ingestion project. See [roles
