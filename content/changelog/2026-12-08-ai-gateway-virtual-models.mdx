@@ -1,0 +1,38 @@
+---
+date: 2026-12-08
+title: Route AI Gateway traffic with virtual models
+description: Define one model name in the Langfuse AI Gateway to load balance across connections and providers and fall back on retryable errors.
+author: Tobias Wochinger
+ogImage: /images/changelog/2026-12-08-ai-gateway-virtual-models.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, Split } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now create [virtual models](/docs/gateway/features/virtual-models) (`router:<slug>`) in the [Langfuse AI Gateway](/docs/gateway/overview) to route one model name across multiple connections and providers. Virtual models work with [model access policies](/docs/gateway/features/models#model-access-policies) and per-key model restrictions just like any connection model (`router:<slug>`, `router:*`).
+
+- **Cross-provider load balancing:** Split traffic by weight across models and connections within a step, pinned per session to preserve prompt caching.
+- **Ordered fallbacks:** Automatically advance to the next fallback step on retryable upstream errors (such as `429`, `5xx`, auth, or timeout failures) without changing client code.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Virtual models"
+    href="/docs/gateway/features/virtual-models"
+    icon={<Split />}
+    arrow
+  />
+</Cards>
