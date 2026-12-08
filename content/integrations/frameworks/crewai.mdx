@@ -66,7 +66,7 @@ Now, we initialize the [OpenInference instrumentation SDK](https://github.com/Ar
 ```python
 from openinference.instrumentation.crewai import CrewAIInstrumentor
 
-CrewAIInstrumentor().instrument(skip_dep_check=True)
+CrewAIInstrumentor().instrument(skip_dep_check=True, use_event_listener=True)
 ```
 
 ### Step 4: Basic CrewAI Application
@@ -109,7 +109,7 @@ After executing the application, navigate to your Langfuse Trace Table. You will
 
 ![CrewAI example trace in Langfuse](https://langfuse.com/images/cookbook/integration_crewai/crewai-example-trace.png)
 
-[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/a287bb31e317433610d8827617471140?timestamp=2025-07-11T07:45:13.601Z&display=details)
+[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/b10ed610e6d64675d7e620a95fc1146f?observation=0b56ae1e6af524a2)
 
 </Steps>
 
