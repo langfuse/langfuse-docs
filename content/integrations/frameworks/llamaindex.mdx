@@ -3,7 +3,7 @@ source: ⚠️ Jupyter Notebook
 title: Observability for LlamaIndex with Langfuse Integration
 sidebarTitle: LlamaIndex
 logo: /images/integrations/llamaindex_icon.png
-description: Discover how to integrate Langfuse with LlamaIndex for enhanced LLM application monitoring, debugging, and tracing. Improve your AI development workflow today.
+description: Open source tracing and observability for LlamaIndex with Langfuse. Trace queries, retrieval steps and LLM calls of your LlamaIndex applications.
 category: Integrations
 ---
 
@@ -73,27 +73,48 @@ LlamaIndexInstrumentor().instrument()
 
 ### Step 4: Basic LlamaIndex Application
 
-Let's create a straightforward LlamaIndex application. In this example, we'll create a simple query engine that can answer questions. This will serve as the foundation for demonstrating Langfuse tracing.
+Let's create a LlamaIndex `FunctionAgent` equipped with a weather lookup tool. Every agent step, tool call, and model response is traced automatically in Langfuse.
 
 ```python
+import asyncio
+from llama_index.core.agent.workflow import FunctionAgent
 from llama_index.llms.openai import OpenAI
 
-llm = OpenAI(model="gpt-4o")
 
-with langfuse.start_as_current_observation(as_type="span", name="llama-index-trace"):
-    response = llm.complete("Hello, world!")
-    print(response)
+def get_weather(city: str) -> str:
+    """Get the current weather for a given city."""
+    weather_data = {
+        "Berlin": "Cloudy, 15°C",
+        "New York": "Sunny, 24°C",
+    }
+    return weather_data.get(city, f"Weather data not available for {city}")
 
+
+async def main():
+    agent = FunctionAgent(
+        tools=[get_weather],
+        llm=OpenAI(model="gpt-4o-mini"),
+        system_prompt="You are a helpful weather assistant.",
+    )
+
+    with langfuse.start_as_current_observation(
+        as_type="span", name="llama-index-trace"
+    ):
+        response = await agent.run("What's the weather like in Berlin and New York?")
+        print(response)
+
+
+await main()
 langfuse.flush()
 ```
 
 ### Step 5: View Traces in Langfuse
 
-After executing the application, navigate to your Langfuse Trace Table. You will find detailed traces of the application's execution, providing insights into the LLM calls, retrieval operations, inputs, outputs, and performance metrics. The trace will show the complete flow from query processing through document retrieval to response generation.
+After executing the application, navigate to your Langfuse Trace Table. You will find detailed traces of the application's execution, providing insights into the LLM calls, tool calls, inputs, outputs, and performance metrics. The trace will show the complete flow from agent planning and tool calls to model response generation.
 
 ![Example Trace in Langfuse](https://langfuse.com/images/cookbook/integration_llama-index/llama-index-example-trace.png)
 
-[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/12ea412956f99347b0503c1144acd0ec?timestamp=2025-06-05T15:45:52.971Z&display=details)
+[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/ebaf7b0f99ec85f3c40b212243837d42?observation=5acc483a94b69553)
 
 </Steps>
 

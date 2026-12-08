@@ -100,7 +100,7 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 
 ![Example trace in Langfuse](/images/cookbook/integration-langchain/langchain-example-trace.png)
 
-[Example trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f409d99f1204374f3c12a1b44441f21e?timestamp=2025-10-21T14%3A01%3A18.661Z)
+[Example trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/0404c09c595334ce27bc374dcf89d589?observation=a9f75b21ab433d0f)
 
 </Steps>
 </Tab>
@@ -110,7 +110,7 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 ### Install Dependencies
 
 ```bash
-npm install @langfuse/core @langfuse/langchain
+npm install @langfuse/core @langfuse/otel @langfuse/langchain @opentelemetry/sdk-node langchain @langchain/core @langchain/openai zod
 ```
 
 `@langfuse/langchain` v6 requires `@langchain/core@^1`.
@@ -163,7 +163,7 @@ Instrumenting LangGraph follows the same pattern. Simply pass the `langfuseHandl
 </Callout>
 
 ```typescript /{ callbacks: [langfuseHandler] }/
-import { createAgent, tool } from "@langchain/core/agents";
+import { createAgent, tool } from "langchain";
 import * as z from "zod";
 
 const getWeather = tool(
@@ -196,7 +196,7 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 
 ![Langfuse Trace](https://langfuse.com/images/cookbook/example-js-sdk/js_integration_langchain_trace.png)
 
-[Public trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/2c1581dd9cecdafb6ca091b83d7ea99a?timestamp=2025-10-30T08:45:41.319Z)
+[Public trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/05c2f1bdb168ee0dd7f1a8c6276a5083?observation=3b66e461c60b7af0)
 
 </Steps>
 </Tab>

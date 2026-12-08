@@ -2,7 +2,7 @@
 title: OpenLLMetry Integration via OpenTelemetry
 sidebarTitle: OpenLLMetry
 logo: /images/integrations/openllmetry_icon.png
-description: Example cookbook for the OpenLLMetry Langfuse integration using OpenTelemetry.
+description: Instrument your LLM application with OpenLLMetry and send its OpenTelemetry traces to Langfuse for tracing and observability.
 category: Integrations
 ---
 

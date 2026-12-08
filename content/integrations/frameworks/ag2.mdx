@@ -1,0 +1,130 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace AG2 agents with Langfuse
+sidebarTitle: AG2
+logo: /images/integrations/ag2_icon.svg
+description: Open source tracing and observability for AG2 agents. See every agent turn, tool call, and LLM call of your multi-agent conversations in Langfuse.
+category: Integrations
+---
+
+# Trace AG2 agents with Langfuse
+
+This notebook shows how to integrate **Langfuse** with **AG2** to trace your multi-agent conversations, including every agent turn, tool call, and LLM call.
+
+> **What is AG2?** [AG2](https://ag2.ai) ([GitHub](https://github.com/ag2ai/ag2)) is an open-source framework for building AI agents and multi-agent conversations. It is the community-driven continuation of AutoGen 0.2 and keeps the `autogen` Python API.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM engineering platform that helps teams trace, debug, and evaluate their LLM applications.
+
+<Steps>
+## Step 1: Install dependencies
+
+<Callout type="info">
+The OpenInference instrumentation supports the `autogen` API of AG2 0.14. AG2 1.0 and later use a different API that it does not cover yet, so this guide pins `ag2<1`.
+
+</Callout>
+
+```python
+%pip install langfuse "ag2[openai]<1" openinference-instrumentation-ag2 openinference-instrumentation-openai -U
+```
+
+## Step 2: Set up environment variables
+
+Get your Langfuse API keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or your [self-hosted](https://langfuse.com/self-hosting) instance.
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://cloud.langfuse.com
+os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
+os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+# Your OpenAI key
+os.environ["OPENAI_API_KEY"] = "sk-proj-..."
+```
+
+With the environment variables set, initialize the Langfuse client. `get_client()` uses the credentials from the environment variables.
+
+```python
+from langfuse import get_client
+
+langfuse = get_client()
+
+# Verify connection
+if langfuse.auth_check():
+    print("Langfuse client is authenticated and ready!")
+else:
+    print("Authentication failed. Please check your credentials and host.")
+```
+
+## Step 3: Instrument AG2
+
+The [`AG2Instrumentor`](https://github.com/Arize-ai/openinference/tree/main/python/instrumentation/openinference-instrumentation-ag2) from OpenInference creates spans for chats, agent replies, and tool executions. AG2 calls the model through the OpenAI client, so add the [`OpenAIInstrumentor`](https://github.com/Arize-ai/openinference/tree/main/python/instrumentation/openinference-instrumentation-openai) to capture each LLM call with its model, token usage, and cost.
+
+```python
+from openinference.instrumentation.ag2 import AG2Instrumentor
+from openinference.instrumentation.openai import OpenAIInstrumentor
+
+AG2Instrumentor().instrument()
+OpenAIInstrumentor().instrument()
+```
+
+## Step 4: Run an AG2 agent
+
+This example runs an assistant that answers a question with a tool. The `user_proxy` agent executes the tool call that the assistant requests.
+
+```python
+import os
+from typing import Annotated
+
+from autogen import ConversableAgent, LLMConfig
+
+llm_config = LLMConfig(
+    {"api_type": "openai", "model": "gpt-5.5", "api_key": os.environ["OPENAI_API_KEY"]}
+)
+
+assistant = ConversableAgent(
+    name="weather_assistant",
+    system_message=(
+        "You answer weather questions using the provided tool. "
+        "Once you have the answer, state it and reply TERMINATE."
+    ),
+    llm_config=llm_config,
+)
+user_proxy = ConversableAgent(
+    name="user_proxy",
+    human_input_mode="NEVER",
+    is_termination_msg=lambda message: "TERMINATE" in (message.get("content") or ""),
+)
+
+
+@user_proxy.register_for_execution()
+@assistant.register_for_llm(description="Get the current weather for a city.")
+def get_weather(city: Annotated[str, "Name of the city"]) -> str:
+    return f"The weather in {city} is sunny and 22°C."
+
+
+user_proxy.initiate_chat(
+    assistant,
+    message="What is the weather in Berlin?",
+    max_turns=4,
+)
+
+# Flush events in short-lived applications
+langfuse.flush()
+```
+
+## Step 5: View traces in Langfuse
+
+Open your Langfuse project to see the trace with the chat, each agent reply, the tool call, and the LLM calls including token usage and cost.
+
+![AG2 example trace in Langfuse](https://langfuse.com/images/cookbook/integration-ag2/ag2-example-trace.png)
+
+[Example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/48d5f92b0f281c6516c33c213d8254f2?observation=321c636eb46ef54d)
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />

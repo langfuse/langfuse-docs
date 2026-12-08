@@ -2,7 +2,7 @@
 title: MLflow Integration via OpenTelemetry
 sidebarTitle: MLflow
 logo: /images/integrations/mlflow_icon.svg
-description: Example cookbook for the MLflow Langfuse integration using OpenTelemetry.
+description: Trace your LLM application with MLflow and send the OpenTelemetry traces to Langfuse for observability.
 category: Integrations
 ---
 

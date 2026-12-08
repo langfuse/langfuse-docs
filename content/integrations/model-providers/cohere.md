@@ -1,7 +1,7 @@
 ---
-title: Integrate Cohere with Langfuse
+title: Observability for Cohere with Langfuse
 sidebarTitle: Cohere
-description: Guide on integrating Cohere with Langfuse via the OpenAI SDK for observability and debugging.
+description: Trace Cohere models with Langfuse via the OpenAI SDK for observability and debugging.
 category: Integrations
 logo: /images/integrations/cohere_icon.svg
 ---

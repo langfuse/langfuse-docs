@@ -28,25 +28,22 @@ This notebook demonstrates how to use the [`AnthropicInstrumentation`](https://g
 Install the necessary packages:
 
 ```bash
-npm install @anthropic-ai/sdk @arizeai/openinference-instrumentation-anthropic @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
+npm install @anthropic-ai/sdk @arizeai/openinference-instrumentation-anthropic @langfuse/otel @opentelemetry/sdk-node
 ```
-
-> **Note**: This cookbook uses **Deno.js** for execution, which requires different syntax for importing packages and setting environment variables. For Node.js applications, the setup process is similar but uses standard `npm` packages and `process.env`.
 
 ## Step 2: Configure Environment
 
 Set up your Langfuse and Anthropic API keys. You can get Langfuse keys by signing up for a free [Langfuse Cloud](https://langfuse.com/cloud) account or by [self-hosting Langfuse](https://langfuse.com/self-hosting). Get your Anthropic API key from the [Anthropic Console](https://console.anthropic.com/).
 
 ```typescript
-// Set environment variables using Deno-specific syntax
-Deno.env.set("ANTHROPIC_API_KEY", "sk-ant-...");
+process.env.ANTHROPIC_API_KEY = "sk-ant-...";
 
 // Langfuse authentication keys
-Deno.env.set("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
-Deno.env.set("LANGFUSE_SECRET_KEY", "sk-lf-...");
+process.env.LANGFUSE_PUBLIC_KEY = "<your-project-id>";
+process.env.LANGFUSE_SECRET_KEY = "sk-lf-...";
 
 // Langfuse host configuration
-Deno.env.set("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); // 🇪🇺 EU region
+process.env.LANGFUSE_BASE_URL = "https://cloud.langfuse.com"; // 🇪🇺 EU region
 // Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 ```
 
@@ -55,11 +52,11 @@ Deno.env.set("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); // 🇪🇺 EU 
 Set up the OpenTelemetry SDK with the `LangfuseSpanProcessor` and the [`AnthropicInstrumentation`](https://github.com/Arize-ai/openinference/tree/main/js/packages/openinference-instrumentation-anthropic) from OpenInference. The instrumentation automatically captures Anthropic SDK calls and sends them as OpenTelemetry spans to Langfuse.
 
 ```typescript
-import { NodeSDK } from "npm:@opentelemetry/sdk-node";
-import { LangfuseSpanProcessor } from "npm:@langfuse/otel";
-import { AnthropicInstrumentation } from "npm:@arizeai/openinference-instrumentation-anthropic";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { LangfuseSpanProcessor, isDefaultExportSpan } from "@langfuse/otel";
+import { AnthropicInstrumentation } from "@arizeai/openinference-instrumentation-anthropic";
 
-import Anthropic from "npm:@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 
 // Configure the instrumentation for the Anthropic SDK
 const instrumentation = new AnthropicInstrumentation();
@@ -67,7 +64,15 @@ instrumentation.manuallyInstrument(Anthropic);
 
 // Initialize the OpenTelemetry SDK with Langfuse as the span processor
 const sdk = new NodeSDK({
-  spanProcessors: [new LangfuseSpanProcessor()],
+  spanProcessors: [
+    new LangfuseSpanProcessor({
+      // Also export spans from the OpenInference instrumentation scope
+      shouldExportSpan: ({ otelSpan }) =>
+        isDefaultExportSpan(otelSpan) ||
+        otelSpan.instrumentationScope.name ===
+          "@arizeai/openinference-instrumentation-anthropic",
+    }),
+  ],
   instrumentations: [instrumentation],
 });
 
@@ -98,7 +103,7 @@ After running the application, navigate to your Langfuse Trace Table. You will f
 
 ![Langfuse Trace](https://langfuse.com/images/cookbook/integration_anthropic/anthropic-example-trace-js.png)
 
-[Example trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/561e86ac4ec484282b7ca46737a64ca4?observation=0c936de60ccf69b9&timestamp=2026-02-11T10:31:58.406Z)
+[Example trace in the Langfuse UI](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/b688de87e645514eda4bb715db20c1ce?observation=0281d442f7c8ea3b)
 
 </Steps>
 

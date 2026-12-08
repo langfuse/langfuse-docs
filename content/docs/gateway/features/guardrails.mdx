@@ -93,7 +93,9 @@ Connect an external guardrail under **AI Gateway → Guardrails → Add guardrai
 
 ### Decision model [#decision-model]
 
-Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
+Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Set a probability threshold on each question. Before you save, enter sample prompts in the dialog's test panel to see each question's probability and whether the guardrail would trigger.
+
+Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
 
 <Frame fullWidth>
   ![Decision-model guardrail dialog showing a prompt-injection and off-topic check on typesafe-ai/jev with thresholds and test results in the side panel](/images/docs/ai-gateway/decision-model-guardrail.png)
@@ -111,7 +113,7 @@ Under **Applies to**, assign a guardrail to **Everyone** in the organization or 
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "ee",
+    selfHosted: "full",
   }}
 />
 

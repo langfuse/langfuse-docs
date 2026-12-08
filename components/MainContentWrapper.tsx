@@ -55,6 +55,7 @@ const pathsWithoutFooterWidgets = [
   "/community",
   "/cookie-policy",
   "/find-us",
+  "/india",
   "/japan",
   "/advent",
   "/kr",
