@@ -1075,9 +1075,13 @@ function consentScenarios(browser, baseUrl) {
           `Expected ~10s flush on no answer, got ${elapsed}ms`,
         );
         const ts = Date.parse(capturedEvents[0].timestamp);
+        // Queued when PostHog initializes, sent ~10s later. Init can finish
+        // after window `load` once CookieYes is async, so `load` is not a
+        // tight bound. The timestamp still has to be that queue time.
+        const heldFor = capturedEvents[0].receivedAt - ts;
         assert.ok(
-          ts >= loadStart - 500 && ts <= loadEnd + 500,
-          `Expected original load timestamp on no answer, got ${ts}`,
+          ts >= loadStart - 500 && heldFor >= 8_000 && heldFor <= 14_000,
+          `Expected original queue timestamp on no answer (held ${heldFor}ms, load ${loadStart}..${loadEnd}), got ${ts}`,
         );
         await assertNoPostHogStorage(page, "no answer timeout");
         console.log("PASS: no answer (10s timeout)");
@@ -1124,9 +1128,13 @@ function consentScenarios(browser, baseUrl) {
           `Expected ~10s flush when CookieYes is blocked, got ${elapsed}ms`,
         );
         const ts = Date.parse(capturedEvents[0].timestamp);
+        // Same as the no-answer case: an aborted CookieYes script does not
+        // keep PostHog's init inside the load event. Require the 10s hold
+        // instead of a 500ms window around `load`.
+        const heldFor = capturedEvents[0].receivedAt - ts;
         assert.ok(
-          ts >= loadStart - 500 && ts <= loadEnd + 500,
-          `Expected original load timestamp when CookieYes is blocked, got ${ts}`,
+          ts >= loadStart - 500 && heldFor >= 8_000 && heldFor <= 14_000,
+          `Expected original queue timestamp when CookieYes is blocked (held ${heldFor}ms, load ${loadStart}..${loadEnd}), got ${ts}`,
         );
         await assertNoPostHogStorage(page, "CookieYes blocked timeout");
         assertNoGtm(requestedUrls, "CookieYes blocked timeout");
@@ -1636,11 +1644,11 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(pageviews[0].current_url, `${baseUrl}/docs`);
         assert.equal(pageviews[0].pathname, "/docs");
         const ts = Date.parse(pageviews[0].timestamp);
+        // Init can finish after window `load` (CookieYes is async). The
+        // timestamp must still be the queued view, well before Accept.
         assert.ok(
-          ts >= loadStart - 500 &&
-            ts <= loadEnd + 500 &&
-            ts <= acceptAt - 1_000,
-          `Expected original load timestamp (${loadStart}..${loadEnd}, well before accept ${acceptAt}), got ${ts}`,
+          ts >= loadStart - 500 && ts <= acceptAt - 1_000,
+          `Expected original queue timestamp (after ${loadStart}, well before accept ${acceptAt}), got ${ts}`,
         );
 
         const storage = await inspectStorage(page);
@@ -1688,10 +1696,8 @@ function consentScenarios(browser, baseUrl) {
         );
         const ts = Date.parse(capturedEvents[0].timestamp);
         assert.ok(
-          ts >= loadStart - 500 &&
-            ts <= loadEnd + 500 &&
-            ts <= rejectAt - 1_000,
-          `Expected original load timestamp before reject, got ${ts} vs reject ${rejectAt}`,
+          ts >= loadStart - 500 && ts <= rejectAt - 1_000,
+          `Expected original queue timestamp before reject, got ${ts} vs reject ${rejectAt}`,
         );
         await assertNoPostHogStorage(page, "reject within 10s");
         console.log("PASS: reject 5s after load");
@@ -1710,7 +1716,6 @@ function consentScenarios(browser, baseUrl) {
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadEnd = Date.now();
         await waitForCookieYesFirstVisitEvents(page);
         await page.waitForTimeout(500);
         assert.deepEqual(capturedEvents, []);
@@ -1746,8 +1751,8 @@ function consentScenarios(browser, baseUrl) {
         assert.equal(capturedEvents[0].pathname, "/docs");
         const ts = Date.parse(capturedEvents[0].timestamp);
         assert.ok(
-          ts >= loadStart - 500 && ts <= loadEnd + 500 && ts <= exitAt - 800,
-          `Expected original load timestamp on ${exitKind}, got ${ts} vs exit ${exitAt}`,
+          ts >= loadStart - 500 && ts <= exitAt - 800,
+          `Expected original queue timestamp on ${exitKind}, got ${ts} vs exit ${exitAt}`,
         );
 
         const storage = await assertNoPostHogStorage(page, exitKind);
@@ -1771,9 +1776,10 @@ function consentScenarios(browser, baseUrl) {
       try {
         const loadStart = Date.now();
         await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
-        const loadEnd = Date.now();
         const firstTitle = await page.title();
-        await page.waitForTimeout(1_000);
+        // Long enough that PostHog's init, which can land after window `load`,
+        // still finishes before the navigation that queues the second view.
+        await page.waitForTimeout(2_500);
         assert.deepEqual(capturedEvents, []);
 
         const navStart = Date.now();
@@ -1836,8 +1842,8 @@ function consentScenarios(browser, baseUrl) {
         const ts0 = Date.parse(pageviews[0].timestamp);
         const ts1 = Date.parse(pageviews[1].timestamp);
         assert.ok(
-          ts0 >= loadStart - 500 && ts0 <= loadEnd + 500,
-          `Expected first pageview timestamp near load (${loadStart}..${loadEnd}), got ${ts0}`,
+          ts0 >= loadStart - 500 && ts0 <= navStart,
+          `Expected first pageview timestamp before navigation (${loadStart}..${navStart}), got ${ts0}`,
         );
         assert.ok(
           ts1 > ts0 &&
