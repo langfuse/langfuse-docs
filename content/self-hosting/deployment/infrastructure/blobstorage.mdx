@@ -64,6 +64,8 @@ They need to be provided for the Langfuse Web and Langfuse Worker containers.
 | `LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY` |                    | Secret access key for the bucket.                                                                                     |
 | `LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE`  |                    | Whether to force path style on requests. Required for SeaweedFS and MinIO.                                            |
 
+On every backend, Langfuse can [encrypt event upload bucket objects](/self-hosting/configuration/encryption#event-upload-bucket-encryption) (EE) before upload, so the storage service and anyone with read access to the bucket only see ciphertext.
+
 ### Optional Configuration
 
 Langfuse also uses S3 for batch exports, multi-modal tracing, and multi-modal datasets.
@@ -172,6 +174,7 @@ If you use versioned buckets, delete markers and non-current versions need to be
 #### Using AWS KMS Encryption [#using-aws-kms-encryption]
 
 Amazon S3 provides server-side encryption (SSE) options to encrypt your data at rest.
+SSE lets S3 decrypt the objects; to keep event data unreadable for the storage service, use [event upload bucket encryption](/self-hosting/configuration/encryption#event-upload-bucket-encryption) (EE).
 Langfuse supports AWS KMS encryption for all S3 interactions through the following environment variables:
 
 | Variable                                  | Required / Default | Description                                                                                                         |
@@ -550,7 +553,7 @@ Ensure that the Access Key pair has the necessary permissions to access the buck
 If you believe that other providers should be documented here, please open an [issue](https://github.com/langfuse/langfuse-docs/issues)
 or a [pull request](https://github.com/langfuse/langfuse-docs/pulls) to contribute to this documentation.
 
-## Bucket Lifecycle Policies
+## Bucket Lifecycle Policies [#bucket-lifecycle-policies]
 
 Langfuse uploads raw event data to the event upload bucket on every ingestion request.
 Over time, this data accumulates and increases storage costs.
@@ -585,6 +588,15 @@ ALTER TABLE blob_storage_file_log MODIFY TTL created_at + INTERVAL <DAYS> DAY DE
 
 Where `<DAYS>` matches the configured bucket lifecycle expiration period.
 
+</Callout>
+
+### Topics temporary transcripts [#topics-transcript-expiry]
+
+[Topics](/docs/observability/features/topics) stages temporary trace transcripts under `events-dispatch/trace-transcript/` in the event-upload bucket (prefixed with `LANGFUSE_S3_EVENT_UPLOAD_PREFIX` if set). Add a lifecycle expiration rule for that path after 3 days, or set `LANGFUSE_EVENTS_DISPATCH_TRANSCRIPT_CLEANER_ENABLED=true` on the worker (requires list and delete permissions). On versioned or soft-delete buckets, expire noncurrent versions as well.
+
+<Callout type="warning">
+  These objects contain trace content. Deleting traces or projects does not
+  remove them. Only the lifecycle rule or the worker cleaner does.
 </Callout>
 
 ## Endpoint validation (SSRF defense) [#endpoint-validation]

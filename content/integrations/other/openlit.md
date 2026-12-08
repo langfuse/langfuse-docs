@@ -2,7 +2,7 @@
 title: OpenLIT Integration via OpenTelemetry
 sidebarTitle: OpenLIT
 logo: /images/integrations/openlit_icon.png
-description: Example cookbook for the OpenLIT Langfuse integration using OpenTelemetry.
+description: Instrument your LLM application with OpenLIT and send its OpenTelemetry traces to Langfuse for tracing and observability.
 category: Integrations
 ---
 

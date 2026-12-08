@@ -1,0 +1,35 @@
+---
+date: 2026-12-04
+title: Control AI Gateway model access with policies
+description: Decide which models each group, user, or API key can call in the Langfuse AI Gateway with model access policies.
+author: Tobias Wochinger
+ogImage: /images/docs/ai-gateway/access-policies.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, ShieldCheck } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now control which models teams, users, and API keys can use in the [Langfuse AI Gateway](/docs/gateway/overview) with [model access policies](/docs/gateway/features/models#model-access-policies). Give Engineering access to frontier models, keep Support on fast, low-cost models, or lock a service account key to a single approved model.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Model access policies"
+    href="/docs/gateway/features/models#model-access-policies"
+    icon={<ShieldCheck />}
+    arrow
+  />
+</Cards>

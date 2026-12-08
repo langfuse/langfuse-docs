@@ -41,7 +41,34 @@ export const productLinks: NavPanelLink[] = [
   },
   { name: "Evaluation", href: "/docs/evaluation/overview", icon: FlaskConical },
   { name: "Metrics", href: "/docs/metrics/overview", icon: BarChart2 },
-  { name: "AI Gateway", href: "/docs/gateway/overview", icon: Network },
+  { name: "AI Gateway", href: "/gateway", icon: Network },
+];
+
+export type NavCta = {
+  id: "tracing" | "gateway";
+  title: string;
+  description: string;
+  cta: string;
+  href: string;
+  badge?: string;
+};
+
+export const productCtas: NavCta[] = [
+  {
+    id: "tracing",
+    title: "AI Observability",
+    description: "Trace every prompt, tool call, latency, and cost.",
+    cta: "Learn more",
+    href: "/docs/observability/overview",
+  },
+  {
+    id: "gateway",
+    title: "AI Gateway",
+    description: "Route model calls, control access, and track spend.",
+    cta: "Learn more",
+    href: "/gateway",
+    badge: "New",
+  },
 ];
 
 export const resourcesLinks: NavPanelLink[] = [
