@@ -204,10 +204,14 @@ Langfuse v4 requires more ClickHouse grants than v3. Apply them to the `CLICKHOU
 
 ```sql
 -- Schema migrations: the v4 migrations add columns and indexes, replace views,
--- and change materialized view queries
+-- change materialized view queries and table settings, and materialize columns
 GRANT DROP VIEW ON default.* TO 'user';
 GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+
+-- Schema rewind for a rollback to v3 (see rollback and safety)
+GRANT ALTER DROP COLUMN ON default.* TO 'user';
 
 -- System table reads for event propagation, the historic backfill, and the
 -- v4 transition usage detection
@@ -509,7 +513,7 @@ migrate -source file://clickhouse/migrations/clustered \
   goto 37
 ```
 
-Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICKHOUSE_MIGRATION_SSL=true`. Version `37` is the schema version of the latest v3 releases. The rewind removes the `events` tables and recreates the tables that v4 dropped. PostgreSQL needs no changes: PostgreSQL schemas up to and including v4.82.0 are compatible with the latest v3 releases, and the v4 backfill entries stay dormant on v3 as long as `LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL` is not set to `true`. Afterwards, deploy the **latest** v3 images.
+Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICKHOUSE_MIGRATION_SSL=true`. Version `37` is the schema version of the latest v3 releases. The rewind runs the down migrations, which need the `ALTER DROP COLUMN` and `ALTER SETTINGS` grants from [ClickHouse user permissions](#clickhouse-permissions). If the rewind stops with a dirty version, follow [recover from a failed migration](/self-hosting/deployment/infrastructure/clickhouse#user-permissions-failed-migration). The rewind removes the `events` tables and recreates the tables that v4 dropped. PostgreSQL needs no changes: PostgreSQL schemas up to and including v4.82.0 are compatible with the latest v3 releases, and the v4 backfill entries stay dormant on v3 as long as `LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL` is not set to `true`. Afterwards, deploy the **latest** v3 images.
 
 **Beyond v4.82.0, restore PostgreSQL from a backup before you roll back.** Later releases change the PostgreSQL schema in ways v3 does not support: from v4.83.0, v3 can no longer create models, and from v4.84.0, it can no longer add, remove, or change organization and project memberships. Restore PostgreSQL from a backup taken on v4.82.0 or earlier, for example the [backup taken before the upgrade](#step-2-prerequisites), then rewind ClickHouse as described above and deploy the latest v3 images. PostgreSQL changes made after that backup are lost.
 
