@@ -277,6 +277,10 @@ Web shows `http://localhost:3031` as the gateway's [public URL](/self-hosting/co
 
 If you build web yourself, for example for a [custom base path](/self-hosting/configuration/custom-base-path), rebuild it from a supported release and omit `--pull always`, which would replace your image. For TLS, other settings, and key rotation, see the [AI Gateway guide](/self-hosting/configuration/ai-gateway).
 
+## Halo [#halo]
+
+The default `docker-compose.yml` supports [Halo](/self-hosting/configuration/halo) (public beta, `>=v4.28.0`) out of the box with no extra containers. Add your model provider variables, internal MCP routing (`LANGFUSE_MCP_BASE_URL=http://langfuse-web:3000` and `LANGFUSE_MCP_ALLOWED_HOSTS=langfuse-web`), and `LANGFUSE_IN_APP_AGENT_ENABLED=true` to `.env`, then recreate the containers. See the [self-hosted Halo guide](/self-hosting/configuration/halo#deployment-recipes) for the complete `.env` snippet and verification steps.
+
 ## Features
 
 Langfuse supports many configuration options and self-hosted features.
