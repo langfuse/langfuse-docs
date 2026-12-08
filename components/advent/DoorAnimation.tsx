@@ -862,12 +862,12 @@ function BenchmarkAnimation({
 
 const BUDGET_STEPS: {
   spend: number;
-  event: string;
+  event?: string;
   tone?: "warn" | "block";
 }[] = [
-  { spend: 1.4, event: "200 OK, +$1.40" },
-  { spend: 3.6, event: "200 OK, +$2.20" },
-  { spend: 5.9, event: "200 OK, +$2.30" },
+  { spend: 1.4 },
+  { spend: 3.6 },
+  { spend: 5.9 },
   { spend: 8.6, event: "Email: 85% of budget used", tone: "warn" },
   { spend: 9.6, event: "Email: 95% of budget used", tone: "warn" },
   { spend: 10, event: "Email: budget reached", tone: "warn" },
@@ -878,9 +878,13 @@ const BUDGET_STEPS: {
 /** A key's monthly spend fills up, warns, and then requests are rejected. */
 function BudgetAnimation({ limit, owner }: { limit: number; owner: string }) {
   const tick = useTick(900);
-  const step = BUDGET_STEPS[tick % BUDGET_STEPS.length];
+  const index = tick % BUDGET_STEPS.length;
+  const step = BUDGET_STEPS[index];
+  const prevSpend = index > 0 ? BUDGET_STEPS[index - 1].spend : 0;
   const spend = (step.spend / 10) * limit;
+  const delta = ((step.spend - prevSpend) / 10) * limit;
   const ratio = spend / limit;
+  const eventLabel = step.event ?? `200 OK, +$${delta.toFixed(2)}`;
 
   return (
     <Stage>
@@ -915,7 +919,144 @@ function BudgetAnimation({ limit, owner }: { limit: number; owner: string }) {
           className="adv-budget-event adv-slide-in font-mono"
           data-tone={step.tone}
         >
-          {step.event}
+          {eventLabel}
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+const REASONING_LEVELS = ["Low", "Medium", "High", "Max"] as const;
+
+/** Policy request options enforce reasoning caps and fast-mode restrictions. */
+function PolicyOptionsAnimation({
+  maxReasoning,
+  allowFastMode,
+}: {
+  maxReasoning: (typeof REASONING_LEVELS)[number];
+  allowFastMode: boolean;
+}) {
+  const tick = useTick(1800);
+  const maxIndex = REASONING_LEVELS.indexOf(maxReasoning);
+  const probes: { request: string; status: string; tone?: "block" }[] = [
+    { request: 'reasoning: "medium"', status: "200 OK" },
+    {
+      request: 'reasoning: "max"',
+      status: "400 reasoning_level_not_allowed",
+      tone: maxIndex < REASONING_LEVELS.length - 1 ? "block" : undefined,
+    },
+    {
+      request: 'speed: "fast"',
+      status: allowFastMode ? "200 OK" : "400 fast_mode_not_allowed",
+      tone: allowFastMode ? undefined : "block",
+    },
+  ];
+  const probe = probes[tick % probes.length];
+
+  return (
+    <Stage>
+      <div className="flex w-full max-w-[440px] flex-col gap-3">
+        <div className="adv-field justify-between">
+          <span className="text-[12px] font-medium">Allow fast mode</span>
+          <span className={cn("adv-switch", allowFastMode && "adv-switch-on")}>
+            <span />
+          </span>
+        </div>
+        <div className="adv-field flex-wrap justify-between gap-2">
+          <span className="text-[12px] font-medium">Limit reasoning</span>
+          <div className="flex items-center gap-1 font-mono text-[11px]">
+            {REASONING_LEVELS.map((level, i) => {
+              const blocked = i > maxIndex;
+              const selected = i === maxIndex;
+              return (
+                <span
+                  key={level}
+                  className={cn(
+                    "rounded px-2 py-0.5 border border-line-structure",
+                    selected &&
+                      "border-line-cta bg-surface-1 font-semibold text-text-primary",
+                    blocked && "opacity-40 line-through",
+                  )}
+                >
+                  {level}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <div className="min-h-[3.75rem] sm:min-h-[2.25rem]">
+          <div
+            key={`probe-${tick}`}
+            className="adv-budget-event adv-slide-in inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono"
+            data-tone={probe.tone}
+          >
+            <span className="text-text-tertiary">{probe.request}</span>
+            <span>{probe.status}</span>
+          </div>
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+/** Decision-model guardrails score yes/no questions against thresholds. */
+function DecisionGuardrailAnimation({
+  prompt,
+  checks,
+}: {
+  prompt: string;
+  checks: { question: string; score: number; threshold: number }[];
+}) {
+  const phase = useTick(1300) % 4;
+  const scored = phase >= 1;
+  const blocked =
+    phase >= 2 && checks.some((check) => check.score >= check.threshold);
+
+  return (
+    <Stage className="p-3 sm:p-4">
+      <div className="flex w-full max-w-[480px] flex-col gap-2.5">
+        <div className="adv-guard-card adv-guard-active">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold">Decision model</span>
+            <span className="adv-guard-live">Live</span>
+          </div>
+          <div className="adv-guard-prompt font-mono" data-blocked={blocked}>
+            {prompt}
+          </div>
+          <div className="flex flex-col gap-2 pt-1">
+            {checks.map((check) => {
+              const flagged = scored && check.score >= check.threshold;
+              return (
+                <div key={check.question} className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="truncate text-text-secondary">
+                      {check.question}
+                    </span>
+                    <span className="shrink-0 font-mono tabular-nums text-text-tertiary">
+                      {scored ? check.score.toFixed(2) : "0.00"} /{" "}
+                      {check.threshold.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="adv-budget-track h-2" data-full={flagged}>
+                    <div
+                      className="adv-budget-bar"
+                      style={{
+                        width: scored ? `${check.score * 100}%` : "0%",
+                      }}
+                    />
+                    <span
+                      className="adv-budget-mark"
+                      style={{ left: `${check.threshold * 100}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="adv-guard-result" data-visible={blocked}>
+            <span className="font-mono">400 guardrail_blocked</span>:
+            probability threshold exceeded
+          </div>
         </div>
       </div>
     </Stage>
@@ -1046,5 +1187,16 @@ export function DoorAnimation({ spec }: { spec: DoorAnimationSpec }) {
       return <BudgetAnimation limit={spec.limit} owner={spec.owner} />;
     case "benchmark":
       return <BenchmarkAnimation metrics={spec.metrics} />;
+    case "policyOptions":
+      return (
+        <PolicyOptionsAnimation
+          maxReasoning={spec.maxReasoning}
+          allowFastMode={spec.allowFastMode}
+        />
+      );
+    case "decisionGuardrail":
+      return (
+        <DecisionGuardrailAnimation prompt={spec.prompt} checks={spec.checks} />
+      );
   }
 }
