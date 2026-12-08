@@ -1,29 +1,29 @@
 ---
-title: "How to track LLM cost per user, team, and API key with an AI gateway"
-seoTitle: "AI Gateway Cost Tracking: LLM Cost per User, Team, and API Key"
-description: "Track LLM cost per user, team, and API key with an AI gateway: what the gateway has to record, how gateways compare, and the setup in the Langfuse AI Gateway."
+title: "How to track LLM cost per user, team, and gateway API key"
+seoTitle: "AI Gateway Cost Tracking: Cost per User, Team, and Key"
+description: "Track LLM cost per user, team, and gateway API key with an AI gateway: what the gateway has to record, how gateways compare, and the Langfuse setup."
 tags: [guide]
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
-# How to track LLM cost per user, team, and API key with an AI gateway
+# How to track LLM cost per user, team, and gateway API key
 
-A provider invoice shows one number per API key. It doesn't say which developer, team, or feature spent it. An AI gateway can, because every request passes through it with a key that belongs to someone. Whether the breakdown is useful depends on how the gateway models keys and owners.
+A provider invoice shows one number per provider key. It doesn't say which developer, team, or feature spent it. An AI gateway can, because every request passes through it with a key that belongs to someone. Whether the breakdown is useful depends on how the gateway models keys and owners.
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** Cost per user, team, and API key needs three things from a gateway: a key per person and per service, an owner and team recorded with each key, and the cost of each call computed from the tokens the provider reports. In the [Langfuse AI Gateway](/docs/gateway/overview), user keys attribute spend to their owner, key metadata adds the team or cost center, and every call is a trace, so you can also see what the money was spent on. Budgets cap spend at each of those levels.
+**TL;DR:** Cost per user, team, and gateway API key needs three things from a gateway: a key per person and per service, an owner and team recorded with each key, and the cost of each call computed from the tokens the provider reports. In the [Langfuse AI Gateway](/docs/gateway/overview), user keys attribute spend to their owner, key metadata adds the team or cost center, and every call is a trace, so you can also see what the money was spent on. Budgets cap spend at each of those levels.
 
 ## What the gateway has to record [#requirements]
 
-| Dimension | What it takes                                                                      |
-| --------- | ---------------------------------------------------------------------------------- |
-| API key   | The gateway issues its own keys and logs the key with each request                 |
-| User      | Keys belong to a person, or the client sends a user ID the gateway trusts          |
-| Team      | Keys or users carry a team or cost center that can be changed in one place         |
-| Cost      | Token usage from the provider response, priced per model, including cached tokens  |
-| Purpose   | Enough of the request to tell what it was for: the application, session, or prompt |
+| Dimension   | What it takes                                                                      |
+| ----------- | ---------------------------------------------------------------------------------- |
+| Gateway key | The gateway issues its own keys and logs the key with each request                 |
+| User        | Keys belong to a person, or the client sends a user ID the gateway trusts          |
+| Team        | Keys or users carry a team or cost center that can be changed in one place         |
+| Cost        | Token usage from the provider response, priced per model, including cached tokens  |
+| Purpose     | Enough of the request to tell what it was for: the application, session, or prompt |
 
 Most gateways cover the first four. The last one is what separates a spend report from an answer to "why did this double last week".
 
