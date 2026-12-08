@@ -48,6 +48,8 @@ from openai import (
 client = OpenAI(
     base_url=os.environ["LANGFUSE_GATEWAY_HOST"] + "/openai/v1",
     api_key=os.environ["LANGFUSE_GATEWAY_KEY"],
+    timeout=30,  # fail fast so the backup is tried within seconds
+    max_retries=1,
 )
 
 # Model IDs are <connection>:<model>, in priority order

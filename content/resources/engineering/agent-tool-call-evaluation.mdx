@@ -64,10 +64,12 @@ def evaluate(ctx):
         )
 
     matched = sum(is_matched(call) for call in expected)
+    # Items that expect no tool call pass when the agent made none
+    argument_match = matched / len(expected) if expected else float(not actual)
 
     return EvaluationResult(scores=[
         Score(name="right_tools", value=right_tools, data_type="BOOLEAN"),
-        Score(name="argument_match", value=matched / len(expected), data_type="NUMERIC"),
+        Score(name="argument_match", value=argument_match, data_type="NUMERIC"),
         Score(name="tool_call_count", value=len(actual), data_type="NUMERIC"),
     ])
 ```

@@ -80,6 +80,8 @@ dataset = langfuse.get_dataset("support-rag-cases")
 def recall_at_k(*, output, expected_output, **kwargs):
     relevant = set(expected_output["relevant_document_ids"])
     retrieved = set(output["document_ids"])
+    if not relevant:  # unanswerable question: nothing to retrieve
+        return Evaluation(name="recall_at_k", value=1.0)
     return Evaluation(name="recall_at_k", value=len(relevant & retrieved) / len(relevant))
 
 

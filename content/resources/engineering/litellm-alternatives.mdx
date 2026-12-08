@@ -66,10 +66,12 @@ export LANGFUSE_GATEWAY_HOST="https://gateway.cloud.langfuse.com"
 export OPENAI_BASE_URL="$LANGFUSE_GATEWAY_HOST/openai/v1"
 export OPENAI_API_KEY="$LANGFUSE_GATEWAY_KEY"
 
-# Anthropic SDKs and Claude Code
+# Anthropic SDKs
 export ANTHROPIC_BASE_URL="$LANGFUSE_GATEWAY_HOST/anthropic"
 export ANTHROPIC_API_KEY="$LANGFUSE_GATEWAY_KEY"
 ```
+
+Coding agents have their own variables, see the guides for [Claude Code](/integrations/developer-tools/claude-code-gateway) and [Codex](/integrations/developer-tools/codex-gateway).
 
 [Model IDs](/docs/gateway/features/models#model-ids) have the form `<connection>:<model>`, so a LiteLLM alias such as `gpt-team-a` becomes, for example, `openai-prod:<model>`.
 
