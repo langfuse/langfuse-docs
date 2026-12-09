@@ -1,0 +1,91 @@
+---
+title: "SinoGate Integration"
+sidebarTitle: SinoGate
+description: "Trace calls to SinoGate, an OpenAI-compatible gateway for Chinese foundation models, with Langfuse, and use SinoGate in the Playground and LLM-as-a-Judge."
+---
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+# SinoGate Integration
+
+In this guide, we'll show you how to integrate [Langfuse](/) with [SinoGate](https://sinogate.ai).
+
+> **What is SinoGate?** [SinoGate](https://sinogate.ai) is an OpenAI-compatible API gateway for Chinese foundation models, including DeepSeek, Qwen, GLM, and Kimi. Applications call it through the OpenAI API format by changing the base URL and API key.
+
+> **What is Langfuse?** [Langfuse](/) is an open source AI engineering platform that helps teams trace LLM calls, monitor performance, and debug issues in their AI applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+Since SinoGate uses the OpenAI API schema, you can use Langfuse's native integration with the OpenAI SDK ([Python](/integrations/model-providers/openai-py)) to trace SinoGate calls, and add SinoGate as an [LLM connection](/docs/administration/llm-connection) for the Playground and LLM-as-a-Judge evaluations.
+
+## Integration options
+
+- [Trace SinoGate calls with the OpenAI SDK](#sdk): for application code that calls SinoGate.
+- [Use SinoGate in the Playground and LLM-as-a-Judge](#llm-connection): for LLM connections configured in the Langfuse UI.
+
+## 1. Trace SinoGate calls with the OpenAI SDK [#sdk]
+
+```bash
+pip install langfuse openai
+```
+
+```python
+import os
+
+# Set your Langfuse API keys
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
+os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..."
+os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"  # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+# Set your SinoGate API key
+os.environ["SINOGATE_API_KEY"] = "sk-sg-..."
+```
+
+Use the [Langfuse OpenAI SDK wrapper](/integrations/model-providers/openai-py) to log SinoGate calls as generations in Langfuse:
+
+- The `base_url` is set to SinoGate's API endpoint, `https://api.sinogate.ai/v1`.
+- The API key is read from the `SINOGATE_API_KEY` environment variable.
+- `model` is a SinoGate model ID, for example `qwen4-max`.
+
+```python
+# Import the Langfuse OpenAI SDK wrapper
+from langfuse.openai import OpenAI
+
+# Create an OpenAI client with SinoGate's base URL
+client = OpenAI(
+    api_key=os.environ["SINOGATE_API_KEY"],
+    base_url="https://api.sinogate.ai/v1",
+)
+
+# Make a chat completion request
+response = client.chat.completions.create(
+    model="qwen4-max",
+    messages=[
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": "Tell me a fun fact about pineapples."},
+    ],
+    name="sinogate-fun-fact",  # Optional: name of the generation in Langfuse
+)
+
+# Print the assistant's reply
+print(response.choices[0].message.content)
+```
+
+## 2. Use SinoGate in the Playground and LLM-as-a-Judge [#llm-connection]
+
+SinoGate can be used as an [LLM connection](/docs/administration/llm-connection#connecting-via-a-gateway) for the Playground and LLM-as-a-Judge evaluations:
+
+1. Navigate to **Project Settings** > **LLM Connections** and click **Add new LLM API key**.
+2. Select **OpenAI** as the provider.
+3. Enter your SinoGate API key (`sk-sg-...`).
+4. Under **Advanced Settings**, set the **Base URL** to `https://api.sinogate.ai/v1`.
+5. Add the SinoGate model IDs you want to use under **Custom models**, for example `qwen4-max`, `glm-5.4`, `deepseek-v4-1-flash-261017`, and `kimi-k3.1-pro`.
+
+## Model IDs
+
+Use the model ID exactly as listed by SinoGate. The current list is returned by `GET https://api.sinogate.ai/v1/models` or shown on the [SinoGate models page](https://sinogate.ai/models).
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
