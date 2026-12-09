@@ -1,0 +1,212 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace CockroachDB Vector Search and Agent Memory with Langfuse
+sidebarTitle: CockroachDB
+logo: /images/integrations/cockroachdb_icon.svg
+description: Build a retrieval agent on CockroachDB with LangChain and trace its vector search, conversation memory, sessions and scores with Langfuse.
+category: Integrations
+logoAppearance: dark
+---
+
+# Use CockroachDB with Langfuse
+
+This notebook builds a small question-answering agent that keeps its vectors and its conversation memory in **CockroachDB**, and traces every turn with **Langfuse**. You will see which documents were retrieved from CockroachDB, what went to the model and what it cost, with the turns of one conversation grouped into a session.
+
+> **What is CockroachDB?** [CockroachDB](https://www.cockroachlabs.com/) is a distributed SQL database that speaks the PostgreSQL wire protocol and stores embeddings in `VECTOR` columns. The [`langchain-cockroachdb`](https://github.com/cockroachdb/langchain-cockroachdb) package builds a LangChain vector store and a LangGraph checkpointer on it, among other things.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM engineering platform that helps teams trace, debug, and evaluate their LLM applications.
+
+This guide comes from the langchain-cockroachdb project. Its documentation has [the same walkthrough](https://cockroachdb.github.io/langchain-cockroachdb/guides/langfuse/) with a script that also runs without API keys.
+
+<Steps>
+## Step 1: Install Dependencies
+
+You need Python 3.11 or later.
+
+```python
+%pip install langfuse langchain langchain-openai langgraph langchain-cockroachdb -U
+```
+
+## Step 2: Set Up Environment Variables
+
+Get your Langfuse keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or set up [self-hosting](https://langfuse.com/self-hosting).
+
+You also need an OpenAI API key and a CockroachDB cluster, v25.4 or later. A [CockroachDB Cloud](https://cockroachlabs.cloud/) cluster works, and so does a single node on your machine (`cockroach start-single-node --insecure`). Put its connection string in `COCKROACHDB_URL`. For a Cloud cluster, the console's Connect dialog shows the connection string and the command that downloads its CA certificate.
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://langfuse.com/cloud
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+os.environ.setdefault("OPENAI_API_KEY", "sk-proj-...");  # chat model and embeddings
+os.environ.setdefault("COCKROACHDB_URL", "cockroachdb://root@localhost:26257/defaultdb?sslmode=disable");  # your cluster's connection string
+```
+
+With the environment variables set, initialize the Langfuse client. `get_client()` picks up the env vars above and returns a client bound to your project.
+
+```python
+from langfuse import get_client
+
+langfuse = get_client()
+
+# Verify connection
+if langfuse.auth_check():
+    print("Langfuse client is authenticated and ready!")
+else:
+    print("Authentication failed. Please check your credentials and host.")
+```
+
+## Step 3: Create the Langfuse Callback Handler
+
+Langfuse traces LangChain and LangGraph through a [callback handler](https://langfuse.com/integrations/frameworks/langchain). Pass it in the `config` of a call and everything that call does is recorded as one trace.
+
+```python
+from langfuse.langchain import CallbackHandler
+
+langfuse_handler = CallbackHandler()
+```
+
+## Step 4: Build a Vector Store on CockroachDB
+
+`langchain-cockroachdb` keeps documents and their embeddings in a CockroachDB table with a `VECTOR` column. Create the table, load a few documents, and turn the store into a retriever. The name you give the retriever is what its span is called in a trace.
+
+```python
+from langchain_openai import OpenAIEmbeddings
+
+from langchain_cockroachdb import AsyncCockroachDBVectorStore, CockroachDBEngine
+
+COCKROACHDB_URL = os.environ["COCKROACHDB_URL"]
+TABLE_NAME = "langfuse_demo_docs"
+
+engine = CockroachDBEngine.from_connection_string(COCKROACHDB_URL)
+await engine.ainit_vectorstore_table(
+    table_name=TABLE_NAME,
+    vector_dimension=1536,
+    drop_if_exists=True,
+)
+
+vectorstore = AsyncCockroachDBVectorStore(
+    engine=engine,
+    embeddings=OpenAIEmbeddings(model="text-embedding-3-small"),
+    collection_name=TABLE_NAME,
+)
+await vectorstore.aadd_texts(
+    [
+        "CockroachDB is a distributed SQL database that speaks the PostgreSQL wire protocol.",
+        "By default CockroachDB keeps three replicas of every range and uses Raft consensus, "
+        "so a cluster of three or more nodes can lose one without losing data.",
+        "A multi-region CockroachDB database can pin each row to a home region with "
+        "REGIONAL BY ROW tables, which keeps data close to the people who use it.",
+        "CockroachDB stores embeddings in VECTOR columns and can index them for "
+        "approximate nearest-neighbor search.",
+        "CockroachDB runs transactions at serializable isolation by default. A transaction that "
+        "cannot be serialized is retried, by the database when it can and by the client otherwise.",
+    ]
+)
+
+retriever = vectorstore.as_retriever(name="CockroachDB retriever", search_kwargs={"k": 2})
+```
+
+## Step 5: Build the Agent
+
+The agent is a LangGraph graph with one node: it searches CockroachDB for context, then asks the model. `AsyncCockroachDBSaver` is the checkpointer, so the conversation is saved in CockroachDB after every turn and loaded again at the start of the next one.
+
+```python
+import uuid
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
+from langchain_openai import ChatOpenAI
+from langgraph.graph import START, MessagesState, StateGraph
+
+from langchain_cockroachdb import AsyncCockroachDBSaver
+
+model = ChatOpenAI(model="gpt-5-mini")
+
+
+async def answer(state: MessagesState, config: RunnableConfig) -> dict[str, Any]:
+    question = str(state["messages"][-1].content)
+    docs = await retriever.ainvoke(question, config)
+    context = "\n".join(doc.page_content for doc in docs)
+    prompt = SystemMessage(f"Answer briefly, using this context where it helps:\n{context}")
+    reply = await model.ainvoke([prompt, *state["messages"]], config)
+    return {"messages": [reply]}
+
+
+graph = StateGraph(MessagesState)
+graph.add_node("answer", answer)
+graph.add_edge(START, "answer")
+
+# Create the checkpoint tables. Running this again is harmless.
+async with AsyncCockroachDBSaver.from_conn_string(COCKROACHDB_URL) as checkpointer:
+    await checkpointer.setup()
+```
+
+## Step 6: Ask a Question
+
+One id names both the LangGraph thread and the Langfuse [session](https://langfuse.com/docs/observability/features/sessions), so the turns that share memory in CockroachDB are the turns Langfuse groups together. `propagate_attributes` adds the session, a user id and tags to the trace.
+
+```python
+from langfuse import propagate_attributes
+
+# One id for the LangGraph thread and the Langfuse session
+session_id = f"thread-{uuid.uuid4().hex[:8]}"
+config = {"configurable": {"thread_id": session_id}, "callbacks": [langfuse_handler]}
+
+
+async def ask(question: str) -> str:
+    """Run one turn: load the conversation from CockroachDB, answer, save it back."""
+    async with AsyncCockroachDBSaver.from_conn_string(COCKROACHDB_URL) as checkpointer:
+        agent = graph.compile(checkpointer=checkpointer)
+        with propagate_attributes(
+            user_id="demo-user",
+            session_id=session_id,
+            tags=["cockroachdb", "langchain"],
+        ):
+            result = await agent.ainvoke({"messages": [HumanMessage(question)]}, config)
+    return result["messages"][-1].content
+
+
+print(await ask("What happens to my data when a CockroachDB node fails?"))
+```
+
+## Step 7: Continue the Conversation
+
+`ask` opens a new database connection every time, so the first turn is not sitting in Python's memory. The follow-up below can only be answered because the checkpointer reads that turn back from CockroachDB.
+
+```python
+print(await ask("What did I just ask you about?"))
+```
+
+## Step 8: Score the Trace
+
+A [score](https://langfuse.com/docs/evaluation/evaluation-methods/scores-via-sdk) attaches a rating to a trace, for example a thumbs-up from the person who asked. The handler remembers the id of the last trace it recorded.
+
+```python
+langfuse.create_score(
+    trace_id=langfuse_handler.last_trace_id,
+    name="user-feedback",
+    value=1,
+    data_type="NUMERIC",
+)
+
+# Send whatever is still queued before the notebook stops
+langfuse.flush()
+```
+
+## Step 9: View Traces in Langfuse
+
+Open your Langfuse project. Each question is one trace: the `LangGraph` run, the `answer` node, the `CockroachDB retriever` span with the documents it returned, and the `ChatOpenAI` generation with its tokens and cost. Both traces are in one session and tagged `cockroachdb`, and the second one carries the `user-feedback` score.
+
+![Example CockroachDB trace in Langfuse](https://langfuse.com/images/cookbook/integration-cockroachdb/cockroachdb-example-trace.png)
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
