@@ -52,6 +52,14 @@ These are the requirements that come up once more than one team uses the gateway
 - **Your own provider accounts.** Connections use your keys for the [supported providers](/docs/gateway/features/models#supported-providers), so negotiated pricing, committed spend, and data processing agreements stay in place.
 - **An answer to "what was this spent on".** Every call is a trace with user, model, tokens, and cost, in the [AI spend dashboard](/docs/gateway/features/analytics).
 
+<Frame fullWidth>
+  ![Langfuse AI Gateway budgets page showing organization, per-user, and per-key spend limits](/images/docs/ai-gateway/budgets.png)
+</Frame>
+
+<Frame fullWidth>
+  ![Model access policies in the Langfuse AI Gateway restricting available models per group](/images/docs/ai-gateway/access-policies.png)
+</Frame>
+
 ## Use OpenRouter behind the Langfuse AI Gateway [#openrouter-connection]
 
 The two are not exclusive. Add OpenRouter as a provider connection and developers call its models with a Langfuse gateway key and a model ID such as `openrouter:openai/<model>`. Langfuse handles keys, budgets, policies, and tracing; OpenRouter supplies the model catalog and provider failover.

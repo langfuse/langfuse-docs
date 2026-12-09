@@ -37,6 +37,14 @@ Details are from each project's repository and docs, checked December 2026.
 - **Observability.** Portkey has request logs and analytics. In Langfuse, gateway calls are traces in the same project as your application traces, so [evaluations](/docs/evaluation/overview), annotation, and dashboards apply to them, and SDK or OpenTelemetry spans merge into the same trace.
 - **Reliability.** Portkey has retries, fallbacks, load balancing, and caching. The Langfuse AI Gateway has none of these yet.
 
+<Frame fullWidth>
+  ![Langfuse AI Gateway guardrails page with built-in PII, secret, and regex rules](/images/docs/ai-gateway/guardrails.png)
+</Frame>
+
+<Frame fullWidth>
+  ![Gateway session trace in Langfuse showing model responses, tool calls, token usage, and cost](/images/docs/ai-gateway/tracing-session.png)
+</Frame>
+
 <Callout type="info">
   If fallbacks or caching are a hard requirement today, keep a routing gateway
   for that traffic. See [provider

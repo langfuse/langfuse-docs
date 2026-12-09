@@ -70,6 +70,10 @@ Don't fall back on `400` or `401` errors. A malformed request or a wrong key fai
 
 To fall back to a different model family, such as from an OpenAI model to Claude, call the second provider with its own SDK in the `except` branch and test the prompt on both models first. A prompt tuned for one model often behaves differently on another, see [evaluate the fallback](#evaluate).
 
+<Frame fullWidth>
+  ![Langfuse trace showing an errored openai-prod:gpt-4.1 attempt falling back to azure-prod:gpt-4.1 within the same complete span](/images/resources/engineering/llm-provider-fallback-trace.png)
+</Frame>
+
 ## Fallback in a gateway [#gateway]
 
 A gateway with a router applies the same logic to every client, including ones you can't change. Three common configurations:

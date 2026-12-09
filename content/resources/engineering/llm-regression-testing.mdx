@@ -192,6 +192,10 @@ The action installs the latest Langfuse SDK by default and requires Python SDK v
 
 With `on: pull_request`, every PR that touches the application gets a scored verdict before review. Marking the job as a required status check in branch protection makes the gate binding: a regression cannot merge.
 
+<Frame fullWidth>
+  ![GitHub pull request comment posted by langfuse/experiment-action showing run-level scores, item results, and links to Langfuse](/images/changelog/2026-05-05-experiment-ci-cd.png)
+</Frame>
+
 ## Run the gate in pytest or Vitest on other CI systems
 
 The GitHub Action is a convenience wrapper, not a requirement. On GitLab CI, Jenkins, CircleCI, or any other runner, the same `run_experiment` call works inside your existing test framework: run the experiment in a pytest or Vitest test, read the run-level score from `result.run_evaluations`, and assert it against the threshold. A failing assertion fails the suite, and the suite fails the pipeline. Our guide to [testing LLM applications](/blog/2025-10-21-testing-llm-applications) walks through the full pytest setup, including local datasets for gates that should not depend on any network fetch.
@@ -236,7 +240,15 @@ The promotion itself can be locked down. [Protected prompt labels](/docs/prompt-
 
 Every gate run against a Langfuse dataset is recorded as a dataset run, so the history accumulates automatically. The experiment comparison view shows runs side by side: aggregate scores per run, per-item outputs, and which specific items regressed between two runs. When the PR comment says `avg_reference_correctness` dropped from 0.86 to 0.71, the comparison view answers the follow-up question of which ten items broke and what the outputs looked like. CI metadata attached by the action (commit SHA, branch, actor) makes each run traceable to the change that produced it.
 
+<Frame fullWidth>
+  ![Experiment comparison view in Langfuse showing score changes across runs alongside a side-by-side trace peek view](/images/docs/experiment-comparison-peek-view.png)
+</Frame>
+
 The gate only covers inputs you thought to test, so pair it with an online complement. Sampled LLM-as-a-judge evaluators score a percentage of production traffic, and [alerts](/docs/observability/features/alerts) (available on Langfuse Cloud and self-hosted v4+) fire on those score metrics with warning and alert thresholds, routing breaches to Slack, webhooks, or a GitHub Actions trigger. The offline gate stops regressions you can reproduce; alerts catch the ones production finds for you.
+
+<Frame fullWidth>
+  ![Langfuse alerts list monitoring production score, latency, and cost metrics with Slack and webhook notifications](/images/docs/monitors-list.png)
+</Frame>
 
 ## Building the golden dataset the gate runs against
 

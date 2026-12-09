@@ -66,6 +66,10 @@ def answer(question: str) -> dict:
 
 The `retriever` [observation type](/docs/observability/features/observation-types) lets evaluators filter to exactly these steps.
 
+<Frame fullWidth>
+  ![RAG trace in Langfuse with separate retrieve and generate spans, retrieved context chunks, and step-level recall_at_k, context_relevance, faithfulness, and answer_relevance scores](/images/resources/engineering/rag-evaluation-trace.png)
+</Frame>
+
 ## Evaluate retrieval quality [#retrieval]
 
 **With labels.** If a dataset item lists the documents that contain the answer, retrieval quality is arithmetic. Recall@k is the share of relevant documents that appear in the top k results:
