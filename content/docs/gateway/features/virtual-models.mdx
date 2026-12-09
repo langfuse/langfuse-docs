@@ -10,18 +10,18 @@ import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 
 <AiGatewayBetaCallout />
 
-A virtual model exposes one model ID (`router:<slug>`) that routes across multiple models, connections, and providers. Within a step, weighted load balancing picks one target; on a retryable failure, the gateway advances to the next fallback step.
+A virtual model exposes one model ID (`route:<slug>`) that routes across multiple models, connections, and providers. Within a step, weighted load balancing picks one target; on a retryable failure, the gateway advances to the next fallback step.
 
 Organization owners and admins manage virtual models under **AI Gateway → Connections & Models → Virtual models**. Anyone with gateway access can inspect configured virtual models and their access status under **AI Gateway → Connections & Models → Models** by selecting **Virtual models** in the **Connection** filter, or via the `/models` [REST API](/docs/gateway/features/rest-api#routes) endpoints.
 
 <Frame fullWidth>
-  ![Edit virtual model dialog for router:coding-v2 showing a primary step with a 70/30 weighted split between two models and a fallback step](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
+  ![Edit virtual model dialog for route:coding-v2 showing a primary step with a 70/30 weighted split between two models and a fallback step](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
 </Frame>
 
 ## Create a virtual model [#create-a-virtual-model]
 
 1. Go to **AI Gateway → Connections & Models → Virtual models** and select **Add virtual model**.
-2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters). Clients pass `router:<slug>` as the model ID.
+2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters). Clients pass `route:<slug>` as the model ID.
 3. Configure up to **5** ordered routing steps. Each step holds **1 to 5** target models from any of your organization's connections and providers. When a step has multiple models, assign integer weights totaling `100%`.
 
 All target models in a virtual model must support at least one common [API format](/docs/gateway/concepts#routing) (OpenAI Responses, OpenAI Chat Completions, OpenAI Decisions, OpenAI Embeddings, or Anthropic Messages). The gateway does not translate between formats.
@@ -44,7 +44,7 @@ An organization can have up to **200** virtual models. Creating, editing, and de
 
 Virtual models work with [model access policies](/docs/gateway/features/models#model-access-policies) and [per-key model restrictions](/docs/gateway/features/models#restrict-models-per-key) just like connection models.
 
-- **Patterns:** Match virtual models with `router:<slug>`, `router:*`, or `*`, and exclude them with `-router:<slug>` or `-router:*`.
+- **Patterns:** Match virtual models with `route:<slug>`, `route:*`, or `*`, and exclude them with `-route:<slug>` or `-route:*`.
 - **Request options:** Policy [request options](/docs/gateway/features/models#request-options) (**Allow fast mode** and **Limit reasoning level**) apply to matching virtual models.
 - **Pricing and budgets:** When a matching policy has **Only allow models with a price** enabled, or when a [budget](/docs/gateway/features/budgets) applies to the caller, unpriced targets (models without a Langfuse [price](/docs/observability/features/token-and-cost-tracking) on providers that don't report billed cost) are filtered out of the routing plan. If no priced targets remain, the request is rejected (`403 model_not_allowed` for a policy check, or `400 spend_limit_unpriced_model` for a budget). Spend is charged against budgets using the target that served the response.
 
@@ -54,7 +54,7 @@ Every call through a virtual model records the target that handled it (`langfuse
 
 | Metadata key                       | Value                                                         |
 | ---------------------------------- | ------------------------------------------------------------- |
-| `langfuse.gateway.virtual_model`   | The virtual model ID (`router:<slug>`)                        |
+| `langfuse.gateway.virtual_model`   | The virtual model ID (`route:<slug>`)                         |
 | `langfuse.gateway.routing.attempt` | The 1-based attempt number (`1`, `2`, …) that handled the run |
 
 When an earlier step fails before a fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
