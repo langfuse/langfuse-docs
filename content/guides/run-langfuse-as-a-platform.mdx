@@ -33,7 +33,7 @@ You have organization `Owner` or `Admin` access on Langfuse Cloud or a [self-hos
 In almost every setup, **keep your company in a single Langfuse organization** and separate teams and environments with projects:
 
 - **Langfuse Cloud**: Each subscription belongs to one organization in one [data region](/security/data-regions). Put all teams into that organization unless data residency or separate billing requires a separate Cloud subscription.
-- **Self-hosted**: You can create multiple organizations (in the UI or via the [Instance Management API](/self-hosting/administration/instance-management-api)), **but the best practice is to use as few organizations as possible — ideally one**. [SSO](/docs/administration/authentication-and-sso), [SCIM](/docs/administration/scim-and-org-api), [shared LLM connections](/docs/administration/llm-connection#organization-and-project-connections), and [shared model prices](/docs/observability/features/token-and-cost-tracking#infer) are configured per organization, so extra organizations duplicate that setup. Only split into a separate organization when an independent subsidiary, client, or business unit needs its own `Owner` and `Admin` operators who must not have access to other groups' projects.
+- **Self-hosted**: You can create multiple organizations (in the UI or via the [Instance Management API](/self-hosting/administration/instance-management-api)), **but the best practice is to use as few organizations as possible — ideally one**. [SSO](/docs/administration/authentication-and-sso), [SCIM](/docs/administration/scim-and-org-api), [shared LLM connections](/docs/administration/llm-connection#organization-and-project-connections), and [shared model prices](/docs/observability/features/token-and-cost-tracking#organization-model-definitions) are configured per organization, so extra organizations duplicate that setup. Only split into a separate organization when an independent subsidiary, client, or business unit needs its own `Owner` and `Admin` operators who must not have access to other groups' projects.
 
 Within that organization, keep related work in as few projects as your access and retention rules allow. Prompts, skills, datasets, evaluators, and dashboards live inside a single project, so splitting a team's work across projects means promoting or duplicating those assets between them.
 
@@ -71,7 +71,7 @@ Manage [project API keys](/docs/administration/rbac#api-key-permissions) separat
 Standardize platform guardrails once so teams can start immediately, while leaving prompts, datasets, and evaluation criteria to each application team:
 
 - **Model connections**: Add shared provider keys as [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) so new projects inherit them for the Playground and [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge). Projects can override a connection when they need a dedicated provider account. To route application model calls centrally, set up the [AI Gateway](/docs/gateway/get-started/admin-setup).
-- **Model cost definitions**: Define custom models or negotiated provider rates centrally in **Organization Settings → Models** (or via the [Organization Models API](https://api.reference.langfuse.com/#tag/organizationmodels)) so every project inherits consistent [cost tracking](/docs/observability/features/token-and-cost-tracking#infer). Resolution follows **project → organization → Langfuse defaults**, so individual projects can still override a price when needed.
+- **Model cost definitions**: Define custom models or negotiated provider rates centrally in **Organization Settings → Models** (or via the [Organization Models API](https://api.reference.langfuse.com/#tag/organizationmodels)) so every project inherits consistent [organization model definitions](/docs/observability/features/token-and-cost-tracking#organization-model-definitions). Resolution follows **project → organization → Langfuse defaults**, so individual projects can still override a price when needed.
 - **Data retention**: Set [retention](/docs/administration/data-retention) on each project when you create it, such as 30 days for non-production and 90 days for production. New projects do not inherit an organization-wide retention period, and project retention does not delete saved dataset items or audit logs.
 - **Tracing starter**: Give teams a reference snippet built on the [tracing quickstart](/docs/observability/get-started) that sets `environment`, `release`, root input and output, and [masking](/docs/observability/features/masking) before telemetry leaves the application.
 
@@ -89,7 +89,7 @@ On Langfuse Cloud, pass an Organization API key created in Organization Settings
 </Tab>
 <Tab>
 
-Call the [SCIM and Organization Management APIs](/docs/administration/scim-and-org-api) with HTTP Basic Auth using an Organization API key:
+Call the [SCIM and Organization Management APIs](/docs/administration/scim-and-org-api) with the secret key of an organization API key as a Bearer token (`Authorization: Bearer sk-lf-...`):
 
 1. **Create the project with retention**: check existing projects via `GET /api/public/organizations/projects` so retries stay idempotent, then call `POST /api/public/projects`:
 
@@ -110,7 +110,7 @@ Call the [SCIM and Organization Management APIs](/docs/administration/scim-and-o
    }
    ```
 
-3. **Deliver credentials and optional evaluators**: create a project key via `POST /api/public/projects/{projectId}/apiKeys` and store it in the team's secret manager. If you seed starter [evaluators and rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api) with a project key, create rules with `enabled: false` and explicit filters and sampling so the team reviews cost and accuracy before enabling them.
+3. **Deliver credentials and optional evaluators**: create a project key via `POST /api/public/projects/{projectId}/apiKeys` and store it in the team's secret manager. If you seed starter [evaluators and rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api), create rules with `enabled: false` and explicit filters and sampling so the team reviews cost and accuracy before enabling them.
 
 </Tab>
 </Tabs>
