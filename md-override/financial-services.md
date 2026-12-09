@@ -15,13 +15,13 @@ Observe and evaluate AI agents across your institution. Give engineering, platfo
 - **Flag potential policy violations:** with evals that score outputs against your policies and regulations.
 - **Self-host or air-gap:** deploy with no internet access, lock to internal users via VPN to cater for data sensitivity needs.
 
-[ISO 27001](/security/iso27001), [SOC 2](/security/soc2), [GDPR](/security/gdpr), [Open source (MIT)](/handbook/chapters/open-source), [Government: FIPS 140-3 & Iron Bank-hardened images](/self-hosting/configuration/hardening#hardening-for-government), [Security & compliance](/security)
+[ISO 27001](/security/iso27001), [SOC 2](/security/soc2), [GDPR](/security/gdpr), [Open source (MIT)](/handbook/chapters/open-source), [Government: Use of FIPS 140-3 validated modules & hardened images](/self-hosting/configuration/hardening#hardening-for-government), [Security & compliance](/security)
 
 ## Talk to a financial services expert at Langfuse
 
 Use the contact form on this page to talk to a financial services expert at Langfuse.
 
-Used by **21** of the Fortune 50, **90B+** observations/month, **100,000+** engineers building on Langfuse.
+Used by **21** of the Fortune 50, **110B+** observations/month, **100,000+** engineers building on Langfuse.
 
 ### [Merck](/users/merckgroup)
 

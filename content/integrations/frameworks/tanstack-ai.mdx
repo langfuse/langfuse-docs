@@ -25,7 +25,7 @@ This notebook demonstrates how to use the [`openInferenceMiddleware`](https://gi
 Install the necessary packages:
 
 ```bash
-npm install @tanstack/ai @tanstack/ai-openai @arizeai/openinference-tanstack-ai @langfuse/otel @opentelemetry/sdk-node
+npm install @tanstack/ai @tanstack/ai-openai @arizeai/openinference-tanstack-ai @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
 ```
 
 > **Note**: This cookbook uses **Deno.js** for execution, which requires different syntax for importing packages and setting environment variables. For Node.js applications, the setup process is similar but uses standard `npm` packages and `process.env`.
@@ -37,7 +37,7 @@ Set up your Langfuse and OpenAI API keys. You can get Langfuse keys by signing u
 ```typescript
 Deno.env.set("OPENAI_API_KEY", "sk-proj-...");
 
-Deno.env.set("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+Deno.env.set("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 Deno.env.set("LANGFUSE_SECRET_KEY", "sk-lf-...");
 
 Deno.env.set("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); // 🇪🇺 EU region

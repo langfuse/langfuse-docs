@@ -23,7 +23,7 @@ This notebook shows how to trace **TypeSafe** [Jev](https://typesafe.ai/blog/int
 Install the TypeSafe JavaScript SDK, the Langfuse tracing packages, and the OpenTelemetry Node SDK. Node.js 22 or newer is required.
 
 ```bash
-npm install @typesafe-ai/sdk @langfuse/tracing @langfuse/otel @opentelemetry/sdk-node
+npm install @typesafe-ai/sdk @langfuse/tracing @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
 ```
 
 ## Step 2: Set Up Environment Variables
@@ -32,7 +32,7 @@ Get your Langfuse keys from the project settings in [Langfuse Cloud](https://lan
 
 ```bash
 # Get keys from your project settings: https://langfuse.com/cloud
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region (API host)
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

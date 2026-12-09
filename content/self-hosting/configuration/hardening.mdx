@@ -106,6 +106,12 @@ If outbound LLM requests must go through a forward proxy, set `HTTPS_PROXY` (see
 
 <Callout type="warning">
 
+The [AI Gateway](/self-hosting/configuration/ai-gateway#gateway-to-providers) ignores `HTTPS_PROXY` and always connects to providers directly. In releases after `v4.76.0`, it applies the LLM connection variables too.
+
+</Callout>
+
+<Callout type="warning">
+
 The forward proxy resolves DNS for proxied requests, so Langfuse cannot re-check the resolved IP at connection time. It still validates the URL before each request and on every redirect hop. Hosts that match `NO_PROXY` connect directly and keep the connection-time IP checks.
 
 </Callout>
@@ -153,7 +159,8 @@ See [Networking](/self-hosting/security/networking) for the full architecture di
 ## Data protection [#data]
 
 - **Encryption at rest** — Postgres and ClickHouse should run with disk encryption. Configure [server-side encryption](/self-hosting/deployment/infrastructure/blobstorage#using-aws-kms-encryption) on the event-upload and media buckets.
-- **Sensitive integration secrets** (LLM API keys, blob storage credentials, SSO client secrets, webhook secrets) are encrypted at the application layer using `ENCRYPTION_KEY`. Rotate the key per the [Encryption](/self-hosting/configuration/encryption) guide.
+- **Event upload bucket encryption (EE)** — set `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED=true` to encrypt event upload bucket objects in Langfuse before upload, so storage administrators and anyone with read access to the bucket cannot read trace content. Unlike server-side encryption, the key never reaches the storage service. See [Event upload bucket encryption](/self-hosting/configuration/encryption#event-upload-bucket-encryption).
+- **Sensitive integration secrets** (LLM API keys, blob storage credentials, SSO client secrets, webhook secrets) are encrypted at the application layer using `ENCRYPTION_KEY`. Keep the key stable and backed up: changing it makes these secrets unreadable, and with event upload bucket encryption also the encrypted event objects. See [Keys and backups](/self-hosting/configuration/encryption#keys-and-backups).
 - **Data masking** — see [Data masking](/self-hosting/security/data-masking) to redact sensitive content from ingested traces before it lands in storage.
 
 ### Data retention [#data-retention]

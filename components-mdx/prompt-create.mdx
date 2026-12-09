@@ -100,7 +100,8 @@ Use the [Public API](https://api.reference.langfuse.com/#tag/prompts/post/api/pu
 
 ```bash
 curl -X POST "https://cloud.langfuse.com/api/public/v2/prompts" \
-  -u "your-public-key:your-secret-key" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '{
     "type": "chat",
@@ -129,7 +130,7 @@ If you have prompts in your existing codebase, you can migrate them to Langfuse 
 
 **Using the Langfuse Skill**
 
-1. Install the [Langfuse Skill](https://github.com/langfuse/skills):
+1. Install the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill#install) (or connect the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#bundled-skills), which bundles it):
 
 ```bash
 # Cursor plugin

@@ -70,6 +70,7 @@ The v2 Metrics API provides significant performance improvements through an opti
 | `scores-numeric`     | Query numeric scores                                                                          |
 | `scores-categorical` | Query categorical (string) scores                                                             |
 | `scores-boolean`     | Query boolean scores; group or filter by `booleanValue`, or average `value` for the true rate |
+| `billable-units`     | Query [billable units](/docs/administration/billable-units#project-usage) by ingestion time   |
 
 ### Row Limit
 
@@ -110,7 +111,8 @@ When ordering by an aggregated metric, use the returned metric field name in the
 
 ```bash
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -G \
   --data-urlencode 'query={
     "view": "observations",
@@ -131,7 +133,8 @@ The 10 users with the highest LLM cost in production. `userId` is a [high cardin
 
 ```bash
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -G \
   --data-urlencode 'query={
     "view": "observations",

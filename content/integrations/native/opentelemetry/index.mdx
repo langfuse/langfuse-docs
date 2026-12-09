@@ -29,15 +29,12 @@ OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel" # 🇪�
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel
 # OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:3000/api/public/otel" # 🏠 Local deployment (>= v3.22.0)
 
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 <Callout type="info">
 
-Langfuse uses [Basic Auth](https://en.wikipedia.org/wiki/Basic_access_authentication) to authenticate requests.
-
-You can use the following command to get the base64 encoded API keys (referred to as `AUTH_STRING`): `echo -n "pk-lf-1234567890:sk-lf-1234567890" | base64`.
-For long API Keys on GNU systems, you may have to add `-w 0` at the end since `base64` auto-wraps columns.
+Langfuse authenticates requests with your secret key as a Bearer token and the project ID in the `langfuse-project-id` header.
 
 </Callout>
 
@@ -54,7 +51,7 @@ If your setup uses signal-specific header settings, configure the same header
 on the traces exporter:
 
 ```bash
-OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 <Callout type="info">
@@ -122,7 +119,7 @@ trace to enable accurate aggregations and filtering in Langfuse. These
 attributes include:
 
 - `userId` (via `langfuse.user.id` or `user.id`)
-- `sessionId` (via `langfuse.session.id` or `session.id`)
+- `sessionId` (via `langfuse.session.id`, `session.id`, or `gen_ai.conversation.id`)
 - `metadata` (via `langfuse.trace.metadata.*` for top-level metadata keys)
 - `version` (via `langfuse.version`)
 - `release` (via `langfuse.release`)
@@ -318,7 +315,8 @@ exporters:
     endpoint: "https://cloud.langfuse.com/api/public/otel" # EU data region
     # Other regions: US https://us.cloud.langfuse.com/api/public/otel, Japan https://jp.cloud.langfuse.com/api/public/otel, HIPAA https://hipaa.cloud.langfuse.com/api/public/otel
     headers:
-      Authorization: "Basic ${AUTH_STRING}" # Previously encoded API keys
+      Authorization: "Bearer sk-lf-..."
+      langfuse-project-id: "<your-project-id>"
       x-langfuse-ingestion-version: "4"
 
 service:
@@ -359,7 +357,8 @@ exporters:
     endpoint: "https://cloud.langfuse.com/api/public/otel" # EU data region
     # Other regions: US https://us.cloud.langfuse.com/api/public/otel, Japan https://jp.cloud.langfuse.com/api/public/otel, HIPAA https://hipaa.cloud.langfuse.com/api/public/otel
     headers:
-      Authorization: "Basic ${AUTH_STRING}" # Previously encoded API keys
+      Authorization: "Bearer sk-lf-..."
+      langfuse-project-id: "<your-project-id>"
       x-langfuse-ingestion-version: "4"
 
 service:
@@ -412,19 +411,19 @@ OpenTelemetry spans can carry arbitrary attributes. Langfuse handles these attri
 
 These attributes are applied to the trace record in Langfuse. They may be set on any span in the trace.
 
-| Langfuse Field                        | Description                                                                                                                              | Mapped from OTel Attribute                                                     |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| <a id="name"></a>`name`               | The name of the trace.                                                                                                                   | • `langfuse.trace.name`: `string`<br/>• Span name of the root span             |
-| <a id="userId"></a>`userId`           | The unique identifier for the end-user.                                                                                                  | • `langfuse.user.id`: `string`<br/>• `user.id`: `string`                       |
-| <a id="sessionId"></a>`sessionId`     | The unique identifier for the user session.                                                                                              | • `langfuse.session.id`: `string`<br/>• `session.id`: `string`                 |
-| <a id="release"></a>`release`         | The release version of your application.                                                                                                 | • `langfuse.release`: `string`                                                 |
-| <a id="public"></a>`public`           | A boolean flag to mark a trace as public, allowing it to be shared via a URL.                                                            | • `langfuse.trace.public`: `boolean`                                           |
-| <a id="tags"></a>`tags`               | An array of strings to categorize or label the trace.                                                                                    | • `langfuse.trace.tags`: `string[]`                                            |
-| <a id="metadata"></a>`metadata`       | A flexible object for storing any additional, unstructured data on the trace. See note below.                                            | • `langfuse.trace.metadata.*`: `string`<br/>• Root span's observation metadata |
-| <a id="input"></a>`input`             | Deprecated trace input, retained for legacy trace-level evaluators. In v4, use the root observation's input.                             | • `langfuse.trace.input`: `string`<br/>• Root span's observation input         |
-| <a id="output"></a>`output`           | Deprecated trace output, retained for legacy trace-level evaluators. In v4, use the root observation's output.                           | • `langfuse.trace.output`: `string`<br/>• Root span's observation output       |
-| <a id="version"></a>`version`         | The [version](/docs/observability/features/releases-and-versioning) of the trace, useful for tracking changes to your application logic. | • Root span's attributes mapped to `version`                                   |
-| <a id="environment"></a>`environment` | The deployment [environment](/docs/observability/features/environments) where the trace was generated.                                   | • Root span's attributes mapped to `environment`                               |
+| Langfuse Field                        | Description                                                                                                                              | Mapped from OTel Attribute                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| <a id="name"></a>`name`               | The name of the trace.                                                                                                                   | • `langfuse.trace.name`: `string`<br/>• Span name of the root span                                      |
+| <a id="userId"></a>`userId`           | The unique identifier for the end-user.                                                                                                  | • `langfuse.user.id`: `string`<br/>• `user.id`: `string`                                                |
+| <a id="sessionId"></a>`sessionId`     | The unique identifier for the user session. If several are set, the first listed wins.                                                   | • `langfuse.session.id`: `string`<br/>• `session.id`: `string`<br/>• `gen_ai.conversation.id`: `string` |
+| <a id="release"></a>`release`         | The release version of your application.                                                                                                 | • `langfuse.release`: `string`                                                                          |
+| <a id="public"></a>`public`           | A boolean flag to mark a trace as public, allowing it to be shared via a URL.                                                            | • `langfuse.trace.public`: `boolean`                                                                    |
+| <a id="tags"></a>`tags`               | An array of strings to categorize or label the trace.                                                                                    | • `langfuse.trace.tags`: `string[]`                                                                     |
+| <a id="metadata"></a>`metadata`       | A flexible object for storing any additional, unstructured data on the trace. See note below.                                            | • `langfuse.trace.metadata.*`: `string`<br/>• Root span's observation metadata                          |
+| <a id="input"></a>`input`             | Deprecated trace input. In v4, use the root observation's input.                                                                         | • `langfuse.trace.input`: `string`<br/>• Root span's observation input                                  |
+| <a id="output"></a>`output`           | Deprecated trace output. In v4, use the root observation's output.                                                                       | • `langfuse.trace.output`: `string`<br/>• Root span's observation output                                |
+| <a id="version"></a>`version`         | The [version](/docs/observability/features/releases-and-versioning) of the trace, useful for tracking changes to your application logic. | • Root span's attributes mapped to `version`                                                            |
+| <a id="environment"></a>`environment` | The deployment [environment](/docs/observability/features/environments) where the trace was generated.                                   | • Root span's attributes mapped to `environment`                                                        |
 
 <Callout type="info">
 **Filtering by metadata key in Langfuse**

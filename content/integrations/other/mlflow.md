@@ -2,7 +2,7 @@
 title: MLflow Integration via OpenTelemetry
 sidebarTitle: MLflow
 logo: /images/integrations/mlflow_icon.svg
-description: Example cookbook for the MLflow Langfuse integration using OpenTelemetry.
+description: Trace your LLM application with MLflow and send the OpenTelemetry traces to Langfuse for observability.
 category: Integrations
 ---
 
@@ -20,19 +20,17 @@ Install the necessary Python packages: `openai`, `langfuse`, and `mlflow`. These
 
 ## Step 2: Configure Environment Variables
 
-Before sending any requests, you need to configure your credentials and endpoints. First, set up the Langfuse authentication by providing your public and secret keys. Then, configure the OpenTelemetry exporter endpoint and headers to point to Langfuse's backend. You should also specify your OpenAI API key.
+Before sending any requests, you need to configure your credentials and endpoints. First, set up the Langfuse authentication by providing your project ID and secret key. Then, configure the OpenTelemetry exporter endpoint and headers to point to Langfuse's backend. You should also specify your OpenAI API key.
 
 ```python
 import os
-import base64
 
-LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
 LANGFUSE_SECRET_KEY = "sk-lf-..."
-LANGFUSE_AUTH = base64.b64encode(f"{LANGFUSE_PUBLIC_KEY}:{LANGFUSE_SECRET_KEY}".encode()).decode()
 
 os.environ.setdefault("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "https://cloud.langfuse.com/api/public/otel/v1/traces");  # 🇪🇺 EU data region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel
-os.environ.setdefault("OTEL_EXPORTER_OTLP_TRACES_HEADERS", f"Authorization=Basic {LANGFUSE_AUTH}");
+os.environ.setdefault("OTEL_EXPORTER_OTLP_TRACES_HEADERS", f"Authorization=Bearer {LANGFUSE_SECRET_KEY},langfuse-project-id={LANGFUSE_PUBLIC_KEY}");
 os.environ.setdefault("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", "http/protobuf");
 
 # Set your OpenAI API key.
@@ -57,7 +55,7 @@ trace.set_tracer_provider(trace_provider)
 tracer = trace.get_tracer(__name__)
 ```
 
-_Explanation:_ This block configures the necessary environment variables. The Langfuse keys are combined and base64 encoded to form an authentication token that is then set in the OTLP headers. Additionally, the OpenTelemetry endpoint is provided to direct trace data to Langfuse's backend.
+_Explanation:_ This block configures the necessary environment variables. The Langfuse secret key and project ID are set in the OTLP headers. Additionally, the OpenTelemetry endpoint is provided to direct trace data to Langfuse's backend.
 
 ## Step 3: Initialize Instrumentation
 

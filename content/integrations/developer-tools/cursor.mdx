@@ -37,7 +37,7 @@ The plugin reads [Cursor hooks](https://cursor.com/docs/hooks) and Cursor's tran
 ### Set up Langfuse
 
 1. Sign up at [Langfuse Cloud](https://langfuse.com/cloud) and select the region, or [self-host Langfuse](/self-hosting) v4.
-2. Create a project. Open **Settings → API Keys**, create a key pair, and copy the public key, secret key, and base URL for that host.
+2. Create a project. Open **Settings → API Keys**, create an API key, and copy the project ID, secret key, and base URL for that host.
 
 ### Install the plugin
 
@@ -51,7 +51,7 @@ The plugin ships its own hook definitions, so there is nothing else to register.
 
 Start a new agent chat. If `~/.cursor/langfuse.json` is missing, the plugin creates it (mode 600, readable only by you) with empty strings. The first reply links that file. Your prompt still runs. In a chat that is already open, run `/langfuse-setup`. It creates the same file. Existing keys stay.
 
-Paste the public key, secret key, and host into that file. Keep the secret key out of the chat.
+Paste the project ID, secret key, and host into that file. Keep the secret key out of the chat.
 
 | Account     | `baseUrl`                          |
 | ----------- | ---------------------------------- |
@@ -61,7 +61,7 @@ Paste the public key, secret key, and host into that file. Keep the secret key o
 | Japan       | `https://jp.cloud.langfuse.com`    |
 | Self-hosted | Your Langfuse v4 instance URL      |
 
-The file the plugin creates looks like this. Replace each empty string. A public key starts with `pk-lf-`, a secret key starts with `sk-lf-`, and `baseUrl` is a host from the table. Leave a field empty until the value is real. `pk-lf-...` counts as a key, so saving that placeholder turns tracing on and the setup message stops.
+The file the plugin creates looks like this. Replace each empty string. `publicKey` is your project ID, a secret key starts with `sk-lf-`, and `baseUrl` is a host from the table. Leave a field empty until the value is real. `<your-project-id>` counts as a key, so saving that placeholder turns tracing on and the setup message stops.
 
 ```json
 {
@@ -74,7 +74,7 @@ The file the plugin creates looks like this. Replace each empty string. A public
 Cloud Agents, and Cursor started from a terminal, can take the same values from the environment. Cursor started from the Dock or Finder does not read your shell profile, so use the file in that case.
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # EU. Other hosts are in the table above.
 ```
@@ -101,7 +101,7 @@ The npm package installs the same hooks without the marketplace. Use it for Clou
 
 ```bash
 npm install -g @langfuse/cursor-observability-plugin
-langfuse-cursor-hook setup --public-key pk-lf-... --secret-key sk-lf-... \
+langfuse-cursor-hook setup --public-key "<your-project-id>" --secret-key sk-lf-... \
   --base-url https://cloud.langfuse.com --hooks
 ```
 
@@ -117,7 +117,7 @@ Every option is a key in `langfuse.json` and has an environment variable. Each v
 
 | Variable                               | Config key           | Description                                                                                                                                                                                                 | Required |
 | -------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `LANGFUSE_PUBLIC_KEY`                  | `publicKey`          | Your Langfuse public key (`pk-lf-...`)                                                                                                                                                                      | Yes      |
+| `LANGFUSE_PUBLIC_KEY`                  | `publicKey`          | Your Langfuse project ID                                                                                                                                                                                    | Yes      |
 | `LANGFUSE_SECRET_KEY`                  | `secretKey`          | Your Langfuse secret key (`sk-lf-...`)                                                                                                                                                                      | Yes      |
 | `LANGFUSE_BASE_URL`                    | `baseUrl`            | Langfuse host. EU: `https://cloud.langfuse.com`, US: `https://us.cloud.langfuse.com`, HIPAA: `https://hipaa.cloud.langfuse.com`, Japan: `https://jp.cloud.langfuse.com`. Self-hosted: your Langfuse v4 URL. | Yes      |
 | `LANGFUSE_TRACING_ENABLED`             | `enabled`            | Set to `false` to stop tracing without removing the keys                                                                                                                                                    | No       |
@@ -167,7 +167,7 @@ To trace Cloud Agents:
 
    ```bash
    langfuse-cursor-hook setup --project . --hooks \
-     --public-key pk-lf-... --secret-key sk-lf-... \
+     --public-key "<your-project-id>" --secret-key sk-lf-... \
      --base-url https://cloud.langfuse.com
    git add .cursor/hooks.json
    ```

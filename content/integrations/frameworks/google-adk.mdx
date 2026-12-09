@@ -1,14 +1,16 @@
 ---
 source: ⚠️ Jupyter Notebook
 title: Observability for Google Agent Development Kit with Langfuse
-seoTitle: Google Agent Development Kit Observability
+seoTitle: Google ADK tracing and observability
 sidebarTitle: Google ADK
 logo: /images/integrations/google_adk_icon.png
 description: Learn how to instrument Google ADK agents with Langfuse via OpenTelemetry
 category: Integrations
 ---
 
-# Integrate Langfuse with Google's Agent Development Kit
+# Integrate Langfuse with Google's Agent Development Kit (ADK)
+
+<a href="https://langfuse.com/integrations/frameworks/google-adk"><img className="inline" alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white" /></a> <a href="https://langfuse.com/integrations/frameworks/google-adk-java"><img className="inline" alt="Java" src="https://img.shields.io/badge/Java-d4d4d8?style=flat&logo=openjdk&logoColor=black" /></a>
 
 This notebook demonstrates how to capture detailed traces from a [Google Agent Development Kit](https://github.com/google/adk-python) (ADK) application with **[Langfuse](https://langfuse.com)** using the OpenTelemetry (OTel) protocol.
 
@@ -44,7 +46,7 @@ _Note: the Gemini free tier has low per-model rate limits (per minute and per da
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

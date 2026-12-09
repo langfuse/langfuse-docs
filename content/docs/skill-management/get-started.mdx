@@ -9,6 +9,16 @@ import { SignupCTA } from "@/components/SignupCTA";
 
 # Get Started with Skill Management
 
+<AvailabilityBanner
+  availability={{
+    hobby: "full",
+    core: "full",
+    pro: "full",
+    enterprise: "full",
+    selfHosted: "v4.73",
+  }}
+/>
+
 This guide walks you through creating and using a skill with Langfuse. If you're looking to understand what skill management is and why it matters, check out the [Skill Management Overview](/docs/skill-management/overview) first. For details on how skills are structured in Langfuse and how it works in the background, see [Core Concepts](/docs/prompt-and-skill-management/concepts).
 
 **_Looking to manage prompts instead?_** _Follow the [Get Started with Prompt Management guide](/docs/prompt-management/get-started)._
@@ -16,6 +26,7 @@ This guide walks you through creating and using a skill with Langfuse. If you're
 <SignupCTA className="my-6" />
 
 import { Details, Summary } from "@/components/Details";
+import McpSkillInstall from "@/components-mdx/get-started/mcp-skill-install.mdx";
 import { FaqPreview } from "@/components/faq/FaqPreview";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
@@ -26,7 +37,7 @@ import { Link } from "@/components/ui/link";
 
 Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let your coding agent access all Langfuse features.
 
-<Tabs items={["Ask your coding agent", "Cursor plugin", "Manual installation"]}>
+<Tabs items={["Ask your coding agent", "Langfuse MCP", "Cursor plugin", "Manual installation"]}>
 
 <Tab>
 
@@ -36,6 +47,18 @@ Ask your coding agent to install the skill by pointing to the [GitHub repository
 Install the Langfuse Agent Skill from github.com/langfuse/skills
 and use it to create and publish a skill for this application
 with Langfuse.
+```
+
+</Tab>
+
+<Tab>
+
+<McpSkillInstall />
+
+Then prompt your agent:
+
+```txt filename="Agent instruction"
+Create and publish a skill for this application with Langfuse.
 ```
 
 </Tab>
@@ -127,7 +150,7 @@ This guide helps you get started with Langfuse Skill Management manually.
 For the CLI and API examples, export your project credentials and Langfuse URL:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 ```
@@ -136,8 +159,6 @@ export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 
 <Tabs items={["UI", "CLI", "Python SDK", "JS/TS SDK", "API"]}>
 <Tab>
-
-If **Skills** is not visible, enable **Skill Management** under **account menu → Feature Preview**. Enable **V4 Preview** first if its toggle is disabled.
 
 1. Open **Skills → New skill → Create from scratch**.
 2. Add your instructions to `SKILL.md`, including the required `name` and `description` frontmatter.
@@ -223,7 +244,8 @@ Send `SKILL.md` to create a version:
 
 ```bash
 curl --request POST "$LANGFUSE_BASE_URL/api/public/skills" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --header "Content-Type: application/json" \
   --data '{
     "files": [{
@@ -238,7 +260,8 @@ Set `SKILL_VERSION` to the response's `version`, then assign `production` so the
 ```bash
 curl --request PATCH \
   "$LANGFUSE_BASE_URL/api/public/skills/skill_name/versions/$SKILL_VERSION" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --header "Content-Type: application/json" \
   --data '{"labels":["production"]}'
 ```
@@ -339,7 +362,8 @@ Fetch the version labeled `production` with its file contents:
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/skill_name" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "label=production" \
   --data-urlencode "includeContent=true"
 ```
@@ -355,7 +379,8 @@ Omit `includeContent` to fetch a manifest without file contents:
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/skill_name" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "label=production"
 ```
 
@@ -365,7 +390,8 @@ Set `SKILL_FILE_HASH` to a file's `sha256Hash` from the manifest. Use `--data-ur
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/files/content" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "sha256Hashes=$SKILL_FILE_HASH"
 ```
 
