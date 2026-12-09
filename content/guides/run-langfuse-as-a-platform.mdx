@@ -1,11 +1,12 @@
 ---
 title: Run Langfuse as an internal platform
 sidebarTitle: Run as a platform
-description: Decide how to structure projects, manage SSO and access, set shared defaults, automate onboarding, and operate Langfuse across multiple teams.
+description: Decide how to structure organizations and projects, manage SSO and access, set shared defaults, automate onboarding, and operate Langfuse across multiple teams.
 category: Administration
 ---
 
 import { Frame } from "@/components/Frame";
+import { PlatformProjectBoundariesDiagram } from "@/components/guides/PlatformProjectBoundariesDiagram";
 
 # Run Langfuse as an internal platform
 
@@ -29,18 +30,23 @@ You have organization `Owner` or `Admin` access on Langfuse Cloud or a [self-hos
 
 ### Choose how to structure organizations and projects [#project-structure]
 
-Keep related work in as few projects as your access and retention rules allow. Prompts, datasets, and evaluators belong to a single project, so splitting a team's work across projects means promoting those assets between them.
+In almost every setup, **keep your company in a single Langfuse organization** and separate teams and environments with projects:
 
-| Boundary                 | Split when…                                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Deployment or region** | Data residency or network isolation requires it. [Cloud regions](/security/data-regions) and separate [self-hosted deployments](/self-hosting/security/deployment-strategies) do not share accounts or data. |
-| **Organization**         | Groups are administered independently and should not share organization admins or billing.                                                                                                                   |
-| **Project**              | Different people may view the data, or project settings like [retention](/docs/administration/data-retention) differ (for example, `support-nonprod` and `support-prod`).                                    |
-| **Environment**          | The same team can view dev, staging, and production traces and wants to share prompts and datasets. Tag traces with [environments](/docs/observability/features/environments) inside one project.            |
+- **Langfuse Cloud**: Each subscription belongs to one organization in one [data region](/security/data-regions). Put all teams into that organization unless data residency or separate billing requires a separate Cloud subscription.
+- **Self-hosted**: You can create multiple organizations (in the UI or via the [Instance Management API](/self-hosting/administration/instance-management-api)), **but the best practice is to use as few organizations as possible — ideally one**. [SSO](/docs/administration/authentication-and-sso), [SCIM](/docs/administration/scim-and-org-api), [shared LLM connections](/docs/administration/llm-connection#organization-and-project-connections), and [shared model prices](/docs/observability/features/token-and-cost-tracking#infer) are configured per organization, so extra organizations duplicate that setup. Only split into a separate organization when an independent subsidiary, client, or business unit needs its own `Owner` and `Admin` operators who must not have access to other groups' projects.
 
-<Frame>
-  ![One Langfuse organization containing separate non-production and production projects for Support and Search teams, showing that projects control access while environments filter data.](/images/blog/2026-10-22-provisioning-and-governing-langfuse-across-teams/project-access-boundaries.png)
-</Frame>
+Within that organization, keep related work in as few projects as your access and retention rules allow. Prompts, datasets, and evaluators live inside a single project, so splitting a team's work across projects means promoting those assets between them.
+
+| Boundary                 | Split when…                                                                                                                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Deployment or region** | Data residency or network isolation requires separate infrastructure ([Cloud regions](/security/data-regions) or [isolated self-hosted deployments](/self-hosting/security/deployment-strategies)). |
+| **Organization**         | Independent subsidiaries or tenants cannot share organization `Owner` and `Admin` operators, SSO/SCIM configuration, or (on Cloud) a subscription.                                                  |
+| **Project**              | Different people may view the traces, or project settings like [retention](/docs/administration/data-retention) differ.                                                                             |
+| **Environment**          | The same team can view dev, staging, and production traces and wants to share prompts and datasets — tag traces with [environments](/docs/observability/features/environments) inside one project.  |
+
+**Example**: Suppose your **Support** and **Search** teams let developers inspect non-production traffic freely, while production traces are restricted to on-call staff with longer retention. Keep both teams in **one Langfuse organization** with four flat projects — `support-nonprod`, `support-prod`, `search-nonprod`, and `search-prod` — rather than creating separate organizations per team:
+
+<PlatformProjectBoundariesDiagram />
 
 <Callout type="warning">
 
@@ -65,6 +71,7 @@ Manage [project API keys](/docs/administration/rbac#api-key-permissions) separat
 Standardize platform guardrails once so teams can start immediately, while leaving prompts, datasets, and evaluation criteria to each application team:
 
 - **Model connections**: Add shared provider keys as [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) so new projects inherit them for the Playground and [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge). Projects can override a connection when they need a dedicated provider account. To route application model calls centrally, set up the [AI Gateway](/docs/gateway/get-started/admin-setup).
+- **Model cost definitions**: Define custom models or negotiated provider rates centrally in **Organization Settings → Models** (or via the [Organization Models API](https://api.reference.langfuse.com/#tag/organizationmodels)) so every project inherits consistent [cost tracking](/docs/observability/features/token-and-cost-tracking#infer). Resolution follows **project → organization → Langfuse defaults**, so individual projects can still override a price when needed.
 - **Data retention**: Set [retention](/docs/administration/data-retention) on each project when you create it, such as 30 days for non-production and 90 days for production. New projects do not inherit an organization-wide retention period, and project retention does not delete saved dataset items or audit logs.
 - **Tracing starter**: Give teams a reference snippet built on the [tracing quickstart](/docs/observability/get-started) that sets `environment`, `release`, root input and output, and [masking](/docs/observability/features/masking) before telemetry leaves the application.
 
@@ -127,11 +134,11 @@ Once multiple teams run in production, ongoing platform work centers on safe rol
 
 Separate the three sources of spend before reporting costs to teams:
 
-| Cost source                    | How to track it                                                                                                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Model spend**                | [Token and cost tracking](/docs/observability/features/token-and-cost-tracking) (or [AI Gateway analytics](/docs/gateway/features/analytics)), reconciled against provider bills when sampling or custom pricing applies. |
-| **Langfuse Cloud**             | The [organization usage breakdown](/docs/administration/billable-units#monitor-organization-usage) (billable units by project and type, with CSV export) and [spend alerts](/docs/administration/spend-alerts).           |
-| **Self-hosted infrastructure** | Compute, ClickHouse, PostgreSQL, and storage bills, apportioned across teams using project unit shares if needed.                                                                                                         |
+| Cost source                    | How to track it                                                                                                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model spend**                | [Token and cost tracking](/docs/observability/features/token-and-cost-tracking) (or [AI Gateway analytics](/docs/gateway/features/analytics)), reconciled against provider bills when sampling applies.         |
+| **Langfuse Cloud**             | The [organization usage breakdown](/docs/administration/billable-units#monitor-organization-usage) (billable units by project and type, with CSV export) and [spend alerts](/docs/administration/spend-alerts). |
+| **Self-hosted infrastructure** | Compute, ClickHouse, PostgreSQL, and storage bills, apportioned across teams using project unit shares if needed.                                                                                               |
 
 Start with showback — sharing each project's usage share and attributed cost with its owner — before moving to chargeback. Spend alerts send notifications when thresholds are crossed; they do not cap traffic.
 
