@@ -173,9 +173,9 @@ Return a boolean score (true = false completion found) and name the failing step
 
 ## Grow your eval suite from real failures [#putting-it-into-practice]
 
-Don't turn on twenty evaluators on day one. Evaluators nobody has validated produce noisy scores and alerts that teams learn to ignore. Let the suite grow out of real production traffic instead:
+A good starting point is a few generic checks combined with 2-3 failure modes derived from [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis). Evaluators nobody has validated produce noisy scores and alerts that teams learn to ignore. Let the suite grow out of real production traffic instead, and regularly review which scores create more noise than value:
 
-1. **Turn on the generic baseline.** Enable the templates for broad coverage of generic agent failures, and start exploring production traffic with [Topics](/docs/observability/features/topics) and [error analysis](/academy/monitoring/error-analysis).
+1. **Turn on the generic baseline.** Enable the starter templates for broad coverage of generic agent failures.
 2. **Add agent-specific checks.** Turn the highest-impact failures you find in real traces into evaluators.
 3. **Calibrate before alerting.** [Validate each evaluator against human labels](/guides/llm-as-a-judge-calibration-skill) before you wire [alerts](/docs/observability/features/alerts) to it.
 4. **Close the loop.** Track failure rates in [custom dashboards](/docs/metrics/features/custom-dashboards), and add real failing traces to [datasets](/docs/evaluation/experiments/datasets) so every future change is tested against them in [experiments](/docs/evaluation/experiments/compare-experiments).
