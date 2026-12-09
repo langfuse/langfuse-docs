@@ -1,0 +1,140 @@
+---
+title: Run Langfuse as an internal platform
+sidebarTitle: Run as a platform
+description: Decide how to structure projects, manage SSO and access, set shared defaults, automate onboarding, and operate Langfuse across multiple teams.
+category: Administration
+---
+
+import { Frame } from "@/components/Frame";
+
+# Run Langfuse as an internal platform
+
+When several teams adopt Langfuse, you have to decide how projects are split, who can view production traces, how new teams get access, and how usage is attributed. Running Langfuse as a shared internal platform lets you answer those questions once instead of case by case.
+
+The division of ownership is straightforward: **your platform team** manages access, shared defaults, credentials, and service health, while **each application team** owns its instrumentation, datasets, evaluators, and release decisions.
+
+<Callout type="info">
+
+For deeper architectural background and worked examples, read the companion blog posts: [Provisioning and governing Langfuse across teams](/blog/2026-10-22-provisioning-and-governing-langfuse-across-teams) and [Operating Langfuse as an internal service](/blog/2026-10-22-operating-langfuse-as-an-internal-service).
+
+</Callout>
+
+## Prerequisites
+
+You have organization `Owner` or `Admin` access on Langfuse Cloud or a [self-hosted deployment](/self-hosting). Plan and edition availability for [project-level roles](/docs/administration/rbac#project-level-roles), [data retention](/docs/administration/data-retention), and [SCIM and the Organization API](/docs/administration/scim-and-org-api) is listed on each feature page.
+
+## Walkthrough
+
+<Steps>
+
+### Choose how to structure organizations and projects [#project-structure]
+
+Keep related work in as few projects as your access and retention rules allow. Prompts, datasets, and evaluators belong to a single project, so splitting a team's work across projects means promoting those assets between them.
+
+| Boundary                 | Split when…                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Deployment or region** | Data residency or network isolation requires it. [Cloud regions](/security/data-regions) and separate [self-hosted deployments](/self-hosting/security/deployment-strategies) do not share accounts or data. |
+| **Organization**         | Groups are administered independently and should not share organization admins or billing.                                                                                                                   |
+| **Project**              | Different people may view the data, or project settings like [retention](/docs/administration/data-retention) differ (for example, `support-nonprod` and `support-prod`).                                    |
+| **Environment**          | The same team can view dev, staging, and production traces and wants to share prompts and datasets. Tag traces with [environments](/docs/observability/features/environments) inside one project.            |
+
+<Frame>
+  ![One Langfuse organization containing separate non-production and production projects for Support and Search teams, showing that projects control access while environments filter data.](/images/blog/2026-10-22-provisioning-and-governing-langfuse-across-teams/project-access-boundaries.png)
+</Frame>
+
+<Callout type="warning">
+
+Environment tags filter data inside a project; they do not restrict who can read it. Organization `Owner` and `Admin` roles have access across every project in the organization. See [RBAC](/docs/administration/rbac).
+
+</Callout>
+
+### Set up authentication, roles, and API keys [#auth-and-access]
+
+Configure [SSO](/docs/administration/authentication-and-sso) (or [self-hosted SSO](/self-hosting/security/authentication-and-sso)) so users sign in through your identity provider. SSO authenticates users; Langfuse roles control what they can see.
+
+To scope each team to its own projects:
+
+- Set most users' organization role to `None` and grant explicit [project-level roles](/docs/administration/rbac#project-level-roles) (`Viewer`, `Member`, or `Admin`) on the projects they work in.
+- Reserve organization `Owner` and `Admin` for platform operators.
+- Sync organization membership from your IdP with [SCIM](/docs/administration/scim-and-org-api), and assign project roles in Terraform or your onboarding workflow.
+
+Manage [project API keys](/docs/administration/rbac#api-key-permissions) separately from user accounts. Keys belong to a project, not a person, so removing a user from a project does not revoke keys their service uses. Store keys in your secret manager and set [expiration dates](/changelog/2026-10-07-api-key-expirations) when rotating credentials.
+
+### Define shared project defaults [#shared-defaults]
+
+Standardize platform guardrails once so teams can start immediately, while leaving prompts, datasets, and evaluation criteria to each application team:
+
+- **Model connections**: Add shared provider keys as [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) so new projects inherit them for the Playground and [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge). Projects can override a connection when they need a dedicated provider account. To route application model calls centrally, set up the [AI Gateway](/docs/gateway/get-started/admin-setup).
+- **Data retention**: Set [retention](/docs/administration/data-retention) on each project when you create it, such as 30 days for non-production and 90 days for production. New projects do not inherit an organization-wide retention period, and project retention does not delete saved dataset items or audit logs.
+- **Tracing starter**: Give teams a reference snippet built on the [tracing quickstart](/docs/observability/get-started) that sets `environment`, `release`, root input and output, and [masking](/docs/observability/features/masking) before telemetry leaves the application.
+
+### Automate team onboarding [#automate-onboarding]
+
+Set up your first project manually in the UI with a pilot team to verify sign-in, permissions, masking, and a sample trace. Once that setup works, codify it so new teams can request projects through your internal portal, GitOps repo, or CI pipeline.
+
+<Tabs items={["Terraform", "Organization & SCIM API"]}>
+<Tab>
+
+Use the [Langfuse Terraform provider](https://github.com/langfuse/terraform-provider-langfuse) and its [examples](https://github.com/langfuse/terraform-provider-langfuse/tree/main/examples) to manage projects, retention, organization and project memberships, project API keys, and project LLM connections in version control. Review changes with `terraform plan` before applying them.
+
+On Langfuse Cloud, pass an Organization API key created in Organization Settings. Creating organizations and organization API keys in Terraform requires the self-hosted [Instance Management API](/self-hosting/administration/instance-management-api).
+
+</Tab>
+<Tab>
+
+Call the [SCIM and Organization Management APIs](/docs/administration/scim-and-org-api) with HTTP Basic Auth using an Organization API key:
+
+1. **Create the project with retention**: check existing projects via `GET /api/public/organizations/projects` so retries stay idempotent, then call `POST /api/public/projects`:
+
+   ```json
+   {
+     "name": "support-prod",
+     "retention": 90,
+     "metadata": { "owner": "support-team@example.com" }
+   }
+   ```
+
+2. **Grant team access**: look up or provision the user via `GET` / `POST /api/public/scim/Users` (defaults to organization role `NONE`), then assign their project role via `PUT /api/public/projects/{projectId}/memberships`:
+
+   ```json
+   {
+     "userId": "<resolved-user-id>",
+     "role": "MEMBER"
+   }
+   ```
+
+3. **Deliver credentials and optional evaluators**: create a project key via `POST /api/public/projects/{projectId}/apiKeys` and store it in the team's secret manager. If you seed starter [evaluators and rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api) with a project key, create rules with `enabled: false` and explicit filters and sampling so the team reviews cost and accuracy before enabling them.
+
+</Tab>
+</Tabs>
+
+Before closing an onboarding request, confirm with the team that an intended member can open the project, an unrelated user cannot, and a test trace arrives with expected attributes and sensitive fields masked.
+
+### Keep integrations healthy across changes and upgrades [#operations-and-upgrades]
+
+Once multiple teams run in production, ongoing platform work centers on safe rollouts and reliable ingestion:
+
+<Frame>
+  ![Operating loop split between platform owners (service health, failures, shared tooling, recovery) and application owners (outputs, failure modes, app changes, release results).](/images/blog/2026-10-22-operating-langfuse-as-an-internal-service/operating-loop.png)
+</Frame>
+
+- **Treat shared config edits as rollouts**: Active [online evaluation rules](/docs/evaluation/get-started/online) immediately use new versions of their assigned evaluator, changing a [project default model](/docs/evaluation/evaluation-methods/llm-as-a-judge#project-default-model) affects evaluators that use it, and shortening [retention](/docs/administration/data-retention) deletes older traces.
+- **Validate SDK and server upgrades on a reference app**: Test upgrades against a sample service using the [SDK upgrade guides](/docs/observability/sdk/upgrade-path) (and [server upgrade guides](/self-hosting/upgrade) when self-hosting) to verify trace nesting, root input and output, masking, and evaluator scores before teams roll them out.
+- **Check ingestion end to end and configure prompt fallbacks**: Send a periodic synthetic trace to confirm traces become queryable (and rehearse [backups](/self-hosting/configuration/backups) when self-hosting). Where applications fetch managed prompts at runtime, ensure teams configure [caching and fallbacks](/docs/prompt-management/features/guaranteed-availability) so an outage never blocks requests.
+- **Give teams self-service evaluation paths**: Point teams to [Evaluate with datasets](/docs/evaluation/get-started/offline), [Evaluate production traffic](/docs/evaluation/get-started/online), and [protected prompt labels](/docs/prompt-management/features/prompt-version-control) (paired with [prompt CI/CD](/resources/engineering/prompt-cicd) when promoting across `nonprod` and `prod` projects) so they can ship changes independently.
+
+### Track usage, allocate costs, and manage offboarding [#costs-and-lifecycle]
+
+Separate the three sources of spend before reporting costs to teams:
+
+| Cost source                    | How to track it                                                                                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model spend**                | [Token and cost tracking](/docs/observability/features/token-and-cost-tracking) (or [AI Gateway analytics](/docs/gateway/features/analytics)), reconciled against provider bills when sampling or custom pricing applies. |
+| **Langfuse Cloud**             | The [organization usage breakdown](/docs/administration/billable-units#monitor-organization-usage) (billable units by project and type, with CSV export) and [spend alerts](/docs/administration/spend-alerts).           |
+| **Self-hosted infrastructure** | Compute, ClickHouse, PostgreSQL, and storage bills, apportioned across teams using project unit shares if needed.                                                                                                         |
+
+Start with showback — sharing each project's usage share and attributed cost with its owner — before moving to chargeback. Spend alerts send notifications when thresholds are crossed; they do not cap traffic.
+
+Review project owners, elevated organization roles, and expiring API keys on a regular cadence. When an application retires, stop its exporters and revoke its API keys first, then check whether saved prompts, datasets, or retention rules still require the project before [deleting](/docs/administration/data-deletion) it.
+
+</Steps>
