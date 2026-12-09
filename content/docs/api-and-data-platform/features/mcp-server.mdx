@@ -12,7 +12,7 @@ If you have feedback or ideas for new tools, please [share them on GitHub](https
 
 <Callout type="info">
 
-If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). For [dashboard creation and maintenance](#dashboards), prefer MCP: its guide provides the current widget schema and examples. This server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
+If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). For [dashboard creation and maintenance](#dashboards), prefer MCP: it supports multi-query formulas, Markdown widgets, and the current widget schema through `getDashboardWidgetGuide`. This server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
 
 </Callout>
 
@@ -412,7 +412,7 @@ The MCP server bundles the official [Langfuse Agent Skill](/docs/api-and-data-pl
 
 ## Create and maintain dashboards [#dashboards]
 
-Use MCP to turn an investigation into a saved dashboard, or to maintain an existing dashboard when observation names, metadata, or tracing structure change. Agents can create charts with multiple queries and formulas, add Markdown context, and arrange saved widgets on dashboards. Ask the agent to add a filtered series when a new value appears for a field that cannot be a breakdown.
+Use MCP to turn an investigation into a saved dashboard — with multi-query formulas like cost per trace or error rate and Markdown notes — or to keep an existing dashboard up to date when observation names, metadata, or tracing change. For fields that cannot be a breakdown, ask your agent to add and maintain one filtered series per value.
 
 The agent should start with `getDashboardWidgetGuide`. It returns the current definition schema, executable examples, and limits, including how to compare a small set of populations [when a breakdown is unsupported](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown). The authoring flow is:
 
