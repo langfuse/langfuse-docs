@@ -6,7 +6,7 @@ tags: [guide, evaluation]
 
 # 10 code evaluator examples for AI application evaluation
 
-[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) are deterministic functions that score traces and experiment outputs in Langfuse. They cost nothing to run, return the same verdict every time, and execute in milliseconds, which makes them the right tool for every check that does not need judgment: format validation, policy screens, tolerance comparisons, and structural assertions. Save the [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) budget for the questions only a model can answer.
+[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) are deterministic, code-based functions that score traces and experiment outputs in Langfuse, such as an exact match or a JSON validity check. They cost nothing to run, return the same verdict every time, and execute in milliseconds, which makes them the right tool for every check that does not need judgment: format validation, policy screens, tolerance comparisons, and structural assertions. Save the [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) budget for the questions only a model can answer.
 
 **TL;DR:** Each example below is a complete, paste-ready evaluator following the Langfuse [function contract](/docs/evaluation/evaluation-methods/code-evaluators#function-contract): an `evaluate` function that receives the observation (input, output, metadata) plus experiment context, and returns one or more scores. The evaluator runtime provides the language standard library only, and every example respects that: no third-party packages.
 

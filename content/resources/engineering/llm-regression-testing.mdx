@@ -6,7 +6,7 @@ tags: [guide, evaluation]
 
 # LLM regression testing: fail CI before regressions ship
 
-A prompt tweak that fixes one complaint can quietly break ten other answers. LLM regression testing catches that break before it merges: every change to a prompt, model, or retrieval component runs against a fixed set of test cases, gets scored, and fails the CI pipeline when a score drops below a threshold. This guide shows the complete setup with Langfuse, from the gate script to the GitHub Actions workflow that blocks the pull request.
+A prompt tweak that fixes one complaint can quietly break ten other answers. LLM regression testing catches that break before it merges: every change to a prompt, model, or retrieval component runs against a fixed set of test cases, gets scored, and fails the CI pipeline when a score drops below a threshold. This guide shows how to run LLM evals in CI with Langfuse, from the gate script to the GitHub Actions workflow that blocks the pull request.
 
 **TL;DR:** An LLM regression test runs your application against a golden dataset, scores every output with evaluators (deterministic code checks plus an LLM judge), and raises `RegressionError` when an aggregate score misses your threshold. In GitHub Actions, `langfuse/experiment-action` runs that script against a Langfuse dataset, posts the scores as a pull request comment, and fails the job on regression. If you already trace with Langfuse, the gate needs no new services: the same SDK and the same API keys.
 

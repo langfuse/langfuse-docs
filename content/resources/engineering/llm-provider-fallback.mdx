@@ -1,0 +1,157 @@
+---
+title: "How to fall back to another LLM provider when OpenAI is down"
+seoTitle: "LLM Provider Fallback: Fail Over When OpenAI Is Down"
+description: "Three ways to fall back to another LLM provider automatically: SDK retries, fallback in application code, and gateway-level failover, with config examples."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to fall back to another LLM provider when OpenAI is down
+
+Every model provider has outages and rate limits. An application that calls one provider directly is down whenever that provider is. Falling back to a second provider fixes that, and there are three places to put the logic: the SDK, your application code, or a gateway.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** SDK retries handle short blips, not outages. For an outage you need a second target: the same model on another cloud (for example OpenAI models on Azure), or a different model from another provider. A fallback loop in application code is about fifteen lines and gives you full control. A gateway with a router, such as LiteLLM, Portkey, or OpenRouter, moves the same logic into configuration. Whichever you choose, trace every attempt so you can see how often the fallback fires and what it does to quality and cost.
+
+## The three layers [#layers]
+
+| Layer            | Covers                                       | Does not cover                                   | Effort               |
+| ---------------- | -------------------------------------------- | ------------------------------------------------ | -------------------- |
+| SDK retries      | Timeouts, `429`, and `5xx` that pass quickly | An outage that outlasts the retries              | None, on by default  |
+| Application code | Any failure you catch, per call site         | Clients you don't control, such as coding agents | A small wrapper      |
+| Gateway          | Every client behind the gateway              | Prompts that only work on one model              | Run or buy a gateway |
+
+## SDK retries [#sdk-retries]
+
+The official OpenAI and Anthropic SDKs retry connection errors, timeouts, `408`, `409`, `429`, and `5xx` responses twice by default, with exponential backoff. Raise it with `max_retries`. This keeps the same provider, so it only helps when the error passes within seconds.
+
+## Fallback in application code [#application]
+
+Try the targets in order and move on when a call fails with an error that another provider could fix. This example sends OpenAI models through the [Langfuse AI Gateway](/docs/gateway/overview) and falls back from an OpenAI connection to an Azure connection that serves the same model, so the prompt and the response format stay identical:
+
+```python
+import os
+
+from openai import (
+    APIConnectionError,
+    InternalServerError,
+    OpenAI,
+    RateLimitError,
+)
+
+# 🇪🇺 EU region: https://gateway.cloud.langfuse.com
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+client = OpenAI(
+    base_url=os.environ["LANGFUSE_GATEWAY_HOST"] + "/openai/v1",
+    api_key=os.environ["LANGFUSE_GATEWAY_KEY"],
+    timeout=30,  # fail fast so the backup is tried within seconds
+    max_retries=1,
+)
+
+# Model IDs are <connection>:<model>, in priority order
+TARGETS = ["openai-prod:<model>", "azure-prod:<model>"]
+
+
+def complete(messages: list[dict]):
+    last_error = None
+    for model in TARGETS:
+        try:
+            return client.chat.completions.create(model=model, messages=messages)
+        except (APIConnectionError, RateLimitError, InternalServerError) as error:
+            last_error = error
+    raise last_error
+```
+
+Don't fall back on `400` or `401` errors. A malformed request or a wrong key fails on the second provider too.
+
+To fall back to a different model family, such as from an OpenAI model to Claude, call the second provider with its own SDK in the `except` branch and test the prompt on both models first. A prompt tuned for one model often behaves differently on another, see [evaluate the fallback](#evaluate).
+
+## Fallback in a gateway [#gateway]
+
+A gateway with a router applies the same logic to every client, including ones you can't change. Three common configurations:
+
+**LiteLLM proxy**, in `config.yaml`. The fallback runs after the retries for the first model are used up:
+
+```yaml
+model_list:
+  - model_name: primary
+    litellm_params:
+      model: openai/<model>
+      api_key: os.environ/OPENAI_API_KEY
+  - model_name: backup
+    litellm_params:
+      model: anthropic/<model>
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  fallbacks: [{ "primary": ["backup"] }]
+```
+
+**Portkey**, as a gateway config. By default the fallback triggers on any non-2xx status:
+
+```json
+{
+  "strategy": { "mode": "fallback" },
+  "targets": [
+    { "override_params": { "model": "@openai-prod/<model>" } },
+    { "override_params": { "model": "@anthropic-prod/<model>" } }
+  ]
+}
+```
+
+**OpenRouter**, per request, with a `models` array in priority order:
+
+```json
+{
+  "models": ["openai/<model>", "anthropic/<model>"],
+  "messages": [{ "role": "user", "content": "Hello" }]
+}
+```
+
+<Callout type="info">
+  The Langfuse AI Gateway sends each request to one connection and doesn't
+  retry or fall back yet. Fallbacks between providers are on the
+  [roadmap](/docs/gateway/overview#roadmap). Until then, use the application
+  loop above, or add OpenRouter or Vercel AI Gateway as a [provider
+  connection](/docs/gateway/features/models#supported-providers) and let it
+  fail over upstream while Langfuse handles keys, budgets, and tracing.
+</Callout>
+
+## Evaluate the fallback before you need it [#evaluate]
+
+A fallback that returns worse answers trades an outage for a quality incident.
+
+- **Test the backup model.** Run your [regression dataset](/resources/engineering/llm-regression-testing) against the backup target and compare scores with the primary.
+- **Record which target answered.** With [Langfuse tracing](/docs/observability/overview), every attempt is a generation with its model, latency, and error, so a dashboard filtered by model shows how often the fallback fires.
+- **Watch cost.** The backup is often priced differently. [Token and cost tracking](/docs/observability/features/token-and-cost-tracking) shows the difference per model.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="same-model">
+<Summary>Should I fall back to the same model or a different one?</Summary>
+
+The same model on another cloud, such as OpenAI models on Azure or Claude on Amazon Bedrock, keeps behavior identical and needs no prompt changes. A different model protects against an outage of the model itself, at the cost of testing your prompts on both.
+
+</Details>
+
+<Details id="streaming">
+<Summary>Does fallback work with streaming?</Summary>
+
+Only before the first token. Once a stream has started, a failure reaches the client, and retrying would repeat output. Handle mid-stream errors in the application.
+
+</Details>
+
+<Details id="without-gateway">
+<Summary>Do I need a gateway for fallbacks?</Summary>
+
+No. For one application, a wrapper in code is enough. A gateway pays off when many services or coding agents need the same policy, see [when you need a gateway](/resources/engineering/llm-gateway#when-you-need-one).
+
+</Details>
+
+</FaqDetails>

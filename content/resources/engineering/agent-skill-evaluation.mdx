@@ -1,0 +1,114 @@
+---
+title: "How to tell whether a new skill version made your agent better or worse"
+seoTitle: "Evaluate Agent Skills: Did a New Version Make It Better?"
+description: "Evaluate agent skill changes: run the old and new skill version on the same dataset, compare scores case by case, and check the rollout on production traces."
+tags: [guide, agents, evaluation]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to tell whether a new skill version made your agent better or worse
+
+Editing a skill changes agent behavior in two places. The description decides whether the agent picks the skill up at all, and the instructions decide what it does afterwards. A change that reads better to you can make the agent skip the skill, or follow it into a worse answer, and neither shows up until someone complains.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Test a skill version the way you test a prompt or model change. Run the agent on a fixed dataset once with the current version and once with the candidate, score both runs with the same evaluators, and compare them case by case. Score three things: whether the skill was loaded when it should be, whether the task succeeded, and what it cost. Promote the candidate by moving the `production` label, then confirm on production traces. In Langfuse this uses [skill labels](/docs/skill-management/version-control), [experiments](/docs/evaluation/experiments/experiments-via-sdk), and [skill tracing](/docs/skill-management/tracing).
+
+## What to measure [#what-to-measure]
+
+| Question                                      | Score                                              | Evaluator                                                                                  |
+| --------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Did the agent load the skill when it applied? | `skill_loaded`, boolean                            | Code check on the agent's tool calls                                                       |
+| Did it leave the skill alone when it didn't?  | Same score on dataset items where no skill applies | Code check                                                                                 |
+| Did the agent complete the task?              | `task_success`, boolean or numeric                 | [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) or an expected output |
+| Did the change add steps, tokens, or cost?    | Tool-call count, cost, latency                     | Recorded on the trace                                                                      |
+
+The first two matter because a skill only helps if it triggers on the right requests. Include dataset items that should use the skill and items that should not.
+
+## Compare two versions on the same dataset [#experiment]
+
+Publish the candidate with a `staging` label and keep `production` on the current version. The script fetches a skill by label, runs the agent on every dataset item, and records the run as an experiment named after the skill version:
+
+```python
+from langfuse import Evaluation, get_client, propagate_attributes
+
+from agent import run_agent  # your agent; returns {"answer": str, "tools_called": list[str]}
+
+langfuse = get_client()
+dataset = langfuse.get_dataset("refund-agent-cases")
+
+
+def skill_loaded(*, output, expected_output, **kwargs):
+    loaded = "loadSkill" in output["tools_called"]
+    return Evaluation(
+        name="skill_loaded_correctly",
+        value=loaded == expected_output["should_use_skill"],
+    )
+
+
+def run_for_label(label: str):
+    skill = langfuse.api.skills.get(
+        "refund-policy", label=label, include_content=True
+    )
+
+    def task(*, item, **kwargs):
+        with propagate_attributes(
+            skills_available=[{"name": skill.name, "version": skill.version}],
+        ):
+            return run_agent(item.input["question"], skill=skill)
+
+    return dataset.run_experiment(
+        name=f"refund-policy v{skill.version}",
+        task=task,
+        evaluators=[skill_loaded],
+        metadata={"skill": skill.name, "skill_version": str(skill.version)},
+    )
+
+
+for label in ["production", "staging"]:
+    print(run_for_label(label).format())
+```
+
+Each dataset item here has an input such as `{"question": "..."}` and an expected output such as `{"should_use_skill": true}`. Add a task-success evaluator in the same list, or configure an LLM-as-a-judge evaluator in Langfuse that scores the experiment's traces. [AI agent evaluation](/resources/engineering/ai-agent-evaluation) covers judge design for task completion.
+
+Then open both runs in **Experiments**, select the `production` run as the baseline, and compare. Aggregate scores tell you the direction. The cases that flipped from pass to fail tell you what the new wording broke. See [compare experiments](/docs/evaluation/experiments/compare-experiments).
+
+## Gate the promotion [#gate]
+
+Moving the `production` label is the release. Run the comparison before you move it, and fail the pipeline when the candidate loses cases the current version passed. [LLM regression testing](/resources/engineering/llm-regression-testing) shows the CI setup with thresholds and GitHub Actions.
+
+## Check the rollout in production [#production]
+
+A dataset doesn't cover everything users ask. After promotion:
+
+- **Loads:** the **Usage** tab of each skill version shows how often it was available and how often it was loaded, with links to the observations. A new version that is available on many runs and loaded on few has a description problem. See [which skills your agent loaded](/resources/engineering/agent-skill-tracing#usage).
+- **Quality:** keep the same evaluators running on production traces as [online evaluation](/docs/evaluation/get-started/online), and watch the scores after the label moves.
+- **Rollback:** if quality drops, move `production` back to the previous version. Nothing is redeployed.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="dataset-size">
+<Summary>How many test cases do I need to evaluate a skill?</Summary>
+
+Start with 20 to 50 real requests: ones where the skill should be used, ones where it should not, and the failures that made you change the skill. Add every new failure you find in production. See [golden dataset evaluation](/resources/engineering/golden-dataset-evaluation).
+
+</Details>
+
+<Details id="description-vs-instructions">
+<Summary>How do I know whether the description or the instructions are the problem?</Summary>
+
+Look at the two scores separately. If the skill isn't loaded on requests where it applies, change the description. If it is loaded and the task still fails, change the instructions or the supporting files.
+
+</Details>
+
+<Details id="ab-test">
+<Summary>Can I A/B test two skill versions in production?</Summary>
+
+Yes, with labels. Give two versions labels such as `prod-a` and `prod-b`, fetch one of them per run in your application, and report the fetched version on the trace. Compare the scores of the two groups.
+
+</Details>
+
+</FaqDetails>

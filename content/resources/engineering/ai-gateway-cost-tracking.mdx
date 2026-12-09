@@ -1,0 +1,83 @@
+---
+title: "How to track LLM cost per user, team, and gateway API key"
+seoTitle: "AI Gateway Cost Tracking: Cost per User, Team, and Key"
+description: "Track LLM cost per user, team, and gateway API key with an AI gateway: what the gateway has to record, how gateways compare, and the Langfuse setup."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to track LLM cost per user, team, and gateway API key
+
+A provider invoice shows one number per provider key. It doesn't say which developer, team, or feature spent it. An AI gateway can, because every request passes through it with a key that belongs to someone. Whether the breakdown is useful depends on how the gateway models keys and owners.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Cost per user, team, and gateway API key needs three things from a gateway: a key per person and per service, an owner and team recorded with each key, and the cost of each call computed from the tokens the provider reports. In the [Langfuse AI Gateway](/docs/gateway/overview), user keys attribute spend to their owner, key metadata adds the team or cost center, and every call is a trace, so you can also see what the money was spent on. Budgets cap spend at each of those levels.
+
+## What the gateway has to record [#requirements]
+
+| Dimension   | What it takes                                                                      |
+| ----------- | ---------------------------------------------------------------------------------- |
+| Gateway key | The gateway issues its own keys and logs the key with each request                 |
+| User        | Keys belong to a person, or the client sends a user ID the gateway trusts          |
+| Team        | Keys or users carry a team or cost center that can be changed in one place         |
+| Cost        | Token usage from the provider response, priced per model, including cached tokens  |
+| Purpose     | Enough of the request to tell what it was for: the application, session, or prompt |
+
+Most gateways cover the first four. The last one is what separates a spend report from an answer to "why did this double last week".
+
+## How gateways compare [#comparison]
+
+| Gateway                                                                | Cost by key | Cost by user and team               | Budgets                               | What the money was spent on                   |
+| ---------------------------------------------------------------------- | ----------- | ----------------------------------- | ------------------------------------- | --------------------------------------------- |
+| [Langfuse AI Gateway](/docs/gateway/overview) (beta)                   | Yes         | Key owner, groups, and key metadata | Key, user, group, organization        | Full trace per call, with evaluations         |
+| [LiteLLM](https://github.com/BerriAI/litellm)                          | Yes         | Users and teams                     | Key, user, team; tag budgets are paid | Through logging callbacks to an external tool |
+| [Portkey](https://portkey.ai/)                                         | Yes         | Metadata and workspaces             | On keys, on higher plans              | Request logs                                  |
+| [OpenRouter](https://openrouter.ai/)                                   | Yes         | Organization members                | Per-key credit limits                 | Through trace export to an external tool      |
+| [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)                | Yes         | Team, project, and member           | Team, project, key, member            | Request logs                                  |
+| [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/) | Per gateway | Custom metadata                     | Through routing rules                 | Request logs                                  |
+
+Details are from each product's docs, checked December 2026.
+
+## Set it up in the Langfuse AI Gateway [#setup]
+
+<Frame fullWidth>
+  ![AI spend dashboard of the Langfuse AI Gateway with cost by user, key, and
+  model](/images/docs/ai-gateway/analytics.png)
+</Frame>
+
+1. **Give every developer a user key.** [User keys](/docs/gateway/features/api-keys#key-types) record their owner as the trace user, so cost per person needs no client configuration.
+2. **Give every application a service account key with metadata.** [Key metadata](/docs/gateway/features/api-keys#key-metadata) such as `team` or `cost_center` is stored on each trace as `langfuse.gateway.api_key.metadata.<key>`. A service that calls on behalf of end users sends the `langfuse-user-id` [header](/docs/gateway/features/tracing#request-headers).
+3. **Read the breakdown.** The [AI spend dashboard](/docs/gateway/features/analytics) shows cost and usage by user, key, and model. For a team view, filter a [custom dashboard](/docs/metrics/features/custom-dashboards) on the key metadata.
+4. **Cap it.** Set [budgets](/docs/gateway/features/budgets) per key, user, group, and organization. A request over budget is rejected with `429`, and owners get an email before the limit.
+5. **Alert on spikes.** Create [alerts](/docs/observability/features/alerts) on cost, filtered by user, model, key, or key metadata.
+
+Because each call is a trace, a spike leads to the requests behind it: open the user or key and read the sessions that caused it. For reports to finance and reconciling with invoices, see [FinOps for AI](/resources/engineering/finops-for-ai).
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="without-gateway">
+<Summary>Can I track cost per user without a gateway?</Summary>
+
+Yes. With [SDK tracing](/docs/observability/features/token-and-cost-tracking), your application sets the user ID on each trace and Langfuse computes the cost. A gateway is the better fit for traffic you don't instrument, such as coding agents. See [AI gateway vs SDK tracing](/resources/engineering/ai-gateway-vs-sdk-tracing).
+
+</Details>
+
+<Details id="accuracy">
+<Summary>How accurate is gateway cost compared with the provider invoice?</Summary>
+
+Cost is computed from the usage the provider returns and the model's price, so it tracks the invoice closely but is not the invoice. Discounts, committed spend, and calls that bypass the gateway are not reflected. The [known limitations](/faq/all/ai-gateway-known-limitations) list current cost bugs.
+
+</Details>
+
+<Details id="coding-agents">
+<Summary>Does this work for Claude Code and Codex?</Summary>
+
+Yes. Coding agents send their requests to the gateway with the developer's user key, see [coding agent cost tracking](/resources/engineering/coding-agent-cost-tracking).
+
+</Details>
+
+</FaqDetails>

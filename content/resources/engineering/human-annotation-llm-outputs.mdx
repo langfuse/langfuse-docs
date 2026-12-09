@@ -1,0 +1,95 @@
+---
+title: "Human annotation workflows for reviewing LLM outputs"
+seoTitle: "Human Annotation for LLM Outputs: Review Workflows"
+description: "Set up human annotation for LLM outputs: choose what to review, define a rubric, run annotation queues, and use the labels to calibrate automated evals."
+tags: [guide, evaluation]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# Human annotation workflows for reviewing LLM outputs
+
+Automated evaluators scale, but someone has to decide what "good" means first. Human annotation is how a team does that: domain experts review real outputs against a shared rubric, and their labels become the reference for everything automated.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** A human annotation workflow has four parts: a rule for which outputs get reviewed, a rubric with a few fixed scoring dimensions, a queue that hands reviewers one item at a time, and a way to reuse the labels. Review a small, targeted sample every week instead of a large batch once. In Langfuse, [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) cover the queue and rubric, and the resulting scores sit next to automated scores on the same traces.
+
+## What human review is for [#when]
+
+| Use                               | What reviewers do                       | What you get                                      |
+| --------------------------------- | --------------------------------------- | ------------------------------------------------- |
+| Define quality for a new use case | Read outputs, note what is wrong        | Failure categories and a first rubric             |
+| Calibrate an LLM judge            | Score the same outputs the judge scored | Agreement rate between judge and reviewers        |
+| Build a dataset                   | Correct bad outputs                     | Test cases with expected outputs                  |
+| Review high-stakes outputs        | Check a sample or every flagged output  | A quality record for cases automation can't judge |
+
+## Choose what gets reviewed [#sampling]
+
+Reviewer time is the constraint, so each item should have a reason to be in the queue:
+
+- **Flagged by users:** traces with negative [user feedback](/docs/observability/features/user-feedback).
+- **Flagged by evaluators:** traces where an automated evaluator scored low, or where two evaluators disagree.
+- **Random sample:** a small share of all traffic, so you catch failures nothing flagged.
+- **New surface:** every output of a new feature or prompt version for its first days.
+
+## Define the rubric [#rubric]
+
+A rubric is a short list of dimensions, each with a fixed scale. In Langfuse these are [score configs](/docs/evaluation/scores/data-model#score-config), which every reviewer in a queue fills in.
+
+- Prefer boolean or categorical dimensions, such as `correct: yes/no` or `tone: fine/too formal/too casual`. Reviewers agree on them more often than on a 1 to 10 scale.
+- Write down what each value means, with one example.
+- Keep it to three or four dimensions, plus a free-text comment for anything else.
+
+## Run the review in annotation queues [#queues]
+
+<Frame fullWidth>
+  ![Adding multiple traces to an annotation queue in
+  Langfuse](/images/docs/add_multiple_items_to_queue.png)
+</Frame>
+
+1. Create a queue, select its score configs, and assign reviewers.
+2. Add traces, observations, or sessions: filter the table by the rules above and add the selection in bulk, or add items through the [API](/docs/evaluation/evaluation-methods/annotation-queues) from a script.
+3. Reviewers work through the queue one item at a time, score each dimension, and can add a [corrected output](/docs/observability/features/corrections) that records what the model should have said.
+
+Reviewers see the full trace, including retrieved documents and tool calls. Queues are keyboard-driven, which matters once someone reviews more than a few dozen items in a sitting.
+
+## Reuse the labels [#reuse]
+
+- **Calibrate automated evaluators.** Run an LLM-as-a-judge evaluator on the same traces and compare in [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement). Where the judge and the reviewers disagree, [fix the judge prompt](/guides/llm-as-a-judge-calibration-skill). Once agreement is high, the judge covers the traffic humans can't.
+- **Grow the regression dataset.** Add reviewed failures and their corrected outputs to a [dataset](/docs/evaluation/experiments/datasets), so the next prompt change is tested against them. See [from user feedback to evaluation datasets](/resources/engineering/user-feedback-to-evaluation-datasets).
+- **Track quality over time.** Human scores are regular scores, so they appear in dashboards and can be filtered like any other score.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="how-many">
+<Summary>How many outputs should humans review?</Summary>
+
+Enough to calibrate, not enough to cover. Fifty to a hundred labeled outputs per dimension are usually sufficient to measure whether an LLM judge agrees with your reviewers. After that, a small weekly sample keeps the judge honest.
+
+</Details>
+
+<Details id="who">
+<Summary>Who should annotate?</Summary>
+
+The people who know what a correct answer looks like: support leads for a support bot, clinicians for a medical summarizer. Engineers can review for format and obvious failures, but domain quality needs domain experts.
+
+</Details>
+
+<Details id="disagreement">
+<Summary>What if reviewers disagree with each other?</Summary>
+
+Have two reviewers score the same items for a while. Disagreement almost always points at an unclear rubric value; tighten the definition and add an example.
+
+</Details>
+
+<Details id="replace">
+<Summary>Does LLM-as-a-judge replace human annotation?</Summary>
+
+No. A judge scales the criteria humans defined, and it drifts when the product or the model changes. Human labels are how you notice.
+
+</Details>
+
+</FaqDetails>
