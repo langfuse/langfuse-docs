@@ -44,6 +44,7 @@ Most gateways tell you what AI costs. Because every call through the **Langfuse 
 - **Provision gateway users.** Assign the AI Gateway role with [SCIM](/docs/administration/scim-and-org-api#user-management-via-scim). Those users can call the gateway and manage their own keys, without access to projects.
 - **Understand what it's spent on.** Each call can be logged as a [complete trace](/docs/gateway/features/tracing). You can see what an application or a team actually did with a model, and use the same search, evaluations, and annotation you already use in Langfuse. Or simply ask [Halo](/docs/api-and-data-platform/features/halo): "What does this team use Claude Code for?"
 - **Control model usage.** [Approve models](/docs/gateway/features/models) centrally, so expensive or unvetted ones don't creep in unnoticed, and [cap reasoning effort or disallow fast mode](/docs/gateway/features/models#request-options) per policy.
+- **Route with virtual models.** Expose one model name (`route:<slug>`) that [load balances across connections and falls back](/docs/gateway/features/virtual-models) to another connection or provider on retryable errors.
 - **Cap spend.** Set [budgets](/docs/gateway/features/budgets) per key, per user, per [group](/docs/gateway/features/budgets#group-budgets), or for the whole organization.
 - **Enforce guardrails.** Block, redact, or log PII, secrets, prompt injection, and custom patterns on requests and responses with [guardrails](/docs/gateway/features/guardrails).
 - **Incrementally adopt deeper tracing.** Enforce logging every model call by mandating the gateway, and allow teams to incrementally add more detail (for example, tool call executions of complex agents) to AI traces in Langfuse via [OpenTelemetry](/integrations/native/opentelemetry) or one of our 50+ [integrations](/integrations). OpenTelemetry distributed tracing merges these traces within Langfuse.
@@ -54,7 +55,6 @@ Most gateways tell you what AI costs. Because every call through the **Langfuse 
 
 This is only the beginning. We have a strong roadmap for the AI Gateway to help govern AI usage:
 
-- **Reliability:** fallbacks between providers
 - **More providers:** custom providers that support the gateway's API formats
 - **Model routing:** automatically pick the best model for the task
 

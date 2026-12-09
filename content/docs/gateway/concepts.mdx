@@ -55,7 +55,7 @@ An organization can add several provider connections, including more than one pe
   [supported providers](/docs/gateway/features/models#supported-providers).
 </Callout>
 
-**The model ID decides the connection.** Each model ID starts with the name of a connection, in the form `<connection>:<model>`. For example, `openai-prod:<model>` calls `<model>` with the connection named `openai-prod`.
+**The model ID decides the connection.** Each model ID starts with the name of a connection, in the form `<connection>:<model>`. For example, `openai-prod:<model>` calls `<model>` with the connection named `openai-prod`. You can also call a [virtual model](/docs/gateway/features/virtual-models) (`route:<slug>`) to load balance across connections within a step and fall back to another step on retryable failures.
 
 <Callout type="info">
   Some coding agents send the provider's model names without a prefix, which
