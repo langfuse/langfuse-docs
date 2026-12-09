@@ -78,10 +78,10 @@ Two parts of this file are for tracing: `StrandsTelemetry().setup_otlp_exporter(
 
 ### Set the Langfuse API keys
 
-Get a public and a secret key from [API keys](https://cloud.langfuse.com/project/~/settings/api-keys). Set them as one `public-key:secret-key` value in the operator environment, which is the shell that launches Box:
+Get your project ID and a secret key from [API keys](https://cloud.langfuse.com/project/~/settings/api-keys). Set them as one `project-id:secret-key` value in the operator environment, which is the shell that launches Box:
 
 ```bash
-export LANGFUSE_AUTH="pk-lf-...:sk-lf-..."
+export LANGFUSE_AUTH="<your-project-id>:sk-lf-..."
 ```
 
 ### Configure Box export

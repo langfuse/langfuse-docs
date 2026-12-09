@@ -10,7 +10,8 @@ tags: [prompt-management, public-api]
 Call `GET /api/public/v2/prompts` with the `label` query parameter:
 
 ```bash
-curl -u "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+curl -H "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  -H "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   "https://cloud.langfuse.com/api/public/v2/prompts?label=production&limit=100"
 ```
 

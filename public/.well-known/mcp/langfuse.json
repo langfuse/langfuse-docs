@@ -3,7 +3,7 @@
   "name": "com.langfuse/langfuse",
   "version": "1.0.0",
   "title": "Langfuse MCP Server",
-  "description": "Read and write Langfuse prompts, datasets, scores, and traces. Basic auth with project API keys.",
+  "description": "Read and write Langfuse prompts, datasets, scores, and traces. Bearer auth with the secret key of a project or organization API key.",
   "websiteUrl": "https://langfuse.com/docs/api-and-data-platform/features/mcp-server",
   "icons": [
     {
@@ -19,7 +19,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Basic base64(public_key:secret_key) for a project in Langfuse Cloud EU",
+          "description": "Bearer {secret_key} for an API key in Langfuse Cloud EU",
           "isRequired": true,
           "isSecret": true
         }
@@ -31,7 +31,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Basic base64(public_key:secret_key) for a project in Langfuse Cloud US",
+          "description": "Bearer {secret_key} for an API key in Langfuse Cloud US",
           "isRequired": true,
           "isSecret": true
         }
@@ -43,7 +43,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Basic base64(public_key:secret_key) for a project in Langfuse Cloud Japan",
+          "description": "Bearer {secret_key} for an API key in Langfuse Cloud Japan",
           "isRequired": true,
           "isSecret": true
         }
@@ -55,7 +55,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Basic base64(public_key:secret_key) for a project in Langfuse Cloud HIPAA US",
+          "description": "Bearer {secret_key} for an API key in Langfuse Cloud HIPAA US",
           "isRequired": true,
           "isSecret": true
         }

@@ -40,7 +40,7 @@ There are three ways to integrate LiteLLM with Langfuse:
 ## Prerequisites
 
 1. **Langfuse Account**: Sign up at [Langfuse Cloud](https://cloud.langfuse.com) or set up a self-hosted instance
-2. **API Keys**: Get your public and secret keys from your Langfuse project settings
+2. **API Keys**: Get your project ID and secret key from your Langfuse project settings
 3. **Dependencies**: Install required packages:
    ```bash
    pip install litellm opentelemetry-api opentelemetry-sdk opentelemetry-exporter-otlp
@@ -52,7 +52,7 @@ There are three ways to integrate LiteLLM with Langfuse:
 
 | Variable              | Required | Description              | Example                        |
 | --------------------- | -------- | ------------------------ | ------------------------------ |
-| `LANGFUSE_PUBLIC_KEY` | Yes      | Your Langfuse public key | `pk-lf-...`                    |
+| `LANGFUSE_PUBLIC_KEY` | Yes      | Your Langfuse project ID | `<your-project-id>`            |
 | `LANGFUSE_SECRET_KEY` | Yes      | Your Langfuse secret key | `sk-lf-...`                    |
 | `LANGFUSE_OTEL_HOST`  | No       | OTEL endpoint host       | `https://otel.my-langfuse.com` |
 
@@ -75,7 +75,7 @@ import os
 import litellm
 
 # Set your Langfuse credentials
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 
 # Enable Langfuse OTEL integration
@@ -95,7 +95,7 @@ import os
 import litellm
 
 # Set your Langfuse credentials
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 
 # Use EU region
@@ -114,23 +114,18 @@ If you need direct control over the OpenTelemetry configuration:
 
 ```python
 import os
-import base64
 import litellm
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_OTEL_HOST", "https://cloud.langfuse.com"); # EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 # os.environ.setdefault("LANGFUSE_OTEL_HOST", "https://otel.my-langfuse.company.com") # custom OTEL endpoint
 
-LANGFUSE_AUTH = base64.b64encode(
-    f"{os.environ.get('LANGFUSE_PUBLIC_KEY')}:{os.environ.get('LANGFUSE_SECRET_KEY')}".encode()
-).decode()
-
 host = os.environ.get("LANGFUSE_OTEL_HOST")
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = host + "/api/public/otel"
-os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Basic {LANGFUSE_AUTH},x-langfuse-ingestion-version=4"
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Bearer {os.environ.get('LANGFUSE_SECRET_KEY')},langfuse-project-id={os.environ.get('LANGFUSE_PUBLIC_KEY')},x-langfuse-ingestion-version=4"
 
 litellm.callbacks = ["langfuse_otel"]
 ```
@@ -142,7 +137,7 @@ Add the integration to your proxy configuration:
 1. Add the credentials to your environment variables
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_OTEL_HOST="https://us.cloud.langfuse.com"  # Default US region
 # Other Langfuse data regions: https://cloud.langfuse.com (EU), https://jp.cloud.langfuse.com (Japan), https://hipaa.cloud.langfuse.com (HIPAA)
@@ -210,10 +205,10 @@ The OTEL exporter in this integration sends data directly to Langfuse’s OTLP H
 
 ## Authentication
 
-The integration uses HTTP Basic Authentication with your Langfuse public and secret keys:
+The integration uses HTTP Basic Authentication with your Langfuse project ID and secret key:
 
 ```
-Authorization: Basic <base64(public_key:secret_key)>
+Authorization: Basic <base64(project_id:secret_key)>
 ```
 
 This is automatically handled by the integration - you just need to provide the keys via environment variables.
@@ -236,7 +231,7 @@ This is automatically handled by the integration - you just need to provide the 
    - For self-hosted instances, ensure the `/api/public/otel` endpoint is accessible
 
 3. **Authentication Errors**
-   - Verify your public and secret keys are correct
+   - Verify your project ID and secret key are correct
    - Check that the keys belong to the same Langfuse project
    - Ensure the keys have the necessary permissions
 

@@ -107,7 +107,7 @@ Tracing stays off until `TRACE_TO_LANGFUSE` is `"true"`, so you opt in explicitl
 
 ```bash
 export TRACE_TO_LANGFUSE="true"
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
 ```
@@ -117,7 +117,7 @@ Alternatively, create a JSON config file at `~/.codex/langfuse.json` (global) or
 ```json
 {
   "enabled": true,
-  "public_key": "pk-lf-...",
+  "public_key": "<your-project-id>",
   "secret_key": "sk-lf-...",
   "base_url": "https://cloud.langfuse.com"
 }
@@ -155,7 +155,7 @@ Open your Langfuse project to see the captured traces. Search for `Codex Turn` a
 | Variable                       | Description                                                                                                                                                             | Required            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | `TRACE_TO_LANGFUSE`            | Set to `"true"` to enable tracing                                                                                                                                       | Yes                 |
-| `LANGFUSE_PUBLIC_KEY`          | Your Langfuse public key (`pk-lf-...`)                                                                                                                                  | Yes                 |
+| `LANGFUSE_PUBLIC_KEY`          | Your Langfuse project ID                                                                                                                                                | Yes                 |
 | `LANGFUSE_SECRET_KEY`          | Your Langfuse secret key (`sk-lf-...`)                                                                                                                                  | Yes                 |
 | `LANGFUSE_BASE_URL`            | Langfuse host. EU: `https://cloud.langfuse.com`, US: `https://us.cloud.langfuse.com`, Japan: `https://jp.cloud.langfuse.com`, HIPAA: `https://hipaa.cloud.langfuse.com` | No (defaults to EU) |
 | `LANGFUSE_TRACING_ENVIRONMENT` | Environment label for the traces (e.g. `production`)                                                                                                                    | No                  |
@@ -177,7 +177,7 @@ Every variable has an equivalent key in `langfuse.json`, using the lower-case na
 
 1. **The plugin isn't installed or enabled.** Run `codex plugin add tracing@codex-observability-plugin`, then confirm `hooks = true` under `[features]` and that the `tracing@codex-observability-plugin` plugin is enabled in `~/.codex/config.toml`. Run `codex plugin list` and `codex features list` to check both.
 2. **The Stop hook is disabled.** Approve the Langfuse Stop hook when Codex prompts you. If the hook has already been trusted, verify that its generated entry under `[hooks.state]` has `enabled = true`. A plugin update changes the hook hash and can require a fresh review.
-3. **Tracing isn't turned on.** `TRACE_TO_LANGFUSE` must be the exact string `"true"` and visible to the Codex process, unless you enabled tracing in `~/.codex/langfuse.json`. Also verify the public key starts with `pk-lf-`.
+3. **Tracing isn't turned on.** `TRACE_TO_LANGFUSE` must be the exact string `"true"` and visible to the Codex process, unless you enabled tracing in `~/.codex/langfuse.json`.
 4. **Restart and test again.** Fully restart Codex, start a new session, and send two short messages before checking Langfuse.
 5. **Enable debug logging.** Set `LANGFUSE_CODEX_DEBUG=true` to log to stderr and surface the actual cause. Add `LANGFUSE_CODEX_FAIL_ON_ERROR=true` to turn a silent upload failure into a visible hook error.
 
