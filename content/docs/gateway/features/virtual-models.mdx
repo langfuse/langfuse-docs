@@ -44,7 +44,7 @@ Virtual models work with [model access policies](/docs/gateway/features/models#m
 
 - **Patterns:** Match virtual models with `route:<slug>`, `route:*`, or `*`, and exclude them with `-route:<slug>` or `-route:*`.
 - **Request options:** Policy [request options](/docs/gateway/features/models#request-options) (**Allow fast mode** and **Limit reasoning level**) apply to matching virtual models.
-- **Pricing and budgets:** When a matching policy has **Only allow models with a price** enabled, or when a [budget](/docs/gateway/features/budgets) applies to the caller, unpriced targets (models without a Langfuse [price](/docs/observability/features/token-and-cost-tracking) on providers that don't report billed cost) are filtered out of the routing plan. If no priced targets remain, the request is rejected (`403 model_not_allowed` for a policy check, or `400 spend_limit_unpriced_model` for a budget). Spend is charged against budgets using the target that served the response.
+- **Pricing and budgets:** Requests are billed against [budgets](/docs/gateway/features/budgets) using the model that served the response. When a budget or **Only allow models with a price** policy applies, unpriced targets are skipped.
 
 ## Tracing [#tracing]
 
