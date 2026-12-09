@@ -36,7 +36,7 @@ Missing a provider? [Request a new provider](#request-provider) in GitHub Discus
 
 ## Available models [#available-models]
 
-Under **AI Gateway → Connections & Models → Models**, anyone with gateway access (including Viewers and the AI Gateway role) can see which models each connection offers and which ones they can call under active [model access policies](#model-access-policies).
+Under **AI Gateway → Connections & Models → Models**, anyone with gateway access (including Viewers and the AI Gateway role) can see which models each connection offers and which ones they can call under active [model access policies](#model-access-policies). Once [virtual models](/docs/gateway/features/virtual-models) are configured, you can also select **Virtual models** in the **Connection** filter to view `route:<slug>` IDs, routing summaries, and access.
 
 The gateway discovers models from each connection's `/models` endpoint, alongside any custom models added by an admin. Models that only serve OpenAI Decisions or OpenAI Embeddings show a **Decisions** or **Embeddings** badge. Organization owners and admins can also add custom models, manage [model prices](/docs/observability/features/token-and-cost-tracking), and select **Refresh** to fetch the connection's current model list from the provider.
 
@@ -58,11 +58,12 @@ Organization owners and admins manage model access under **AI Gateway → Connec
 - **Default policy:** Adding your organization's first connection creates a `Default` policy allowing all priced models (`*`, with **Only allow models with a price** enabled) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a matching custom policy with no model access.
 - **Custom policies and precedence:** Assign a custom policy under **Applies to** to up to 100 specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies **replace** the **Everyone (default)** policy and are combined (unioned) when multiple match. Callers with no matching custom policy inherit **Everyone (default)**.
 
-Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>`, ignoring case, with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern (such as `*`):
+Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>` or [virtual model](/docs/gateway/features/virtual-models) ID `route:<slug>`, ignoring case, with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern (such as `*`):
 
 | Patterns                                          | The policy allows                                                                  |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `openai-prod:*`                                   | Every model offered by the `openai-prod` connection                                |
+| `route:*`, `route:coding`                         | All [virtual models](/docs/gateway/features/virtual-models), or a specific one     |
 | `*`, `-*opus*`                                    | Every model across all connections except models containing `opus`                 |
 | `openai-prod:o3*`, `anthropic-prod:claude-opus-*` | Matching `o3` models on `openai-prod` and `claude-opus` models on `anthropic-prod` |
 
@@ -113,18 +114,22 @@ Assigning a policy to an [organization group](/docs/administration/scim-and-org-
 
 Model IDs have the form `<connection>:<model>`, for example `openai-prod:<model>` or `openrouter:openai/<model>`. The prefix is the name of the provider connection that serves the request, and `<model>` uses that provider's own naming. This form works for every provider and is the only way to choose between connections that offer the same model. Renaming a connection changes its prefix, so update clients that use the old IDs.
 
+[Virtual models](/docs/gateway/features/virtual-models) use the `route:<slug>` prefix (for example `route:coding`) to load balance across connections and fall back across steps. `route` is reserved and cannot be used as a connection name.
+
 Coding agents that send plain model names also work for OpenAI (`gpt-`, `codex-`, `ft:`, and `text-embedding-` on `/openai/v1/embeddings`) and Anthropic (`claude-`) models. The gateway then uses the oldest OpenAI or Anthropic connection that supports the request's API format and allows the model under the caller's policies and key patterns. Connections to other providers, such as OpenRouter or Amazon Bedrock, are never used for plain model names.
 
-<Callout type="warning">
-  Each request goes to one connection. If that connection fails, the gateway
-  doesn't retry the request with another connection.
+<Callout type="info">
+  Direct `<connection>:<model>` requests go to one connection and are not
+  retried elsewhere. For weighted load balancing and automatic fallbacks across
+  connections and providers, use a [virtual
+  model](/docs/gateway/features/virtual-models).
 </Callout>
 
 ## Restrict models per API key [#restrict-models-per-key]
 
 You can further limit each [gateway API key](/docs/gateway/features/api-keys) under **Models** when you create a key, or select **Edit key** in **AI Gateway → Gateway keys** to change its patterns later.
 
-Key patterns only narrow what the caller's [model access policies](#model-access-policies) already allow; they never grant access to a blocked model. They use the same `<connection>:<model>` wildcard and `-` exclude syntax, except that a key without include patterns (such as `-openrouter:*`, or no patterns at all) allows every model permitted by the caller's policies that isn't excluded.
+Key patterns only narrow what the caller's [model access policies](#model-access-policies) already allow; they never grant access to a blocked model. They use the same `<connection>:<model>` and `route:<slug>` wildcard and `-` exclude syntax, except that a key without include patterns (such as `-openrouter:*`, or no patterns at all) allows every model permitted by the caller's policies that isn't excluded.
 
 ## Advanced connection settings [#advanced-connection-settings]
 

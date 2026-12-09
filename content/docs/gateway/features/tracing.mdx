@@ -41,7 +41,7 @@ There are different ingestion modes, which gateway managers set for the whole or
 - level `ERROR` with the provider's status and message for failed calls, and `WARNING` for [client cancellations](/docs/gateway/features/budgets#cancelled-requests)
 - sessions, grouped automatically from each coding agent's own session ID
 - the [trace user](/docs/gateway/features/api-keys#trace-user), which depends on the key type
-- the gateway key, its [key metadata](/docs/gateway/features/api-keys#key-metadata), and the provider connection in metadata, under `langfuse.gateway.api_key.*` and `langfuse.gateway.connection.*`
+- the gateway key, its [key metadata](/docs/gateway/features/api-keys#key-metadata), and the provider connection in metadata, under `langfuse.gateway.api_key.*` and `langfuse.gateway.connection.*` (plus `langfuse.gateway.virtual_model` and `langfuse.gateway.routing.attempt` for [virtual models](/docs/gateway/features/virtual-models#tracing))
 
 </Details>
 

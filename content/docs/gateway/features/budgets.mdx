@@ -38,8 +38,12 @@ A request counts against every budget that applies to it: its key's budget, its 
 
 <Callout type="info">
   Spend is calculated from model prices, so a key with a budget can only call
-  models that Langfuse has a [price](/docs/observability/features/token-and-cost-tracking)
-  for.
+  models that Langfuse has a
+  [price](/docs/observability/features/token-and-cost-tracking) for (or
+  providers that report billed cost). For [virtual
+  models](/docs/gateway/features/virtual-models#access-and-budgets), unpriced
+  targets are skipped and spend is charged using the target that served the
+  request.
 </Callout>
 
 ### Group budgets [#group-budgets]
