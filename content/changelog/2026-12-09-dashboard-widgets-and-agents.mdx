@@ -1,0 +1,44 @@
+---
+date: 2026-12-09
+title: Build dashboards with formulas and agents
+description: Calculate cost per trace, error rate, and score pass rate, or ask Halo and your own agent to create and maintain the widgets.
+author: Nikita Kabardin
+ogImage: /images/changelog/2026-12-09-dashboards-editor.png
+showOgInHeader: false
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Bot } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now chart the rates your team watches, and ask an agent to build and maintain the dashboard.
+
+- **Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards)** to create or change a dashboard from a question, such as cost per trace for a support agent over the last seven days. It checks your project's fields and waits for approval before saving.
+- **Connect your own agent** through the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards). Cursor, Claude Code, and other MCP clients can create and update custom dashboards, including when a new metadata value or observation name appears.
+- **Turn queries into a formula** and chart the result over time:
+  - **Cost per trace:** total cost divided by the distinct trace count in each time bucket.
+  - **Error rate:** observations with `level:ERROR` divided by all observations.
+  - **Cost per user or session:** total cost divided by the distinct user or session count.
+  - **Score pass rate:** true values of a boolean score divided by every score for that score.
+
+<Frame fullWidth>
+  ![Widget with counts of all observations and errors, and a formula for successful observations, using synthetic data.](/images/changelog/2026-12-09-dashboards-editor.png)
+</Frame>
+
+Open [Dashboards](https://cloud.langfuse.com/project/~/dashboards), or start from a curated dashboard such as Cost or Usage. [Custom dashboards](/docs/metrics/features/custom-dashboards) covers formulas and how to compare fields that cannot be a breakdown.
+
+<Cards num={2}>
+  <Card
+    title="Custom dashboards"
+    href="/docs/metrics/features/custom-dashboards"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Dashboard authoring with MCP"
+    href="/docs/api-and-data-platform/features/mcp-server#dashboards"
+    icon={<Bot />}
+    arrow
+  />
+</Cards>

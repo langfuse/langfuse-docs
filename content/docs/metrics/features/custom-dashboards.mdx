@@ -1,15 +1,15 @@
 ---
 title: Custom dashboards
 sidebarTitle: Custom dashboards
-description: Build dashboards with multiple queries, formulas, and Markdown, or ask Halo and your coding agent to create and maintain them.
+description: Chart cost per trace, error rate, and score pass rate, or ask Halo and your agent to build and maintain the dashboard.
 ---
 
 # Custom dashboards
 
-Build a shared view of your application's cost, usage, latency, and quality in [Dashboards](https://cloud.langfuse.com/project/~/dashboards). Combine independently filtered queries in a chart, calculate rates with formulas, and add Markdown to explain what your team should watch.
+Chart cost per trace, error rate, latency, and score pass rate for your application in [Dashboards](https://cloud.langfuse.com/project/~/dashboards). Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent connected through the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to build the widgets and update them when your tracing changes. Combine filtered queries in one chart, calculate a formula, and add Markdown that explains what to watch.
 
 <Frame fullWidth>
-  ![Widget editor comparing all observations and errors, with a named formula for successful observations.](/images/changelog/2026-12-08-dashboards-editor.png)
+  ![Widget with counts of all observations and errors, and a formula for successful observations, using synthetic data.](/images/changelog/2026-12-09-dashboards-editor.png)
 </Frame>
 
 ## Get started [#get-started]
@@ -26,7 +26,7 @@ Each query selects a data source, filters, one aggregate, and an optional **Grou
 
 ### Calculate a metric
 
-Use **Add formula** for calculations such as error rate or cost per request. Hide the input queries when you want to show only the result. See [Formulas](#formulas) for examples and the rules for combining results.
+Use **Add formula** for a rate such as error rate, cost per trace, or score pass rate. Hide the input queries when you want to show only the result. See [Formulas](#formulas) for examples and the rules for combining results.
 
 ### Add context and arrange the dashboard
 
@@ -40,13 +40,16 @@ Drag charts into place and resize them. The dashboard's date range and filters a
 
 A chart can contain up to five queries and five formulas. Each query has its own filters. For example, query A can count observations with `level:ERROR`, while query B counts all observations in the same population.
 
-| Question                              | Query A                     | Query B                                  | Formula                       |
-| ------------------------------------- | --------------------------- | ---------------------------------------- | ----------------------------- |
-| What fraction of observations failed? | Count of error observations | Count of all observations                | `A / B`, formatted as Percent |
-| What is the cost per request?         | Sum of cost                 | Distinct count of the request's trace ID | `A / B`                       |
-| How much did cost change?             | Cost for one population     | Cost for the comparison population       | `A - B`                       |
+| Question                              | Query A                                  | Query B                                   | Formula                       |
+| ------------------------------------- | ---------------------------------------- | ----------------------------------------- | ----------------------------- |
+| What fraction of observations failed? | Count of observations with `level:ERROR` | Count of all observations                 | `A / B`, formatted as Percent |
+| How many observations succeeded?      | Count of all observations                | Count of observations with `level:ERROR`  | `A - B`                       |
+| What is the cost per trace?           | Sum of cost                              | Distinct count of trace IDs               | `A / B`                       |
+| What is the cost per user or session? | Sum of cost                              | Distinct count of user IDs or session IDs | `A / B`                       |
+| What share of a boolean score passed? | Count of true values for that score      | Count of all scores for that score        | `A / B`, formatted as Percent |
+| How many tokens per observation?      | Sum of total tokens                      | Count of observations                     | `A / B`                       |
 
-Use the same time range and population filters for a ratio, apart from the condition that intentionally distinguishes its numerator. A trace count is a request count only when your instrumentation creates one trace per request.
+Use the same time range and population filters for a ratio, apart from the condition that intentionally distinguishes its numerator. On a time series, the formula uses each time bucket's aggregates: cost per trace is the cost in that bucket divided by the distinct traces in that bucket. A trace count is a request count only when your instrumentation creates one trace per request. The average of a boolean score's 0/1 value is that score's true rate in a single query.
 
 Formulas support addition, subtraction, multiplication, division, and parentheses. They calculate from query results, not individual observations. A formula can have a name; otherwise its expression becomes the label. Percent format expects a ratio: `0.6` displays as `60%`. Missing inputs and division by zero have no result.
 
@@ -58,11 +61,23 @@ A formula cannot perform a second aggregation over individual groups, such as th
 
 ### Filters and breakdowns [#filters-and-breakdowns]
 
-Use the [filter search bar](/docs/observability/features/filter-search-bar) in **Where** to narrow each query by model, environment, observation type, metadata, or another supported field. **Group by** splits the result by one supported dimension.
+Use the [filter search bar](/docs/observability/features/filter-search-bar) in **Where** to narrow each query by model, environment, observation type, metadata, or another supported field. **Group by** splits one query by one supported dimension, such as model, environment, or observation name.
 
-Not every filterable field is a breakdown dimension. Metadata keys can filter observations, but cannot currently be used as arbitrary breakdowns. For a small, known set of metadata values, use a separately filtered query for each value. The same approach can compare a few named users when a high-cardinality time-series breakdown is unavailable. Keep the comparison bounded; each query adds analytics work.
+Not every filter is a breakdown. See [Fields without a breakdown](#fields-without-a-breakdown).
 
 For the read-path-specific restrictions and numerical differences, see [Dashboard changes in Langfuse v4](/faq/all/dashboard-changes-in-v4).
+
+### Fields without a breakdown [#fields-without-a-breakdown]
+
+Metadata keys can filter a query and cannot be a **Group by** dimension. User ID and session ID can be a breakdown in a top-N chart. A time series can break them down only when a filter on that same field limits it to a small set of values.
+
+For any other set of values, add one query per value, each with its own filter, and combine the queries with formulas. To compare cost per observation for two features stored in metadata, hide four queries and show two formulas:
+
+- A sums cost and B counts observations, both filtered with `metadata.feature:checkout`.
+- C sums cost and D counts observations, both filtered with `metadata.feature:billing`.
+- `A / B` is the checkout cost per observation, and `C / D` is the billing cost per observation.
+
+A chart holds at most five queries and five formulas, and hidden queries still run, so this comparison fits two values. Overlapping filters do not add up to a distinct total. When a new value appears, ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to add its series on this chart when it still fits, or on another widget when it does not, and to check that the filters still match the population you meant.
 
 ## Home and curated dashboards [#home-dashboard]
 
@@ -76,9 +91,9 @@ Existing custom dashboards remain available. When you edit an older tabbed Home 
 
 Ask [Halo](/docs/api-and-data-platform/features/halo) or an agent connected to the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to create a dashboard from your project's data:
 
-> Build a production dashboard for our support agent over the last seven days. Show request volume, total cost, cost per request, error rate, and p95 latency. Add Markdown explaining the populations and formulas.
+> Build a production dashboard for our support agent over the last seven days. Show request volume, total cost, cost per trace, error rate, and p95 latency. Add Markdown explaining the populations and formulas.
 
-Give the agent the scope and the question you need to answer. It can inspect actual observation names and fields, create queries and formulas, and arrange the widgets. Halo asks for approval before saving changes.
+Give the agent the scope and the question you need to answer. It can inspect actual observation names and fields, create queries and formulas, and arrange the widgets. Halo asks for approval before saving changes. For a field that cannot be a breakdown, ask it to maintain one filtered series per value, as in [Fields without a breakdown](#fields-without-a-breakdown).
 
 When your tracing changes, ask the agent to update the existing dashboard:
 
@@ -123,7 +138,7 @@ The [CLI](/docs/api-and-data-platform/features/cli) follows the REST API contrac
 The definition's `schemaVersion` identifies the complete widget format; `kind` distinguishes `multiQuery` and `markdown`. A widget's `revision` identifies its latest saved edit. MCP updates require the current `expectedRevision` and complete definition; fetch the widget again if an update conflicts.
 
 <Callout type="info">
-Dashboard and widget REST endpoints under `/api/public/unstable` remain unstable. Dashboard general availability does not make these programmatic contracts stable. For executable examples and the current schema, call `getDashboardWidgetGuide` or consult the [MCP Reference](https://mcp.reference.langfuse.com).
+Dashboard and widget REST endpoints under `/api/public/unstable` remain unstable. Multi-query widgets do not make these programmatic contracts stable. For executable examples and the current schema, call `getDashboardWidgetGuide` or consult the [MCP Reference](https://mcp.reference.langfuse.com).
 </Callout>
 
 ## GitHub discussions

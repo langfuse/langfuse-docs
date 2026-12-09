@@ -412,9 +412,9 @@ The MCP server bundles the official [Langfuse Agent Skill](/docs/api-and-data-pl
 
 ## Create and maintain dashboards [#dashboards]
 
-Use MCP to turn an investigation into a saved dashboard, or to maintain an existing dashboard when observation names, metadata, or tracing structure change. Agents can create charts with multiple queries and formulas, add Markdown context, and arrange saved widgets on dashboards.
+Use MCP to turn an investigation into a saved dashboard, or to maintain an existing dashboard when observation names, metadata, or tracing structure change. Agents can create charts with multiple queries and formulas, add Markdown context, and arrange saved widgets on dashboards. Ask the agent to add a filtered series when a new value appears for a field that cannot be a breakdown.
 
-The agent should start with `getDashboardWidgetGuide`. It returns the current definition schema, executable examples, and limits, including how to compare a small set of populations when a breakdown is unsupported. The authoring flow is:
+The agent should start with `getDashboardWidgetGuide`. It returns the current definition schema, executable examples, and limits, including how to compare a small set of populations [when a breakdown is unsupported](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown). The authoring flow is:
 
 1. Discover the project's fields and actual values, then validate queries over the intended date range.
 2. Save each chart or Markdown widget with `saveDashboardWidget`, then place it with `addDashboardPlacement`.
