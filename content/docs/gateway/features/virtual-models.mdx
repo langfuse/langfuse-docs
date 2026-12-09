@@ -24,7 +24,7 @@ Organization owners and admins manage virtual models under **AI Gateway → Conn
 2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters). Clients pass `route:<slug>` as the model ID.
 3. Configure up to **5** ordered routing steps. Each step holds **1 to 5** target models from any of your organization's connections and providers. When a step has multiple models, assign integer weights totaling `100%`.
 
-All target models in a virtual model must support at least one common [API format](/docs/gateway/concepts#routing) (OpenAI Responses, OpenAI Chat Completions, OpenAI Decisions, OpenAI Embeddings, or Anthropic Messages). The gateway does not translate between formats.
+All target models in a virtual model must support at least one common [API format](/docs/gateway/concepts#routing). The gateway does not translate between formats.
 
 An organization can have up to **200** virtual models. Creating, editing, and deleting virtual models are recorded in the [audit log](/docs/administration/audit-logs).
 
