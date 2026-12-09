@@ -28,7 +28,7 @@ An organization can have up to **200** virtual models. Creating, editing, and de
 
 ## Load balancing and fallbacks [#routing]
 
-- **Weighted load balancing (within a step):** When a step has multiple targets, the gateway picks one target by weight. Selection is deterministic per session — using the request's [session ID](/docs/gateway/features/tracing#request-headers) (from `langfuse-session-id`, W3C baggage, or coding agent session metadata), or the request ID when no session is present — so turns in the same session stay on the same target and preserve prompt caching.
+- **Weighted load balancing (within a step):** When a step has multiple targets, the gateway picks one by weight. Routing is pinned to the [session ID](/docs/gateway/features/tracing#request-headers), so the model does not switch within a session and prompt caching stays warm.
 - **Ordered fallbacks (across steps):** Steps run in order. If a step's selected target fails with a retryable error, the gateway moves directly to the next step without retrying other targets in the same step.
 - **Retryable failures:** HTTP `401`, `402`, `403`, `408`, `429`, `5xx`, and upstream transport or timeout errors before response headers arrive (while the request deadline remains and the client is still connected). Non-retryable responses such as `400`, `404`, and `422` are returned directly to the client.
 
