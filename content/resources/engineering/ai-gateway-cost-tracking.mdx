@@ -49,9 +49,18 @@ Details are from each product's docs, checked December 2026.
 
 1. **Give every developer a user key.** [User keys](/docs/gateway/features/api-keys#key-types) record their owner as the trace user, so cost per person needs no client configuration.
 2. **Give every application a service account key with metadata.** [Key metadata](/docs/gateway/features/api-keys#key-metadata) such as `team` or `cost_center` is stored on each trace as `langfuse.gateway.api_key.metadata.<key>`. A service that calls on behalf of end users sends the `langfuse-user-id` [header](/docs/gateway/features/tracing#request-headers).
+
+<Frame fullWidth>
+  ![Creating a Langfuse AI Gateway key with custom metadata and model access restrictions](/images/changelog/2026-11-13-ai-gateway-key-model-restrictions.png)
+</Frame>
+
 3. **Read the breakdown.** The [AI spend dashboard](/docs/gateway/features/analytics) shows cost and usage by user, key, and model. For a team view, filter a [custom dashboard](/docs/metrics/features/custom-dashboards) on the key metadata.
 4. **Cap it.** Set [budgets](/docs/gateway/features/budgets) per key, user, group, and organization. A request over budget is rejected with `429`, and owners get an email before the limit.
 5. **Alert on spikes.** Create [alerts](/docs/observability/features/alerts) on cost, filtered by user, model, key, or key metadata.
+
+<Frame fullWidth>
+  ![Langfuse AI Gateway budgets page showing organization, per-user, and per-key spend limits](/images/docs/ai-gateway/budgets.png)
+</Frame>
 
 Because each call is a trace, a spike leads to the requests behind it: open the user or key and read the sessions that caused it. For reports to finance and reconciling with invoices, see [FinOps for AI](/resources/engineering/finops-for-ai).
 

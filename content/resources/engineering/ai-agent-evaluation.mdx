@@ -110,6 +110,10 @@ To judge the whole trace without writing a summary onto the root observation, us
 
 For common dimensions you can skip prompt writing: Langfuse ships a catalog of managed evaluators, built with partners such as Ragas, covering dimensions like hallucination, context relevance, toxicity, and helpfulness. For experiments with ground truth, map the dataset item's expected output as the judge's reference. Evaluators and their rules can also be created through the stable [public API](https://api.reference.langfuse.com/#tag/evaluators), which is useful for version-controlling your evaluation setup.
 
+<Frame fullWidth>
+  ![Configuring and live-testing a task_completion LLM-as-a-judge evaluator on root assistant-request observations in Langfuse](/images/docs/evaluation/test-llm-evaluator.png)
+</Frame>
+
 ## Scoring trajectories
 
 Trajectory evaluation checks the path, not the destination: which steps ran, in what order, and at what cost. It splits into a quantitative and a qualitative half.
@@ -117,6 +121,10 @@ Trajectory evaluation checks the path, not the destination: which steps ran, in 
 The quantitative half is code-evaluator territory. Step counts, loop detection, required-step presence, and budget checks are all decidable, and the structured tool-call field plus observation metadata give evaluators the raw material. A trajectory score like `within_step_budget` on every sampled production trace turns "the agent has gotten slower and more expensive" from an anecdote into a dashboard line.
 
 The qualitative half is reading trajectories, and that is faster with a visual. The Langfuse [agent graph view](/docs/observability/features/agent-graphs) renders a trace as a graph in two modes (in beta as of July 2026): **Aggregated** collapses repeated steps into single nodes with counters, so `retrieve_docs (3/3)` and a cycle edge reveal the agent's shape and its loops at a glance, while **Expanded** unrolls every call into a DAG in execution order for walking through one specific run. Aggregated mode is the fast way to spot pathological trajectories during error analysis; Expanded mode is the fast way to pin down exactly where one went wrong.
+
+<Frame fullWidth>
+  ![Aggregated Langfuse agent graph showing repeated agent, decide_next_step, and retrieve_docs iterations alongside get_order and synthesize_answer with task_completion and within_step_budget scores](/images/resources/engineering/ai-agent-evaluation-graph.png)
+</Frame>
 
 When you find a bad trajectory, codify it: add the input to a dataset, and write the property that was violated ("must not call the payment tool twice") as a code evaluator that runs in every future experiment.
 
@@ -168,6 +176,10 @@ With the Langfuse [experiments CI/CD integration](/docs/evaluation/experiments/e
 ```
 
 The experiment script uses the SDK's experiment runner (`run_experiment` in Python, `experiment.run` in JS/TS) with item-level evaluators for per-case checks and run-level evaluators for aggregates, and raises a `RegressionError` when a threshold is violated. Pinning a `dataset_version` makes the gate reproducible. The action requires Python SDK v4.6.0+ or JS SDK v5.3.0+.
+
+<Frame fullWidth>
+  ![GitHub pull request comment posted by langfuse/experiment-action showing run-level scores, item results, and links to Langfuse](/images/changelog/2026-05-05-experiment-ci-cd.png)
+</Frame>
 
 Experiment results are also accessible programmatically: the public API exposes `GET /api/public/experiments` and `GET /api/public/experiment-items`, and the Langfuse MCP server exposes them as `listExperiments` and `listExperimentItems` tools, so custom pipelines and coding agents can fetch scores and act on regressions without the UI. We used this dataset-experiment loop on ourselves to iterate on an agent skill; the write-up on [evaluating AI agent skills](/blog/2026-02-26-evaluate-ai-agent-skills) is a worked end-to-end example.
 
