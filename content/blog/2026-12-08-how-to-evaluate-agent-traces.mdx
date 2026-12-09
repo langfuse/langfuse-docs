@@ -118,7 +118,7 @@ Find them by clustering production traffic with [Topics](/docs/observability/fea
 
 ## Code evaluators and LLM judges read the same transcript [#anatomy-of-a-trace-evaluator]
 
-Langfuse turns each finished trace into a single [normalized transcript](/docs/observability/features/messages) of user, assistant, and tool messages. Every evaluator reads that same transcript, so you pick the method that fits the check:
+Langfuse turns each finished trace into a unified [messages format](/docs/observability/features/messages) with user, assistant, and tool turns. Every evaluator reads that same transcript, so you pick the method that fits the check:
 
 - **[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks:** tool order, tool errors (`isError` or `409` responses), blank replies, retry loops, and step counts. They have zero LLM cost and are safe to run on 100% of traces.
 - **[Decision models](/docs/evaluation/evaluation-methods/decision-models) or [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) for semantic checks:** groundedness, false completion, goal completion, and off-topic usage, where you need to compare what the assistant claimed against what the tools returned.
@@ -152,7 +152,7 @@ function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
 </Tab>
 <Tab>
 
-Checks false completion by passing the normalized transcript through `{{messages}}` (defaults to the first thread; map to the relevant thread or `[*]` for [multi-threaded agents](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents)):
+Checks false completion by passing the trace messages through `{{messages}}` (defaults to the first thread; map to the relevant thread or `[*]` for [multi-threaded agents](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents)):
 
 ```text
 You are reviewing a completed agent trace formatted as a list of messages
