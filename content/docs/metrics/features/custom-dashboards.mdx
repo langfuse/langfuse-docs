@@ -24,9 +24,7 @@ Select **New dashboard** to describe what you want to Halo, start from a curated
 
 ### Add charts and formulas
 
-Select **Add widget** to prompt Halo for a widget, choose a chart type, start from a template, or reuse a saved widget.
-
-Each query selects a data source (**From**), filters (**Where**), one **Aggregate**, and an optional **Group by** field. Add another query to compare independently filtered populations, then select **Add formula** to compute ratios or differences over time. See [Queries and formulas](#formulas) for examples and rules.
+Select **Add widget** to prompt Halo for a widget, pick a chart type, start from a template, or reuse a saved widget. Combine up to five filtered queries and five formulas in one chart. See [Build a widget in the editor](#widget-editor) for the full UI walkthrough, or [Build and maintain dashboards with AI](#ai) to delegate it to Halo or MCP.
 
 ### Add Markdown context and arrange
 
@@ -36,50 +34,117 @@ Drag widgets into place and resize them on the grid. The dashboard's date range 
 
 </Steps>
 
-## Queries and formulas [#formulas]
+## Build a widget in the editor [#widget-editor]
 
-Single-query charts show totals and averages, while production monitoring often depends on rates, unit economics, and net counts across filtered slices. A chart can hold up to five queries (`A`, `B`, `C`, ...) and five named formulas, each query with its own view, filters, aggregate, and optional **Group by**.
+Build multi-query charts, formulas, and breakdowns directly in the UI without Halo or MCP.
 
-| Question                              | Query A                                                               | Query B                                                                       | Formula |
-| ------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------- |
-| What is the cost per trace over time? | Sum of total cost (`sum(totalCost)`)                                  | Distinct traces (`uniq(traceId)`)                                             | `A / B` |
-| What fraction of observations failed? | Count of observations with `level:ERROR`                              | Count of all observations                                                     | `A / B` |
-| How many observations succeeded?      | Count of all observations                                             | Count of observations with `level:ERROR`                                      | `A - B` |
-| What is the cost per user or session? | Sum of total cost (`sum(totalCost)`)                                  | Distinct users (`uniq(uniqueUserIds)`) or sessions (`uniq(uniqueSessionIds)`) | `A / B` |
-| How many tokens per observation?      | Sum of total tokens (`sum(totalTokens)`)                              | Count of observations                                                         | `A / B` |
-| What share of scores passed?          | Count of passing scores (for example, `value >= 0.8` or a pass label) | Count of all scores for that score                                            | `A / B` |
+### 1. Open the editor and pick a chart type [#open-editor]
 
-For a boolean score, you do not need a formula: the average of its 0/1 `value` on **Scores boolean** is already the true rate in a single query.
+Open the widget editor from any of three entry points:
 
-Keep the same time range and population filters on numerator and denominator apart from the condition you are measuring. On a time series, formulas evaluate per time bucket: cost per trace divides each bucket's cost by that bucket's distinct traces. A trace count equals a request count only when your instrumentation creates one trace per request.
+- **From a dashboard:** Select **Add widget** (or **Add your first widget** on an empty dashboard). Under **Start from scratch**, pick a chart type (**Bar chart**, **Top list**, **Line chart**, **Area chart**, **Table**, **Pie chart**, **Big number**, or **Histogram**) or **Markdown**. You can also expand **Start from a template** to edit a built-in Home chart template, or **Add one of your widgets** to place an existing widget.
+- **From the Widgets tab:** Open **Dashboards → Widgets** and select **New chart** (or **New text** for Markdown), click any project widget row to edit it, or choose **Clone** from a widget's row menu to duplicate an existing project widget.
+- **Clone a Langfuse-managed widget:** On a Langfuse-managed dashboard (Home, Cost, Latency, Usage, or Agent), select **Edit widget** (the pencil icon) to confirm **Clone dashboard**; Langfuse creates a project-owned copy and opens that widget in the editor without modifying the managed original. To reuse a single managed widget on another dashboard, choose **Copy widget** from its menu and paste it with **⌘/Ctrl+V** onto an editable dashboard, then edit your copy.
 
-Formulas support `+`, `-`, `*`, `/`, and parentheses over returned query aggregates, not individual rows. Give a formula a name, or leave it blank to use its expression as the label. Dividing cost or latency by a count preserves currency or duration formatting; in widget definitions (such as via MCP), `format: "percent"` expects a dimensionless ratio so `0.6` displays as `60%`. Missing inputs and division by zero leave a gap rather than zero.
+At the top of the editor, click **Widget name** and **Description** to edit them inline (a blank name saves as `Untitled chart`). On the right, **Preview** updates live with its own time-range picker and chart-type bar (**Bar**, **Top list**, **Line**, **Area**, **Bars over time**, **Table**, **Pie**, **Big number**, and **Histogram**). Select **Add widget** for a new chart or **Save widget** when editing an existing one.
 
-Use a query's visibility control to hide it from the chart while keeping it available to formulas; hidden queries still fetch data. When a formula combines queries with different units (such as cost and count), the editor hides the input queries automatically so the formula plots cleanly. For **Big number**, leave one ungrouped result visible (for example, hide A and B and show only `A / B`). Other charts require compatible units and breakdowns across visible series; **Table** can display different units together.
+### 2. Configure and combine queries [#configure-queries]
+
+Each query appears as a card labeled with a color-coded letter badge (`A`, `B`, `C`, `D`, `E`) and an inline-editable query name next to it. Configure four rows per query:
+
+1. **From:** Pick a data source — **Observations** (default), **Scores numeric**, **Scores boolean**, **Scores categorical**, **Billable units**, or **Score summary** (counts and numeric means grouped by name, source, or data type over the full time range). On Langfuse v3 or legacy widgets, **Traces** is also listed; new v4 queries use **Observations**.
+2. **Where:** Narrow rows with the [filter search bar](/docs/observability/features/filter-search-bar) (for example, `level:ERROR`, `model:...`, or `metadata.feature:checkout`). Unfinished filter text stays local until applied or cleared, and saving waits until every filter is valid.
+3. **Aggregate:** Pick a metric and aggregation. **Observations** defaults to **Count**; **Scores numeric** and **Scores boolean** default to **Avg** of **Value**. Choosing any metric other than **Count** reveals the aggregation picker: numeric metrics support `Sum`, `Avg`, `Count`, `Max`, `Min`, `p50`, `p75`, `p90`, `p95`, `p99`, `Histogram`, and `Uniq`, while identifier metrics (**Trace id**, **Unique user ids**, **Unique session ids**) support `Count` and `Uniq`.
+4. **Group by:** Optionally split the query into series by one dimension (`None` by default).
+
+Select **Add query** below the last query to add the next letter (`B`, `C`, ...), or click a query's **Duplicate query** icon to clone its view and filters and adjust one condition or metric (for example, duplicating **All observations** and adding `level:ERROR` to create **Errors**). Click the trash icon to remove a query; at least one query must remain.
+
+### 3. Show and hide series [#show-hide-series]
+
+Click a query's colored letter badge (`A`, `B`, ...) or its eye icon (**Hide query** / **Show query**) to toggle whether it plots on the chart. Formulas have their own eye icon as well.
+
+Hiding a query removes it from the chart without deleting it, so formulas can still use its values (hidden queries still run against analytics). Use hidden queries to:
+
+- **Plot formula-only charts:** Hide numerator and denominator queries so only the calculated metric draws. When a formula combines queries with different units (such as USD cost and a count), the editor automatically hides the input queries so the formula renders immediately; click the eye icon if you want them visible again.
+- **Create a Big number formula:** **Big number** requires one visible ungrouped result, so hide `A` and `B` and leave only `A / B` visible.
+- **Compare multiple filtered rates cleanly:** Hide raw per-feature helper queries (`A` through `D`) so only the rate formulas appear on the chart.
+
+Clicking items in a rendered chart's legend toggles them only in your current view without changing the saved widget or formula inputs.
+
+### 4. Add formulas [#formulas]
+
+Select **Add formula** below your queries. Click the **Formula** heading to give it a descriptive name (leaving it blank labels the series with its expression), then enter an expression in the **Formula** field using query letters (`A`, `B`, ...) and operators. Autocomplete suggests available queries, metrics, operators, and parentheses, and renaming a query updates its displayed name without breaking the formula.
+
+- **Allowed syntax:** `+`, `-`, `*`, `/` (including unary `+` and `-`), numeric literals, and parentheses `(...)` over scalar query metrics. Functions, histogram metrics, and formula-to-formula references are not supported.
+- **Per-bucket evaluation:** Formulas calculate from returned query aggregates, not individual rows. On a time series, each bucket evaluates from that bucket's aggregates: cost per trace divides that bucket's cost by that bucket's distinct traces. Keep the same time range, **Group by** field, and base population filters on numerator and denominator apart from the condition you are measuring. A trace count equals a request count only when your instrumentation creates one trace per request. Missing inputs and division by zero leave a gap rather than zero.
+- **Units and formatting:** Addition and subtraction require compatible units (`USD` plus a count is rejected). Dividing cost (`USD`) or latency (`milliseconds`) by a count automatically preserves currency (`$`) or duration (`ms`, `s`, `min`) formatting. Dividing identical units produces a dimensionless number (shown to at most two decimals, or two significant digits for smaller values); multiply by `100` (such as `(A / B) * 100`) to display a `0`–`100` scale in the editor, or set `"format": "percent"` in MCP or JSON definitions so `0.6` renders as `60%`.
 
 <Callout type="info">
 A formula cannot perform a second aggregation over individual groups, such as the p90 of per-session total costs. Summing distinct counts across time buckets or averaging percentiles does not produce a whole-period distinct count or percentile; query the whole period instead.
 </Callout>
 
-### Filters and breakdowns [#filters-and-breakdowns]
+### 5. Group by breakdowns [#filters-and-breakdowns]
 
-Narrow each query to the exact slice you care about, or split one query into series by a shared dimension. Use the [filter search bar](/docs/observability/features/filter-search-bar) in **Where** to filter by model, environment, observation type, metadata, or another supported field, and choose one field in **Group by**.
+Use **Group by** to split one query by one supported dimension. Available dimensions depend on the **From** data source:
 
-Not every filterable field can be a breakdown. See [Fields without a breakdown](#fields-without-a-breakdown). For read-path-specific rules and numerical differences, see [Dashboard changes in Langfuse v4](/faq/all/dashboard-changes-in-v4).
+- **Observations:** common breakdowns include **Model**, **Environment**, **Type**, **Name**, **Level**, **Version**, **Release**, **Tags**, **Trace name**, **Prompt name**, **Tool names**, **Called tool names**, **Cost type**, and **Usage type**, plus high-cardinality fields (**User id**, **Session id**, **Experiment name**, **Experiment dataset id**).
+- **Scores numeric**, **Scores boolean**, **Scores categorical:** **Name**, **Source**, **Data type**, **Environment**, **Trace name**, **Observation name**, **Observation model name**, and the score value field (**Value**, **Boolean value**, or **String value**), plus high-cardinality fields (**User id**, **Session id**, **Id**, **Trace id**, **Observation id**).
+- **Billable units:** **Unit type** and **Environment**.
+- **Score summary:** **Name**, **Source**, and **Data type** (full time range only).
+
+<Details>
+<Summary>All Group by dimensions by data source</Summary>
+
+| Data source (**From**)                                         | **Group by** dimensions                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Observations**                                               | **Model**, **Environment**, **Type**, **Name**, **Level**, **Version**, **Release**, **Tags**, **Trace name**, **Trace release**, **Trace version**, **Prompt name**, **Prompt version**, **Start time month**, **Tool names**, **Called tool names**, **Cost type**, **Usage type**, **Skill names available**, **Skills names loaded**, **Skill versions available**, **Skill files loaded**, and (high-cardinality) **User id**, **Session id**, **Experiment name**, **Experiment dataset id** |
+| **Scores numeric**, **Scores boolean**, **Scores categorical** | **Name**, **Source**, **Data type**, **Environment**, **Config id**, **Trace name**, **Tags**, **Trace release**, **Trace version**, **Observation name**, **Observation model name**, **Observation prompt name**, **Observation prompt version**, **Timestamp month**, **Timestamp day**, value field (**Value**, **Boolean value**, or **String value**), and (high-cardinality) **User id**, **Session id**, **Id**, **Trace id**, **Observation id**                                          |
+| **Billable units**                                             | **Unit type**, **Environment**                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Score summary**                                              | **Name**, **Source**, **Data type**                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+</Details>
+
+**Breakdown limits:**
+
+- `metadata` keys can filter a query in **Where**, and cannot be used in **Group by**.
+- High-cardinality fields (**User id**, **Session id**, **Experiment name**, **Experiment dataset id**, and score IDs) work in **Group by** on top-N charts (**Bar**, **Top list**, **Pie**, **Table**) with a **Row limit**. On time-series charts (**Line**, **Area**, **Bars over time**), they work only when a filter on that same field bounds it to a small set of values (a single value with `=`, or at most `10` values with `any of`).
+
+To compare metadata values or other unsupported breakdowns over time, use separate filtered queries and formulas as shown in [Fields without a breakdown](#fields-without-a-breakdown). For read-path-specific rules and numerical differences, see [Dashboard changes in Langfuse v4](/faq/all/dashboard-changes-in-v4).
+
+### 6. Editor limits [#editor-limits]
+
+- **Queries and formulas:** `1` to `5` queries (`A`–`E`) and up to `5` formulas per chart.
+- **Breakdowns:** `1` **Group by** field per query in the editor (saved **Table** widgets can keep up to `2` breakdown fields).
+- **Formula expressions:** up to `128` tokens, `32` levels of nested parentheses, and `1,024` characters; scalar metrics only, with matching **Group by** fields across inputs.
+- **Chart-type requirements:** **Big number** needs `1` visible ungrouped result; **Histogram** needs `1` visible ungrouped `Histogram` metric (**Bins**: `1`–`100`, default `10`, under **More options**); non-table charts require compatible units across visible series (**Table** displays mixed units and provides **No value**: **Show as Unknown** or **Hide rows** under **More options**).
+- **Row and result caps:** **Row limit** (`1`–`1000`, default `100`) applies to **Bar**, **Top list**, **Pie**, and **Table**; charts return up to `100,000` values.
+- **Markdown widgets:** up to `100,000` characters per widget.
 
 ### Fields without a breakdown [#fields-without-a-breakdown]
 
 You can still compare metrics across custom attributes stored in `metadata` (such as feature or tier), or compare specific users or sessions over time, even when that dimension cannot be used in **Group by**.
 
-`metadata` keys can filter a query and cannot be a **Group by** dimension. `userId` and `sessionId` can be a **Group by** breakdown in top-N charts (such as **Top list** or **Bar**). On a time series, they work as a breakdown only when a filter on that same field bounds it to a small set of values (at most 10 with `any of`, or a single value with `=`).
+Add one filtered query per value, hide the raw queries if you only want the calculated rate, and combine them with formulas. For example, to compare cost per observation for two features stored in metadata:
 
-For metadata keys or any other dimension without breakdown support, add one filtered query per value, hide the raw queries if you only want the calculated rate, and combine them with formulas. For example, to compare cost per observation for two features stored in metadata:
-
-- Query A sums `totalCost` and Query B counts observations, both filtered with `metadata.feature:checkout`.
-- Query C sums `totalCost` and Query D counts observations, both filtered with `metadata.feature:billing`.
-- Hide A through D and plot two formulas: `A / B` for checkout cost per observation, and `C / D` for billing cost per observation.
+- Query `A` sums **Total cost** and Query `B` counts observations, both filtered with `metadata.feature:checkout`.
+- Query `C` sums **Total cost** and Query `D` counts observations, both filtered with `metadata.feature:billing`.
+- Hide `A` through `D` and plot two formulas: `A / B` for checkout cost per observation, and `C / D` for billing cost per observation.
 
 A chart holds at most five queries and five formulas, and hidden queries still run, so this rate comparison fits two values per chart (and overlapping filters do not add up to a distinct total). Beyond five queries, split additional values across companion widgets. When a new value appears, ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to add and maintain its series on this chart while it fits, or on another widget when it does not, and verify that the filters still match the population you meant.
+
+### Practical widget ideas [#widget-ideas]
+
+Build these directly in the editor using the exact queries and formulas below:
+
+| Widget                                          | Chart type                 | Queries                                                                                                                                                                                                                                                              | Formula and visibility                                                          |
+| ----------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Cost per trace over time**                    | **Line**                   | `A`: **Observations**, `Sum` of **Total cost** (`sum(totalCost)`). `B`: **Observations**, `Uniq` of **Trace id** (`uniq(traceId)`).                                                                                                                                  | `A / B` (hide `A` and `B`; formats as `$`)                                      |
+| **Error rate over time**                        | **Line** or **Big number** | `A`: **Observations**, `Where` `level:ERROR`, **Count**. `B`: **Observations**, **Count**.                                                                                                                                                                           | `A / B` or `(A / B) * 100` (hide `A` and `B`)                                   |
+| **Successful observations**                     | **Line**                   | `A`: **Observations**, **Count**. `B`: **Observations**, `Where` `level:ERROR`, **Count**.                                                                                                                                                                           | `A - B` (keep `A`, `B`, and formula visible or hide inputs)                     |
+| **Cost per user or session**                    | **Line** or **Big number** | `A`: **Observations**, `Sum` of **Total cost**. `B`: **Observations**, `Uniq` of **Unique user ids** (or **Unique session ids**).                                                                                                                                    | `A / B` (hide `A` and `B`; formats as `$`)                                      |
+| **Tokens per observation**                      | **Line**                   | `A`: **Observations**, `Sum` of **Total tokens** (`sum(totalTokens)`). `B`: **Observations**, **Count**.                                                                                                                                                             | `A / B` (hide `A` and `B`)                                                      |
+| **Score pass rate**                             | **Line**                   | **Boolean score:** single query on **Scores boolean**, `Avg` of **Value** (no formula needed). **Numeric or categorical score:** `A` = **Count** of passing scores (for example, `value >= 0.8` or a pass label), `B` = **Count** of all scores for that score name. | Single query for boolean; `A / B` (hide `A` and `B`) for numeric or categorical |
+| **Per-feature cost per observation (metadata)** | **Line**                   | `A` (`Sum` of **Total cost**) and `B` (**Count**) with `metadata.feature:checkout`; `C` (`Sum` of **Total cost**) and `D` (**Count**) with `metadata.feature:billing`.                                                                                               | `A / B` (Checkout) and `C / D` (Billing); hide `A` through `D`                  |
 
 ## Build and maintain dashboards with AI [#ai]
 
