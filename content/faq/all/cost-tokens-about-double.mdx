@@ -1,0 +1,23 @@
+---
+title: Why are my LLM cost and token totals about double what the provider billed?
+description: Two instrumentations can record the same LLM call as two generations. Find the second one and turn it off.
+tags: [observability]
+---
+
+# Why are my LLM cost and token totals about double what the provider billed?
+
+Usually two instrumentations record the same call as two generations, and Langfuse adds the usage of both.
+
+Since `anthropic` 1.14.0, the Anthropic Python SDK creates its own span for every call when a global tracer provider is set. The Langfuse SDK sets one, and the [default span filter](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) exports the SDK's span because it has `gen_ai.*` attributes. With a Langfuse integration such as the LangChain callback handler, or an instrumentation library such as OpenLLMetry, each call then shows up twice: once from that integration, and once as `anthropic.messages.create`.
+
+To fix it, turn off the Anthropic SDK's spans: set `ANTHROPIC_OPEN_TELEMETRY=false`, or pass `open_telemetry=False` to the client. OpenInference handles this since `openinference-instrumentation-anthropic` 3.1.1.
+
+Two instrumented layers in one call, such as a framework on top of a provider SDK, can do the same. The OpenTelemetry GenAI conventions track this in [semantic-conventions-genai#682](https://github.com/open-telemetry/semantic-conventions-genai/issues/682).
+
+To check the instrumentation versions in your project without an API key, run this in the project directory:
+
+```sh
+uvx spantruth doctor
+```
+
+It reads your lock file, runs the instrumentation libraries it finds against a local mock provider, and names each known reporting bug for those versions with its workaround.
