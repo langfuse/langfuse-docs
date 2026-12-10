@@ -938,13 +938,19 @@ function PolicyOptionsAnimation({
 }) {
   const tick = useTick(1800);
   const maxIndex = REASONING_LEVELS.indexOf(maxReasoning);
+  const reasoningProbe = (
+    level: (typeof REASONING_LEVELS)[number],
+  ): { request: string; status: string; tone?: "block" } => {
+    const allowed = REASONING_LEVELS.indexOf(level) <= maxIndex;
+    return {
+      request: `reasoning: "${level.toLowerCase()}"`,
+      status: allowed ? "200 OK" : "400 reasoning_level_not_allowed",
+      tone: allowed ? undefined : "block",
+    };
+  };
   const probes: { request: string; status: string; tone?: "block" }[] = [
-    { request: 'reasoning: "medium"', status: "200 OK" },
-    {
-      request: 'reasoning: "max"',
-      status: "400 reasoning_level_not_allowed",
-      tone: maxIndex < REASONING_LEVELS.length - 1 ? "block" : undefined,
-    },
+    reasoningProbe("Medium"),
+    reasoningProbe("Max"),
     {
       request: 'speed: "fast"',
       status: allowFastMode ? "200 OK" : "400 fast_mode_not_allowed",
@@ -1099,14 +1105,14 @@ function VirtualModelAnimation({
         </div>
         <div className="flex flex-col gap-1.5">
           {primary.map((item, i) => {
-            const active = phase === i;
-            const failed = phase === 1 && i === 1;
+            const active = phase === 0 && i === 0;
+            const failed = phase === 1 && i === 0;
             return (
               <div
                 key={item.target}
                 className={cn(
                   "adv-field justify-between border border-line-structure",
-                  active && !failed && "adv-field-match",
+                  active && "adv-field-match",
                   failed && "border-destructive/50",
                 )}
               >
