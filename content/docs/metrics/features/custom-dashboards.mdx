@@ -32,32 +32,69 @@ Select **Add widget** to build a chart in the [widget editor](#widget-editor), a
 
 A widget plots up to five queries, labeled `A` to `E`, and up to five formulas that combine them. Filter a query in **Where** with the [filter search bar](/docs/observability/features/filter-search-bar) syntax, such as `level:ERROR` or `metadata.feature:checkout`. An environment filter there overrides the dashboard's environment selector for that query; the dashboard's date range and other filters still apply.
 
-### Formulas [#formulas]
+To chart an error rate, start from a query that counts all observations:
 
-Reference queries by letter, such as `A / B`. Formulas support `+`, `-`, `*`, `/`, numbers, and parentheses, but not functions, histogram metrics, or other formulas. All inputs must use the same **Group by** field.
+<Steps>
 
-Formulas evaluate per time bucket on each query's aggregated values, not on individual rows: cost per trace divides each bucket's cost by that bucket's distinct traces. Missing inputs and division by zero leave a gap rather than zero. To build a rate, duplicate the denominator query and add the condition you are measuring, so both queries cover the same population.
+### Duplicate the query and filter it
 
-Hide a query with its eye icon to plot only the formulas that use it; hidden queries still run and feed formulas. **Big number** requires a single visible ungrouped result, so hide a formula's inputs to show it as a big number. Charts other than **Table** can't plot series with different units together, so when a formula combines cost with a count, the editor hides its inputs for you.
+Select **Duplicate query** and add `level:ERROR` to the copy's **Where**. Because `B` is `A` plus one filter, it counts the errors among exactly the observations that `A` counts.
 
-A ratio of two counts is a plain number such as `0.6`; multiply it by `100`, as in `(A / B) * 100`, to show `60` instead.
+<Video
+  src="https://static.langfuse.com/docs-videos/dashboards-formula-duplicate-query.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Duplicate a query and filter it to errors"
+  description="In the widget editor, query A “All observations” counts observations over the past 7 days. “Duplicate query” creates query B, which is renamed “Errors” and filtered with level:ERROR in Where. The line chart then shows both counts."
+/>
+
+### Add a formula
+
+Select **Add formula** and enter `(B / A) * 100`. `B / A` alone gives a fraction such as `0.03`; multiplying by `100` shows it as `3`.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/dashboards-formula-add.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Add an error rate formula"
+  description="“Add formula” opens a formula field that suggests the query letters. After typing (B / A) * 100 and naming the formula “Error rate”, the preview reports that the queries use different units: Count and Number."
+/>
+
+### Hide the inputs
+
+Hide `A` and `B` with their eye icons. The inputs are counts and the rate is a plain number, and a line chart can't plot different units together. Hidden queries still feed the formula. With only the rate visible, you can also select **Big number** to show it for the whole time range.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/dashboards-formula-hide-inputs.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Hide the formula inputs"
+  description="The eye icons on queries A and B hide them from the chart, and the preview draws the daily error rate, which peaks on Dec 7. Selecting “Big number” then shows 2.95 for the past 7 days."
+/>
+
+</Steps>
+
+### How formulas calculate [#formulas]
+
+Formulas support `+`, `-`, `*`, `/`, numbers, and parentheses, but not functions, histogram metrics, or other formulas. All inputs must use the same **Group by** field.
+
+On a time-series chart, a formula runs separately for each point in time, using the query results for that point. On a daily chart, each day's cost per trace is that day's total cost divided by that day's number of traces. If an input has no data for a point, or the formula divides by zero, the line has a gap there instead of dropping to `0`.
 
 <Callout type="info">
-A formula can't aggregate a second time over groups, such as the p90 of per-session total costs. Summing distinct counts across time buckets or averaging percentiles doesn't produce a whole-period distinct count or percentile; query the whole period instead.
+Formulas only combine the values that queries return, so they can't compute a statistic across groups, such as the p90 of cost per session. Daily values also don't add up to a value for the whole range: summing daily unique users counts returning users more than once. Use **Big number** for whole-range values.
 </Callout>
 
 ### Example widgets [#example-widgets]
 
 These queries use **Observations** unless noted. Hide the queries a formula uses to plot only the result.
 
-| Widget                                 | Queries                                                                                                                                                              | Formula         |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Cost per trace                         | `A`: `Sum` of **Total cost**. `B`: `Uniq` of **Trace id**.                                                                                                           | `A / B`         |
-| Error rate                             | `A`: **Count**, filtered by `level:ERROR`. `B`: **Count**.                                                                                                           | `(A / B) * 100` |
-| Cost per user or session               | `A`: `Sum` of **Total cost**. `B`: `Uniq` of **Unique user ids** or **Unique session ids**.                                                                          | `A / B`         |
-| Tokens per observation                 | `A`: `Sum` of **Total tokens**. `B`: **Count**.                                                                                                                      | `A / B`         |
-| Boolean score pass rate                | `A`: **Scores boolean**, `Avg` of **Value**.                                                                                                                         | None            |
-| Numeric or categorical score pass rate | `A`: **Scores numeric** or **Scores categorical**, **Count** of passing scores, such as `value >= 0.8` or a pass label. `B`: **Count** of all scores with that name. | `A / B`         |
+| Widget                                 | Queries                                                                                                                                                              | Formula |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Cost per trace                         | `A`: `Sum` of **Total cost**. `B`: `Uniq` of **Trace id**.                                                                                                           | `A / B` |
+| Cost per user or session               | `A`: `Sum` of **Total cost**. `B`: `Uniq` of **Unique user ids** or **Unique session ids**.                                                                          | `A / B` |
+| Tokens per observation                 | `A`: `Sum` of **Total tokens**. `B`: **Count**.                                                                                                                      | `A / B` |
+| Boolean score pass rate                | `A`: **Scores boolean**, `Avg` of **Value**.                                                                                                                         | None    |
+| Numeric or categorical score pass rate | `A`: **Scores numeric** or **Scores categorical**, **Count** of passing scores, such as `value >= 0.8` or a pass label. `B`: **Count** of all scores with that name. | `A / B` |
 
 ### Breakdown limits [#breakdown-limits]
 
@@ -77,17 +114,14 @@ To compare values of a field that can't be used in **Group by**, such as a `meta
 
 Five queries per chart fit two values for a rate comparison like this; put more values on additional widgets. To add a series whenever a new value appears, ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to maintain the chart.
 
-## Build and maintain dashboards with AI [#ai]
+## Build dashboards with Halo [#ai]
 
-Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) (from the side panel, **New dashboard**, or **Add widget**) or an agent connected to the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to create a dashboard from your project's data:
+Describe the dashboard you want to [Halo](/docs/api-and-data-platform/features/halo#dashboards), for example:
 
-> Build a production dashboard for our support agent over the last seven days. Show request volume, total cost, cost per trace over time, error rate, and p95 latency. Add Markdown explaining the populations and formulas.
-
-The agent looks up your project's observation names, metadata keys, and score fields before it builds queries, formulas, and Markdown notes. Halo waits for your approval before saving.
-
-When your tracing or metadata values change, ask the agent to update the existing dashboard:
-
-> We renamed the retrieval step and added `metadata.feature:returns`. Check which widgets in our production dashboard are affected, update their filters, add a series for `returns` cost per observation, and verify that the charts match the intended population.
+<AgentPromptCallout
+  ribbon="Ask Halo"
+  prompt={`Build a dashboard for our support agent over the last seven days. Show request volume, total cost, cost per trace, error rate, and p95 latency.`}
+/>
 
 ## Home and curated dashboards [#home-dashboard]
 
