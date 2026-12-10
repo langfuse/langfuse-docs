@@ -7,6 +7,7 @@ import {
   featureCardsBottom,
   featureCardsTop,
   providerCard,
+  routingCard,
   type FeatureCard,
 } from "./content";
 
@@ -36,25 +37,28 @@ function Card({ card, className }: { card: FeatureCard; className?: string }) {
 export function GatewayFeatureGrid() {
   return (
     <div className="flex flex-col gap-2">
-      <ChipCard
-        href={providerCard.href}
-        tooltip="Read the docs"
-        className="flex w-full min-w-0 flex-col items-stretch overflow-hidden p-0"
-      >
-        <div className="grid w-full min-w-0 items-center @2xl:grid-cols-2">
-          <div className="flex flex-col gap-1 p-4 @2xl:py-10">
-            <div className={titleClass}>{providerCard.title}</div>
-            <p className={cn(descriptionClass, "max-w-[52ch]")}>
-              {providerCard.description}
-            </p>
+      <div className="grid gap-2 @3xl:grid-cols-3">
+        <ChipCard
+          href={providerCard.href}
+          tooltip="Read the docs"
+          className="@container/provider flex w-full min-w-0 flex-col items-stretch overflow-hidden p-0 @3xl:col-span-2"
+        >
+          <div className="grid h-full w-full min-w-0 items-center @xl/provider:grid-cols-2">
+            <div className="flex flex-col gap-1 p-4 @xl/provider:py-10">
+              <div className={titleClass}>{providerCard.title}</div>
+              <p className={cn(descriptionClass, "max-w-[52ch]")}>
+                {providerCard.description}
+              </p>
+            </div>
+            <ProviderSketch
+              hub={providerCard.hub}
+              providers={providerCard.chips}
+              icons={providerCard.icons}
+            />
           </div>
-          <ProviderSketch
-            hub={providerCard.hub}
-            providers={providerCard.chips}
-            icons={providerCard.icons}
-          />
-        </div>
-      </ChipCard>
+        </ChipCard>
+        <Card card={routingCard} />
+      </div>
       <div className="grid gap-2 @3xl:grid-cols-3">
         {featureCardsTop.map((card) => (
           <Card key={card.title} card={card} />
