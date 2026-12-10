@@ -2,7 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { usePostHogClientCapture } from "@/src/usePostHogClientCapture";
+import {
+  usePostHogClientCapture,
+  usePostHogDistinctId,
+} from "@/src/usePostHogClientCapture";
 import { Button } from "./ui/button";
 import { Link } from "./ui/link";
 import {
@@ -412,6 +415,7 @@ export const DocsSupport = () => {
 export const DocsFeedback = ({ showLabel = true }: { showLabel?: boolean }) => {
   const pathname = usePathname();
   const capture = usePostHogClientCapture();
+  const getDistinctId = usePostHogDistinctId();
   const [selected, setSelected] = useState<
     "positive" | "negative" | "submitted" | null
   >(null);
@@ -439,6 +443,7 @@ export const DocsFeedback = ({ showLabel = true }: { showLabel?: boolean }) => {
       body: JSON.stringify({
         page: pathname ?? "",
         feedback: newSelection,
+        distinctId: getDistinctId(),
       }),
     })
       .then(() => {
@@ -465,6 +470,7 @@ export const DocsFeedback = ({ showLabel = true }: { showLabel?: boolean }) => {
         page: pathname ?? "",
         feedback: selected,
         comment: feedbackComment,
+        distinctId: getDistinctId(),
       }),
     })
       .then(() => {
