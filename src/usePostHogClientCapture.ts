@@ -1,5 +1,6 @@
 import { type CaptureResult, type CaptureOptions } from "posthog-js";
 import { usePostHog } from "posthog-js/react";
+import { readAnalyticsConsent } from "@/lib/cookie-consent";
 
 // Event definitions: maps event names to their required properties
 // This preserves existing PostHog event structure while adding type safety
@@ -85,8 +86,19 @@ export const usePostHogDistinctId = () => {
 
   return (): string | undefined => {
     try {
-      if (!posthog.__loaded) return undefined;
-      return posthog.get_distinct_id() || undefined;
+      // Without analytics consent PostHog runs cookieless, and its ID must not
+      // leave the browser.
+      if (
+        !posthog.__loaded ||
+        readAnalyticsConsent() !== "granted" ||
+        !posthog.has_opted_in_capturing()
+      ) {
+        return undefined;
+      }
+      const distinctId = posthog.get_distinct_id();
+      return distinctId && distinctId !== "$posthog_cookieless"
+        ? distinctId
+        : undefined;
     } catch {
       return undefined;
     }
