@@ -27,6 +27,7 @@ const lastKnownReleases = new Map<string, ApiResponse>();
 // can reset instead of being extended by every incoming request.
 const DEFAULT_BACKOFF_MS = 60_000;
 const MAX_BACKOFF_MS = 10 * 60_000;
+const FETCH_TIMEOUT_MS = 10_000;
 let backoffUntil = 0;
 
 // Concurrent requests share one refresh instead of each calling GitHub.
@@ -68,6 +69,9 @@ async function fetchLatestRelease(repo: string): Promise<ApiResponse> {
     headers,
     cache: "force-cache",
     next: { revalidate: REVALIDATE_SECONDS },
+    // All requests on an instance share this refresh, so a stalled
+    // connection must not hold them for long.
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 
   if (!response.ok) {
