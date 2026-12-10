@@ -291,6 +291,8 @@ Trace:      https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/
 
 The trace in Langfuse shows the full path of the request: the model calls, each tool call with its arguments and return value, and latency, token usage, and cost per step.
 
+![Trace of a support request in Langfuse with model calls and tool calls](https://langfuse.com/images/cookbook/agent_evaluation/trace-tool-calls.png)
+
 In production these traces come from real users. For this walkthrough, the next cell stands in for production traffic: it sends 20 requests that a support agent for an outdoor store would plausibly receive.
 
 
@@ -417,6 +419,8 @@ Added 20 traces to the annotation queue 'support-agent-error-analysis'
 ### Open coding
 
 Open the queue in Langfuse (**Annotation Queues** → `support-agent-error-analysis` → **Process queue**) and go through the traces. For each one, look at the request, the tool calls, and the reply. Mark it pass or fail, and if it fails, describe the first thing that went wrong in your own words. Do not sort into categories yet.
+
+![Annotation queue item with a free-text note and a pass/fail verdict](https://langfuse.com/images/cookbook/agent_evaluation/annotation-queue.png)
 
 The cell below reads the annotations back from Langfuse. So that the notebook also runs without the manual step, it falls back to the annotations from our own review of these 20 requests. The agent's replies differ slightly from run to run, so treat those as an example of what the notes look like, and annotate your own traces when you apply this to your application.
 
@@ -795,6 +799,8 @@ Counter({'refund_ineligible': 6, 'refund_eligible': 4, 'policy_question': 4, 'ou
 
 Creating items in code suits an initial bulk load. Later, most new items come from production: in Langfuse you can add a trace to a dataset from the trace view, which is how a failure found in monitoring becomes a permanent test case.
 
+![Dataset items with input and expected output](https://langfuse.com/images/cookbook/agent_evaluation/dataset-items.png)
+
 ## 5. Write the evaluators
 
 An evaluator is a function that receives the input, the agent's output, and the expected output of one item, and returns a score.
@@ -1082,6 +1088,8 @@ The latency column is measured with five requests running in parallel, so use it
 
 The same results are in Langfuse under **Datasets** → `summit-supply-support-agent` → **Experiments**, with one row per item, its scores, the evaluator comments, and a link to the trace. Before changing anything, open a few low-scoring items and read the traces. The scores show which items to open, and the traces show what the agent did.
 
+![Baseline experiment with one row per dataset item and its scores](https://langfuse.com/images/cookbook/agent_evaluation/experiment-results.png)
+
 ## 7. Change one thing and compare
 
 An experiment compares two versions of the system on the same dataset. The usual variables are the prompt, the model, the context passed to the model, the tools, and the agent architecture. Changing one at a time keeps cause and effect readable.
@@ -1200,6 +1208,8 @@ answer_correctness: 1 (The reply correctly identifies that a non-final-sale item
 The agent issues the refund and then tells the customer that it cannot process it. `answer_correctness` passes the reply, because what it says is right. Only the check on the outcome catches the refund.
 
 In Langfuse, select both experiments and choose **Compare** to see the same items side by side, with the outputs and scores of each run.
+
+![Two experiments compared side by side in Langfuse](https://langfuse.com/images/cookbook/agent_evaluation/experiment-compare.png)
 
 Agent runs are not deterministic, and on a dataset of 30 items one item is about three percentage points. A difference of one or two items can come from run-to-run variation, so repeat the run before you act on a small difference.
 
@@ -1447,6 +1457,8 @@ decline   ok           What's a good trail for beginners near Innsbruck?
 In an application, the guardrail check would run in the request path, where it can also block a refund before it is issued. Checks that need a model are better kept out of the request path. In Langfuse you can define an [LLM-as-a-judge evaluator](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge) or a [code evaluator](https://langfuse.com/docs/evaluation/evaluation-methods/code-evaluators) once and attach it to a rule that selects incoming traces, for example by tag and with a sampling rate. Langfuse then scores matching traces in the background.
 
 The scores are attached to the traces and can be filtered, charted on dashboards, and used for alerts. A drop in `refund_guardrail`, a growing share of `decline`, or a run of negative feedback are signals to go back to step 2 and read traces.
+
+![Trace with guardrail, behavior, and user feedback scores](https://langfuse.com/images/cookbook/agent_evaluation/trace-scores.png)
 
 > **With a coding agent.** Evaluators, rules, and dashboards can be created through the same MCP server. Example prompt for Codex:
 >
