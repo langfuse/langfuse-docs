@@ -135,14 +135,20 @@ export const buildDocsWebsiteFeedbackMessage = (input: {
   page: string;
   rating: string;
   comment?: string;
+  distinctId?: string;
 }): SlackPayload => {
+  const visitor = input.distinctId
+    ? `👤 PostHog distinct_id: ${input.distinctId}`
+    : "👤 PostHog distinct_id: unknown";
   const ratingEmoji = input.rating === "positive" ? "👍" : "👎";
 
   // Bare thumbs ratings are frequent; keep them to a low-noise one-liner.
   if (!input.comment) {
     return {
       text: truncateForSlack(
-        `${ratingEmoji} Docs page rating: ${input.page} (Langfuse Docs Website)`,
+        `${ratingEmoji} Docs page rating: ${input.page} (Langfuse Docs Website)${
+          input.distinctId ? ` · PostHog ${input.distinctId}` : ""
+        }`,
         SLACK_SECTION_TEXT_LIMIT,
       ),
       unfurl_links: false,
@@ -159,7 +165,7 @@ export const buildDocsWebsiteFeedbackMessage = (input: {
       ["⭐ RATING", `${ratingEmoji} ${input.rating}`],
     ],
     sections: [["💬 Feedback:", input.comment]],
-    footer: ["🌍 Region: docs"],
+    footer: ["🌍 Region: docs", visitor],
   });
 };
 

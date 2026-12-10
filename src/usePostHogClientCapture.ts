@@ -76,3 +76,19 @@ export const usePostHogClientCapture = () => {
 
   return capture;
 };
+
+// Lets server-side feedback be joined to the visitor's PostHog person. The
+// cookie is shared across *.langfuse.com, so for signed-in Langfuse Cloud users
+// this is the ID the app passed to posthog.identify().
+export const usePostHogDistinctId = () => {
+  const posthog = usePostHog();
+
+  return (): string | undefined => {
+    try {
+      if (!posthog.__loaded) return undefined;
+      return posthog.get_distinct_id() || undefined;
+    } catch {
+      return undefined;
+    }
+  };
+};
