@@ -72,8 +72,14 @@ Standardize platform guardrails once so teams can start immediately, while leavi
 
 - **Model connections**: Add shared provider keys as [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) so new projects inherit them for the Playground and [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge). Projects can override a connection when they need a dedicated provider account. To route application model calls centrally, set up the [AI Gateway](/docs/gateway/get-started/admin-setup).
 - **Model cost definitions**: Define custom models or negotiated provider rates centrally in **Organization Settings → Models** (or via the [Organization Models API](https://api.reference.langfuse.com/#tag/organizationmodels)) so every project inherits consistent [organization model definitions](/docs/observability/features/token-and-cost-tracking#organization-model-definitions). Resolution follows **project → organization → Langfuse defaults**, so individual projects can still override a price when needed.
-- **Data retention**: Set [retention](/docs/administration/data-retention) on each project when you create it, such as 30 days for non-production and 90 days for production. New projects do not inherit an organization-wide retention period, and project retention does not delete saved dataset items or audit logs.
+- **Data retention**: Set [retention](/docs/administration/data-retention) on each project when you create it, such as 30 days for non-production and 90 days for production. New projects do not inherit an organization-wide retention period.
 - **Tracing starter**: Give teams a reference snippet built on the [tracing quickstart](/docs/observability/get-started) that sets `environment`, `release`, root input and output, and [masking](/docs/observability/features/masking) before telemetry leaves the application.
+
+<Callout type="info">
+
+Project retention does not delete saved [dataset items or audit logs](/docs/administration/data-retention#retention-scope).
+
+</Callout>
 
 ### Automate team onboarding [#automate-onboarding]
 
