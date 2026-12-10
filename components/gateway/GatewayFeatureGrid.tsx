@@ -4,10 +4,10 @@ import { ChipCard } from "@/components/ui/chip-card";
 import { cn } from "@/lib/utils";
 import { FeatureSketch, ProviderSketch } from "./GatewayFeatureSketch";
 import {
+  budgetsCard,
   featureCardsBottom,
   featureCardsTop,
   providerCard,
-  routingCard,
   type FeatureCard,
 } from "./content";
 
@@ -57,7 +57,7 @@ export function GatewayFeatureGrid() {
             />
           </div>
         </ChipCard>
-        <Card card={routingCard} />
+        <Card card={budgetsCard} />
       </div>
       <div className="grid gap-2 @3xl:grid-cols-3">
         {featureCardsTop.map((card) => (

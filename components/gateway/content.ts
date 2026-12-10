@@ -108,7 +108,7 @@ export const valueProps: ValueProp[] = [
     ],
   },
   {
-    title: "Keep AI running",
+    title: "Keep agents running",
     panel: "routing",
     body: [
       "When a provider is down or rate limited, requests ",
@@ -340,20 +340,18 @@ export const providerCard = {
   } as Record<string, string>,
 };
 
-export const routingCard: FeatureCard = {
-  title: "Virtual models",
+// Sits beside the provider card in the first row.
+export const budgetsCard: FeatureCard = {
+  title: "Budgets",
   description:
-    "Route one model name across several providers. Split traffic by weight and fall back to the next model when a provider fails.",
-  href: "/docs/gateway/features/virtual-models",
+    "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
+  href: "/docs/gateway/features/budgets",
   sketch: {
-    kind: "keys",
-    group: "coding agent",
-    heading: "route:coding",
-    rows: [
-      { label: "anthropic", value: "70%", tone: "ok" },
-      { label: "bedrock", value: "30%", tone: "ok" },
-      { label: "azure", value: "fallback", tone: "warn" },
-    ],
+    kind: "budget",
+    label: "platform",
+    usedPercent: 86,
+    warnAtPercent: [85, 95],
+    warning: "warning",
   },
 };
 
@@ -387,16 +385,19 @@ export const featureCardsTop: FeatureCard[] = [
     },
   },
   {
-    title: "Budgets",
+    title: "Virtual models",
     description:
-      "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
-    href: "/docs/gateway/features/budgets",
+      "Route one model name across several providers. Split traffic by weight and fall back to the next model when a provider fails.",
+    href: "/docs/gateway/features/virtual-models",
     sketch: {
-      kind: "budget",
-      label: "platform",
-      usedPercent: 86,
-      warnAtPercent: [85, 95],
-      warning: "warning",
+      kind: "keys",
+      group: "coding agent",
+      heading: "route:coding",
+      rows: [
+        { label: "anthropic", value: "70%", tone: "ok" },
+        { label: "bedrock", value: "30%", tone: "ok" },
+        { label: "azure", value: "fallback", tone: "warn" },
+      ],
     },
   },
 ];
