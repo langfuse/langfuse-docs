@@ -8,6 +8,11 @@ category: Integrations
 
 # Kiro CLI Tracing with Langfuse
 
+<Callout type="info">
+  This integration is for the Kiro CLI. If you are looking for the Kiro IDE
+  integration, see the [Kiro](/integrations/developer-tools/kiro) page.
+</Callout>
+
 > **What is Kiro CLI?** [**Kiro CLI**](https://kiro.dev) is a terminal-based AI coding tool by AWS that runs AI agents to help you write, edit, and understand code from the command line. Kiro CLI provides a [hooks system](https://kiro.dev/docs/cli/hooks/) that lets you run custom commands at different lifecycle points during agent activity.
 
 > **What is Langfuse?** [**Langfuse**](https://langfuse.com/) is an open-source AI engineering platform. It helps teams trace LLM applications, debug issues, evaluate quality, and monitor costs in production. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
@@ -94,7 +99,7 @@ Create a `.env` file in your project root with your Langfuse API keys:
 ```bash
 # Langfuse credentials - get these from https://cloud.langfuse.com
 LANGFUSE_SECRET_KEY=sk-lf-...
-LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 
 # Optional: self-hosted or non-EU Langfuse URL (defaults to cloud.langfuse.com)
 # LANGFUSE_BASE_URL=https://your-langfuse-instance.com
@@ -104,7 +109,7 @@ LANGFUSE_PUBLIC_KEY=pk-lf-...
 
 | Variable              | Description                                                                                                                                                                 | Required            |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `LANGFUSE_PUBLIC_KEY` | Your Langfuse public key                                                                                                                                                    | Yes                 |
+| `LANGFUSE_PUBLIC_KEY` | Your Langfuse project ID                                                                                                                                                    | Yes                 |
 | `LANGFUSE_SECRET_KEY` | Your Langfuse secret key                                                                                                                                                    | Yes                 |
 | `LANGFUSE_BASE_URL`   | Langfuse base URL. EU: `https://cloud.langfuse.com`, US: `https://us.cloud.langfuse.com`, Japan: `https://jp.cloud.langfuse.com`, HIPAA: `https://hipaa.cloud.langfuse.com` | No (defaults to EU) |
 

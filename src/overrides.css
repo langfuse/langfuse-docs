@@ -181,24 +181,14 @@
   overflow-y: auto;
   min-width: 0;
   max-width: 100%;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   font-size: 13px;
 }
 #nd-sidebar {
   --color-fd-border: var(--line-structure);
 }
 #nd-docs-layout #nd-sidebar::-webkit-scrollbar {
-  width: 2px;
-}
-#nd-docs-layout #nd-sidebar::-webkit-scrollbar-track {
-  background: transparent;
-}
-#nd-docs-layout #nd-sidebar::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 2px;
-}
-#nd-docs-layout #nd-sidebar::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+  display: none;
 }
 
 #nd-docs-layout #nd-ai-input::-webkit-scrollbar {
@@ -290,20 +280,10 @@
   overflow-y: auto;
   min-width: 0;
   max-width: 100%;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 #nd-sidebar-mobile::-webkit-scrollbar {
-  width: 2px;
-}
-#nd-sidebar-mobile::-webkit-scrollbar-track {
-  background: transparent;
-}
-#nd-sidebar-mobile::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 2px;
-}
-#nd-sidebar-mobile::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+  display: none;
 }
 #nd-sidebar-mobile > div.flex-1 {
   flex: none;
@@ -942,7 +922,6 @@ ul[data-gh-discussions-list] {
   border-radius: 4px;
   background: var(--surface-2);
   color: var(--text-primary);
-  font-variant-numeric: ordinal;
   font-variant-ligatures: none;
   font-feature-settings:
     "liga" 0,
@@ -1270,6 +1249,48 @@ svg .edgeLabel {
   max-width: 42.5rem; /* 680px */
 }
 
+/*
+ * content-width-type: full — the footer spans the page and uses the same
+ * inline padding as the content (`contentWidthClasses.full`).
+ */
+#home-main-area > div:has(> [data-content-width="full"]) > footer {
+  max-width: none;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  #home-main-area > div:has(> [data-content-width="full"]) > footer {
+    padding-inline: 1.5rem;
+  }
+}
+@media (min-width: 768px) {
+  #home-main-area > div:has(> [data-content-width="full"]) > footer {
+    padding-inline: 2rem;
+  }
+}
+
+/* The gateway page uses the homepage's 840px column at xl, so its footer does too. */
+@media (min-width: 1280px) {
+  #home-main-area > div:has(> [data-use-case="gateway"]) > footer {
+    max-width: 52.5rem; /* 840px */
+    padding-inline: 0;
+  }
+}
+
+/*
+ * Flush pages (no page padding, sections pad themselves with px-5 sm:px-10):
+ * inset the feedback row and footer to the same section gutter.
+ */
+[data-flush] #docs-feedback,
+#home-main-area > div:has(> [data-flush]) > footer {
+  padding-inline: 1.25rem;
+}
+@media (min-width: 640px) {
+  [data-flush] #docs-feedback,
+  #home-main-area > div:has(> [data-flush]) > footer {
+    padding-inline: 2.5rem;
+  }
+}
+
 /* Inkeep override */
 inkeep-portal .inkeep-widget-vars {
   --ikp-font-family-heading: var(--font-sans);
@@ -1286,6 +1307,11 @@ inkeep-portal .inkeep-widget-vars {
  */
 .prose blockquote {
   quotes: none;
+  font-style: normal;
+  font-weight: 400;
+}
+.prose blockquote strong {
+  font-weight: 600;
 }
 .prose blockquote p:first-of-type::before,
 .prose blockquote p:last-of-type::after {

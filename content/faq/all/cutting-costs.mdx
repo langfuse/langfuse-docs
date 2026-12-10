@@ -6,16 +6,11 @@ tags: [platform, cloud]
 
 # How do I cut my Langfuse Cloud bill?
 
-Langfuse Cloud [pricing](/pricing) is based on the number of ingested units per billing period.
+Langfuse Cloud [billable units](/docs/administration/billable-units) include traces, observations, scores, and facet results.
 
-`Units = Traces + Observations + Scores` ([data model](/docs/administration/billable-units))
+Use our [pricing calculator](/pricing#pricing-calculator) to estimate how different usage levels impact your monthly costs.
 
-Most cost spikes result from ingesting **too many traces or overly verbose observations**.
-You can **cut costs quickly by sampling fewer traces or logging only essential data**—all while preserving your core insights.
-
-Use our [pricing calculator](/pricing?calculatorOpen=true) to estimate how different usage levels impact your monthly costs.
-
-You can track your unit consumption in real-time via the "Langfuse Usage Management" dashboard:
+Open **Dashboards → Langfuse Usage Management** in your project and select a date range. If you use Topics, include **Facet results** when adding up your units. The [project usage guide](/docs/administration/billable-units#project-usage) also explains how to find the total if your dashboard does not yet show that count.
 
 <Frame>
   ![Langfuse Usage Management
@@ -40,6 +35,10 @@ Keeping all traces is often valuable for LLM application development. Unlike tra
 - Retaining all traces supports model distillation efforts down the line.
 
 However, if your application operates at significant scale, sampling can be a reasonable cost-cutting strategy. Check out the [sampling docs](/docs/tracing-features/sampling) to learn more.
+
+## Option 3: Analyze fewer traces or facets with Topics
+
+If Topics accounts for a large share of usage, narrow the map's trace filter, lower its sampling rate, or select fewer facets. Each facet result counts as one billable unit.
 
 ## Get notified before costs spike
 

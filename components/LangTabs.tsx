@@ -9,50 +9,73 @@ import {
 import { cn } from "@/lib/utils";
 import { CornerBox } from "./ui";
 
-const KEY = "synced-tabs:language";
+const KEY_PREFIX = "synced-tabs:";
+const DEFAULT_STORAGE_KEY = "language";
 const normalize = (s: string) => s.trim().toLowerCase();
 
 type Store = {
   getSnapshot: () => string | null;
   subscribe: (cb: () => void) => () => void;
   set: (label: string) => void;
+  receive: (next: string | null) => void;
 };
 
-const storeEntry: { value: string | null; subs: Set<() => void> } = {
-  value: null,
-  subs: new Set(),
-};
+function createStore(key: string): Store {
+  const entry: { value: string | null; subs: Set<() => void> } = {
+    value: null,
+    subs: new Set(),
+  };
+  const notify = () => entry.subs.forEach((cb) => cb());
 
-const store: Store = {
-  getSnapshot: () => storeEntry.value,
-  subscribe: (cb) => {
-    storeEntry.subs.add(cb);
-    return () => storeEntry.subs.delete(cb);
-  },
-  set: (label: string) => {
-    if (storeEntry.value === label) return;
-    storeEntry.value = label;
-    storeEntry.subs.forEach((cb) => cb());
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(KEY, label);
-      } catch {}
-    }
-  },
-};
+  if (typeof window !== "undefined") {
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved != null) entry.value = saved;
+    } catch {}
+  }
+
+  return {
+    getSnapshot: () => entry.value,
+    subscribe: (cb) => {
+      entry.subs.add(cb);
+      return () => entry.subs.delete(cb);
+    },
+    set: (label: string) => {
+      if (entry.value === label) return;
+      entry.value = label;
+      notify();
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(key, label);
+        } catch {}
+      }
+    },
+    receive: (next) => {
+      if (entry.value === next) return;
+      entry.value = next;
+      notify();
+    },
+  };
+}
+
+// One store per storage key, so tab groups with different keys keep
+// independent selections.
+const stores = new Map<string, Store>();
+
+function getStore(storageKey: string): Store {
+  const key = `${KEY_PREFIX}${storageKey}`;
+  let store = stores.get(key);
+  if (!store) {
+    store = createStore(key);
+    stores.set(key, store);
+  }
+  return store;
+}
 
 if (typeof window !== "undefined") {
-  try {
-    const saved = window.localStorage.getItem(KEY);
-    if (saved != null) storeEntry.value = saved;
-  } catch {}
   window.addEventListener("storage", (e: StorageEvent) => {
-    if (e.key !== KEY) return;
-    const next = e.newValue == null ? null : e.newValue;
-    if (storeEntry.value !== next) {
-      storeEntry.value = next;
-      storeEntry.subs.forEach((cb) => cb());
-    }
+    if (e.key == null) return;
+    stores.get(e.key)?.receive(e.newValue);
   });
 }
 
@@ -84,8 +107,17 @@ export function LangTabs(props: {
   children: React.ReactNode;
   defaultIndex?: number;
   onChange?: (next: number) => void;
+  /** Tab groups with the same key share the selected label across the site. */
+  storageKey?: string;
 }) {
-  const { items, children, defaultIndex = 0, onChange } = props;
+  const {
+    items,
+    children,
+    defaultIndex = 0,
+    onChange,
+    storageKey = DEFAULT_STORAGE_KEY,
+  } = props;
+  const store = getStore(storageKey);
 
   const labels: (string | null)[] = useMemo(() => {
     return items.map((it) => {
@@ -118,7 +150,7 @@ export function LangTabs(props: {
 
   useEffect(() => {
     if (storedLabel == null && initialLabel) store.set(initialLabel);
-  }, [storedLabel, initialLabel]);
+  }, [store, storedLabel, initialLabel]);
 
   const [internalValue, setInternalValue] = React.useState(
     values[defaultIndex] ?? values[0],

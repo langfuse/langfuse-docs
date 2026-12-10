@@ -1,6 +1,6 @@
 ---
 title: Sessions
-description: Track LLM chat conversations or threads across multiple observations and traces into a single session. Replay the entire interaction to debug or analyze the conversation.
+description: Track LLM chat conversations across multiple observations and traces into a single session. Replay the entire interaction to debug or analyze the conversation.
 sidebarTitle: Sessions
 ---
 
@@ -14,12 +14,18 @@ Try this feature using the public [example project](/docs/demo).
 
 _Example session spanning multiple traces_
 
-<Frame fullWidth>![Session view](/images/docs/session.png)</Frame>
+<Video
+  src="https://static.langfuse.com/docs-videos/session-view.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Read a session as one conversation"
+  description="Session detail view of a four-turn support chat. Click a turn's User message in the sidebar to jump to it, search the session for “pickup” and click the match, then click a turn's trace name to open that trace in a side panel."
+/>
 
 In the session view you can:
 
 - Replay the entire interaction to debug or analyze the conversation
-- Publish a session to share with others as a public link ([example](https://cloud.langfuse.com/project/clkpwwm0m000gmm094odg11gi/sessions/lf.docs.conversation.TL4KDlo))
+- Publish a session to share with others as a public link ([example](/cloud/demo/sessions/lf.docs.conversation.TL4KDlo?utm_source=docs&utm_campaign=demo_project&utm_content=project))
 - Bookmark a session to easily find it later
 - Annotate sessions by adding `scores` via the Langfuse UI to record human-in-the-loop evaluations
 

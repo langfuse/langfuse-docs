@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { linkVariants } from "@/components/ui/link";
 import { cn } from "@/lib/utils";
+import { FaqRow } from "./FaqRow";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import Markdown from "react-markdown";
@@ -28,6 +29,7 @@ const transport = new DefaultChatTransport({
           ?.parts.filter((part) => part.type === "text")
           .map((part) => part.text)
           .join("") ?? "",
+      url: location.href,
     },
   }),
 });
@@ -67,16 +69,19 @@ function documentationUrl(url: string) {
 function AskForm({
   linked = false,
   details = false,
+  hideCursor = false,
 }: {
   linked?: boolean;
   details?: boolean;
+  hideCursor?: boolean;
 }) {
   const id = useId();
-  const [phase, setPhase] = useState<
-    "idle" | "editing" | "loading" | "answered"
-  >("idle");
+  const [phase, setPhase] = useState<"editing" | "loading" | "answered">(
+    "editing",
+  );
   const [question, setQuestion] = useState("");
   const [focused, setFocused] = useState(false);
+  const invitation = details ? "Ask another question" : "Ask anything else";
   const { messages, sendMessage, setMessages, stop, error, clearError } =
     useChat({
       transport,
@@ -91,14 +96,16 @@ function AskForm({
     .join("\n\n");
   const input = useRef<HTMLTextAreaElement>(null);
   const loading = phase === "loading";
+  const showIdleCursor =
+    !hideCursor && phase === "editing" && !focused && !question.trim();
   const showDraftCursor = phase === "editing" && !focused && !!question.trim();
+  const boxed = linked || details;
   // Accordion questions inherit Analog from Radix's h3; match it explicitly here.
-  // Linked items keep the surrounding docs typography.
+  // Boxed rows (details + linked previews) inherit the surrounding docs typography.
   // Keep the invitation and editable question identical in every state.
-  const questionTypography =
-    linked || details
-      ? "text-[length:inherit] font-normal leading-[inherit]"
-      : "font-analog text-[15px] font-medium leading-snug";
+  const questionTypography = boxed
+    ? "text-[length:inherit] font-normal leading-[inherit]"
+    : "font-analog text-[15px] font-medium leading-snug";
 
   useEffect(
     () => () => {
@@ -106,10 +113,6 @@ function AskForm({
     },
     [stop],
   );
-
-  useEffect(() => {
-    if (phase === "editing") input.current?.focus();
-  }, [phase]);
 
   useLayoutEffect(() => {
     const textarea = input.current;
@@ -144,6 +147,9 @@ function AskForm({
     clearError();
     setQuestion("");
     setPhase("editing");
+    requestAnimationFrame(() => {
+      input.current?.focus();
+    });
   }
 
   function submit(event: FormEvent) {
@@ -157,111 +163,112 @@ function AskForm({
 
   return (
     <div
-      className={cn(
-        "not-prose flex flex-col",
-        !linked && !details && "py-5",
-        details && "px-4 py-2",
-      )}
+      className={cn("not-prose flex flex-col", boxed ? "px-4 py-2" : "py-5")}
+      onClick={(event) => {
+        if (phase !== "editing") return;
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.closest("button")
+        ) {
+          return;
+        }
+        input.current?.focus();
+      }}
     >
-      {phase === "idle" ? (
-        <button
-          type="button"
-          onClick={() => setPhase("editing")}
-          className={cn(
-            "inline-flex self-start items-baseline gap-1 text-left cursor-text rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            linked
-              ? linkVariants({ variant: "underline" })
-              : "text-text-primary",
-            questionTypography,
-          )}
-        >
-          {details ? "Ask another question" : "Ask anything else"}
-          <span aria-hidden="true" className={styles.cursor} />
-        </button>
-      ) : (
-        <form onSubmit={submit}>
-          <label htmlFor={id} className="sr-only">
-            Your question
-          </label>
-          <div className={cn("flex items-start gap-2", questionTypography)}>
-            <div
+      <form onSubmit={submit}>
+        <label htmlFor={id} className="sr-only">
+          Your question
+        </label>
+        <div className={cn("flex items-start gap-2", questionTypography)}>
+          <div
+            className={cn(
+              "relative min-w-0 flex-1 cursor-text text-text-primary",
+              questionTypography,
+            )}
+          >
+            <textarea
+              ref={input}
+              id={id}
+              rows={1}
+              maxLength={500}
+              value={question}
+              placeholder={showIdleCursor ? undefined : invitation}
+              readOnly={phase !== "editing"}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               className={cn(
-                "relative min-w-0 flex-1",
-                linked ? "text-text-links" : "text-text-primary",
+                "block h-[1lh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none placeholder:text-text-tertiary caret-current focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0",
+                (showIdleCursor || showDraftCursor) &&
+                  "caret-transparent text-transparent",
                 questionTypography,
               )}
-            >
-              <textarea
-                ref={input}
-                id={id}
-                rows={1}
-                maxLength={500}
-                value={question}
-                readOnly={phase !== "editing"}
-                onFocus={() => setFocused(true)}
-                onBlur={() => {
-                  setFocused(false);
-                  if (phase === "editing" && !question.trim()) {
-                    setQuestion("");
-                    setPhase("idle");
-                  }
-                }}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
+            />
+            {showIdleCursor && (
+              <div
+                aria-hidden="true"
                 className={cn(
-                  "block h-[1lh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0",
-                  showDraftCursor && "opacity-0",
+                  "pointer-events-none absolute inset-0 flex items-baseline gap-1 text-text-tertiary",
                   questionTypography,
                 )}
-              />
-              {showDraftCursor && (
-                <div
+              >
+                <span className="whitespace-pre-wrap break-words">
+                  {invitation}
+                </span>
+                <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 whitespace-pre-wrap break-words"
-                >
-                  {question}
-                  <span className={styles.cursor} />
-                </div>
-              )}
-            </div>
-            {/* Keep the row one line tall without squeezing the button's corners. */}
-            <div className="flex h-[1lh] shrink-0 items-center">
-              {phase === "answered" ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="small"
-                  onClick={newQuestion}
-                  aria-label="New question"
-                  wrapperClassName="shrink-0"
-                >
-                  New question
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="small"
-                  aria-label="Ask question"
-                  disabled={!question.trim() || loading}
-                  wrapperClassName="shrink-0"
-                >
-                  {loading ? "Answering…" : "Ask"}
-                </Button>
-              )}
-            </div>
+                  className={cn(styles.cursor, "text-text-primary")}
+                />
+              </div>
+            )}
+            {showDraftCursor && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 whitespace-pre-wrap break-words"
+              >
+                {question}
+                <span className={styles.cursor} />
+              </div>
+            )}
           </div>
-        </form>
-      )}
+          {/* Keep the row one line tall without squeezing the button's corners. */}
+          <div className="flex h-[1lh] shrink-0 items-center">
+            {phase === "answered" ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="small"
+                onClick={newQuestion}
+                aria-label="New question"
+                wrapperClassName="shrink-0"
+              >
+                New question
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                variant="secondary"
+                size="small"
+                aria-label="Ask question"
+                disabled={!question.trim() || loading}
+                wrapperClassName="shrink-0"
+              >
+                {loading ? "Answering…" : "Ask"}
+              </Button>
+            )}
+          </div>
+        </div>
+      </form>
       <div aria-live="polite" aria-busy={loading}>
         {loading && !answer && (
           <Text size="s" className="mt-2 text-left">
@@ -333,23 +340,17 @@ function AskForm({
 export function FaqAsk({
   linked = false,
   details = false,
+  hideCursor = false,
 }: {
   linked?: boolean;
   details?: boolean;
+  hideCursor?: boolean;
 }) {
-  if (linked) {
+  if (linked || details) {
     return (
-      <li className="my-2">
-        <AskForm linked />
-      </li>
-    );
-  }
-
-  if (details) {
-    return (
-      <div className="relative my-4 border border-line-structure bg-surface-bg corner-box-corners--hover">
-        <AskForm details />
-      </div>
+      <FaqRow>
+        <AskForm linked={linked} details={details} hideCursor={hideCursor} />
+      </FaqRow>
     );
   }
 

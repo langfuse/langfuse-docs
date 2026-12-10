@@ -6,7 +6,7 @@ tags: [guide, evaluation]
 
 # 10 code evaluator examples for AI application evaluation
 
-[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) are deterministic functions that score traces and experiment outputs in Langfuse. They cost nothing to run, return the same verdict every time, and execute in milliseconds, which makes them the right tool for every check that does not need judgment: format validation, policy screens, tolerance comparisons, and structural assertions. Save the [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) budget for the questions only a model can answer.
+[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) are deterministic, code-based functions that score traces and experiment outputs in Langfuse, such as an exact match or a JSON validity check. They cost nothing to run, return the same verdict every time, and execute in milliseconds, which makes them the right tool for every check that does not need judgment: format validation, policy screens, tolerance comparisons, and structural assertions. Save the [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) budget for the questions only a model can answer.
 
 **TL;DR:** Each example below is a complete, paste-ready evaluator following the Langfuse [function contract](/docs/evaluation/evaluation-methods/code-evaluators#function-contract): an `evaluate` function that receives the observation (input, output, metadata) plus experiment context, and returns one or more scores. The evaluator runtime provides the language standard library only, and every example respects that: no third-party packages.
 
@@ -19,6 +19,10 @@ All examples use the Python contract; the [TypeScript contract](/docs/evaluation
 #   ctx.experiment.item_expected_output / .item_metadata  (experiments only)
 #   Score(name, value, data_type="BOOLEAN"|"NUMERIC"|"CATEGORICAL", comment=...)
 ```
+
+<Frame fullWidth>
+  ![Code evaluator editor in Langfuse with a Python evaluate function and live Run test score output](/images/docs/evaluation/test-code-evaluator.png)
+</Frame>
 
 ## 1. Normalized exact match
 
@@ -222,6 +226,10 @@ Use a code evaluator when the check is decidable: format, presence, bounds, tole
 The strongest setups chain them. A free deterministic screen runs on every trace, and the expensive judge runs only where the screen flags something (or on a sample of clean traces to catch what patterns miss). Examples 3, 8, and 10 are written with exactly that handoff in mind.
 
 Two practical notes from the [runtime constraints](/docs/evaluation/evaluation-methods/code-evaluators#runtime-constraints): the evaluator environment provides the standard library only, so anything needing `numpy` or an HTTP call belongs in an [external evaluation pipeline](/docs/evaluation/evaluation-methods/scores-via-sdk) that writes scores back via the SDK; and evaluators receive the observation you target, so make sure your instrumentation puts the fields you score (like `tool_sequence` above) into input, output, or metadata.
+
+<Frame fullWidth>
+  ![Langfuse Scores table showing Execution Trace links to inspect code evaluator inputs, outputs, and errors](/images/docs/evaluation/eval-execution-traces-scores-table.png)
+</Frame>
 
 ## FAQ
 

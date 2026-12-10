@@ -6,6 +6,8 @@ import { readAdvertisementConsent } from "@/lib/cookie-consent";
 // Ad-platform click-id URL params appended to landing pages by ad clicks.
 const CLICK_ID_PARAMS = [
   "gclid", // Google Ads
+  "gbraid", // Google Ads, iOS app-to-web
+  "wbraid", // Google Ads, iOS web-to-app
   "li_fat_id", // LinkedIn Ads
   "rdt_cid", // Reddit Ads
   "twclid", // X (Twitter) Ads
@@ -41,6 +43,15 @@ function syncClickIdCookies(clickIds: Partial<Record<string, string>>) {
   // consent state not established yet (CookieYes still loading, or blocked):
   // do nothing, so click ids stored on an earlier consented visit survive
   if (consent === "unknown") return;
+
+  if (consent === "denied") {
+    try {
+      localStorage.removeItem("_gcl_ls");
+      localStorage.removeItem("li_adsId");
+    } catch {
+      // storage unavailable: nothing was kept there either
+    }
+  }
 
   for (const param of CLICK_ID_PARAMS) {
     if (consent === "denied") {

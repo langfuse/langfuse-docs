@@ -4,13 +4,18 @@ seoTitle: Get Started with LLM Tracing
 description: Get started with LLM observability with Langfuse in minutes before diving into all platform features.
 ---
 
+import { SignupCTA } from "@/components/SignupCTA";
+
 # Get Started with Tracing
 
 This guide walks you through ingesting your first trace into Langfuse. If you're looking to understand what tracing is and why it matters, check out the [Observability Overview](/docs/observability/overview) first. For details on how traces are structured in Langfuse and how it works in the background, see [Core Concepts](/docs/observability/data-model).
 
 Langfuse is open source. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it. The instrumentation code is the same for both.
 
+<SignupCTA className="my-6" />
+
 import { Details, Summary } from "@/components/Details";
+import McpSkillInstall from "@/components-mdx/get-started/mcp-skill-install.mdx";
 import GetStartedPythonSdk from "@/components-mdx/get-started/python-sdk.mdx";
 import GetStartedJsSdk from "@/components-mdx/get-started/js-sdk.mdx";
 import GetStartedOpenaiSdk from "@/components-mdx/get-started/openai-sdk.mdx";
@@ -29,7 +34,7 @@ import { Link } from "@/components/ui/link";
 
 Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let your coding agent access all Langfuse features. If your agent supports MCP, also add the [Langfuse Docs MCP server](/docs/docs-mcp) (`https://langfuse.com/api/mcp`, no authentication) so it can look up current documentation while it works.
 
-<Tabs items={["Ask your coding agent", "Cursor plugin", "Manual installation"]}>
+<Tabs items={["Ask your coding agent", "Langfuse MCP", "Cursor plugin", "Manual installation"]}>
 
 <Tab>
 
@@ -39,6 +44,18 @@ Ask your coding agent to install the skill by pointing to the [GitHub repository
 Install the Langfuse Agent Skill from github.com/langfuse/skills
 and use it to add tracing to this application with Langfuse
 following best practices.
+```
+
+</Tab>
+
+<Tab>
+
+<McpSkillInstall />
+
+Then prompt your agent:
+
+```txt filename="Agent instruction"
+Add tracing to this application with Langfuse following best practices.
 ```
 
 </Tab>
@@ -128,6 +145,8 @@ This guide helps you get started with Langfuse tracing manually.
 
 ### Ingest your first trace
 
+The Python SDK needs Python 3.11 or later, and the JS/TS SDK needs Node.js 22 or later. On an older version, the package manager installs an older SDK major without a message.
+
 Choose your framework, SDK, or OpenTelemetry setup to get started. If your
 application already emits OTEL spans, start with the OpenTelemetry guide.
 (Langfuse calls spans [observations](/docs/observability/data-model#observations-traces-and-sessions); `span` is also a specific observation type.)
@@ -139,7 +158,7 @@ application already emits OTEL spans, start with the OpenTelemetry guide.
 
 Langfuse's OpenAI SDK is a drop-in replacement for the OpenAI client that automatically records your model calls without changing how you write code. If you already use the OpenAI python SDK, you can start using Langfuse with minimal changes to your code.
 
-Start by installing the Langfuse OpenAI SDK. It includes the wrapped OpenAI client and sends traces in the background.
+Start by installing the Langfuse SDK and the OpenAI SDK. The Langfuse wrapper uses the OpenAI client that you install, and it sends traces in the background.
 
 <GetStartedOpenaiSdk />
 
@@ -323,7 +342,7 @@ Send OTLP spans straight to the Langfuse API from an OTEL SDK, a collector,
 or plain `curl`:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_HOST="https://cloud.langfuse.com" # EU region
 
@@ -332,7 +351,8 @@ SPAN_ID=$(openssl rand -hex 8)
 START=$(($(date +%s) * 1000000000))
 
 curl -X POST "$LANGFUSE_HOST/api/public/otel/v1/traces" \
-  -u "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  -H "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  -H "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   -H "Content-Type: application/json" \
   -H "x-langfuse-ingestion-version: 4" \
   --data-binary @- <<JSON
@@ -396,7 +416,7 @@ Explore all integrations and frameworks that Langfuse supports.
     icon={
       <div className="w-6 h-6 dark:bg-white rounded-sm p-0.5 flex items-center justify-center">
         <img
-          src="/images/integrations/vercel_ai_sdk_icon.png"
+          src="/images/integrations/vercel_ai_sdk_icon.svg"
           className="w-full h-full object-contain"
         />
       </div>
@@ -448,7 +468,7 @@ Explore all integrations and frameworks that Langfuse supports.
     icon={
       <div className="w-6 h-6 dark:bg-white rounded-sm p-0.5 flex items-center justify-center">
         <img
-          src="/images/integrations/litellm_icon.png"
+          src="/images/integrations/litellm_icon.svg"
           className="w-full h-full object-contain"
         />
       </div>
@@ -498,9 +518,19 @@ After running your application, visit the Langfuse interface to view the trace y
   src="https://static.langfuse.com/docs-videos/trace-new-ui.mp4"
   aspectRatio={16 / 9}
   gifStyle
+  title="Inspect a trace"
+  description="Trace detail of a RAG answer with the generation selected. Hover the cost and token values in the generation header to see the cost and usage breakdowns, expand the collapsed chat history, then select the retrieval span in the tree to see the context it returned."
 />
 
 _[What does a good trace look like?](/docs/observability/best-practices)_
+
+### Set up Topics (optional)
+
+Once traces are flowing in, turn on [Topics](/docs/observability/features/topics) to automatically group similar traces into named clusters. You can see what users ask for, how interactions go, and where your application struggles without reviewing traces by hand. There are other [next steps](#next-steps) you can explore, but Topics is usually the easiest and highest-value place to start.
+
+<Frame fullWidth className="block w-full">
+  ![Topics treemap view showing clustered traces and trace summaries](/images/blog/introducing-topics/launch-thumbnail.jpg)
+</Frame>
 
 </Steps>
 
@@ -510,7 +540,7 @@ _[What does a good trace look like?](/docs/observability/best-practices)_
 
 If your trace looks overly complicated or overwhelming, the tracing setup itself may need a second look. Compare it against our [best practices guide](/docs/observability/best-practices).
 
-## Next steps
+## Next steps [#next-steps]
 
 Now that your first trace is in Langfuse, learn to make sense of your traces by reading the chapter on [Monitoring in the Langfuse Academy](/academy/monitoring).
 

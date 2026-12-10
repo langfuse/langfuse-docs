@@ -13,8 +13,8 @@ This guide walks through migrating LLM observability from
 [Arize Phoenix](https://phoenix.arize.com) to [Langfuse](/): tracing first (usually a
 same-day change), then datasets, experiments, and prompts.
 
-Dynatrace [announced a definitive agreement to acquire Arize](https://www.dynatrace.com/news/press-release/dynatrace-to-acquire-arize/) (August 2026).
-Arize AX and Phoenix continue to operate as they do today. This guide is for teams that have
+Dynatrace [completed its acquisition of Arize](https://ir.dynatrace.com/news-events/press-releases/detail/439/dynatrace-completes-acquisition-of-arize-extending-ai-observability-across-the-full-development-lifecycle) on October 1, 2026. Dynatrace
+says Arize will continue supporting both Phoenix and AX. This guide is for teams that have
 already decided to move to Langfuse from **Phoenix**. If you are on Arize AX (spaces,
 `arize.otel.register()`), use [Migrate from Arize AX](/resources/engineering/migrate-from-arize-ax). For a product comparison, see
 [Langfuse vs. Arize AX / Phoenix](/compare/arize-phoenix).
@@ -104,7 +104,7 @@ Worked example: [Tracing using the OpenInference SDK](/integrations/other/openin
 
 Do not rely on a naive OTEL env-var swap while still calling `register()`. That helper prefers
 `PHOENIX_COLLECTOR_ENDPOINT`, Bearer auth, and on Python defaults toward gRPC. Langfuse
-accepts [OTLP over HTTP](/integrations/native/opentelemetry) with Basic auth.
+accepts [OTLP over HTTP](/integrations/native/opentelemetry) with Bearer auth.
 
 In the **application** process, unset `PHOENIX_COLLECTOR_ENDPOINT` and `PHOENIX_API_KEY`, and
 check for a `.env.phoenix` file (Phoenix SDKs auto-load it). Restart after the change. Langfuse
@@ -116,11 +116,11 @@ point that exporter at Langfuse:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"  # EU
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
 ```
 
-`AUTH_STRING` is `echo -n "pk-lf-...:sk-lf-..." | base64`. The traces path is
+The traces path is
 `/api/public/otel/v1/traces` when the exporter needs a signal-specific URL.
 
 Langfuse maps OpenTelemetry `user.id` / `session.id` (and `langfuse.user.id` /

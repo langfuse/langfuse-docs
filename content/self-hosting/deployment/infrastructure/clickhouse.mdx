@@ -17,7 +17,27 @@ This is a deep dive into ClickHouse configuration. Follow one of the [deployment
 It is optimized for high write throughput and fast analytical queries.
 This guide covers how to configure ClickHouse within Langfuse and what to keep in mind when (optionally) bringing your own ClickHouse.
 
-Langfuse v3 supports ClickHouse versions >= 24.3. Langfuse v4 requires ClickHouse >= 25.12 (26.4 recommended) for lightweight updates, the JSON type, and full-text search — see the [v3 to v4 upgrade guide](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#step-1).
+## Supported versions [#supported-versions]
+
+Each Langfuse major release sets a minimum ClickHouse version and stays compatible with it for the whole major release.
+Minor and patch releases never raise the minimum, so you can upgrade Langfuse within a major release without upgrading ClickHouse.
+
+| Langfuse major release | Minimum ClickHouse version |
+| ---------------------- | -------------------------- |
+| v4                     | 25.12                      |
+| v3                     | 24.3                       |
+
+Langfuse v4 needs ClickHouse 25.12 for lightweight updates, the JSON type, and full-text search. The [v3 to v4 upgrade guide](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#step-1) goes into more detail on this.
+
+Compatibility means that Langfuse works correctly on the minimum version and does not rely on ClickHouse features or settings introduced later.
+Newer ClickHouse versions often come with better performance and we may limit some features to specific minimum versions.
+
+<Callout type="warning">
+
+**The minimum version is a compatibility guarantee, not a security recommendation.** ClickHouse ships security patches only for its most recent releases, so the minimum version of a Langfuse major release can stop receiving patches while that major release is still current.
+You are responsible for the ClickHouse version you run. We strongly recommend a version that the [ClickHouse security policy](https://github.com/ClickHouse/ClickHouse/security/policy) lists as supported, such as the latest LTS release.
+
+</Callout>
 
 ## Official and Community Support [#support]
 
@@ -42,17 +62,18 @@ import SelfHostSupportLevels from "@/components-mdx/self-host-support-levels.mdx
 Langfuse accepts the following environment variables to fine-tune your ClickHouse usage.
 They need to be provided for the Langfuse Web and Langfuse Worker containers.
 
-| Variable                                      | Required / Default | Description                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLICKHOUSE_MIGRATION_URL`                    | Required           | Migration URL (TCP protocol) for the ClickHouse instance. Pattern: `clickhouse://<hostname>:(9000/9440)`                                                                                                                                                                                                                                                                                              |
-| `CLICKHOUSE_MIGRATION_SSL`                    | `false`            | Set to true to establish an SSL connection to ClickHouse for the database migration.                                                                                                                                                                                                                                                                                                                  |
-| `CLICKHOUSE_URL`                              | Required           | Hostname of the ClickHouse instance. Pattern: `http(s)://<hostname>:(8123/8443)`                                                                                                                                                                                                                                                                                                                      |
-| `CLICKHOUSE_USER`                             | Required           | Username of the ClickHouse database. Needs the grants listed under [user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions).                                                                                                                                                                                                                                           |
-| `CLICKHOUSE_PASSWORD`                         | Required           | Password of the ClickHouse user.                                                                                                                                                                                                                                                                                                                                                                      |
-| `CLICKHOUSE_DB`                               | `default`          | Name of the ClickHouse database to use.                                                                                                                                                                                                                                                                                                                                                               |
-| `CLICKHOUSE_CLUSTER_ENABLED`                  | `true`             | Whether to run ClickHouse commands `ON CLUSTER`. Set to `false` for single-container setups.                                                                                                                                                                                                                                                                                                          |
-| `LANGFUSE_AUTO_CLICKHOUSE_MIGRATION_DISABLED` | `false`            | Whether to disable automatic ClickHouse migrations.                                                                                                                                                                                                                                                                                                                                                   |
-| `CLICKHOUSE_READ_ONLY_URL`                    |                    | Optional read-only endpoint used for public-API reads and selected UI/filter read queries. Falls back to `CLICKHOUSE_URL` when unset. Reuses `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`, and `CLICKHOUSE_DB`. Only useful on [compute-compute separated](https://clickhouse.com/docs/cloud/reference/warehouses) clusters. See [Scaling](/self-hosting/configuration/scaling#clickhouse-read-only-url). |
+| Variable                                      | Required / Default | Description                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLICKHOUSE_MIGRATION_URL`                    | Required           | Migration URL (TCP protocol) for the ClickHouse instance. Pattern: `clickhouse://<hostname>:(9000/9440)`                                                                                                                                                                                                                                                                               |
+| `CLICKHOUSE_MIGRATION_SSL`                    | `false`            | Set to true to establish an SSL connection to ClickHouse for the database migration.                                                                                                                                                                                                                                                                                                   |
+| `CLICKHOUSE_URL`                              | Required           | Hostname of the ClickHouse instance. Pattern: `http(s)://<hostname>:(8123/8443)`                                                                                                                                                                                                                                                                                                       |
+| `CLICKHOUSE_AUTH_MODE`                        | `password`         | Set to `jwt` to authenticate to ClickHouse Cloud with an access token instead of a user and password. See [JWT authentication](#jwt-authentication).                                                                                                                                                                                                                                   |
+| `CLICKHOUSE_USER`                             |                    | Username of the ClickHouse database. Needs the grants listed under [user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions). Required when `CLICKHOUSE_AUTH_MODE` is `password` (the default); not used with `jwt`.                                                                                                                                     |
+| `CLICKHOUSE_PASSWORD`                         |                    | Password of the ClickHouse user. Required when `CLICKHOUSE_AUTH_MODE` is `password` (the default); not used with `jwt`.                                                                                                                                                                                                                                                                |
+| `CLICKHOUSE_DB`                               | `default`          | Name of the ClickHouse database to use.                                                                                                                                                                                                                                                                                                                                                |
+| `CLICKHOUSE_CLUSTER_ENABLED`                  | `true`             | Whether to run ClickHouse commands `ON CLUSTER`. Set to `false` for single-container setups.                                                                                                                                                                                                                                                                                           |
+| `LANGFUSE_AUTO_CLICKHOUSE_MIGRATION_DISABLED` | `false`            | Whether to disable automatic ClickHouse migrations.                                                                                                                                                                                                                                                                                                                                    |
+| `CLICKHOUSE_READ_ONLY_URL`                    |                    | Optional read-only endpoint used for public-API reads and selected UI/filter read queries. Falls back to `CLICKHOUSE_URL` when unset. Reuses the ClickHouse credentials and `CLICKHOUSE_DB`. Only useful on [compute-compute separated](https://clickhouse.com/docs/cloud/reference/warehouses) clusters. See [Scaling](/self-hosting/configuration/scaling#clickhouse-read-only-url). |
 
 Langfuse uses `default` as the cluster name if CLICKHOUSE_CLUSTER_ENABLED is set to `true`.
 You can overwrite this by setting `CLICKHOUSE_CLUSTER_NAME` to a different value.
@@ -99,7 +120,20 @@ GRANT ALTER UPDATE, ALTER DELETE ON default.* TO 'user';
 GRANT CREATE, DROP TABLE, DROP VIEW ON default.* TO 'user';
 GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+
+-- Rewind the schema with down migrations, for example to roll back to v3
+GRANT ALTER DROP COLUMN ON default.* TO 'user';
 ```
+
+### Recover from a migration that failed on privileges [#user-permissions-failed-migration]
+
+When a migration fails with `Not enough privileges`, the migration tool marks the schema version as dirty and refuses to run further migrations, so the web container exits on startup. Add the missing grant first. Then check whether the failed migration was partially applied (see [handling failed migrations](/faq/all/self-hosting-clickhouse-handling-failed-migrations)), and clear the dirty flag with `migrate force`:
+
+- **A startup (up) migration failed, dirty version `N`:** run `migrate force <N-1>`, then restart the web container. It applies migration `N` again.
+- **A schema rewind (down) failed, dirty version `N`:** the failed step is the down migration of version `N+1`. Run `migrate force <N+1>`, then re-run the same `goto` command. Do not start a web container of the newer version in between, because it would apply the up migrations again.
+
+A web container that exits on startup cannot run `migrate`. Start a one-off container from the same web image with the entrypoint overridden and the same ClickHouse environment variables, for example `docker run --rm -it --env-file <web env file> --entrypoint sh langfuse/langfuse:<version>`. In it, use the `migrate` commands from [rolling back without a restore](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#rollback-without-restore), with `force <version>` instead of `goto 37`.
 
 ### System tables [#user-permissions-system-tables]
 
@@ -146,13 +180,29 @@ GRANT ON CLUSTER default SELECT ON system.query_log* TO 'user';
 
 ### Historic backfill scratch table [#user-permissions-backfill]
 
-The [v4 historic backfill](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#historic-backfill) freezes merges on its intermediate table while it copies data:
+The [v4 historic backfill](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#historic-backfill) freezes merges on its intermediate table while it copies data.
+The grants it needs depend on the table engine:
+
+| Deployment                                       | Table engine        | Grants used                                              |
+| ------------------------------------------------ | ------------------- | -------------------------------------------------------- |
+| Self-managed, `CLICKHOUSE_CLUSTER_ENABLED=false` | MergeTree           | `SYSTEM MERGES`                                          |
+| Self-managed, `CLICKHOUSE_CLUSTER_ENABLED=true`  | ReplicatedMergeTree | `SYSTEM MERGES`, `ALTER SETTINGS`, `SYSTEM SYNC REPLICA` |
+| [ClickHouse Cloud or BYOC](#cloudbyoc)           | SharedMergeTree     | `ALTER SETTINGS`                                         |
+
+On self-managed ClickHouse, grant all three:
 
 ```sql
 GRANT SYSTEM SYNC REPLICA, SYSTEM MERGES, ALTER SETTINGS ON default.observations_pid_tid_sorting TO 'user';
 ```
 
-Which of the three is used depends on the table engine — `SYSTEM MERGES` on self-managed MergeTree, `ALTER SETTINGS` on replicated and SharedMergeTree engines, `SYSTEM SYNC REPLICA` on replicated engines — so granting all three keeps the backfill working on any deployment.
+On ClickHouse Cloud and BYOC, grant only `ALTER SETTINGS`:
+
+```sql
+GRANT ALTER SETTINGS ON default.observations_pid_tid_sorting TO 'user';
+```
+
+ClickHouse Cloud does not support `SYSTEM MERGES`. If you include it, the grant fails with `Not enough privileges` and asks for `SYSTEM MERGES ... WITH GRANT OPTION`. Re-run the statement without this grant.
+
 The grants can be created before the table exists, i.e. before the backfill starts.
 
 ### Lightweight updates [#user-permissions-lightweight-updates]
@@ -233,6 +283,34 @@ CLICKHOUSE_MIGRATION_URL=clickhouse://<identifier>.<region>.aws.clickhouse.cloud
 CLICKHOUSE_USER=default
 CLICKHOUSE_PASSWORD=changeme
 CLICKHOUSE_MIGRATION_SSL=true
+```
+
+#### JWT authentication [#jwt-authentication]
+
+On ClickHouse Cloud, Langfuse can authenticate with an access token (JWT) from the identity provider configured for your service, instead of a user and password.
+`CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` can then stay unset.
+Set `CLICKHOUSE_AUTH_MODE=jwt` and exactly one of these token sources:
+
+| Token source                                                                                   | Variables                                                                                                                                |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| A token file your platform keeps current, such as a Kubernetes projected service account token | `CLICKHOUSE_JWT_TOKEN_FILE`                                                                                                              |
+| An OAuth 2.0 token endpoint, using the client credentials grant                                | `CLICKHOUSE_JWT_TOKEN_URL`, `CLICKHOUSE_JWT_CLIENT_ID`, and either `CLICKHOUSE_JWT_CLIENT_SECRET` or `CLICKHOUSE_JWT_CLIENT_SECRET_FILE` |
+| A fixed token, for tests                                                                       | `CLICKHOUSE_JWT_TOKEN`                                                                                                                   |
+
+Langfuse re-reads the token file and renews tokens from the endpoint before they expire, so rotating them needs no restart.
+If your platform rotates the client secret, use `CLICKHOUSE_JWT_CLIENT_SECRET_FILE`, which is read for every token request.
+The token endpoint must use `https`. `CLICKHOUSE_JWT_SCOPE`, `CLICKHOUSE_JWT_AUDIENCE`, and `CLICKHOUSE_JWT_CLIENT_AUTH_METHOD` (`client_secret_basic` by default, or `client_secret_post`) adjust the token request.
+The identity in the token needs the grants listed under [user permissions](#user-permissions).
+
+Migrations use the same token. They require `CLICKHOUSE_MIGRATION_SSL=true` and verify the server certificate; for a private CA, set `SSL_CERT_FILE` to its bundle.
+To run migrations as a password user instead, set `CLICKHOUSE_MIGRATION_USER` and `CLICKHOUSE_MIGRATION_PASSWORD`.
+
+```yaml
+CLICKHOUSE_URL=https://<identifier>.<region>.aws.clickhouse.cloud:8443
+CLICKHOUSE_MIGRATION_URL=clickhouse://<identifier>.<region>.aws.clickhouse.cloud:9440
+CLICKHOUSE_MIGRATION_SSL=true
+CLICKHOUSE_AUTH_MODE=jwt
+CLICKHOUSE_JWT_TOKEN_FILE=/var/run/secrets/clickhouse/token
 ```
 
 #### Troubleshooting
@@ -423,9 +501,9 @@ ClickHouse supports disk encryption for data at rest, providing an additional la
 
 ### Automatic Encryption with Blob Storage
 
-When using [blob storage as disk](#blob-storage-as-disk) (AWS S3, Azure Blob Storage, Google Cloud Storage), data is automatically encrypted at rest using the cloud provider's default encryption:
+When using [blob storage as disk](#blob-storage-as-disk) (Amazon S3, Azure Blob Storage, Google Cloud Storage), data is automatically encrypted at rest using the cloud provider's default encryption:
 
-- **AWS S3**: Uses AES-256 encryption by default
+- **Amazon S3**: Uses AES-256 encryption by default
 - **Azure Blob Storage**: Uses AES-256 encryption by default
 - **Google Cloud Storage**: Uses AES-256 encryption by default
 
@@ -477,7 +555,7 @@ kubectl create secret generic clickhouse-encryption-key \
 
 ## Blob Storage as Disk
 
-ClickHouse supports blob storages (AWS S3, Azure Blob Storage, Google Cloud Storage) as disks.
+ClickHouse supports blob storages (Amazon S3, Azure Blob Storage, Google Cloud Storage) as disks.
 This is useful for auto-scaling storages that live outside the container orchestrator and increases availability und durability of the data.
 For a full overview of the feature, see the [ClickHouse External Disks documentation](https://clickhouse.com/docs/en/operations/storing-data).
 
@@ -661,7 +739,7 @@ All self-hosted deployments must include a ClickHouse instance.
 <Details id="how-do-i-manage-clickhouse-storage-growth">
 <Summary>How do I manage ClickHouse storage growth?</Summary>
 
-Langfuse has a built-in [Data Retention](/docs/administration/data-retention) feature that automatically deletes traces, observations, scores, and media assets older than a configured number of days. This runs nightly and handles cleanup across both ClickHouse and blob storage. You do not need to set ClickHouse TTLs manually.
+Langfuse has a built-in [Data Retention](/docs/administration/data-retention) feature that automatically deletes traces, observations, scores, and media assets older than a configured number of days. By default, cleanup runs once a day and covers both ClickHouse and blob storage. You do not need to set ClickHouse TTLs manually.
 
 If ClickHouse disk usage keeps growing despite retention being configured, the cause is often system log tables (`trace_log`, `text_log`, `opentelemetry_span_log`, etc.) that ship without a TTL. See [Scaling › ClickHouse system log tables](/self-hosting/configuration/scaling#clickhouse-system-log-tables) for how to disable or cap them.
 

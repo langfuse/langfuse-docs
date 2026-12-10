@@ -2,7 +2,7 @@
 source: ⚠️ Jupyter Notebook
 title: Observability and Tracing for the Vercel AI SDK
 sidebarTitle: Vercel AI SDK
-logo: /images/integrations/vercel_ai_sdk_icon.png
+logo: /images/integrations/vercel_ai_sdk_icon.svg
 logoAppearance: multicolor
 description: Open source observability for Vercel AI SDK applications with Langfuse - metrics, evaluations, prompt management, playground, datasets.
 category: Integrations
@@ -34,7 +34,7 @@ This notebook demonstrates how to **integrate Langfuse** with the **Vercel AI SD
 AI SDK 7 uses a callback-based telemetry system. Install the Langfuse-owned telemetry integration together with the AI SDK 7 packages:
 
 ```bash
-npm install ai @ai-sdk/openai @langfuse/client @langfuse/vercel-ai-sdk @langfuse/tracing @langfuse/otel @opentelemetry/sdk-node zod
+npm install ai @ai-sdk/openai @langfuse/client @langfuse/vercel-ai-sdk @langfuse/tracing @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" zod
 ```
 
 <Callout type="info">
@@ -71,7 +71,7 @@ import { propagateAttributes } from "@langfuse/tracing";
 import { z } from "zod";
 
 const langfuseClient = new LangfuseClient();
-const langfusePrompt = await langfuseClient.getPrompt("weather-chat/default");
+const langfusePrompt = await langfuseClient.prompt.get("weather-chat/default");
 
 const { text } = await propagateAttributes(
   {
@@ -142,7 +142,7 @@ Install the Vercel AI SDK, OpenTelemetry, and Langfuse:
 ```bash
 npm install ai
 npm install @ai-sdk/openai
-npm install @langfuse/tracing @langfuse/otel @opentelemetry/sdk-node
+npm install @langfuse/tracing @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
 ```
 
 <Callout type="info">
@@ -156,7 +156,7 @@ Set up your Langfuse and LLM provider credentials (this example uses OpenAI). Yo
 
 ```bash filename=".env"
 LANGFUSE_SECRET_KEY = "sk-lf-..."
-LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com" # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 

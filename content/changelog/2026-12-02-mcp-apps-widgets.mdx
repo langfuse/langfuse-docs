@@ -1,0 +1,39 @@
+---
+date: 2026-12-02
+title: Render Langfuse charts in chat via MCP Apps
+description: Ask your AI client for a Langfuse metric or saved dashboard widget and view interactive charts inline in chat with MCP Apps.
+author: tobiasklesel
+ogImage: /images/changelog/2026-12-02-mcp-apps-widgets.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now render interactive Langfuse charts inline in any AI client that supports [MCP Apps](https://github.com/modelcontextprotocol/ext-apps). Ask for a metric or saved [dashboard widget](/docs/metrics/features/custom-dashboards) in chat, and the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) uses `renderWidget` to plot live project data next to the response.
+
+- **Inspect model usage and spend in chat:** Plot daily model distribution as a stacked bar chart or cost per model over the last 30 days as a line chart, with interactive tooltips for exact values.
+- **Adjust time ranges in place:** Where supported by your host, switch presets, pick custom dates, or refresh from the chart toolbar, then ask follow-up questions about the updated chart.
+- **Reuse saved dashboard widgets:** Pull up an existing chart by `widgetId`, or build ad-hoc charts across observations, scores, and billable units.
+
+<Frame className="my-6" fullWidth>
+  ![Chat rendering a Langfuse line chart of cost per model over the last 30 days via the MCP renderWidget tool.](/images/changelog/2026-12-02-mcp-apps-widgets-cost-line.png)
+</Frame>
+
+Clients without MCP Apps support still receive a structured text summary from `renderWidget`. Connect a project API key to `/api/public/mcp` in a compatible host and ask for a chart in a new conversation.
+
+<Cards num={2}>
+  <Card
+    title="MCP server setup"
+    href="/docs/api-and-data-platform/features/mcp-server#set-up"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="MCP Reference"
+    href="https://mcp.reference.langfuse.com"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
