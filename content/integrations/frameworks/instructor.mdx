@@ -28,7 +28,7 @@ Initialize the Langfuse client with your API keys from the project settings in t
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -39,7 +39,7 @@ os.environ.setdefault("OPENAI_API_KEY", "sk-proj-...");
 
 ## Get started
 
-It is easy to use instructor with Langfuse. We use the [Langfuse OpenAI integration](https://langfuse.com/integrations/model-providers/openai-py) and simply patch the client with instructor. This works with both synchronous and asynchronous clients.
+It is easy to use instructor with Langfuse. We use the [Langfuse OpenAI integration](https://langfuse.com/integrations/model-providers/openai-py) and simply wrap the client with instructor. This works with both synchronous and asynchronous clients.
 
 ### Langfuse-Instructor integration with sychnronous OpenAI client
 
@@ -48,8 +48,8 @@ import instructor
 from langfuse.openai import OpenAI
 from pydantic import BaseModel
 
-# Patch Langfuse wrapper of synchronous OpenAI client with instructor
-client = instructor.patch(OpenAI())
+# Wrap the Langfuse wrapper of the synchronous OpenAI client with instructor
+client = instructor.from_openai(OpenAI())
 
 class WeatherDetail(BaseModel):
     city: str
@@ -80,8 +80,8 @@ import instructor
 from langfuse.openai import AsyncOpenAI
 from pydantic import BaseModel
 
-# Patch Langfuse wrapper of synchronous OpenAI client with instructor
-client = instructor.apatch(AsyncOpenAI())
+# Wrap the Langfuse wrapper of the asynchronous OpenAI client with instructor
+client = instructor.from_openai(AsyncOpenAI())
 
 class WeatherDetail(BaseModel):
     city: str
@@ -125,8 +125,8 @@ from pydantic import BaseModel, Field, field_validator
 # Initialize Langfuse wrapper of AsyncOpenAI client
 client = AsyncOpenAI()
 
-# Patch the client with Instructor
-client = instructor.patch(client, mode=instructor.Mode.TOOLS)
+# Wrap the client with Instructor
+client = instructor.from_openai(client, mode=instructor.Mode.TOOLS)
 
 # Initialize Langfuse (needed for scoring)
 langfuse = get_client()
@@ -247,7 +247,7 @@ Relevance Score: 0.9
 
 ![Instructor Trace in Langfuse](https://langfuse.com/images/docs/instructor-trace.png)
 
-_[Public link to trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/ba27e7b1-e23e-4f50-87de-420cf038190f?timestamp=2025-03-31T16:12:57.041Z&display=details)_
+_[Public link to trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/9696c96ecde1e419ac3fbee34a541b6e?observation=3c798c31406d2913)_
 
 import LearnMore from "@/components-mdx/integration-learn-more.mdx";
 

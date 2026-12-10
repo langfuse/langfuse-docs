@@ -169,6 +169,7 @@ const IGNORED_SECTION_PATHS = new Set([
   "support",
   "why-langfuse",
   "cn",
+  "india",
   "japan",
   "kr",
   "launch-week-5",
@@ -411,7 +412,7 @@ async function generateLLMsList() {
     markdownContent += `- [Langfuse skill](https://github.com/langfuse/skills/tree/main/skills/langfuse): Up-to-date documentation, best-practice workflows for instrumentation and prompt management, and API access through the Langfuse CLI. In a client that supports MCP skills, it also comes [bundled with the Langfuse MCP server](https://langfuse.com/docs/api-and-data-platform/features/mcp-server.md#bundled-skills).\n`;
     markdownContent += `- [Langfuse CLI](https://langfuse.com/docs/api-and-data-platform/features/cli.md): \`npx @langfuse/cli api <resource> <action>\` covers the full public API. Authenticates with \`LANGFUSE_PUBLIC_KEY\`, \`LANGFUSE_SECRET_KEY\`, and \`LANGFUSE_BASE_URL\`.\n`;
     markdownContent += `- [Langfuse Docs MCP server](https://langfuse.com/docs/docs-mcp.md): \`https://langfuse.com/api/mcp\` (streamable HTTP, no authentication). Searches the documentation, GitHub issues, and discussions, and fetches docs pages.\n`;
-    markdownContent += `- [Langfuse MCP server](https://langfuse.com/docs/api-and-data-platform/features/mcp-server.md): \`https://cloud.langfuse.com/api/public/mcp\` for Cloud EU; \`us.\`, \`jp.\`, and \`hipaa.\` subdomains for the other regions, \`/api/public/mcp\` on self-hosted. Reads and writes prompts, datasets, scores, observations, and metrics. HTTP Basic auth with a project API key pair.\n`;
+    markdownContent += `- [Langfuse MCP server](https://langfuse.com/docs/api-and-data-platform/features/mcp-server.md): \`https://cloud.langfuse.com/api/public/mcp\` for Cloud EU; \`us.\`, \`jp.\`, and \`hipaa.\` subdomains for the other regions, \`/api/public/mcp\` on self-hosted. Reads and writes prompts, datasets, scores, observations, and metrics. Bearer auth with the secret key of an API key.\n`;
     markdownContent += `- [Public API](https://langfuse.com/docs/api-and-data-platform/features/public-api.md): REST API with an [OpenAPI description](https://langfuse.com/openapi.yml) and an [API reference](https://api.reference.langfuse.com).\n`;
     markdownContent += `- [Sign up for Langfuse Cloud](https://cloud.langfuse.com/auth/sign-up): The Hobby plan is free and needs no credit card. API keys are under Project settings → API Keys.\n`;
     markdownContent += `- Discovery documents: [ARD catalog](https://langfuse.com/.well-known/ard.json), [MCP servers](https://langfuse.com/.well-known/mcp), [API catalog](https://langfuse.com/.well-known/api-catalog), and [Agent Skills index](https://langfuse.com/.well-known/agent-skills/index.json).\n\n`;

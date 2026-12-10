@@ -38,14 +38,14 @@ If you already have a LibreChat instance running, you can add Langfuse tracing w
 
 ### Get Langfuse API keys
 
-Sign up for [Langfuse Cloud](https://cloud.langfuse.com) (or use a [self-hosted instance](/self-hosting)) and create a new project. Copy the public and secret keys from your project settings.
+Sign up for [Langfuse Cloud](https://cloud.langfuse.com) (or use a [self-hosted instance](/self-hosting)) and create a new project. Copy the project ID and secret key from your project settings.
 
 ### Configure LibreChat
 
 Add the following to the `.env` file in your LibreChat installation directory:
 
 ```bash
-LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 LANGFUSE_SECRET_KEY=sk-lf-...
 
 # EU region

@@ -56,7 +56,7 @@ Set the Langfuse credentials for the example. You can obtain these keys from you
 export OPENAI_API_KEY="sk-..."
 
 # Langfuse credentials
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 
 # Langfuse host (optional, defaults to https://cloud.langfuse.com)
@@ -139,7 +139,7 @@ The wrapper hooks into the existing `on_tool_call_start` / `on_tool_call_finish`
 | Field                    | Description                                                                            |
 | ------------------------ | -------------------------------------------------------------------------------------- |
 | `host`                   | Base URL of your Langfuse instance. Defaults to `https://cloud.langfuse.com`.          |
-| `public_key`             | Public API key (`pk-lf-...`).                                                          |
+| `public_key`             | Your Langfuse project ID.                                                              |
 | `secret_key`             | Secret API key (`sk-lf-...`).                                                          |
 | `release`                | Optional release identifier attached to all traces (e.g. a commit SHA).                |
 | `environment`            | Environment tag attached to all traces. Defaults to `default`.                         |

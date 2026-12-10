@@ -100,7 +100,7 @@ AX apps send traces with `arize.otel.register()` from package `arize-otel` (not 
 Call `get_client()` **before** `.instrument()`. The AX Get started page shows
 `ARIZE_OTLP_ENDPOINT` as HTTPS (for example `https://otlp.eu-west-1a.arize.com/v1` on EU).
 `arize-otel` still exports **gRPC** to that host by default. Langfuse accepts
-[OTLP over HTTP](/integrations/native/opentelemetry) with Basic auth.
+[OTLP over HTTP](/integrations/native/opentelemetry) with Bearer auth.
 
 ```python
 # Before
@@ -217,11 +217,9 @@ Worked example: [Tracing using the OpenInference SDK](/integrations/other/openin
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"  # EU
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
 ```
-
-`AUTH_STRING` is `echo -n "pk-lf-...:sk-lf-..." | base64`.
 
 </Details>
 

@@ -150,7 +150,7 @@ This guide helps you get started with Langfuse Skill Management manually.
 For the CLI and API examples, export your project credentials and Langfuse URL:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 ```
@@ -244,7 +244,8 @@ Send `SKILL.md` to create a version:
 
 ```bash
 curl --request POST "$LANGFUSE_BASE_URL/api/public/skills" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --header "Content-Type: application/json" \
   --data '{
     "files": [{
@@ -259,7 +260,8 @@ Set `SKILL_VERSION` to the response's `version`, then assign `production` so the
 ```bash
 curl --request PATCH \
   "$LANGFUSE_BASE_URL/api/public/skills/skill_name/versions/$SKILL_VERSION" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --header "Content-Type: application/json" \
   --data '{"labels":["production"]}'
 ```
@@ -360,7 +362,8 @@ Fetch the version labeled `production` with its file contents:
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/skill_name" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "label=production" \
   --data-urlencode "includeContent=true"
 ```
@@ -376,7 +379,8 @@ Omit `includeContent` to fetch a manifest without file contents:
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/skill_name" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "label=production"
 ```
 
@@ -386,7 +390,8 @@ Set `SKILL_FILE_HASH` to a file's `sha256Hash` from the manifest. Use `--data-ur
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/files/content" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "sha256Hashes=$SKILL_FILE_HASH"
 ```
 

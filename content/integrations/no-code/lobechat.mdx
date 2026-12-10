@@ -29,23 +29,17 @@ Check your deployed version and required workflow before replacing an existing s
 ## Configure OpenTelemetry export
 
 1. Create a [Langfuse project and API keys](https://cloud.langfuse.com). Self-hosted Langfuse is also supported.
-2. Base64-encode `public-key:secret-key` for Basic Auth. For example:
-
-   ```sh
-   printf '%s' 'pk-lf-...:sk-lf-...' | base64 | tr -d '\n'
-   ```
-
-3. Set these environment variables on the LobeHub server, replacing `<base64-public-key:secret-key>` with that output:
+2. Set these environment variables on the LobeHub server, using your secret key and project ID:
 
    ```bash
    ENABLE_TELEMETRY=1
    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://cloud.langfuse.com/api/public/otel/v1/traces
-   OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Basic <base64-public-key:secret-key>,x-langfuse-ingestion-version=4"
+   OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
    ```
 
    Use the host for your [Langfuse region or self-hosted instance](/integrations/native/opentelemetry#opentelemetry-endpoint). The `x-langfuse-ingestion-version=4` header enables real-time ingestion into the v4 data model.
 
-4. Restart LobeHub. In local development, also set `ENABLE_TELEMETRY_IN_DEV=1`; production does not need this variable.
+3. Restart LobeHub. In local development, also set `ENABLE_TELEMETRY_IN_DEV=1`; production does not need this variable.
 
 Use the **traces-specific** endpoint and headers above. LobeHub also creates a metrics exporter: keep its destination configured separately, such as your existing OpenTelemetry collector. Langfuse's OTLP endpoint accepts traces, not metrics.
 

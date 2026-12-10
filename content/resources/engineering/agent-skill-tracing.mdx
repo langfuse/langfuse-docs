@@ -1,0 +1,120 @@
+---
+title: "How to see which skills and skill versions your AI agent loaded"
+seoTitle: "See Which Skills and Skill Versions Your AI Agent Loaded"
+description: "Trace agent skill usage: record which skill versions an agent run could use, which files it loaded, and how often each version is used across runs."
+tags: [guide, agents]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to see which skills and skill versions your AI agent loaded
+
+Skills are loaded on demand. The agent sees a list of skill names and descriptions, decides whether one applies, and only then reads `SKILL.md` and its supporting files. So when a run goes wrong, there are three different questions, and logs of installed files answer none of them: was the skill available, did the agent load it, and which version did it read?
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Record skills on the trace. With [Langfuse skill tracing](/docs/skill-management/tracing), you attach the list of available skills (name and version) to each model call, and trace the tool call that reads skill files. Langfuse then shows per generation which skill versions were available and requested, per tool call which skill version and files were loaded, and per skill version how often it was available and loaded across runs. It works with the Python and JS/TS SDKs and with plain OpenTelemetry.
+
+<Frame fullWidth>
+  ![Generation in a Langfuse trace reporting four available skills and a request for refund-policy version 1](/images/changelog/2026-11-03-skill-management-generation.png)
+</Frame>
+
+## Available, requested, loaded [#three-states]
+
+| State     | Meaning                                                        | Where it comes from                               |
+| --------- | -------------------------------------------------------------- | ------------------------------------------------- |
+| Available | The skill version the model could have used in this call       | A skill list you attach to the generation         |
+| Requested | The model called a skill-loading tool for this skill           | The generation's tool calls                       |
+| Loaded    | The tool call succeeded and returned the skill's file contents | A traced skill-loading tool with input and output |
+
+The gaps between them are what you debug. A skill that is available but never requested usually has a description that doesn't say when to use it. A skill that is requested but not loaded points at the loader. A skill that is loaded in the wrong version points at how it was installed or which label it was fetched with.
+
+## Step 1: report the available skills [#available-skills]
+
+If the skills were installed with the [Langfuse CLI](/resources/engineering/agent-skill-versioning#share), the SDK reads names and versions from the installation directory and its `langfuse-skills.lock` file:
+
+```python
+from langfuse import Langfuse, discover_skills, propagate_attributes
+from agent import run_agent
+
+skills = discover_skills(dir=".agents/skills")
+langfuse = Langfuse(skills={"available": skills})
+
+try:
+    with propagate_attributes(attach_skills=True):
+        run_agent()
+finally:
+    langfuse.shutdown()
+```
+
+`run_agent` is your existing instrumented agent. Everything it records inside the `propagate_attributes` scope carries the skill list. If you fetch skills at runtime instead, pass the name and version you fetched with `skills_available`. The [skill tracing docs](/docs/skill-management/tracing#attach-available-skills) show the same for the JS/TS SDK.
+
+Without a Langfuse SDK, set one attribute on the model-call span. The value is a JSON string:
+
+```json
+{
+  "langfuse.observation.skills_available": "[{\"name\":\"refund-policy\",\"version\":2}]"
+}
+```
+
+## Step 2: trace the tool that loads skill files [#skill-loading-tools]
+
+Langfuse identifies a load from the tool observation that reads the file. It recognizes the common tool names and inputs:
+
+| Tool                          | Input that identifies the file                                |
+| ----------------------------- | ------------------------------------------------------------- |
+| `loadSkill`, `skill`, `Skill` | Skill name in `name` or `skill`; resolves the root `SKILL.md` |
+| `skill_read`                  | `skillName` and a relative `path`                             |
+| `readFile`, `Read`            | A file path that contains the skill name as a directory       |
+
+Record the tool's input and output, and attach the same available-skills list to it so Langfuse can resolve the version. A load is recorded when the tool succeeds and its input matches a skill on that list.
+
+## Step 3: inspect a run [#inspect-a-run]
+
+Open a generation and select **Preview → Skills** to see the skill versions that were available, with **Requested** and **Not requested** marking what the model asked for. Open the skill-loading tool call to see the loaded version and the exact files.
+
+<Frame fullWidth>
+  ![Skill-loading tool call in a trace showing refund-policy version 1 and its loaded SKILL.md file](/images/changelog/2026-11-03-skill-management-tool-load.png)
+</Frame>
+
+## Step 4: see usage across runs [#usage]
+
+Each skill version has a **Usage** tab with the number of observations where it was available and where it was loaded, loads per file, and links to those observations. This answers rollout questions: whether anyone still runs the old version, whether a new skill is ever picked up, and which supporting files are never read.
+
+<Frame fullWidth>
+  ![Usage tab of the refund-policy skill with available and loaded counts, loads per file, and linked observations](/images/changelog/2026-11-03-skill-management-usage.png)
+</Frame>
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="automatic">
+<Summary>Is skill usage traced automatically when I install a skill?</Summary>
+
+No. Installing or fetching a skill doesn't record anything on a trace. You attach the available skills to your model calls and trace the skill-loading tool, as described above.
+
+</Details>
+
+<Details id="skills-outside-langfuse">
+<Summary>Do the skills have to be stored in Langfuse?</Summary>
+
+To link an observation to a saved skill version and its **Usage** tab, the skill has to be [versioned in Langfuse](/resources/engineering/agent-skill-versioning). Skills without a version can still be reported by name.
+
+</Details>
+
+<Details id="missing-skills">
+<Summary>Why are skills missing from my trace?</Summary>
+
+Most often the skill list was attached after the span ended, or the model and tool calls ran outside the propagation scope. For loads, check that the tool has a recognized name, a non-null output, and the available-skills list. See [skills are missing from a trace](/faq/all/skill-management-limits-and-troubleshooting#missing-trace-skills).
+
+</Details>
+
+<Details id="coding-agents">
+<Summary>Can I see what coding agents such as Claude Code do in general?</Summary>
+
+Yes. See [tracing coding agents](/resources/engineering/coding-agent-tracing) for sessions, tool calls, and cost per developer.
+
+</Details>
+
+</FaqDetails>

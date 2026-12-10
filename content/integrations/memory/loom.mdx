@@ -20,7 +20,7 @@ Send Loom’s server traces to Langfuse over OpenTelemetry to see where a memory
 
 ### Get project API keys
 
-Create a Langfuse project and get its public and secret keys from the project settings. If you need a Loom server, set one up with the [Loom quickstart](https://loom.clickhouse.com/docs/getting-started/quickstart).
+Create a Langfuse project and get its project ID and secret key from the project settings. If you need a Loom server, set one up with the [Loom quickstart](https://loom.clickhouse.com/docs/getting-started/quickstart).
 
 ### Configure the Loom server
 
@@ -32,10 +32,10 @@ LOOM_LANGFUSE_URL=https://cloud.langfuse.com
 # US: https://us.cloud.langfuse.com
 # Japan: https://jp.cloud.langfuse.com
 # HIPAA: https://hipaa.cloud.langfuse.com
-LOOM_LANGFUSE_ADMIN_TOKEN=pk-lf-...:sk-lf-...
+LOOM_LANGFUSE_ADMIN_TOKEN="<your-project-id>:sk-lf-..."
 ```
 
-For self-hosted Langfuse, use your instance’s base URL. Loom appends `/api/public/otel/v1/traces` and authenticates with the `public_key:secret_key` pair. OpenTelemetry must be enabled on Loom (`LOOM_OTEL_ENABLED=true`, the default).
+For self-hosted Langfuse, use your instance’s base URL. Loom appends `/api/public/otel/v1/traces` and authenticates with the `project_id:secret_key` pair. OpenTelemetry must be enabled on Loom (`LOOM_OTEL_ENABLED=true`, the default).
 
 Restart Loom with the new environment. For the Docker Compose installer, recreate the Loom service to load the updated `.env`.
 

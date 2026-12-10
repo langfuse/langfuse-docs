@@ -5,6 +5,7 @@ description: Block, redact, or log PII, secrets, prompt injection, and harmful c
 ---
 
 import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
+import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
 
 # Guardrails
 
@@ -91,9 +92,13 @@ Connect an external guardrail under **AI Gateway → Guardrails → Add guardrai
 | [Lakera Guard](#lakera-guard)           | **Block**, **Log**   | **EU** (`eu.api.lakera.ai`, default), **US** (`us.api.lakera.ai`), **Singapore** (`ap-southeast-1.api.lakera.ai`) |
 | [Decision model](#decision-model)       | **Block**, **Log**   | Existing OpenAI or Vercel AI Gateway connection                                                                   |
 
+Missing a guardrail? [Request a new guardrail](#request-guardrail) in GitHub Discussions.
+
 ### Decision model [#decision-model]
 
-Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
+Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Set a probability threshold on each question. Before you save, enter sample prompts in the dialog's test panel to see each question's probability and whether the guardrail would trigger.
+
+Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
 
 <Frame fullWidth>
   ![Decision-model guardrail dialog showing a prompt-injection and off-topic check on typesafe-ai/jev with thresholds and test results in the side panel](/images/docs/ai-gateway/decision-model-guardrail.png)
@@ -111,7 +116,7 @@ Under **Applies to**, assign a guardrail to **Everyone** in the organization or 
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "ee",
+    selfHosted: "full",
   }}
 />
 
@@ -180,3 +185,9 @@ Calls [Lakera Guard](https://docs.lakera.ai/docs/api/guard) (`POST /v2/guard`) a
 </Details>
 
 </FaqDetails>
+
+## Request a new guardrail [#request-guardrail]
+
+We use GitHub Discussions to track interest in new AI Gateway guardrails. Upvote an existing request or add a new one below.
+
+<GhDiscussionsPreview labels={["feat-ai-gateway-guardrails"]} filterCategory="Ideas" />

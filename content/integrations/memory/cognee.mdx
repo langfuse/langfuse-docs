@@ -25,14 +25,14 @@ pip install cognee  # langfuse is declared as a dependency and will be installed
 ### Step&nbsp;2: Create a Langfuse Project
 
 1. Sign up at [Langfuse Cloud](https://cloud.langfuse.com).
-2. Create a new project and copy your **public** and **secret** API keys.
+2. Create a new project, create an API key, and copy your **project ID** and **secret key**.
 
 ### Step&nbsp;3: Configure Environment Variables
 
 Create a `.env` file or export the variables directly in your shell:
 
 ```txt filename=".env"
-LANGFUSE_PUBLIC_KEY=<your public key>
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 LANGFUSE_SECRET_KEY=<your secret key>
 LANGFUSE_HOST=https://cloud.langfuse.com   # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

@@ -55,7 +55,8 @@ The strongest signals that a gateway earns its operational cost:
    an unmaintained routing library. A gateway makes it configuration.
 2. **Reliability requirements above a single provider's SLA.** Provider outages happen;
    failover across providers is the standard mitigation, and it belongs in infrastructure
-   rather than application code.
+   rather than application code. See [how to fall back to another LLM
+   provider](/resources/engineering/llm-provider-fallback).
 3. **Many teams calling LLMs.** Central key custody, per-team budgets, and one place to
    enforce policy beat distributing provider keys across dozens of services.
 4. **Developer tooling at scale.** Routing coding agents and internal tools through a
@@ -91,7 +92,7 @@ like LiteLLM for VPC-only environments, a hosted one when operating it is undesi
 depth of policy do you need (budgets, guardrails, audit)? And what does it do to latency and
 availability on your critical path?
 
-To run a gateway in your own infrastructure, see [self-host an open source AI gateway](/resources/engineering/self-hosted-ai-gateway).
+To run a gateway in your own infrastructure, see [self-host an open source AI gateway](/resources/engineering/self-hosted-ai-gateway). For side-by-side comparisons, see [open source LLM gateways](/resources/engineering/open-source-llm-gateways) and the alternatives to [LiteLLM](/resources/engineering/litellm-alternatives), [OpenRouter](/resources/engineering/openrouter-alternatives), and [Portkey](/resources/engineering/portkey-alternatives).
 
 ## Gateways and observability are different layers [#gateway-vs-observability]
 
@@ -132,6 +133,10 @@ calls of a complex agent, with the SDKs or [OpenTelemetry](/integrations/native/
 distributed tracing merges both into the same trace. See [AI gateway vs SDK
 tracing](/resources/engineering/ai-gateway-vs-sdk-tracing).
 
+<Frame fullWidth>
+  ![Session view in Langfuse of a Codex conversation recorded through the AI Gateway, with messages, tool calls, tokens, and cost](/images/docs/ai-gateway/tracing-session.png)
+</Frame>
+
 Common uses of the Langfuse AI Gateway:
 
 - [Coding agent cost tracking](/resources/engineering/coding-agent-cost-tracking) for Claude
@@ -147,7 +152,7 @@ Common uses of the Langfuse AI Gateway:
   Chat Completions, and Anthropic Messages APIs for its [supported
   providers](/docs/gateway/features/models#supported-providers), and doesn't
   translate between them. Retries,
-  fallbacks, caching, and guardrails are not available yet. See the [known
+  fallbacks, and caching are not available yet. See the [known
   limitations](/faq/all/ai-gateway-known-limitations).
 </Callout>
 

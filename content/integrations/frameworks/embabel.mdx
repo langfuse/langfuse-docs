@@ -17,7 +17,7 @@ This guide shows how to integrate [Langfuse](/) with [Embabel](https://embabel.c
 ## Step 1: Set Up Langfuse
 
 - Sign up for [Langfuse Cloud](https://langfuse.com/cloud) or [self-host Langfuse](https://langfuse.com/self-hosting).
-- Create a new project in Langfuse and copy your **Public Key** and **Secret Key**.
+- Create a new project in Langfuse and copy your **project ID** and **Secret Key**.
 
 ## Step 2: Add Dependencies
 
@@ -67,11 +67,11 @@ management.tracing.sampling.probability=1.0
 # Langfuse
 management.langfuse.enabled=true
 management.langfuse.endpoint=https://cloud.langfuse.com/api/public/otel
-management.langfuse.public-key=pk-lf-…
+management.langfuse.public-key=<your-project-id>
 management.langfuse.secret-key=sk-lf-…
 ```
 
-Replace `pk-lf-…` and `sk-lf-…` with your actual Langfuse project keys. If you self-host Langfuse, update the endpoint URL accordingly.
+Replace `<your-project-id>` and `sk-lf-…` with your actual Langfuse project ID and secret key. If you self-host Langfuse, update the endpoint URL accordingly.
 
 <Callout type="info">
   That's it — no code changes required. The Embabel observability starter

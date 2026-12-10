@@ -10,7 +10,7 @@ import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 
 <AiGatewayBetaCallout />
 
-The gateway records every model call it routes as a Langfuse [generation](/docs/observability/data-model). Gateway traces are regular Langfuse traces, so you can filter, evaluate, and chart them like traces from the SDKs.
+The gateway records every model call it routes. Chat, Responses, Decisions, and Messages calls are Langfuse [generations](/docs/observability/data-model). [Embeddings](/changelog/2026-11-11-ai-gateway-openai-embeddings) calls (`POST /openai/v1/embeddings`) are [embedding](/docs/observability/features/observation-types) observations, and their cost counts toward [budgets](/docs/gateway/features/budgets). Gateway traces are regular Langfuse traces, so you can filter, evaluate, and chart them like traces from the SDKs.
 
 <Frame fullWidth>
   ![Langfuse session view of a Codex conversation recorded by the gateway, with messages, tool calls, cost, and token usage](/images/docs/ai-gateway/tracing-session.png)
@@ -26,15 +26,22 @@ There are different ingestion modes, which gateway managers set for the whole or
 | `USAGE` (default)         | The fields listed below, without input or output                                                                                                                                                                | You need cost, usage, and an audit trail, but prompts and responses must not be stored in Langfuse |
 | `NONE` (self-hosted only) | Nothing. The gateway only routes requests.                                                                                                                                                                      | You only want to hand out gateway keys instead of provider keys, without any traces                |
 
+<Callout type="info">
+  In `FULL` mode, an Embeddings observation stores the request input (the text
+  sent to embed), the model, token usage, and cost. Its output is how many
+  vectors came back and their dimensions. The vectors themselves are not
+  stored. `USAGE` mode keeps the model, usage, and cost, without the input.
+</Callout>
+
 <Details>
 <Summary>Full list of fields recorded in `FULL` and `USAGE` mode</Summary>
 
 - the model (the dated response model when the provider returns one), matched to [model prices](/docs/observability/features/token-and-cost-tracking), and scalar model parameters such as `temperature` (`FULL` also records structured options such as `response_format`)
 - token usage, including cached and reasoning tokens, plus cost, latency, and time to first token
-- level `ERROR` with the provider's status and message for failed calls, and `WARNING` for client cancellations
+- level `ERROR` with the provider's status and message for failed calls, and `WARNING` for [client cancellations](/docs/gateway/features/budgets#cancelled-requests)
 - sessions, grouped automatically from each coding agent's own session ID
 - the [trace user](/docs/gateway/features/api-keys#trace-user), which depends on the key type
-- the gateway key, its [key metadata](/docs/gateway/features/api-keys#key-metadata), and the provider connection in metadata, under `langfuse.gateway.api_key.*` and `langfuse.gateway.connection.*`
+- the gateway key, its [key metadata](/docs/gateway/features/api-keys#key-metadata), and the provider connection in metadata, under `langfuse.gateway.api_key.*` and `langfuse.gateway.connection.*` (plus `langfuse.gateway.virtual_model` and `langfuse.gateway.routing.attempt` for [virtual models](/docs/gateway/features/virtual-models#tracing))
 
 </Details>
 
@@ -131,17 +138,17 @@ See the relevant [coding agent guide](/integrations#developer-tools) for how ses
 
 The gateway adds these headers to its responses:
 
-| Header                            | When                                                                                                         | Value                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `langfuse-request-id`             | Every response, including authentication failures, gateway errors, and streams (sent with the first headers) | The gateway request ID, a UUIDv7                                       |
-| `langfuse-trace-id`               | Responses to calls that produce a generation                                                                 | The generation's trace ID, after `traceparent` and agent turn grouping |
-| `langfuse-observation-id`         | Responses to calls that produce a generation                                                                 | The generation's observation ID                                        |
-| `langfuse-organization-id`        | After the gateway key is resolved                                                                            | Your Langfuse organization ID                                          |
-| `langfuse-project-id`             | After the gateway key is resolved, when an ingestion project is set                                          | The ingestion project ID                                               |
-| `langfuse-provider`               | After the gateway called a provider                                                                          | The provider, for example `openai`, `bedrock`, or `openrouter`         |
-| `langfuse-provider-connection-id` | After the gateway called a provider                                                                          | The ID of the provider connection that served the call                 |
+| Header                            | When                                                                                                         | Value                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| `langfuse-request-id`             | Every response, including authentication failures, gateway errors, and streams (sent with the first headers) | The gateway request ID, a UUIDv7                               |
+| `langfuse-trace-id`               | Responses to calls that produce a trace                                                                      | The trace ID, after `traceparent` and agent turn grouping      |
+| `langfuse-observation-id`         | Responses to calls that produce a trace                                                                      | The observation ID                                             |
+| `langfuse-organization-id`        | After the gateway key is resolved                                                                            | Your Langfuse organization ID                                  |
+| `langfuse-project-id`             | After the gateway key is resolved, when an ingestion project is set                                          | The ingestion project ID                                       |
+| `langfuse-provider`               | After the gateway called a provider                                                                          | The provider, for example `openai`, `bedrock`, or `openrouter` |
+| `langfuse-provider-connection-id` | After the gateway called a provider                                                                          | The ID of the provider connection that served the call         |
 
-- Calls that produce a generation are `POST /openai/v1/responses`, `/openai/v1/responses/compact`, `/openai/v1/chat/completions`, `/openai/v1/decisions`, and `/anthropic/v1/messages`. The trace and observation IDs are also set on `502` and `504` responses for provider failures, which still record a generation. Model listings, `count_tokens`, and requests rejected before they reach the provider (for example, with a `401`) omit them.
+- Calls that produce a trace are `POST /openai/v1/responses`, `/openai/v1/responses/compact`, `/openai/v1/chat/completions`, `/openai/v1/decisions`, `/openai/v1/embeddings`, and `/anthropic/v1/messages`. Embeddings are embedding observations; the others are generations. The trace and observation IDs are also set on `502` and `504` responses for provider failures, which still record the call. Model listings, `count_tokens`, and requests rejected before they reach the provider (for example, with a `401`) omit them.
 - Recording is best-effort, so in rare cases a returned trace ID has no stored trace.
 - Gateway error bodies also carry the request ID as a top-level `request_id` field, in the native error format of each namespace. Errors returned by the provider keep their original body.
 - The request ID is stored on the generation as the metadata key `langfuse.gateway.request.id`. Filter on it to find the call.

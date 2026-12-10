@@ -52,12 +52,12 @@ This notebook needs Python SDK 4.8.1 or newer — earlier 4.x releases do not in
 import os
 
 # --- SOURCE project credentials ---
-os.environ.setdefault("LANGFUSE_SOURCE_PUBLIC_KEY", "pk-lf-..");
+os.environ.setdefault("LANGFUSE_SOURCE_PUBLIC_KEY", "<source-project-id>");
 os.environ.setdefault("LANGFUSE_SOURCE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_SOURCE_HOST", "https://cloud.langfuse.com");  # e.g. EU cloud
 
 # --- DESTINATION project credentials ---
-os.environ.setdefault("LANGFUSE_DEST_PUBLIC_KEY", "pk-lf-..");
+os.environ.setdefault("LANGFUSE_DEST_PUBLIC_KEY", "<destination-project-id>");
 os.environ.setdefault("LANGFUSE_DEST_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_DEST_HOST", "https://hipaa.cloud.langfuse.com");  # e.g. HIPAA cloud
 
@@ -70,7 +70,6 @@ os.environ.setdefault("LANGFUSE_MIGRATE_TO_TIMESTAMP", "2026-04-20T00:00:00Z"); 
 
 
 ```python
-import base64
 import datetime as dt
 import json
 import re
@@ -91,11 +90,11 @@ DEST_CFG = {
     "base_url": os.environ.get("LANGFUSE_DEST_HOST", "https://cloud.langfuse.com").rstrip("/"),
 }
 
-# Sanity: source and destination must use different public keys. The Langfuse v4
+# Sanity: source and destination must use different project IDs. The Langfuse v4
 # resource manager is a singleton keyed by public_key, so reusing a key would
 # make the second client silently share the first client's base_url/secret_key.
 assert SOURCE_CFG["public_key"] != DEST_CFG["public_key"], (
-    "Source and destination must use different public keys. The Langfuse v4 "
+    "Source and destination must use different project IDs. The Langfuse v4 "
     "resource manager is a singleton keyed by public_key; using the same key "
     "for both projects will cause the second client to reuse the first client's "
     "host and secret key."
@@ -433,7 +432,7 @@ The stable Evaluators and Evaluation Rules APIs used here are available on Langf
 
 </Callout>
 
-We use `GET /api/public/v2/evaluators` with cursor pagination and `POST /api/public/v2/evaluators` to copy the latest definition of each LLM-as-a-Judge or code evaluator. These requests use HTTP Basic authentication with the same project keys configured in section 0. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
+We use `GET /api/public/v2/evaluators` with cursor pagination and `POST /api/public/v2/evaluators` to copy the latest definition of each LLM-as-a-Judge or code evaluator. These requests use Bearer authentication with the same secret keys and project IDs configured in section 0. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
 
 The destination assigns new evaluator IDs and starts each evaluator at version 1. The code keeps an `evaluator_id_map` for rule assignments. It copies prompts, output definitions, complete default variable mappings, explicit model choices, and code definitions; historical versions, original authors, timestamps, and paused states are not preserved.
 
@@ -486,11 +485,17 @@ def evaluator_create_body(evaluator):
 migrated = skipped = failed = 0
 with httpx.Client(
     base_url=SOURCE_CFG["base_url"],
-    auth=(SOURCE_CFG["public_key"], SOURCE_CFG["secret_key"]),
+    headers={
+        "Authorization": f"Bearer {SOURCE_CFG['secret_key']}",
+        "langfuse-project-id": SOURCE_CFG["public_key"],
+    },
     timeout=60,
 ) as source_api, httpx.Client(
     base_url=DEST_CFG["base_url"],
-    auth=(DEST_CFG["public_key"], DEST_CFG["secret_key"]),
+    headers={
+        "Authorization": f"Bearer {DEST_CFG['secret_key']}",
+        "langfuse-project-id": DEST_CFG["public_key"],
+    },
     timeout=60,
 ) as destination_api:
     cursor = None
@@ -590,10 +595,6 @@ class MigrationSpanExporter(OTLPSpanExporter):
 
 
 # --- Build a dedicated OTLP pipeline that points at the destination project ---
-_auth = base64.b64encode(
-    f"{DEST_CFG['public_key']}:{DEST_CFG['secret_key']}".encode("utf-8")
-).decode("ascii")
-
 otlp_provider = TracerProvider(
     resource=Resource.create({"service.name": "langfuse-migration"}),
     id_generator=MigrationIdGenerator(),
@@ -603,7 +604,8 @@ otlp_provider.add_span_processor(
         MigrationSpanExporter(
             endpoint=f"{DEST_CFG['base_url']}/api/public/otel/v1/traces",
             headers={
-                "Authorization": f"Basic {_auth}",
+                "Authorization": f"Bearer {DEST_CFG['secret_key']}",
+                "langfuse-project-id": DEST_CFG["public_key"],
                 "x-langfuse-ingestion-version": "4",
             },
         )

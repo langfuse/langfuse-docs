@@ -28,7 +28,7 @@ Under the hood, Langfuse stores one immutable observations table. A trace is all
 
 <ObservationsTableDiagram />
 
-**Trace-level input/output is deprecated across the product.** Tables, observation evaluators, and exports now read input and output from the relevant observation, usually the root [observation](/docs/observability/data-model#observations-traces-and-sessions) or LLM call. Legacy trace evaluators (v3) read trace input/output and don't run on the v4 data model. To evaluate a whole trace, use [trace evaluations](/docs/evaluation/core-concepts#evaluation-targets) (beta, Langfuse Cloud), which read the messages of every LLM call in the trace instead.
+**Trace-level input/output is deprecated across the product.** Tables, observation evaluators, and exports now read input and output from the relevant observation, usually the root [observation](/docs/observability/data-model#observations-traces-and-sessions) or LLM call. Legacy trace evaluators (v3) read trace input/output and don't run on the v4 data model. To evaluate a whole trace, use [trace evaluations](/docs/evaluation/core-concepts#evaluation-targets) (beta), which read the messages of every LLM call in the trace instead.
 
 Selecting one observation instead of assembling data across an entire trace is more precise and a major reason v4 loads faster.
 

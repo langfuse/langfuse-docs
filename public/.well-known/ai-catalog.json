@@ -24,7 +24,7 @@
       "displayName": "Langfuse MCP Server",
       "type": "application/mcp-server-card+json",
       "url": "https://langfuse.com/.well-known/mcp/langfuse.json",
-      "description": "Authenticated MCP server for Langfuse project data: prompts, datasets, scores, observations, metrics, and more. HTTP Basic auth with a project API key pair; one endpoint per Cloud region.",
+      "description": "Authenticated MCP server for Langfuse project data: prompts, datasets, scores, observations, metrics, and more. Bearer auth with the secret key of a project or organization API key; one endpoint per Cloud region.",
       "tags": ["mcp", "llm-observability", "prompts", "datasets", "evaluation"],
       "representativeQueries": [
         "fetch the production version of my Langfuse prompt",
@@ -50,7 +50,7 @@
       "displayName": "Langfuse Public API",
       "type": "application/vnd.oai.openapi",
       "url": "https://langfuse.com/openapi.yml",
-      "description": "OpenAPI description of the Langfuse public REST API (traces, observations, scores, prompts, datasets, experiments, metrics). HTTP Basic auth with a project API key pair; the project, membership, and API key management endpoints take an organization-scoped key pair instead.",
+      "description": "OpenAPI description of the Langfuse public REST API (traces, observations, scores, prompts, datasets, experiments, metrics). Bearer auth with the secret key of an API key, with the project ID in the langfuse-project-id header; the project, membership, and API key management endpoints take an organization API key.",
       "tags": ["api", "openapi", "rest"]
     },
     {
