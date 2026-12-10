@@ -13,7 +13,7 @@ Every model provider has outages and rate limits. An application that calls one 
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** SDK retries handle short blips, not outages. For an outage you need a second target: the same model on another cloud (for example OpenAI models on Azure), or a different model from another provider. A fallback loop in application code is about fifteen lines and gives you full control. A gateway with a router, such as LiteLLM, Portkey, or OpenRouter, moves the same logic into configuration. Whichever you choose, trace every attempt so you can see how often the fallback fires and what it does to quality and cost.
+**TL;DR:** SDK retries handle short blips, not outages. For an outage you need a second target: the same model on another cloud (for example OpenAI models on Azure), or a different model from another provider. A fallback loop in application code is about fifteen lines and gives you full control. A gateway with routing, such as the [Langfuse AI Gateway](/docs/gateway/features/virtual-models), LiteLLM, Portkey, or OpenRouter, moves the same logic into configuration. Whichever you choose, trace every attempt so you can see how often the fallback fires and what it does to quality and cost.
 
 ## The three layers [#layers]
 
@@ -76,7 +76,35 @@ To fall back to a different model family, such as from an OpenAI model to Claude
 
 ## Fallback in a gateway [#gateway]
 
-A gateway with a router applies the same logic to every client, including ones you can't change. Three common configurations:
+A gateway with routing applies the same logic to every client, including ones you can't change. Common configurations:
+
+**Langfuse AI Gateway**, with a [virtual model](/docs/gateway/features/virtual-models) (`route:<slug>`). Configure ordered fallback steps (with optional session-pinned weighted load balancing within each step) across connections that share an API format, then pass `route:<slug>` as the model ID:
+
+```python
+import os
+
+from openai import OpenAI
+
+# 🇪🇺 EU region: https://gateway.cloud.langfuse.com
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+client = OpenAI(
+    base_url=os.environ["LANGFUSE_GATEWAY_HOST"] + "/openai/v1",
+    api_key=os.environ["LANGFUSE_GATEWAY_KEY"],
+)
+
+response = client.chat.completions.create(
+    model="route:primary-with-fallback",
+    messages=[{"role": "user", "content": "Hello"}],
+)
+```
+
+On retryable upstream failures (such as `429`, `5xx`, auth, or timeout errors before response headers arrive), the gateway advances to the next step and records each failed attempt as an `ERROR` generation under the same trace ID.
+
+<Frame fullWidth>
+  ![Edit virtual model dialog for route:coding-v2 showing a primary step with a 70/30 weighted split between two models and a fallback step](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
+</Frame>
 
 **LiteLLM proxy**, in `config.yaml`. The fallback runs after the retries for the first model are used up:
 
@@ -117,12 +145,14 @@ router_settings:
 ```
 
 <Callout type="info">
-  The Langfuse AI Gateway sends each request to one connection and doesn't
-  retry or fall back yet. Fallbacks between providers are on the
-  [roadmap](/docs/gateway/overview#roadmap). Until then, use the application
-  loop above, or add OpenRouter or Vercel AI Gateway as a [provider
-  connection](/docs/gateway/features/models#supported-providers) and let it
-  fail over upstream while Langfuse handles keys, budgets, and tracing.
+  Direct `<connection>:<model>` requests through the Langfuse AI Gateway go to
+  one connection and aren't retried. All targets in a [virtual
+  model](/docs/gateway/features/virtual-models) must support a common [API
+  format](/docs/gateway/concepts#routing), because the gateway doesn't translate
+  between formats. To fail over between OpenAI and Anthropic models behind one
+  endpoint, add OpenRouter or Vercel AI Gateway as a [provider
+  connection](/docs/gateway/features/models#supported-providers) or handle
+  cross-format fallback in application code.
 </Callout>
 
 ## Evaluate the fallback before you need it [#evaluate]
