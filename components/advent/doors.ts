@@ -13,7 +13,6 @@ import {
   ListFilter,
   Regex,
   Rocket,
-  Route,
   Scale,
   Server,
   ShieldAlert,
@@ -21,6 +20,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Split,
   UserCheck,
   Users,
   Wallet,
@@ -70,6 +70,12 @@ export type DoorAnimation =
       kind: "decisionGuardrail";
       prompt: string;
       checks: { question: string; score: number; threshold: number }[];
+    }
+  | {
+      kind: "virtualModel";
+      slug: string;
+      primary: { target: string; weight: number }[];
+      fallback: string;
     };
 
 export type GuardrailTemplate =
@@ -250,6 +256,26 @@ export const ADVENT_DOORS: AdventDoor[] = [
   },
   {
     day: 10,
+    title: "Route traffic with virtual models",
+    description:
+      "Expose one virtual model ID like route:coding-v2 to load balance traffic by weight across connections and providers, pinned per session so prompt caching stays warm. When a primary target hits a 429, 5xx, or timeout, the gateway advances automatically to your fallback steps.",
+    icon: Split,
+    link: {
+      type: "changelog",
+      href: `/changelog/2026-12-08-ai-gateway-virtual-models?${ADVENT_UTM}`,
+    },
+    animation: {
+      kind: "virtualModel",
+      slug: "route:coding-v2",
+      primary: [
+        { target: "anthropic:claude-sonnet", weight: 70 },
+        { target: "bedrock:claude-sonnet", weight: 30 },
+      ],
+      fallback: "azure:claude-sonnet",
+    },
+  },
+  {
+    day: 11,
     title: "Cap reasoning effort and fast mode",
     description:
       "High reasoning budgets and fast-mode tiers can multiply what a single request costs. Disallow fast mode and cap reasoning effort per model access policy across OpenAI, Anthropic, Gemini, OpenRouter, and Alibaba Cloud, rejecting violations before they reach the provider.",
@@ -265,7 +291,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 11,
+    day: 12,
     title: "Call Alibaba Cloud and Qwen models",
     description:
       "Alibaba Cloud Model Studio is now our tenth provider on the AI Gateway. Route OpenAI and Anthropic format requests to Qwen and hosted open models across regional and workspace-dedicated endpoints, with default pricing for 32 Qwen models built in.",
@@ -277,7 +303,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     animation: { kind: "providers", highlight: ["Alibaba Cloud"] },
   },
   {
-    day: 12,
+    day: 13,
     title: "Set budgets and guardrails for groups",
     description:
       "Sync groups from your identity provider with SCIM and govern AI usage by team instead of person by person. Set shared group spend caps, per-member default budgets, and group-scoped guardrails that stay in sync as teammates join or leave.",
@@ -293,7 +319,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 13,
+    day: 14,
     title: "Detect prompt injection attempts",
     description:
       "The built-in prompt injection guardrail flags instruction overrides, system prompt extraction, jailbreak phrases, and hidden Unicode across user turns and tool outputs. It defaults to Log so you can review matches on real traffic before switching to Block.",
@@ -311,7 +337,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 14,
+    day: 15,
     title: "Decision-model guardrails",
     description:
       "When pattern rules aren't enough, write up to 20 yes/no guardrail checks backed by a decision model on your existing OpenAI or Vercel AI Gateway connection. Set a probability threshold per question and test sample prompts before saving.",
@@ -338,7 +364,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 15,
+    day: 16,
     title: "Screen traffic with OpenAI Moderation and Lakera",
     description:
       "Connect external guardrail providers without building middleware. Screen requests and responses with OpenAI Moderation for harmful content, Lakera Guard for prompt attacks and malicious links across EU, US, and Singapore regions, or Amazon Bedrock Guardrails.",
@@ -354,7 +380,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 16,
+    day: 17,
     title: "Catch codenames with keyword guardrails",
     description:
       "Keep unreleased product names, M&A codenames, and restricted terms out of external prompts and model outputs. Add up to 500 whole-word, case-insensitive terms in a keyword guardrail to block, redact, or log every match.",
@@ -373,7 +399,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 17,
+    day: 18,
     title: "Connect Amazon Bedrock with an IAM role",
     description:
       "Skip static Bedrock API keys. Let the AI Gateway assume a cross-account AWS IAM role with a unique external ID for both Amazon Bedrock connections and Bedrock Guardrails, keeping credential management inside AWS IAM.",
@@ -394,7 +420,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     },
   },
   {
-    day: 18,
+    day: 19,
     title: "User and service account keys",
     description:
       "Provider keys stay encrypted in Langfuse while teammates create personal user keys that stop working automatically when they leave the organization. Owners and admins issue service account keys for CI and shared services, with immutable key metadata for team attribution.",
@@ -406,7 +432,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
     animation: { kind: "keys" },
   },
   {
-    day: 19,
+    day: 20,
     title: "Authenticate Azure with Microsoft Entra ID",
     description:
       "Authenticate Microsoft Foundry connections with short-lived Microsoft Entra ID tokens instead of static API keys. Use a service principal on Cloud or self-hosted deployments, or enable Azure managed identity on self-hosted clusters with no stored secret.",
@@ -424,22 +450,6 @@ export const ADVENT_DOORS: AdventDoor[] = [
         "✓ Cloud & self-hosted: Service principal",
         "✓ Self-hosted on Azure: Managed identity",
       ],
-    },
-  },
-  {
-    day: 20,
-    title: "Route connections through your own endpoint",
-    description:
-      "Point OpenAI, Anthropic, and OpenRouter connections at a regional data-residency endpoint or your own internal LLM proxy. Attach encrypted extra HTTP headers to every outgoing call to authenticate with your proxy or tag upstream traffic.",
-    icon: Route,
-    link: {
-      type: "changelog",
-      href: `/changelog/2026-11-11-ai-gateway-custom-base-url?${ADVENT_UTM}`,
-    },
-    animation: {
-      kind: "route",
-      from: ["Your apps", "Claude Code", "Codex"],
-      to: ["EU data residency", "Internal LLM proxy", "Custom OpenAI host"],
     },
   },
   {

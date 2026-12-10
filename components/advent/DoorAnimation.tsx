@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Bell, Check, KeyRound, Lock, User, X } from "lucide-react";
+import { Bell, Check, KeyRound, Lock, Split, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   ProviderMark,
@@ -1063,6 +1063,89 @@ function DecisionGuardrailAnimation({
   );
 }
 
+/** Virtual models load balance within a step and advance to fallbacks on errors. */
+function VirtualModelAnimation({
+  slug,
+  primary,
+  fallback,
+}: {
+  slug: string;
+  primary: { target: string; weight: number }[];
+  fallback: string;
+}) {
+  const phase = useTick(1800) % 3;
+  const events: { step: string; status: string; tone?: "warn" | "block" }[] = [
+    { step: "Step 1", status: "200 OK (session pinned)" },
+    {
+      step: "Step 1",
+      status: "429 rate limit, trying Step 2",
+      tone: "warn",
+    },
+    { step: "Step 2", status: "200 OK (attempt 2)" },
+  ];
+  const current = events[phase];
+
+  return (
+    <Stage className="p-3 sm:p-4">
+      <div className="flex w-full max-w-[460px] flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2 text-[12px]">
+          <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-text-primary">
+            <Split className="size-3.5 text-text-secondary" />
+            {slug}
+          </span>
+          <span className="text-[11px] text-text-tertiary">
+            Weighted + fallback
+          </span>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          {primary.map((item, i) => {
+            const active = phase === i;
+            const failed = phase === 1 && i === 1;
+            return (
+              <div
+                key={item.target}
+                className={cn(
+                  "adv-field justify-between border border-line-structure",
+                  active && !failed && "adv-field-match",
+                  failed && "border-destructive/50",
+                )}
+              >
+                <span className="truncate font-mono text-[11.5px]">
+                  {item.target}
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-text-tertiary">
+                  {item.weight}%
+                </span>
+              </div>
+            );
+          })}
+          <div
+            className={cn(
+              "adv-field justify-between border border-line-structure",
+              phase === 2 && "adv-field-match",
+            )}
+          >
+            <span className="truncate font-mono text-[11.5px]">{fallback}</span>
+            <span className="shrink-0 font-mono text-[11px] text-text-tertiary">
+              Fallback
+            </span>
+          </div>
+        </div>
+        <div className="min-h-[3.75rem] sm:min-h-[2.25rem]">
+          <div
+            key={`vm-${phase}`}
+            className="adv-budget-event adv-slide-in inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono"
+            data-tone={current.tone}
+          >
+            <span className="text-text-tertiary">{current.step}</span>
+            <span>{current.status}</span>
+          </div>
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
 const PROVIDER_TOUR: {
   name: string;
   mark?: ProviderMarkName;
@@ -1197,6 +1280,14 @@ export function DoorAnimation({ spec }: { spec: DoorAnimationSpec }) {
     case "decisionGuardrail":
       return (
         <DecisionGuardrailAnimation prompt={spec.prompt} checks={spec.checks} />
+      );
+    case "virtualModel":
+      return (
+        <VirtualModelAnimation
+          slug={spec.slug}
+          primary={spec.primary}
+          fallback={spec.fallback}
+        />
       );
   }
 }
