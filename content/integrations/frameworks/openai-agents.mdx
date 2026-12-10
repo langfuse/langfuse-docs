@@ -197,11 +197,11 @@ Each child call is represented as a sub-span under the top-level **Joke workflow
 
 ## Evaluate OpenAI Agents SDK agents [#evaluation]
 
-You can use Langfuse to evaluate and test applications built on the OpenAI Agents SDK: run the agent on datasets before you ship, gate pull requests in CI, and score production runs with evaluators.
+You can evaluate OpenAI Agents SDK agents in Langfuse on the same traces: run the agent on datasets before you ship, gate pull requests in CI, and score production runs with evaluators.
 
-<Tabs items={["Evaluate with datasets", "Run evals in CI/CD", "Evaluate production traffic"]}>
+<Tabs items={["Evaluate with datasets", "Evaluate production traffic"]}>
 <Tab>
-Store test cases in a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets) and run the agent on them with the [experiment runner](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk). Each item creates a trace with the agent's model calls, tool calls and handoffs, and each evaluator adds a score to it. The example reuses the `agent` from the function tool example above.
+Store test cases in a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets) and run the agent on them with the [experiment runner](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk). Each item creates a trace with the agent's model calls, tool calls, and handoffs, and each evaluator adds a score to it. The example reuses the `agent` from the function tool example above.
 
 ```python
 from langfuse import Evaluation, get_client
@@ -245,139 +245,15 @@ result = dataset.run_experiment(
 print(result.format())
 ```
 
-Open the experiment link printed by `result.format()` to see each item's output, trace and score, and [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) for different models, instructions, tools or other changes to the agent.
+Open the experiment link printed by `result.format()` to inspect each item's output, trace, and score, and [compare runs](https://langfuse.com/docs/evaluation/experiments/compare-experiments) for different models, instructions, or tools. To run this experiment on pull requests and fail CI on regressions, see [Experiments in CI/CD](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd).
 
 ![Experiment comparison in Langfuse with each dataset item's input, expected output, agent output and score for two runs](/images/cookbook/integration_openai-agents/openai-agents-experiment-compare.webp)
 
 </Tab>
 <Tab>
-Run the experiment on every pull request with the [Langfuse experiment action](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd) and fail the build when scores drop below a threshold. The action loads your test cases from a Langfuse [dataset](https://langfuse.com/docs/evaluation/experiments/datasets), calls the `experiment` function in your script and posts the scores as a pull request comment.
+Score agent runs in production without changing your code. Follow [Evaluate Production Traffic](https://langfuse.com/docs/evaluation/get-started/online) to attach an evaluator rule to incoming traces, for example filtered by trace name or tool span, and see [Evaluation Methods](https://langfuse.com/docs/evaluation/core-concepts#evaluation-methods) to choose an evaluator type.
 
-<details>
-<summary>GitHub Actions workflow</summary>
-
-```yaml title=".github/workflows/agent-evals.yml"
-name: Agent evals
-
-on:
-  pull_request:
-
-permissions:
-  contents: read
-  pull-requests: write
-
-jobs:
-  experiment:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.14"
-      - run: pip install openai-agents openinference-instrumentation-openai-agents
-
-      # Pin to a release from github.com/langfuse/experiment-action/releases
-      - uses: langfuse/experiment-action@<release tag>
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        with:
-          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-          langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
-          langfuse_base_url: https://cloud.langfuse.com # EU region
-          # langfuse_base_url: https://us.cloud.langfuse.com # US region
-          experiment_path: experiments/weather_agent.py
-          dataset_name: openai-agents-weather-tests
-          github_token: ${{ github.token }}
-```
-
-</details>
-
-```python title="experiments/weather_agent.py"
-from agents import Agent, Runner, function_tool
-from langfuse import Evaluation, RegressionError, RunnerContext
-from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
-
-OpenAIAgentsInstrumentor().instrument()
-
-THRESHOLD = 0.8
-
-
-@function_tool
-def get_weather(city: str) -> str:
-    return f"The weather in {city} is sunny."
-
-
-agent = Agent(
-    name="Hello world",
-    instructions="You are a helpful agent.",
-    tools=[get_weather],
-)
-
-
-# Run the agent on one dataset item
-async def run_agent(*, item, **kwargs):
-    result = await Runner.run(agent, item.input)
-    return result.final_output
-
-
-# Score each output against the expected answer
-def contains_expected(*, output, expected_output, **kwargs):
-    return Evaluation(
-        name="contains_expected",
-        value=1.0 if expected_output.lower() in output.lower() else 0.0,
-    )
-
-
-# Average the item scores across the run
-def avg_contains_expected(*, item_results, **kwargs):
-    scores = [
-        evaluation.value
-        for item in item_results
-        for evaluation in item.evaluations
-        if evaluation.name == "contains_expected"
-    ]
-    return Evaluation(
-        name="avg_contains_expected",
-        value=sum(scores) / len(scores) if scores else 0.0,
-    )
-
-
-# Called by the GitHub Action with the dataset loaded
-def experiment(context: RunnerContext):
-    result = context.run_experiment(
-        name="PR gate: weather agent",
-        task=run_agent,
-        evaluators=[contains_expected],
-        run_evaluators=[avg_contains_expected],
-    )
-
-    score = next(
-        (e.value for e in result.run_evaluations if e.name == "avg_contains_expected"),
-        0.0,
-    )
-    if score < THRESHOLD:
-        # Fails the CI job and adds the scores to the PR comment
-        raise RegressionError(
-            result=result,
-            metric="avg_contains_expected",
-            value=score,
-            threshold=THRESHOLD,
-        )
-
-    return result
-```
-
-For release policies, approved baselines and all action inputs, see [Experiments in CI/CD](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd).
-
-</Tab>
-<Tab>
-Score agent runs in production without changing your code. [Create an evaluator](https://langfuse.com/docs/evaluation/get-started/online) in Langfuse and attach it to incoming traces, for example filtered by trace name:
-
-- **[LLM-as-a-judge](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge)**: an LLM scores each trace against your rubric and explains the score.
-- **[Decision model evaluators](https://langfuse.com/docs/evaluation/evaluation-methods/decision-models)**: a decision model answers typed questions about each trace, at a lower cost than an LLM judge.
-- **[Code evaluators](https://langfuse.com/docs/evaluation/evaluation-methods/code-evaluators)**: Python or TypeScript code runs deterministic checks, such as which tool the agent called or whether the output has the right format.
-
-[Topics](https://langfuse.com/docs/observability/features/topics) groups similar production traces into clusters, so you can see what users ask the agent and where it struggles. Record user feedback or your own checks as [scores](https://langfuse.com/docs/evaluation/scores/overview) on the same traces.
+Group similar production traces with [Topics](https://langfuse.com/docs/observability/features/topics), or record user feedback and custom checks as [scores](https://langfuse.com/docs/evaluation/scores/overview) on the same traces.
 
 </Tab>
 
