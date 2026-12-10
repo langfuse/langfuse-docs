@@ -1,0 +1,81 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Observability for NVIDIA NIM with Langfuse
+sidebarTitle: NVIDIA NIM
+logo: /images/integrations/nvidia_nim_icon.svg
+description: Trace NVIDIA NIM model calls with Langfuse using the OpenAI drop-in replacement to capture inputs, outputs, token usage, and latency.
+category: Integrations
+---
+
+# Observability for NVIDIA NIM with Langfuse
+
+This guide shows you how to trace models served by [NVIDIA NIM](https://build.nvidia.com/) with Langfuse. NIM endpoints are compatible with the OpenAI API, so you can use the Langfuse OpenAI drop-in replacement to capture every model call.
+
+> **What is NVIDIA NIM?** [NVIDIA NIM](https://docs.api.nvidia.com/nim/docs/api-quickstart) provides inference microservices for open and NVIDIA models. You can call them as hosted endpoints from the [NVIDIA API catalog](https://build.nvidia.com/models) or deploy them on your own GPUs.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace API calls, monitor performance, and debug issues in their LLM applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+## Step 1: Install dependencies
+
+```python
+%pip install openai langfuse -q
+```
+
+## Step 2: Set up environment variables
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://cloud.langfuse.com
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+# Get your NVIDIA API key from https://build.nvidia.com/
+os.environ.setdefault("NVIDIA_API_KEY", "nvapi-...");
+```
+
+## Step 3: Use the Langfuse OpenAI drop-in replacement
+
+Import the OpenAI client from Langfuse via `from langfuse.openai import openai` and point it at the NVIDIA endpoint. See the [OpenAI integration docs](https://langfuse.com/integrations/model-providers/openai-py) for all options of the drop-in replacement.
+
+```python
+# instead of import openai:
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+  api_key=os.environ.get("NVIDIA_API_KEY"),
+  base_url="https://integrate.api.nvidia.com/v1",
+)
+```
+
+For a self-hosted NIM, set `base_url` to your deployment, for example `http://localhost:8000/v1`.
+
+## Step 4: Run an example
+
+Pick any chat model from the [NVIDIA API catalog](https://build.nvidia.com/models) and use its ID as the `model`.
+
+```python
+response = client.chat.completions.create(
+  model="meta/llama-3.3-70b-instruct",
+  messages=[
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Why do GPUs speed up LLM inference?"},
+  ],
+  name="nvidia-nim-chat", # name of the generation in Langfuse
+)
+
+print(response.choices[0].message.content)
+```
+
+## Step 5: See traces in Langfuse
+
+After running the example, open Langfuse to see the trace with the request parameters, the response, token usage, and latency. Langfuse calculates cost when the model matches a [model definition](https://langfuse.com/docs/observability/features/token-and-cost-tracking#custom-model-definitions) with prices.
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
