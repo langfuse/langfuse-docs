@@ -13,6 +13,7 @@ const wordCasing: Record<string, string> = {
   openai: "OpenAI",
   langchain: "LangChain",
   opentelemetry: "OpenTelemetry",
+  scim: "SCIM",
 };
 
 export const formatTag = (tag: string) =>
