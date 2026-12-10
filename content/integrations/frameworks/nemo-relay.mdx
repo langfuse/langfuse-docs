@@ -1,0 +1,141 @@
+---
+title: Observability for NVIDIA NeMo Relay with Langfuse
+sidebarTitle: NVIDIA NeMo Relay
+description: Trace agents instrumented with NVIDIA NeMo Relay in Langfuse via OpenTelemetry. Capture agent steps, model calls, and tool calls with inputs, outputs, and token usage.
+category: Integrations
+---
+
+# Observability for NVIDIA NeMo Relay with Langfuse
+
+This guide shows you how to send traces from **NVIDIA NeMo Relay** to **Langfuse** to debug and monitor your agents.
+
+> **What is NeMo Relay?** [NeMo Relay](https://github.com/NVIDIA/NeMo-Relay) is an open-source agent runtime and library from NVIDIA that wraps the model and tool calls of your agents so you can observe, control, and tune them. It works with frameworks such as LangChain, LangGraph, and Google ADK, with coding agents, and with custom Python, Node.js, and Rust code. It is NVIDIA's successor to the observability features of the NeMo Agent Toolkit.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source observability platform for AI agents and LLM applications. It helps you visualize and monitor model calls, tool usage, cost, latency, and more. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+NeMo Relay exports the agent, model, and tool calls it records as OpenTelemetry spans. Adding the [Langfuse OpenTelemetry endpoint](/integrations/native/opentelemetry#opentelemetry-endpoint) to Relay's `plugins.toml` sends them to Langfuse.
+
+## Get started
+
+<Steps>
+
+### Install NeMo Relay
+
+This guide instruments a LangChain agent that calls a model hosted by NVIDIA. For other frameworks and languages, see the [NeMo Relay quick starts](https://docs.nvidia.com/nemo/relay/getting-started/quick-start); the `plugins.toml` below stays the same.
+
+```bash
+pip install "nemo-relay[langchain,langchain-nvidia]"
+```
+
+### Set your credentials
+
+Get your API keys from your [Langfuse project settings](https://cloud.langfuse.com/project/~/settings/api-keys). Relay reads the full `Authorization` header value from an environment variable, so prefix the secret key with `Bearer `.
+
+```bash
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
+export LANGFUSE_AUTH="Bearer sk-lf-..."
+
+export NVIDIA_API_KEY="nvapi-..."
+```
+
+### Add Langfuse to `plugins.toml`
+
+Create a `plugins.toml` that enables Relay's observability component with an OpenTelemetry endpoint. The `openinference` type exports spans with [OpenInference](https://github.com/Arize-ai/openinference) attributes, which Langfuse maps to generations, tool calls, and agent steps.
+
+```toml filename="plugins.toml"
+version = 1
+
+[[components]]
+kind = "observability"
+enabled = true
+
+[components.config]
+version = 4
+
+[components.config.opentelemetry]
+enabled = true
+
+[[components.config.opentelemetry.endpoints]]
+type = "openinference"
+endpoint = "https://cloud.langfuse.com/api/public/otel/v1/traces" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel/v1/traces, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel/v1/traces and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel/v1/traces
+service_name = "weather-agent"
+
+[components.config.opentelemetry.endpoints.header_env]
+authorization = "LANGFUSE_AUTH"
+langfuse-project-id = "LANGFUSE_PUBLIC_KEY"
+
+[components.config.opentelemetry.endpoints.headers]
+x-langfuse-ingestion-version = "4"
+```
+
+### Run an instrumented agent
+
+`NemoRelayMiddleware` and `NemoRelayCallbackHandler` record the model and tool calls of the agent. `nemo_relay.plugin.activate` loads `plugins.toml`, and closing it flushes the remaining spans to Langfuse.
+
+```python filename="agent.py"
+import asyncio
+
+from langchain.agents import create_agent
+from langchain.chat_models import init_chat_model
+from langchain_core.tools import tool
+
+import nemo_relay
+from nemo_relay.integrations.langchain import (
+    NemoRelayCallbackHandler,
+    NemoRelayMiddleware,
+)
+
+
+@tool
+def get_weather(city: str) -> str:
+    """Get the weather for a city."""
+    return f"It is sunny in {city}."
+
+
+agent = create_agent(
+    model=init_chat_model("nvidia:nvidia/nemotron-3.5-lightning-30b-a3b"),
+    tools=[get_weather],
+    middleware=[NemoRelayMiddleware()],
+    system_prompt="You are a helpful assistant.",
+)
+
+
+async def main() -> None:
+    async with nemo_relay.plugin.activate({}, "plugins.toml"):
+        try:
+            with nemo_relay.scope.scope("weather-agent", nemo_relay.ScopeType.Agent):
+                result = await agent.ainvoke(
+                    {"messages": [{"role": "user", "content": "What is the weather in Berlin?"}]},
+                    config={"callbacks": [NemoRelayCallbackHandler()]},
+                )
+                print(result["messages"][-1].content)
+        finally:
+            await nemo_relay.subscribers.flush_async()
+
+
+asyncio.run(main())
+```
+
+```bash
+python agent.py
+```
+
+### View traces in Langfuse
+
+Open your Langfuse project to see the trace. It contains:
+
+- **Agent steps**: the `weather-agent` scope and the LangChain graph nodes below it
+- **Model calls**: generations with the model name, input and output messages, and token usage
+- **Tool calls**: tool observations with their arguments and results
+
+</Steps>
+
+## Troubleshooting
+
+- **Relay fails to start with `could not read environment variable`**: `LANGFUSE_AUTH` and `LANGFUSE_PUBLIC_KEY` must be set before `nemo_relay.plugin.activate` runs.
+- **No traces appear in Langfuse**: Check that the endpoint matches the data region of your project and that `LANGFUSE_AUTH` starts with `Bearer `. Relay only sends to `https` endpoints, except on `localhost`.
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
