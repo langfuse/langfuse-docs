@@ -147,7 +147,7 @@ export const buildDocsWebsiteFeedbackMessage = (input: {
     return {
       text: truncateForSlack(
         `${ratingEmoji} Docs page rating: ${input.page} (Langfuse Docs Website)${
-          input.distinctId ? ` · PostHog ${input.distinctId}` : ""
+          input.distinctId ? `, PostHog distinct_id: ${input.distinctId}` : ""
         }`,
         SLACK_SECTION_TEXT_LIMIT,
       ),

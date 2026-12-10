@@ -37,7 +37,7 @@ test("appends the distinct_id to bare ratings only when present", () => {
       rating: "positive",
       distinctId: "abc",
     }).text,
-    / · PostHog abc$/,
+    /, PostHog distinct_id: abc$/,
   );
   assert.doesNotMatch(
     buildDocsWebsiteFeedbackMessage({ page: "/docs", rating: "positive" }).text,
