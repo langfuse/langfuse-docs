@@ -69,22 +69,17 @@ async function fetchLatestRelease(repo: string): Promise<ApiResponse> {
 async function getLatestReleases(): Promise<ApiResponse[] | null> {
   const results = await Promise.allSettled(REPOS.map(fetchLatestRelease));
 
-  const releases: ApiResponse[] = [];
   for (const [index, result] of results.entries()) {
-    const repo = REPOS[index];
     if (result.status === "fulfilled") {
-      lastKnownReleases.set(repo, result.value);
-      releases.push(result.value);
-      continue;
+      lastKnownReleases.set(REPOS[index], result.value);
+    } else {
+      console.error(result.reason);
     }
-
-    console.error(result.reason);
-    const fallback = lastKnownReleases.get(repo);
-    if (!fallback) return null;
-    releases.push(fallback);
   }
 
-  return releases;
+  const releases = REPOS.map((repo) => lastKnownReleases.get(repo));
+  if (releases.some((release) => !release)) return null;
+  return releases as ApiResponse[];
 }
 
 export async function GET() {
