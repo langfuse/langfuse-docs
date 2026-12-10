@@ -5,7 +5,7 @@ description: One open source entry point for all AI usage in your company. See e
 
 # Control all AI usage
 
-Langfuse AI Gateway (public beta)
+Langfuse AI Gateway
 
 AI now runs in every team and across applications. Govern your AI traffic centrally, with every call traced in Langfuse.
 

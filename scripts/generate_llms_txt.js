@@ -21,7 +21,7 @@ const GATEWAY_INTEGRATIONS_META_PATH = path.join(
 );
 const TITLE = "Langfuse";
 const INTRO_DESCRIPTION =
-  "Langfuse is an **open-source AI engineering platform** ([GitHub](https://github.com/langfuse/langfuse)) for agent evals and observability. [Trace](https://langfuse.com/docs/observability/get-started.md) your agent or LLM application, evaluate it [with datasets](https://langfuse.com/docs/evaluation/get-started/offline.md) or [on production traces](https://langfuse.com/docs/evaluation/get-started/online.md), manage prompts, and route model calls through the [AI gateway](https://langfuse.com/docs/gateway/overview.md) (beta). Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting.md) it.";
+  "Langfuse is an **open-source AI engineering platform** ([GitHub](https://github.com/langfuse/langfuse)) for agent evals and observability. [Trace](https://langfuse.com/docs/observability/get-started.md) your agent or LLM application, evaluate it [with datasets](https://langfuse.com/docs/evaluation/get-started/offline.md) or [on production traces](https://langfuse.com/docs/evaluation/get-started/online.md), manage prompts, and route model calls through the [AI gateway](https://langfuse.com/docs/gateway/overview.md). Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting.md) it.";
 // Every content section that should appear in llms.txt, in output order.
 // Each entry gets its own llms-<section>.txt sub-file, which lists every page
 // as a Markdown link with its description. The main llms.txt links each
@@ -363,7 +363,7 @@ async function generateLLMsList() {
     markdownContent += `- [Choose where evaluations run](https://langfuse.com/docs/evaluation/overview.md): Application code, managed evaluators, Cloud, and self-hosting.\n\n`;
 
     markdownContent += `## AI Gateway\n\n`;
-    markdownContent += `The Langfuse AI Gateway (beta) routes OpenAI and Anthropic API calls through Langfuse and traces every call with usage and cost, with no SDK or code changes. It is optional; the SDKs and OpenTelemetry integrations work without it.\n\n`;
+    markdownContent += `The Langfuse AI Gateway routes OpenAI and Anthropic API calls through Langfuse and traces every call with usage and cost, with no SDK or code changes. It is optional; the SDKs and OpenTelemetry integrations work without it.\n\n`;
     markdownContent += `- [Overview](https://langfuse.com/docs/gateway/overview.md): What the gateway does and its roadmap.\n`;
     markdownContent += `- [Concepts](https://langfuse.com/docs/gateway/concepts.md): How requests are routed, which keys and credentials are involved, and how each call becomes a trace.\n`;
     markdownContent += `- [Send your first request](https://langfuse.com/docs/gateway/get-started/first-request.md): Create a personal gateway API key and connect a coding agent, SDK, or app.\n`;
@@ -374,7 +374,7 @@ async function generateLLMsList() {
       markdownContent += `- Client setup: ${gatewayIntegrationLinks}.\n`;
     }
     markdownContent += `- [Self-host the gateway](https://langfuse.com/self-hosting/configuration/ai-gateway.md): Deploy it next to self-hosted Langfuse with the Helm chart.\n`;
-    markdownContent += `- [Troubleshooting and FAQ](https://langfuse.com/docs/gateway/troubleshooting-and-faq.md): Common errors and known limitations of the beta.\n\n`;
+    markdownContent += `- [Troubleshooting and FAQ](https://langfuse.com/docs/gateway/troubleshooting-and-faq.md): Common errors and known limitations.\n\n`;
 
     // Keep buying and deployment facts easy to find without duplicating
     // volatile prices or competitor claims in the navigation index.

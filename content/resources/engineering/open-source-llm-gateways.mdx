@@ -21,7 +21,7 @@ Details were checked against each project's repository and docs in December 2026
 
 | Gateway                                                              | License                                            | Client API formats                                               | Routing and reliability                     | Paid tier adds                                           |
 | -------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------- |
-| [Langfuse AI Gateway](/docs/gateway/overview) (beta)                 | Open source                                        | Native OpenAI and Anthropic APIs, not translated                 | None yet, fallbacks are on the roadmap      | Group-based budgets, guardrails, and access policies     |
+| [Langfuse AI Gateway](/docs/gateway/overview)                        | Open source                                        | Native OpenAI and Anthropic APIs, not translated                 | None yet, fallbacks are on the roadmap      | Group-based budgets, guardrails, and access policies     |
 | [LiteLLM](https://github.com/BerriAI/litellm)                        | MIT, enterprise directory under a separate license | OpenAI format, plus an Anthropic Messages endpoint, translated   | Retries, fallbacks, load balancing, caching | SSO beyond 5 users, SCIM, audit logs, several guardrails |
 | [Portkey Gateway](https://github.com/Portkey-AI/gateway)             | MIT                                                | OpenAI format, plus an Anthropic Messages endpoint, translated   | Retries, fallbacks, load balancing, caching | Hosted control plane, hybrid deployment                  |
 | [Bifrost](https://github.com/maximhq/bifrost)                        | Apache-2.0                                         | OpenAI format, plus drop-in Anthropic and Google GenAI endpoints | Retries, fallbacks, load balancing, caching | Guardrails, clustering, RBAC, audit logs                 |
@@ -42,7 +42,7 @@ Four questions separate these projects:
 
 ## Langfuse AI Gateway [#langfuse]
 
-The Langfuse AI Gateway is part of open source Langfuse and is in public beta. It runs on Langfuse Cloud or as a [stateless container next to a self-hosted deployment](/resources/engineering/self-hosted-ai-gateway).
+The Langfuse AI Gateway is part of open source Langfuse. It runs on Langfuse Cloud or as a [stateless container next to a self-hosted deployment](/resources/engineering/self-hosted-ai-gateway).
 
 - Every request becomes a Langfuse trace with tokens, cost, and latency, attributed to the key and the user who owns it.
 - [User and service account keys](/docs/gateway/features/api-keys), [model access policies](/docs/gateway/features/models#model-access-policies), [budgets](/docs/gateway/features/budgets) per key, user, group, and organization, and [guardrails](/docs/gateway/features/guardrails).

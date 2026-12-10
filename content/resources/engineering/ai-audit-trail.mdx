@@ -61,7 +61,7 @@ Audit requirements usually define how long records must be kept. Two Langfuse fe
 - **[Blob storage export](/docs/api-and-data-platform/features/export-to-blob-storage)** writes observations and scores on a schedule to S3, GCS, or Azure Blob Storage that you own, for retention beyond Langfuse and for analysis in your data warehouse.
 
 <Callout type="warning">
-  Check the beta limits before you rely on gateway traces for audits. Recording
+  Check the gateway limits before you rely on gateway traces for audits. Recording
   is best-effort, so in rare cases a call has no stored trace. Input over 5 MiB
   is not recorded, and output over 1 MiB is recorded partially. See [known
   limitations](/faq/all/ai-gateway-known-limitations). Audit logs require
