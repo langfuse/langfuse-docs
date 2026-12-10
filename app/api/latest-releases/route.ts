@@ -23,9 +23,39 @@ type ApiResponse = {
 // Last good result per repo on this instance, served when GitHub fails.
 const lastKnownReleases = new Map<string, ApiResponse>();
 
+// After a failure, GitHub is not called again until this time, so a rate limit
+// can reset instead of being extended by every incoming request.
+const DEFAULT_BACKOFF_MS = 60_000;
+const MAX_BACKOFF_MS = 10 * 60_000;
+const FETCH_TIMEOUT_MS = 10_000;
+let backoffUntil = 0;
+
+// Concurrent requests share one refresh instead of each calling GitHub.
+let inFlightRefresh: Promise<void> | null = null;
+
+class GitHubError extends Error {
+  retryAfterMs: number;
+
+  constructor(message: string, retryAfterMs: number) {
+    super(message);
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+function getRetryAfterMs(headers: Headers): number {
+  const retryAfter = Number(headers.get("retry-after"));
+  if (retryAfter > 0) return retryAfter * 1000;
+  const reset = Number(headers.get("x-ratelimit-reset"));
+  if (headers.get("x-ratelimit-remaining") === "0" && reset > 0) {
+    return reset * 1000 - Date.now();
+  }
+  return DEFAULT_BACKOFF_MS;
+}
+
 async function fetchLatestRelease(repo: string): Promise<ApiResponse> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github.v3+json",
+    "User-Agent": "langfuse.com",
   };
 
   if (process.env.GITHUB_ACCESS_TOKEN) {
@@ -39,11 +69,16 @@ async function fetchLatestRelease(repo: string): Promise<ApiResponse> {
     headers,
     cache: "force-cache",
     next: { revalidate: REVALIDATE_SECONDS },
+    // All requests on an instance share this refresh, so a stalled
+    // connection must not hold them for long.
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 
   if (!response.ok) {
-    throw new Error(
-      `GitHub API responded with ${response.status} ${response.statusText} for ${repo} (rate limit remaining: ${response.headers.get("x-ratelimit-remaining") ?? "unknown"})`,
+    const body = (await response.text()).slice(0, 300);
+    throw new GitHubError(
+      `GitHub API responded with ${response.status} ${response.statusText} for ${repo} (rate limit remaining: ${response.headers.get("x-ratelimit-remaining") ?? "unknown"}, retry-after: ${response.headers.get("retry-after") ?? "none"}): ${body}`,
+      getRetryAfterMs(response.headers),
     );
   }
 
@@ -66,15 +101,32 @@ async function fetchLatestRelease(repo: string): Promise<ApiResponse> {
   };
 }
 
-async function getLatestReleases(): Promise<ApiResponse[] | null> {
+async function refreshReleases(): Promise<void> {
   const results = await Promise.allSettled(REPOS.map(fetchLatestRelease));
 
   for (const [index, result] of results.entries()) {
     if (result.status === "fulfilled") {
       lastKnownReleases.set(REPOS[index], result.value);
-    } else {
-      console.error(result.reason);
+      continue;
     }
+    console.error(result.reason);
+    const retryAfterMs =
+      result.reason instanceof GitHubError
+        ? result.reason.retryAfterMs
+        : DEFAULT_BACKOFF_MS;
+    backoffUntil = Math.max(
+      backoffUntil,
+      Date.now() + Math.min(Math.max(retryAfterMs, 0), MAX_BACKOFF_MS),
+    );
+  }
+}
+
+async function getLatestReleases(): Promise<ApiResponse[] | null> {
+  if (Date.now() >= backoffUntil) {
+    inFlightRefresh ??= refreshReleases().finally(() => {
+      inFlightRefresh = null;
+    });
+    await inFlightRefresh;
   }
 
   const releases = REPOS.map((repo) => lastKnownReleases.get(repo));
