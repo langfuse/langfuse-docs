@@ -77,7 +77,7 @@ LiteLLM, and Portkey rows updated November 2026; capabilities move fast, check t
 
 | Gateway                                                                | Model                                      | Notable traits                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Langfuse AI Gateway](/docs/gateway/overview) (beta)                   | Open source; Langfuse Cloud or self-hosted | Native OpenAI and Anthropic APIs across [many providers](/docs/gateway/features/models#supported-providers); every call becomes a Langfuse trace; per-user keys; model access policies and per-key restrictions |
+| [Langfuse AI Gateway](/docs/gateway/overview)                          | Open source; Langfuse Cloud or self-hosted | Native OpenAI and Anthropic APIs across [many providers](/docs/gateway/features/models#supported-providers); every call becomes a Langfuse trace; per-user keys; model access policies and per-key restrictions |
 | [LiteLLM](https://github.com/BerriAI/litellm)                          | Open source; Python SDK + proxy server     | Calls 100+ LLM APIs in OpenAI format; virtual keys with budgets; a common self-hosted choice                                                                                                                    |
 | [OpenRouter](https://openrouter.ai/)                                   | Hosted                                     | OpenAI-compatible API over 280+ models and providers; per-request provider routing                                                                                                                              |
 | [Portkey](https://portkey.ai/)                                         | Hosted + self-host options                 | Unified API with routing, guardrails, and caching; part of Palo Alto Networks Prisma AIRS since May 2026                                                                                                        |
@@ -148,7 +148,7 @@ Common uses of the Langfuse AI Gateway:
 - [Tracing an app without code changes](/resources/engineering/trace-llm-app-without-code-changes).
 
 <Callout type="info">
-  The Langfuse AI Gateway is in public beta. It serves the native OpenAI Responses, OpenAI
+  The Langfuse AI Gateway serves the native OpenAI Responses, OpenAI
   Chat Completions, and Anthropic Messages APIs for its [supported
   providers](/docs/gateway/features/models#supported-providers), and doesn't
   translate between them. Retries,
@@ -173,7 +173,7 @@ whole company, and some API gateway vendors use it for AI plugins on their exist
 <Summary>Is Langfuse an LLM gateway?</Summary>
 
 Yes. Langfuse is an [LLM observability and evaluation platform](/docs), and it also offers
-the [Langfuse AI Gateway](/docs/gateway/overview) (public beta). Point an application or
+the [Langfuse AI Gateway](/docs/gateway/overview). Point an application or
 coding agent at the gateway instead of OpenAI or Anthropic, and every call is traced in
 Langfuse with cost per user, key, and model. The gateway is optional: Langfuse tracing also
 works with direct provider calls and with any other gateway on this page.

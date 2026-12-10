@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-// "langfuse AI Gateway" lockup above the hero headline, with the beta tag.
+// "langfuse AI Gateway" lockup above the hero headline.
 // The SVG files are 4613 x 527.
 
 export function GatewayLockup({ className }: { className?: string }) {
@@ -25,9 +25,6 @@ export function GatewayLockup({ className }: { className?: string }) {
         priority
         className="hidden h-[22px] w-auto dark:block sm:h-[25px]"
       />
-      <span className="border border-line-structure bg-surface-1 px-1.5 py-1 font-mono text-[11px] leading-none text-text-secondary">
-        Public beta
-      </span>
     </p>
   );
 }

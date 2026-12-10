@@ -1,5 +1,6 @@
 import { type CaptureResult, type CaptureOptions } from "posthog-js";
 import { usePostHog } from "posthog-js/react";
+import { readAnalyticsConsent } from "@/lib/cookie-consent";
 
 // Event definitions: maps event names to their required properties
 // This preserves existing PostHog event structure while adding type safety
@@ -75,4 +76,31 @@ export const usePostHogClientCapture = () => {
   }
 
   return capture;
+};
+
+// Lets server-side feedback be joined to the visitor's PostHog person. The
+// cookie is shared across *.langfuse.com, so for signed-in Langfuse Cloud users
+// this is the ID the app passed to posthog.identify().
+export const usePostHogDistinctId = () => {
+  const posthog = usePostHog();
+
+  return (): string | undefined => {
+    try {
+      // Without analytics consent PostHog runs cookieless, and its ID must not
+      // leave the browser.
+      if (
+        !posthog.__loaded ||
+        readAnalyticsConsent() !== "granted" ||
+        !posthog.has_opted_in_capturing()
+      ) {
+        return undefined;
+      }
+      const distinctId = posthog.get_distinct_id();
+      return distinctId && distinctId !== "$posthog_cookieless"
+        ? distinctId
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  };
 };
