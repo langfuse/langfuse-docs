@@ -358,7 +358,7 @@ function DesktopDiagram() {
         x={LEFT}
         y={GATEWAY_Y}
         name="AI Gateway"
-        detail="Optional (beta)"
+        detail="Optional"
         image="langfuse/ai-gateway"
         icon={Waypoints}
         path="ai-gateway"
@@ -440,7 +440,7 @@ function MobileDiagram() {
         </div>
         <MobileCard
           name="AI Gateway"
-          detail="Optional (beta)"
+          detail="Optional"
           image="langfuse/ai-gateway"
           icon={Waypoints}
           href="/self-hosting/configuration/ai-gateway"

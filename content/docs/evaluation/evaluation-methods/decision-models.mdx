@@ -165,7 +165,7 @@ Yes. They run on incoming observations and traces through rules, on historical o
 <Details id="create-via-api">
 <Summary>Can I create decision-model evaluators via API?</Summary>
 
-Yes. The stable public evaluator endpoints accept `type: "decision_model"`, and evaluation rules can reference these evaluators. In the API, Yes / no questions use the type `boolean`. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
+Yes. The stable public evaluator endpoints accept `type: "decision_model"`, and evaluation rules can reference these evaluators. In the API, Yes / no questions use the type `boolean`, and on [trace rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api) the `messages` key maps to the `threads` source. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
 
 </Details>
 

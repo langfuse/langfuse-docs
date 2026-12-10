@@ -4,11 +4,7 @@ seoTitle: "AI Gateway budgets: limits per key, user, group, and org"
 description: "Cap what each gateway key, user, group, and the whole organization can spend on the Langfuse AI Gateway. Requests are rejected once a budget is reached."
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
-
 # Budgets
-
-<AiGatewayBetaCallout />
 
 Budgets are spend limits: they cap what gateway traffic may cost in USD. Once a budget is reached, the gateway rejects new requests until the budget resets. Requests that are already in flight still complete.
 
@@ -38,8 +34,12 @@ A request counts against every budget that applies to it: its key's budget, its 
 
 <Callout type="info">
   Spend is calculated from model prices, so a key with a budget can only call
-  models that Langfuse has a [price](/docs/observability/features/token-and-cost-tracking)
-  for.
+  models that Langfuse has a
+  [price](/docs/observability/features/token-and-cost-tracking) for (or
+  providers that report billed cost). For [virtual
+  models](/docs/gateway/features/virtual-models#access-and-budgets), unpriced
+  targets are skipped and spend is charged using the target that served the
+  request.
 </Callout>
 
 ### Group budgets [#group-budgets]

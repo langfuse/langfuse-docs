@@ -1,14 +1,10 @@
 ---
 title: Tracing
-seoTitle: "Tracing with the Langfuse AI Gateway (beta)"
+seoTitle: "Tracing with the Langfuse AI Gateway"
 description: "What the Langfuse AI Gateway records for each model call, the FULL and USAGE ingestion modes, where traces are stored, and headers that enrich them."
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
-
 # Tracing
-
-<AiGatewayBetaCallout />
 
 The gateway records every model call it routes. Chat, Responses, Decisions, and Messages calls are Langfuse [generations](/docs/observability/data-model). [Embeddings](/changelog/2026-11-11-ai-gateway-openai-embeddings) calls (`POST /openai/v1/embeddings`) are [embedding](/docs/observability/features/observation-types) observations, and their cost counts toward [budgets](/docs/gateway/features/budgets). Gateway traces are regular Langfuse traces, so you can filter, evaluate, and chart them like traces from the SDKs.
 
@@ -41,7 +37,7 @@ There are different ingestion modes, which gateway managers set for the whole or
 - level `ERROR` with the provider's status and message for failed calls, and `WARNING` for [client cancellations](/docs/gateway/features/budgets#cancelled-requests)
 - sessions, grouped automatically from each coding agent's own session ID
 - the [trace user](/docs/gateway/features/api-keys#trace-user), which depends on the key type
-- the gateway key, its [key metadata](/docs/gateway/features/api-keys#key-metadata), and the provider connection in metadata, under `langfuse.gateway.api_key.*` and `langfuse.gateway.connection.*`
+- the gateway key, its [key metadata](/docs/gateway/features/api-keys#key-metadata), and the provider connection in metadata, under `langfuse.gateway.api_key.*` and `langfuse.gateway.connection.*` (plus `langfuse.gateway.virtual_model` and `langfuse.gateway.routing.attempt` for [virtual models](/docs/gateway/features/virtual-models#tracing))
 
 </Details>
 

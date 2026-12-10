@@ -48,7 +48,7 @@ Next, set up your Langfuse API keys. You can get these keys by signing up for a 
 
 ```bash filename=".env"
 LANGFUSE_SECRET_KEY = "sk-lf-..."
-LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com" # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
@@ -121,7 +121,7 @@ Next, set up your Langfuse API keys. You can get these keys by signing up for a 
 
 ```bash filename=".env"
 LANGFUSE_SECRET_KEY = "sk-lf-..."
-LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com" # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
@@ -703,7 +703,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 # 1. Create/Configure Langfuse client (once at startup)
 Langfuse(
-    public_key="your-public-key",
+    public_key="<your-project-id>",
     secret_key="your-secret-key",
 )
 

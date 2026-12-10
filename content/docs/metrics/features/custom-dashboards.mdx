@@ -1,218 +1,218 @@
 ---
-title: Custom Dashboards
-sidebarTitle: Custom Dashboards
-description: Create powerful, customizable dashboards to visualize, monitor, and share insights from your LLM application data with flexible metrics, rich filtering, and dynamic layouts.
+title: Custom dashboards
+sidebarTitle: Custom dashboards
+description: Calculate cost per trace, error rate, and custom ratios over time with multi-query formulas, and ask Halo or your MCP agent to build and maintain dashboards.
 ---
 
-# Custom Dashboards
+# Custom dashboards
 
-Transform your LLM application data into actionable insights with Langfuse custom dashboards.
-Create personalized views that track the metrics that matter most to your team - from latency and cost optimization to quality monitoring and user behavior analysis.
+Chart cost per trace, error rate, latency, and score pass rate for your application in [Dashboards](https://cloud.langfuse.com/project/~/dashboards). Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent connected through the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to build the widgets and update them when your tracing changes. Combine filtered queries in one chart, calculate a formula, and add Markdown that explains what to watch.
 
-Custom dashboards provide a flexible, self-service analytics solution built on a powerful query engine that supports multi-level aggregations across your [tracing data](/docs/tracing-data-model).
-Whether you're monitoring production performance, analyzing user feedback trends, or correlating costs with quality metrics, dashboards give you the visualization tools to make data-driven decisions.
+<Frame fullWidth>
+  ![Widget editor showing queries for all observations and errors, and an A - B formula for successful observations, using synthetic data.](/images/changelog/2026-12-09-dashboards-editor.png)
+</Frame>
 
-<Callout type="info">
-On [Langfuse v4](/docs/v4), some dashboard behaviors are slightly updated. See [Dashboard changes in Langfuse v4](/faq/all/dashboard-changes-in-v4) for the full reference.
-</Callout>
+## Get started [#get-started]
 
-## Key Capabilities
-
-- **Flexible Query Engine**: Built on the [Langfuse data model](/docs/observability/data-model) with support for complex aggregations across traces, observations, users, sessions, and scores
-- **Rich Visualization Options**: Multiple chart types including line charts, bar charts, and time series with customizable layouts
-- **Advanced Filtering**: Filter by metadata, timestamps, user properties, model parameters, and more
-- **Multi-Level Aggregations**: Aggregate data at trace, user, or session levels to answer complex analytical questions
-- **Real-Time Updates**: Dashboards reflect live data from your LLM applications
-- **Team Collaboration**: Share dashboards across your project for unified monitoring and insights
-- **Langfuse Curated Dashboards**: A set of pre-built dashboards focused on Latency, Cost, and Langfuse usage to quickly get started
-
-## Quick Start
-
-Get started with custom dashboards in two simple steps or use Langfuse's curated dashboards right away.
+Anyone with dashboard edit permission (`dashboards:CUD`) can create and edit dashboards and widgets in the same editor. Go from a monitoring question to a live dashboard by describing it to Halo, cloning a curated dashboard, or building charts from scratch.
 
 <Steps>
 
-### Create Your First Widget
+### Create or clone a dashboard
 
-Widgets are individual visualization components that display specific metrics from your LLM application data.
+Select **New dashboard** to describe what you want to Halo, start from a curated template (such as Cost, Latency, Usage, or Agent), or open a blank dashboard. You can also edit any Langfuse-managed dashboard directly, including Home: your first change creates a project-owned copy without modifying the original.
 
-1. Navigate to the **Dashboards** section in your Langfuse project
-2. Select the **Widgets** tab
-3. Click **New Widget**
-4. Configure your widget:
-   - **Data Source**: Choose from traces, observations, scores (numeric, categorical, or boolean), or [billable units](/docs/administration/billable-units#project-usage)
-   - **Metrics**: Select what to measure (count, latency, cost, scores, etc.)
-   - **Dimensions**: Group by user, model, time, trace name, etc.
-   - **Filters**: Narrow down to specific data subsets
-   - **Chart Type**: Pick the best visualization for your data
-5. Click **Save** to store your widget
+### Add charts and formulas
 
-<Video
-  src="https://static.langfuse.com/docs-videos/create-widget.mov.mp4"
-  gifStyle
-  aspectRatio={16 / 9}
-  title="Create a dashboard widget"
-  description="Dashboards > “Widgets” tab > “New widget”. Keep the Observations view, set Metric to Latency with aggregation P 95, set “Breakdown Dimension” to Level, rename it “Observation Latencies” and click “Save Widget”. The widget appears in the Widgets list."
-/>
+Select **Add widget** to prompt Halo for a widget, pick a chart type, start from a template, or reuse a saved widget. Combine up to five filtered queries and five formulas in one chart. See [Build a widget in the editor](#widget-editor) for the full UI walkthrough, or [Build and maintain dashboards with AI](#ai) to delegate it to Halo or MCP.
 
-### Build Your Dashboard
+### Add Markdown context and arrange
 
-Combine multiple widgets into comprehensive dashboards that tell the story of your LLM application performance.
+Choose **Markdown** in **Add widget** to add section headings, metric definitions, or links. Full-width Markdown automatically resizes to fit its content.
 
-1. Navigate to the **Dashboards** tab
-2. Click **New Dashboard**
-3. Give your dashboard a descriptive name (e.g., "Production Monitoring", "Cost Analysis", "Quality Metrics")
-4. Add widgets by selecting from your existing widgets or creating new ones
-5. Arrange widgets using the drag-and-drop interface
-6. Resize widgets to emphasize important metrics
-
-<Video
-  src="https://static.langfuse.com/docs-videos/create-dashboard.mov.mp4"
-  gifStyle
-  aspectRatio={16 / 9}
-  title="Create a dashboard"
-  description="Dashboards > “New dashboard”: name it “Observation Performance”, add a description and create it. On the new dashboard, set the time range to “Past 7 days”, click “Add Widget” and pick the saved “Observation Latencies” widget, which renders as a line chart."
-/>
+Drag widgets into place and resize them on the grid. The dashboard's date range and filters apply across its widgets, subject to [environment filter precedence](#environment-filter-precedence).
 
 </Steps>
 
-### Leverage Curated Dashboards
+## Build a widget in the editor [#widget-editor]
 
-Jump-start your analytics with Langfuse-curated dashboards that focus on common LLM application monitoring needs:
+Build multi-query charts, formulas, and breakdowns directly in the UI without Halo or MCP.
 
-- **Latency Dashboard**: Monitor response times across models and user segments
-- **Cost Dashboard**: Track token usage and associated costs over time
-- **Usage Dashboard**: Understand your Langfuse platform utilization
+### 1. Open the editor and pick a chart type [#open-editor]
 
-For usage across all projects in an organization, use the [organization usage breakdown](/docs/administration/billable-units#monitor-organization-usage) in organization settings.
+Open the widget editor from any of three entry points:
 
-These pre-built dashboards can be used as-is, or edited freely. Langfuse-managed dashboards and widgets keep all of their edit controls (drag, resize, delete, add, and edit). The first change you make opens a dialog that duplicates the dashboard into your project and applies your change to the copy, so you customize a managed dashboard without touching the original.
+- **From a dashboard:** Select **Add widget** (or **Add your first widget** on an empty dashboard). Under **Start from scratch**, pick a chart type (**Bar chart**, **Top list**, **Line chart**, **Area chart**, **Table**, **Pie chart**, **Big number**, or **Histogram**) or **Markdown**. You can also expand **Start from a template** to edit a built-in Home chart template, or **Add one of your widgets** to place an existing widget.
+- **From the Widgets tab:** Open **Dashboards → Widgets** and select **New chart** (or **New text** for Markdown), click any project widget row to edit it, or choose **Clone** from a widget's row menu to duplicate an existing project widget.
+- **Clone a Langfuse-managed widget:** On a Langfuse-managed dashboard (Home, Cost, Latency, Usage, or Agent), select **Edit widget** (the pencil icon) to confirm **Clone dashboard**; Langfuse creates a project-owned copy and opens that widget in the editor without modifying the managed original. To reuse a single managed widget on another dashboard, choose **Copy widget** from its menu and paste it with **⌘/Ctrl+V** onto an editable dashboard, then edit your copy.
 
-## Home dashboard
+At the top of the editor, click **Widget name** and **Description** to edit them inline (a blank name saves as `Untitled chart`). On the right, **Preview** updates live with its own time-range picker and chart-type bar (**Bar**, **Top list**, **Line**, **Area**, **Bars over time**, **Table**, **Pie**, **Big number**, and **Histogram**). Select **Add widget** for a new chart or **Save widget** when editing an existing one.
 
-Your project **Home** page is a dashboard. Out of the box it renders from a Langfuse-curated default: the classic overview (traces, model cost, latency percentiles, scores, and model usage), now built from regular widgets. Each project chooses which dashboard shows on Home:
+### 2. Configure and combine queries [#configure-queries]
 
-1. On **Home**, open the **dashboard selector** in the header and pick any dashboard to preview it there. The choice is reflected in the URL, so you can share the exact view.
-2. Click **Set as default** to make it the project's Home. This changes the page for everyone in the project, so you confirm before it applies.
+Each query appears as a card labeled with a color-coded letter badge (`A`, `B`, `C`, `D`, `E`) and an inline-editable query name next to it. Configure four rows per query:
 
-Because Home is a normal dashboard, every tile is a regular widget. You can drop the classic Home widgets (traces over time, model usage, latency percentiles, score analytics) onto any custom dashboard, or build your own Home from scratch.
+1. **From:** Pick a data source — **Observations** (default), **Scores numeric**, **Scores boolean**, **Scores categorical**, **Billable units**, or **Score summary** (counts and numeric means grouped by name, source, or data type over the full time range). On Langfuse v3 or legacy widgets, **Traces** is also listed; new v4 queries use **Observations**.
+2. **Where:** Narrow rows with the [filter search bar](/docs/observability/features/filter-search-bar) (for example, `level:ERROR`, `model:...`, or `metadata.feature:checkout`). Unfinished filter text stays local until applied or cleared, and saving waits until every filter is valid.
+3. **Aggregate:** Pick a metric and aggregation. **Observations** defaults to **Count**; **Scores numeric** and **Scores boolean** default to **Avg** of **Value**. Choosing any metric other than **Count** reveals the aggregation picker: numeric metrics support `Sum`, `Avg`, `Count`, `Max`, `Min`, `p50`, `p75`, `p90`, `p95`, `p99`, `Histogram`, and `Uniq`, while identifier metrics (**Trace id**, **Unique user ids**, **Unique session ids**) support `Count` and `Uniq`.
+4. **Group by:** Optionally split the query into series by one dimension (`None` by default).
 
-## Managing and sharing widgets
+Select **Add query** below the last query to add the next letter (`B`, `C`, ...), or click a query's **Duplicate query** icon to clone its view and filters and adjust one condition or metric (for example, duplicating **All observations** and adding `level:ERROR` to create **Errors**). Click the trash icon to remove a query; at least one query must remain.
 
-Every widget has a **⋯ menu**, both on a dashboard tile and on its row in the widget library. From it you can:
+### 3. Show and hide series [#show-hide-series]
 
-- **Copy to clipboard** copies the widget so you can paste it onto another dashboard.
-- **Paste to the right** inserts the widget from your clipboard next to the current tile. This item shows on dashboard tiles when the dashboard is editable, and is disabled unless the clipboard holds a Langfuse widget.
-- **Duplicate** creates a copy of the widget in the current project.
-- **Download as JSON** exports the widget as a portable file.
-- **Download data as CSV** exports the widget's current query result. This item shows on dashboard tiles and becomes available once the widget has loaded its data.
+Click a query's colored letter badge (`A`, `B`, ...) or its eye icon (**Hide query** / **Show query**) to toggle whether it plots on the chart. Formulas have their own eye icon as well.
 
-The widget library row menu offers the same **Copy to clipboard**, **Duplicate**, and **Download as JSON** actions, plus **Delete**.
+Hiding a query removes it from the chart without deleting it, so formulas can still use its values (hidden queries still run against analytics). Use hidden queries to:
 
-### Copy and paste widgets
+- **Plot formula-only charts:** Hide numerator and denominator queries so only the calculated metric draws. When a formula combines queries with different units (such as USD cost and a count), the editor automatically hides the input queries so the formula renders immediately; click the eye icon if you want them visible again.
+- **Create a Big number formula:** **Big number** requires one visible ungrouped result, so hide `A` and `B` and leave only `A / B` visible.
+- **Compare multiple filtered rates cleanly:** Hide raw per-feature helper queries (`A` through `D`) so only the rate formulas appear on the chart.
 
-Copy a widget, then paste it onto any dashboard with **⌘/Ctrl+V**. The widget is added to the dashboard and scrolled into view. Paste works only when the clipboard holds a Langfuse widget: other clipboard contents are left untouched, and pasting requires edit access to the target dashboard. Because the copied widget carries its full configuration, you can paste it across dashboards, projects, and instances. Filters that do not apply in the target view are dropped, and Langfuse tells you when that happens.
+Clicking items in a rendered chart's legend toggles them only in your current view without changing the saved widget or formula inputs.
 
-### Import and export as JSON
+### 4. Add formulas [#formulas]
 
-Widgets and dashboards use a **versioned JSON format**. A widget exports as `{"$langfuseWidget": true, "version": 1, ...}`, and a dashboard as the matching `{"$langfuseDashboard": true, "version": 1, ...}` envelope with each referenced widget's configuration inlined, so it carries no database IDs. This makes widgets and dashboards portable across projects and instances.
+Select **Add formula** below your queries. Click the **Formula** heading to give it a descriptive name (leaving it blank labels the series with its expression), then enter an expression in the **Formula** field using query letters (`A`, `B`, ...) and operators. Autocomplete suggests available queries, metrics, operators, and parentheses, and renaming a query updates its displayed name without breaking the formula.
 
-- **Export** a widget from its **⋯ menu** with **Download as JSON**.
-- **Import** by dragging a Langfuse widget or dashboard JSON file onto a dashboard. Langfuse validates the file and recreates the widgets in your project. A dashboard file also restores its widget layout. Files that are not Langfuse widget or dashboard exports are rejected.
-
-### Environment filter precedence
-
-A widget can carry its own environment filter. When it does, that filter overrides the dashboard's environment selector for that widget, and only for the environment. Widgets without their own environment filter follow the dashboard's environment selector as usual, along with the rest of the dashboard filter bar. This keeps a widget that is scoped to a specific environment showing data even when the dashboard selector is set to a different one.
-
-## Advanced Features
-
-### Advanced Filtering and Grouping
-
-Create precise data views using Langfuse's powerful filtering capabilities:
-
-- **Metadata Filters**: Filter by custom metadata attached to traces and observations
-- **Time-Based Filters**: Analyze specific time periods or compare time ranges
-- **User Properties**: Segment by user characteristics and behavior patterns
-- **Model Parameters**: Filter by specific model configurations or versions
-- **Tags and Labels**: Use [trace tags](/docs/observability/features/tags) for categorical filtering
-- **Score Thresholds**: Filter by quality score ranges or feedback ratings
-
-### Chart Types and Visualization
-
-Choose the right visualization for your data:
-
-- **Line Charts**: Perfect for tracking trends over time (latency, cost, usage)
-- **Bar Charts**: Compare values across categories (models, users, features)
-- **Time Series**: Monitor real-time metrics with temporal granularity
-- **Pie Charts**: Display proportions of categorical data (e.g., feedback ratings)
-
-### Dynamic Layout and Responsiveness
-
-- **Drag-and-Drop Interface**: Easily rearrange widgets to create logical groupings
-- **Responsive Design**: Dashboards adapt to different screen sizes and devices
-- **Widget Resizing**: Emphasize important metrics with larger visualizations
-- **Grid System**: Maintain clean, organized layouts automatically
-
-### Data Export and Integration
-
-<Video
-  src="https://static.langfuse.com/docs-videos/download%20chart%20data%20as%20csv.mp4"
-  gifStyle
-  aspectRatio={16 / 9}
-  title="Download widget data as CSV"
-  description="Dashboards > Langfuse Cost Dashboard. Open the “⋯” menu of the “Total costs” widget and click “Download data as CSV”."
-/>
-
-Export your dashboard data for further analysis or integration with external tools. See the [Export Data](/docs/api-and-data-platform/overview) guide for comprehensive export options including:
-
-- CSV export of dashboard data
-- Integration with external analytics tools
-- Programmatic access via the [Metrics API](/docs/metrics/features/metrics-api)
-
-### Manage Dashboards via API, CLI, and MCP [#manage-dashboards-via-api]
-
-Beyond the dashboard editor in the UI, you can create and manage dashboards, their tile placements, and reusable widgets programmatically:
-
-- **Public API**: Endpoints under `/api/public/unstable` cover dashboards, placements, and widgets. See the [dashboards](https://api.reference.langfuse.com/#tag/unstabledashboards) and [dashboard widgets](https://api.reference.langfuse.com/#tag/unstabledashboardwidgets) API references.
-- **Langfuse CLI**: The [CLI](/docs/api-and-data-platform/features/cli) picks up these endpoints automatically, so you can keep dashboard definitions in version control and apply them across projects and environments.
-- **MCP server**: The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) exposes the same operations as tools, letting AI agents build and edit dashboards with human-in-the-loop approval for changes. The same tools power [Halo](/docs/api-and-data-platform/features/halo), the Langfuse assistant, in the UI.
+- **Allowed syntax:** `+`, `-`, `*`, `/` (including unary `+` and `-`), numeric literals, and parentheses `(...)` over scalar query metrics. Functions, histogram metrics, and formula-to-formula references are not supported.
+- **Per-bucket evaluation:** Formulas calculate from returned query aggregates, not individual rows. On a time series, each bucket evaluates from that bucket's aggregates: cost per trace divides that bucket's cost by that bucket's distinct traces. Keep the same time range, **Group by** field, and base population filters on numerator and denominator apart from the condition you are measuring. A trace count equals a request count only when your instrumentation creates one trace per request. Missing inputs and division by zero leave a gap rather than zero.
+- **Units and formatting:** Addition and subtraction require compatible units (`USD` plus a count is rejected). Dividing cost (`USD`) or latency (`milliseconds`) by a count automatically preserves currency (`$`) or duration (`ms`, `s`, `min`) formatting. Dividing identical units produces a dimensionless number (shown to at most two decimals, or two significant digits for smaller values); multiply by `100` (such as `(A / B) * 100`) to display a `0`–`100` scale in the editor, or set `"format": "percent"` in MCP or JSON definitions so `0.6` renders as `60%`.
 
 <Callout type="info">
-  These endpoints and MCP tools are **unstable** and may change while the
-  dashboard and widget contract is being finalized.
+A formula cannot perform a second aggregation over individual groups, such as the p90 of per-session total costs. Summing distinct counts across time buckets or averaging percentiles does not produce a whole-period distinct count or percentile; query the whole period instead.
 </Callout>
 
-## Use Cases and Examples
+### 5. Group by breakdowns [#filters-and-breakdowns]
 
-### Production Monitoring Dashboard
+Use **Group by** to split one query by one supported dimension. Available dimensions depend on the **From** data source:
 
-Monitor the health and performance of your LLM application in real-time:
+- **Observations:** common breakdowns include **Model**, **Environment**, **Type**, **Name**, **Level**, **Version**, **Release**, **Tags**, **Trace name**, **Prompt name**, **Tool names**, **Called tool names**, **Cost type**, and **Usage type**, plus high-cardinality fields (**User id**, **Session id**, **Experiment name**, **Experiment dataset id**).
+- **Scores numeric**, **Scores boolean**, **Scores categorical:** **Name**, **Source**, **Data type**, **Environment**, **Trace name**, **Observation name**, **Observation model name**, and the score value field (**Value**, **Boolean value**, or **String value**), plus high-cardinality fields (**User id**, **Session id**, **Id**, **Trace id**, **Observation id**).
+- **Billable units:** **Unit type** and **Environment**.
+- **Score summary:** **Name**, **Source**, and **Data type** (full time range only).
 
-- **Error Rate Tracking**: Monitor failed requests and error patterns
-- **Latency Analysis**: Track P95 and P99 response times across different endpoints
-- **Throughput Monitoring**: Visualize request volume and capacity utilization
-- **Model Performance**: Compare accuracy and quality metrics across model versions
-- **Tool Usage & Latency**: Track how often each external tool (e.g. API calls, database queries) is invoked and its latency
+<Details>
+<Summary>All Group by dimensions by data source</Summary>
 
-### Cost Optimization Dashboard
+| Data source (**From**)                                         | **Group by** dimensions                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Observations**                                               | **Model**, **Environment**, **Type**, **Name**, **Level**, **Version**, **Release**, **Tags**, **Trace name**, **Trace release**, **Trace version**, **Prompt name**, **Prompt version**, **Start time month**, **Tool names**, **Called tool names**, **Cost type**, **Usage type**, **Skill names available**, **Skills names loaded**, **Skill versions available**, **Skill files loaded**, and (high-cardinality) **User id**, **Session id**, **Experiment name**, **Experiment dataset id** |
+| **Scores numeric**, **Scores boolean**, **Scores categorical** | **Name**, **Source**, **Data type**, **Environment**, **Config id**, **Trace name**, **Tags**, **Trace release**, **Trace version**, **Observation name**, **Observation model name**, **Observation prompt name**, **Observation prompt version**, **Timestamp month**, **Timestamp day**, value field (**Value**, **Boolean value**, or **String value**), and (high-cardinality) **User id**, **Session id**, **Id**, **Trace id**, **Observation id**                                          |
+| **Billable units**                                             | **Unit type**, **Environment**                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Score summary**                                              | **Name**, **Source**, **Data type**                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
-Understand and optimize your LLM usage costs:
+</Details>
 
-- **Token Usage Trends**: Track input/output token consumption over time
-- **Cost per User**: Identify high-usage users and optimize pricing strategies
-- **Model Cost Comparison**: Compare costs across different LLM providers and models
-- **Feature Cost Analysis**: Understand which application features drive the highest costs
+**Breakdown limits:**
 
-### Quality and User Experience Dashboard
+- `metadata` keys can filter a query in **Where**, and cannot be used in **Group by**.
+- High-cardinality fields (**User id**, **Session id**, **Experiment name**, **Experiment dataset id**, and score IDs) work in **Group by** on top-N charts (**Bar**, **Top list**, **Pie**, **Table**) with a **Row limit**. On time-series charts (**Line**, **Area**, **Bars over time**), they work only when a filter on that same field bounds it to a small set of values (a single value with `=`, or at most `10` values with `any of`).
 
-Monitor the quality and user satisfaction of your LLM application:
+To compare metadata values or other unsupported breakdowns over time, use separate filtered queries and formulas as shown in [Fields without a breakdown](#fields-without-a-breakdown). For read-path-specific rules and numerical differences, see [Dashboard changes in Langfuse v4](/faq/all/dashboard-changes-in-v4).
 
-- **User Feedback Trends**: Track thumbs up/down ratings and detailed feedback
-- **Score Distribution**: Visualize the distribution of quality scores over time
-- **User Behavior Analysis**: Understand how users interact with different features
-- **A/B Test Results**: Compare quality metrics between different model versions or prompts
+### 6. Editor limits [#editor-limits]
 
-## GitHub Discussions
+- **Queries and formulas:** `1` to `5` queries (`A`–`E`) and up to `5` formulas per chart.
+- **Breakdowns:** `1` **Group by** field per query in the editor (saved **Table** widgets can keep up to `2` breakdown fields).
+- **Formula expressions:** up to `128` tokens, `32` levels of nested parentheses, and `1,024` characters; scalar metrics only, with matching **Group by** fields across inputs.
+- **Chart-type requirements:** **Big number** needs `1` visible ungrouped result; **Histogram** needs `1` visible ungrouped `Histogram` metric (**Bins**: `1`–`100`, default `10`, under **More options**); non-table charts require compatible units across visible series (**Table** displays mixed units and provides **No value**: **Show as Unknown** or **Hide rows** under **More options**).
+- **Row and result caps:** **Row limit** (`1`–`1000`, default `100`) applies to **Bar**, **Top list**, **Pie**, and **Table**; charts return up to `100,000` values.
+- **Markdown widgets:** up to `100,000` characters per widget.
+
+### Fields without a breakdown [#fields-without-a-breakdown]
+
+You can still compare metrics across custom attributes stored in `metadata` (such as feature or tier), or compare specific users or sessions over time, even when that dimension cannot be used in **Group by**.
+
+Add one filtered query per value, hide the raw queries if you only want the calculated rate, and combine them with formulas. For example, to compare cost per observation for two features stored in metadata:
+
+- Query `A` sums **Total cost** and Query `B` counts observations, both filtered with `metadata.feature:checkout`.
+- Query `C` sums **Total cost** and Query `D` counts observations, both filtered with `metadata.feature:billing`.
+- Hide `A` through `D` and plot two formulas: `A / B` for checkout cost per observation, and `C / D` for billing cost per observation.
+
+A chart holds at most five queries and five formulas, and hidden queries still run, so this rate comparison fits two values per chart (and overlapping filters do not add up to a distinct total). Beyond five queries, split additional values across companion widgets. When a new value appears, ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to add and maintain its series on this chart while it fits, or on another widget when it does not, and verify that the filters still match the population you meant.
+
+### Practical widget ideas [#widget-ideas]
+
+Build these directly in the editor using the exact queries and formulas below:
+
+| Widget                                          | Chart type                 | Queries                                                                                                                                                                                                                                                              | Formula and visibility                                                          |
+| ----------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Cost per trace over time**                    | **Line**                   | `A`: **Observations**, `Sum` of **Total cost** (`sum(totalCost)`). `B`: **Observations**, `Uniq` of **Trace id** (`uniq(traceId)`).                                                                                                                                  | `A / B` (hide `A` and `B`; formats as `$`)                                      |
+| **Error rate over time**                        | **Line** or **Big number** | `A`: **Observations**, `Where` `level:ERROR`, **Count**. `B`: **Observations**, **Count**.                                                                                                                                                                           | `A / B` or `(A / B) * 100` (hide `A` and `B`)                                   |
+| **Successful observations**                     | **Line**                   | `A`: **Observations**, **Count**. `B`: **Observations**, `Where` `level:ERROR`, **Count**.                                                                                                                                                                           | `A - B` (keep `A`, `B`, and formula visible or hide inputs)                     |
+| **Cost per user or session**                    | **Line** or **Big number** | `A`: **Observations**, `Sum` of **Total cost**. `B`: **Observations**, `Uniq` of **Unique user ids** (or **Unique session ids**).                                                                                                                                    | `A / B` (hide `A` and `B`; formats as `$`)                                      |
+| **Tokens per observation**                      | **Line**                   | `A`: **Observations**, `Sum` of **Total tokens** (`sum(totalTokens)`). `B`: **Observations**, **Count**.                                                                                                                                                             | `A / B` (hide `A` and `B`)                                                      |
+| **Score pass rate**                             | **Line**                   | **Boolean score:** single query on **Scores boolean**, `Avg` of **Value** (no formula needed). **Numeric or categorical score:** `A` = **Count** of passing scores (for example, `value >= 0.8` or a pass label), `B` = **Count** of all scores for that score name. | Single query for boolean; `A / B` (hide `A` and `B`) for numeric or categorical |
+| **Per-feature cost per observation (metadata)** | **Line**                   | `A` (`Sum` of **Total cost**) and `B` (**Count**) with `metadata.feature:checkout`; `C` (`Sum` of **Total cost**) and `D` (**Count**) with `metadata.feature:billing`.                                                                                               | `A / B` (Checkout) and `C / D` (Billing); hide `A` through `D`                  |
+
+## Build and maintain dashboards with AI [#ai]
+
+Delegate dashboard creation and ongoing upkeep to an agent instead of hand-configuring filters or fixing charts one by one after instrumentation changes.
+
+Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) (from the side panel, **New dashboard**, or **Add widget**) or an agent connected to the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to create a dashboard from your project's data:
+
+> Build a production dashboard for our support agent over the last seven days. Show request volume, total cost, cost per trace over time, error rate, and p95 latency. Add Markdown explaining the populations and formulas.
+
+Give the agent the scope and the questions you want to answer. It inspects actual observation names, metadata keys, and score fields, builds queries, formulas, and Markdown notes, and arranges the layout. Halo waits for your approval before saving. For fields that do not support **Group by**, ask it to maintain one filtered series per value as in [Fields without a breakdown](#fields-without-a-breakdown).
+
+When your tracing or metadata values change, ask the agent to update the existing dashboard:
+
+> We renamed the retrieval step and added `metadata.feature:returns`. Check which widgets in our production dashboard are affected, update their filters, add a series for `returns` cost per observation, and verify that the charts match the intended population.
+
+Use MCP for automated or coding-agent dashboard maintenance: its `getDashboardWidgetGuide` tool returns the current schema, executable examples, and query limits. See [Dashboard tools and APIs](#manage-dashboards-via-api) for how MCP compares with REST and the CLI.
+
+## Home and curated dashboards [#home-dashboard]
+
+Give everyone in your project a shared landing dashboard and start from prebuilt views instead of an empty grid. Langfuse-managed dashboards (Home, Latency, Cost, Usage, and Agent) provide charts for traffic, costs, token usage, latency, scores, tool calls, and [billable units](/docs/administration/billable-units#project-usage), with Markdown explaining their sections.
+
+On Home, open the dashboard selector to preview another dashboard, then select **Set default** to make it the Home dashboard for everyone in the project (or select **Use as Home** from any dashboard's menu).
+
+Existing custom dashboards remain available. When you edit an older tabbed Home card, Langfuse offers to convert it into separate editable charts, one per tab. Review the conversion before continuing; the replacement charts are inserted at the original card's position and in rows below it.
+
+## Manage and share widgets [#manage-widgets]
+
+Reuse one chart across multiple dashboards or move working widgets between projects and instances without rebuilding them.
+
+A saved widget can appear in more than one dashboard. Editing it updates every placement that references it; duplicate it first when you want an independent variation.
+
+Copy a chart or Markdown widget from its menu and press **⌘/Ctrl+V** to paste it into any dashboard you can edit, including in another project or instance. Charts also let you duplicate, export as JSON or CSV, inspect result rows (**View result data**), and open the underlying observations or scores table (**Explore source records**).
+
+### Import and export [#import-export]
+
+Select **Download as JSON** in a widget's menu to export a widget, and drop a Langfuse widget or dashboard JSON file onto a dashboard to import it.
+
+Exports use a versioned file envelope, separate from the widget definition's schema version. Exported multi-query and Markdown widgets use widget file version `2` with `definition.schemaVersion: 1`; classic widget exports use file version `1`. Use files produced by Langfuse rather than constructing the clipboard format yourself.
+
+### Environment filter precedence [#environment-filter-precedence]
+
+An explicit environment filter in a query overrides the dashboard's environment selector for that query. Queries without an environment filter follow the dashboard selector. Other dashboard filters still apply.
+
+## Dashboard tools and APIs [#manage-dashboards-via-api]
+
+Choose the interface that matches the work:
+
+| Interface                                                                           | Use it for                                                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [Halo](/docs/api-and-data-platform/features/halo#dashboards)                        | Creating and updating charts, formulas, Markdown, and layouts with in-app approval          |
+| [MCP](/docs/api-and-data-platform/features/mcp-server#dashboards)                   | Agent-driven dashboard creation and maintenance with the current widget definition contract |
+| [Dashboard REST API](https://api.reference.langfuse.com/#tag/unstabledashboards)    | Dashboard records and widget placements                                                     |
+| [Widget REST API](https://api.reference.langfuse.com/#tag/unstabledashboardwidgets) | Reading widgets and creating or updating classic single-query widgets                       |
+| [Metrics API](/docs/metrics/features/metrics-api)                                   | Querying aggregates for your own reporting; it does not save dashboards                     |
+
+The [CLI](/docs/api-and-data-platform/features/cli) follows the REST API contracts. REST widget create and update requests do not accept the multi-query or Markdown `definition` field. Use the UI or MCP to author those widgets. REST reads include their definition.
+
+<Callout type="warning">
+**Saving a classic widget upgrades its format.** Editing and saving a classic widget in the UI, even just changing its name, gives it a saved definition. Subsequent classic REST updates return `409` instead of overwriting that definition. If an automation updates the widget through REST or the CLI, switch it to MCP before saving the widget in the editor.
+</Callout>
+
+The definition's `schemaVersion` identifies the complete widget format; `kind` distinguishes `multiQuery` and `markdown`. A widget's `revision` identifies its latest saved edit. MCP updates require the current `expectedRevision` and complete definition; fetch the widget again if an update conflicts.
+
+<Callout type="info">
+Dashboard and widget REST endpoints under `/api/public/unstable` remain unstable. Multi-query widgets do not make these programmatic contracts stable. For executable examples and the current schema, call `getDashboardWidgetGuide` or consult the [MCP Reference](https://mcp.reference.langfuse.com).
+</Callout>
+
+## GitHub discussions
 
 import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
 

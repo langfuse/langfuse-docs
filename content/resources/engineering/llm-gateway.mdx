@@ -55,7 +55,8 @@ The strongest signals that a gateway earns its operational cost:
    an unmaintained routing library. A gateway makes it configuration.
 2. **Reliability requirements above a single provider's SLA.** Provider outages happen;
    failover across providers is the standard mitigation, and it belongs in infrastructure
-   rather than application code.
+   rather than application code. See [how to fall back to another LLM
+   provider](/resources/engineering/llm-provider-fallback).
 3. **Many teams calling LLMs.** Central key custody, per-team budgets, and one place to
    enforce policy beat distributing provider keys across dozens of services.
 4. **Developer tooling at scale.** Routing coding agents and internal tools through a
@@ -76,7 +77,7 @@ LiteLLM, and Portkey rows updated November 2026; capabilities move fast, check t
 
 | Gateway                                                                | Model                                      | Notable traits                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Langfuse AI Gateway](/docs/gateway/overview) (beta)                   | Open source; Langfuse Cloud or self-hosted | Native OpenAI and Anthropic APIs across [many providers](/docs/gateway/features/models#supported-providers); every call becomes a Langfuse trace; per-user keys; model access policies and per-key restrictions |
+| [Langfuse AI Gateway](/docs/gateway/overview)                          | Open source; Langfuse Cloud or self-hosted | Native OpenAI and Anthropic APIs across [many providers](/docs/gateway/features/models#supported-providers); every call becomes a Langfuse trace; per-user keys; model access policies and per-key restrictions |
 | [LiteLLM](https://github.com/BerriAI/litellm)                          | Open source; Python SDK + proxy server     | Calls 100+ LLM APIs in OpenAI format; virtual keys with budgets; a common self-hosted choice                                                                                                                    |
 | [OpenRouter](https://openrouter.ai/)                                   | Hosted                                     | OpenAI-compatible API over 280+ models and providers; per-request provider routing                                                                                                                              |
 | [Portkey](https://portkey.ai/)                                         | Hosted + self-host options                 | Unified API with routing, guardrails, and caching; part of Palo Alto Networks Prisma AIRS since May 2026                                                                                                        |
@@ -91,7 +92,7 @@ like LiteLLM for VPC-only environments, a hosted one when operating it is undesi
 depth of policy do you need (budgets, guardrails, audit)? And what does it do to latency and
 availability on your critical path?
 
-To run a gateway in your own infrastructure, see [self-host an open source AI gateway](/resources/engineering/self-hosted-ai-gateway).
+To run a gateway in your own infrastructure, see [self-host an open source AI gateway](/resources/engineering/self-hosted-ai-gateway). For side-by-side comparisons, see [open source LLM gateways](/resources/engineering/open-source-llm-gateways) and the alternatives to [LiteLLM](/resources/engineering/litellm-alternatives), [OpenRouter](/resources/engineering/openrouter-alternatives), and [Portkey](/resources/engineering/portkey-alternatives).
 
 ## Gateways and observability are different layers [#gateway-vs-observability]
 
@@ -132,6 +133,10 @@ calls of a complex agent, with the SDKs or [OpenTelemetry](/integrations/native/
 distributed tracing merges both into the same trace. See [AI gateway vs SDK
 tracing](/resources/engineering/ai-gateway-vs-sdk-tracing).
 
+<Frame fullWidth>
+  ![Session view in Langfuse of a Codex conversation recorded through the AI Gateway, with messages, tool calls, tokens, and cost](/images/docs/ai-gateway/tracing-session.png)
+</Frame>
+
 Common uses of the Langfuse AI Gateway:
 
 - [Coding agent cost tracking](/resources/engineering/coding-agent-cost-tracking) for Claude
@@ -143,11 +148,11 @@ Common uses of the Langfuse AI Gateway:
 - [Tracing an app without code changes](/resources/engineering/trace-llm-app-without-code-changes).
 
 <Callout type="info">
-  The Langfuse AI Gateway is in public beta. It serves the native OpenAI Responses, OpenAI
+  The Langfuse AI Gateway serves the native OpenAI Responses, OpenAI
   Chat Completions, and Anthropic Messages APIs for its [supported
   providers](/docs/gateway/features/models#supported-providers), and doesn't
   translate between them. Retries,
-  fallbacks, caching, and guardrails are not available yet. See the [known
+  fallbacks, and caching are not available yet. See the [known
   limitations](/faq/all/ai-gateway-known-limitations).
 </Callout>
 
@@ -168,7 +173,7 @@ whole company, and some API gateway vendors use it for AI plugins on their exist
 <Summary>Is Langfuse an LLM gateway?</Summary>
 
 Yes. Langfuse is an [LLM observability and evaluation platform](/docs), and it also offers
-the [Langfuse AI Gateway](/docs/gateway/overview) (public beta). Point an application or
+the [Langfuse AI Gateway](/docs/gateway/overview). Point an application or
 coding agent at the gateway instead of OpenAI or Anthropic, and every call is traced in
 Langfuse with cost per user, key, and model. The gateway is optional: Langfuse tracing also
 works with direct provider calls and with any other gateway on this page.

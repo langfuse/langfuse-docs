@@ -30,13 +30,15 @@ This page covers concepts and workflows. For the complete request and response c
 - OpenAPI spec: https://cloud.langfuse.com/generated/api/openapi.yml (includes the [organization-scoped endpoints](/docs/administration/scim-and-org-api); the self-hosted [Instance Management API](/self-hosting/administration/instance-management-api) has its own spec: https://cloud.langfuse.com/generated/organizations-api/openapi.yml)
 - Self-hosted: every instance running Langfuse v4.36.0 or later serves its own spec at `/api/openapi.yaml` and an interactive reference at `/api/docs`
 
+For dashboard automation, see [Dashboard tools and APIs](/docs/metrics/features/custom-dashboards#manage-dashboards-via-api). REST manages dashboards, placements, and classic single-query widgets; use the UI or [MCP](/docs/api-and-data-platform/features/mcp-server#dashboards) to create or edit multi-query and Markdown widgets.
+
 ## Quickstart [#quickstart]
 
 <Steps>
 
 ### Obtain credentials [#authentication]
 
-The public and secret keys are available in the Langfuse project settings.
+Create an API key in the Langfuse project settings. Send its secret key as a Bearer token and the project ID in the `langfuse-project-id` header.
 
 ### Select the regional base URL [#base-urls]
 
@@ -84,7 +86,9 @@ https://hipaa.cloud.langfuse.com/api/public
 Example:
 
 ```bash
-curl -u public-key:secret-key https://cloud.langfuse.com/api/public/projects
+curl -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
+  https://cloud.langfuse.com/api/public/projects
 ```
 
 ### Understand the result
@@ -249,7 +253,7 @@ LangfuseClient client = LangfuseClient.builder()
   // .url("https://jp.cloud.langfuse.com") // 🇯🇵 Japan
   // .url("https://hipaa.cloud.langfuse.com") // ⚕️ HIPAA
   // .url("http://localhost:3000") // 🏠 Local deployment
-  .credentials("pk-lf-...", "sk-lf-...")
+  .credentials("<your-project-id>", "sk-lf-...")
   .build();
 
 try {
@@ -417,7 +421,8 @@ There is no fixed `tags` parameter: filter tags with `{"type":"arrayOptions","co
 
 ```bash
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations" \
   --data-urlencode 'fromStartTime=2025-12-15T00:00:00Z' \
   --data-urlencode 'toStartTime=2025-12-16T00:00:00Z' \
@@ -452,13 +457,15 @@ Get observations for a specific trace, then paginate with the returned cursor:
 ```bash
 # Fetch a page for one trace
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?fields=core,basic,usage&traceId=your-trace-id&limit=100"
 
 # Response includes: "meta": { "cursor": "eyJsYXN0..." }
 # Pass it back to fetch the next page
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?fields=core,basic,usage&traceId=your-trace-id&limit=100&cursor=eyJsYXN0..."
 ```
 
@@ -466,7 +473,8 @@ Filter for logical roots with the first-class query parameter:
 
 ```bash
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?isRootObservation=true&fromStartTime=2025-12-15T00:00:00Z&toStartTime=2025-12-16T00:00:00Z"
 ```
 
@@ -554,7 +562,8 @@ Pull failing evals within a numeric range:
 
 ```bash
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v3/scores?name=hallucination,toxicity&dataType=NUMERIC&valueMax=0.5"
 ```
 
@@ -562,7 +571,8 @@ Get scores for specific traces, including what they are attached to:
 
 ```bash
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v3/scores?traceId=trace-1,trace-2&fields=details,subject"
 ```
 
