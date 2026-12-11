@@ -6,7 +6,7 @@
 2. a visual + any link to a demo if relevant
 3. Getting Started section that links to typical things users to first to get started with this product area
 
-Leave anything that doesn't help the reader see that value, such as request formats, credentials, limitations, availability, pricing, and lists of next steps, to deeper pages. Every thing on this page really needs to earn its place.
+Leave anything that doesn't help the reader see that value, such as request formats, credentials, limitations, availability, pricing, and lists of next steps, to deeper pages. Every thing on this page really needs to earn its place: keep it to at most five value points, each followed by one short sentence that links to the feature pages.
 
 ## Concepts page structure + content [#concepts-pages]
 
