@@ -19,7 +19,7 @@
 ### Duplication
 
 - Search the existing docs before you treat an addition as new.
-- Fail a duplicate procedure/reference list/explanation. These should be replaced by a short description linking to the page owning that item instead.
+- Fail a duplicate procedure/reference list/explanation. These should be replaced by a short description linking to the page owning that item instead. A warning that stops readers from losing money or data may repeat where they take that action.
 - A snippet that is the same block on many pages, should be a shared component, such as `components-mdx/env-python.mdx`.
 
 ### Place
