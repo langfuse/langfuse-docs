@@ -2059,6 +2059,125 @@ test("useFunctionalConsent starts unknown, re-reads on CookieYes events, and fol
   }
 });
 
+test("ConsentWithdrawalReload reloads once when analytics or advertisement goes from granted to denied, not on grants or the first update", async () => {
+  const documentListeners = new Map();
+  let reloads = 0;
+  const fetched = [];
+  const state = { analytics: "unknown", advertisement: "unknown" };
+  const realFetch = (input, init) => {
+    fetched.push({ input, keepalive: init?.keepalive === true });
+    return Promise.resolve("ok");
+  };
+  globalThis.document = {
+    addEventListener: (type, fn) => documentListeners.set(type, fn),
+    removeEventListener: (type) => documentListeners.delete(type),
+  };
+  const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "navigator",
+  );
+  const fakeNavigator = { sendBeacon: () => true };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: fakeNavigator,
+  });
+  globalThis.window = {
+    fetch: realFetch,
+    location: {
+      reload: () => {
+        reloads += 1;
+      },
+    },
+  };
+  const mount = () => {
+    let cleanup;
+    const mod = load(
+      compile("components/analytics/ConsentWithdrawalReload.tsx"),
+      (name) => {
+        if (name === "react") {
+          return {
+            useEffect: (fn) => {
+              cleanup = fn();
+            },
+          };
+        }
+        if (name === "@/lib/cookie-consent") {
+          return {
+            readAnalyticsConsent: () => state.analytics,
+            readAdvertisementConsent: () => state.advertisement,
+          };
+        }
+        throw Error(name);
+      },
+    );
+    assert.equal(mod.ConsentWithdrawalReload(), null);
+    return cleanup;
+  };
+  const update = (next) => {
+    Object.assign(state, next);
+    documentListeners.get("cookieyes_consent_update")();
+  };
+
+  try {
+    // First visit: defaults, Accept, Reject.
+    let cleanup = mount();
+    update({});
+    update({ analytics: "granted", advertisement: "granted" });
+    assert.equal(reloads, 0, "Expected no reload on a grant");
+    assert.equal(navigator.sendBeacon("https://example.com"), true);
+    update({ analytics: "denied" });
+    assert.equal(reloads, 1);
+
+    // Requests that could outlive the page are refused; others still work.
+    assert.equal(navigator.sendBeacon("https://api.cr-relay.com/e"), false);
+    await assert.rejects(
+      window.fetch("https://api.cr-relay.com/e", { keepalive: true }),
+    );
+    assert.equal(await window.fetch("/api/x"), "ok");
+    assert.deepEqual(fetched, [{ input: "/api/x", keepalive: false }]);
+
+    update({ advertisement: "denied" });
+    assert.equal(reloads, 1, "Expected a single reload");
+    cleanup();
+    assert.equal(documentListeners.size, 0);
+
+    // The first update of a page only sets the baseline, even when it denies
+    // a category the stored cookie had granted.
+    reloads = 0;
+    Object.assign(state, { analytics: "granted", advertisement: "granted" });
+    cleanup = mount();
+    update({ analytics: "denied", advertisement: "denied" });
+    assert.equal(reloads, 0, "Expected no reload on the first update");
+    update({ analytics: "granted" });
+    update({ analytics: "granted" });
+    assert.equal(reloads, 0);
+    update({ advertisement: "granted" });
+    update({ advertisement: "denied" });
+    assert.equal(
+      reloads,
+      1,
+      "Expected a reload when advertisement is withdrawn",
+    );
+    cleanup();
+
+    // "unknown" is not a withdrawal.
+    reloads = 0;
+    cleanup = mount();
+    update({ analytics: "granted", advertisement: "granted" });
+    update({ analytics: "unknown", advertisement: "unknown" });
+    assert.equal(reloads, 0);
+    cleanup();
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+    if (navigatorDescriptor) {
+      Object.defineProperty(globalThis, "navigator", navigatorDescriptor);
+    } else {
+      delete globalThis.navigator;
+    }
+  }
+});
+
 function collectElements(node, out = []) {
   if (Array.isArray(node)) {
     for (const child of node) collectElements(child, out);

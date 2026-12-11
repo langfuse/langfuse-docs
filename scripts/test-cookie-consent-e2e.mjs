@@ -568,6 +568,18 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
       return;
     }
 
+    if (
+      parsed.hostname === "cdn.cr-relay.com" &&
+      parsed.pathname.endsWith("/signals.js")
+    ) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: COMMON_ROOM_SIGNALS_STUB,
+      });
+      return;
+    }
+
     // Stub all remaining non-local third-party requests so tests are
     // deterministic and never reach external services.
     const isScript =
@@ -967,11 +979,32 @@ const FIRST_VISIT_WITH_PREFERENCES_CONTEXT = {
 // browser sends Global Privacy Control, with no user action either way. The
 // opt-out panel has no category toggles; `revisitCkyConsent()` opens it.
 // The cookie's `consent:` flag is the inverse of the categories, as written by
-// the real script.
+// the real script. After an opt-out in the panel (`action:yes` in the cookie),
+// it reads the stored choice and fires no consent update, like the real script.
 function optOutCookieYesScript({ gpc }) {
   const flag = gpc ? "no" : "yes";
   return `(() => {
   const optional = ["functional", "analytics", "performance", "advertisement", "other"];
+  window.__ckyRevisits = 0;
+  window.revisitCkyConsent = () => {
+    window.__ckyRevisits += 1;
+  };
+  const stored = document.cookie.split("; ").find((c) => c.startsWith("cookieyes-consent="));
+  if (stored && stored.includes("action:yes")) {
+    const categories = Object.fromEntries([
+      ["necessary", true],
+      ...optional.map((category) => [category, stored.includes(category + ":yes")]),
+    ]);
+    window.getCkyConsent = () => ({
+      activeLaw: "ccpa",
+      categories,
+      isUserActionCompleted: true,
+    });
+    window.__ckyConsentModeUpdate(categories);
+    window.__ckyBannerLoadedAt = Date.now();
+    document.dispatchEvent(new CustomEvent("cookieyes_banner_load"));
+    return;
+  }
   const categories = Object.fromEntries([
     ["necessary", true],
     ...optional.map((category) => [category, ${!gpc}]),
@@ -982,10 +1015,6 @@ function optOutCookieYesScript({ gpc }) {
     categories,
     isUserActionCompleted: false,
   });
-  window.__ckyRevisits = 0;
-  window.revisitCkyConsent = () => {
-    window.__ckyRevisits += 1;
-  };
   window.__ckyConsentModeUpdate(categories);
   window.__ckyBannerLoadedAt = Date.now();
   document.dispatchEvent(
@@ -998,6 +1027,57 @@ function optOutCookieYesScript({ gpc }) {
   );
   document.dispatchEvent(new CustomEvent("cookieyes_banner_load"));
 })();`;
+}
+
+// Stub for Common Room's signals.js that sends to its API host on load, on
+// `signals.page()`, and when the page closes, so a script that keeps running
+// after a withdrawal shows up as a request to api.cr-relay.com. Playwright
+// does not see requests sent while a document unloads, so the page-close
+// handler also counts the beacons the browser accepted in sessionStorage,
+// which survives a reload.
+const COMMON_ROOM_SIGNALS_STUB = `(() => {
+  const apiHost = (window.signals && window.signals._opts && window.signals._opts.apiHost) || "https://api.cr-relay.com";
+  const send = (type) =>
+    fetch(apiHost + "/e2e/" + type, { method: "POST", mode: "no-cors", keepalive: true, body: "{}" });
+  window.signals.page = () => send("page");
+  window.signals.identify = () => send("identify");
+  window.signals.form = () => {};
+  send("page");
+  window.addEventListener("pagehide", () => {
+    if (!navigator.sendBeacon(apiHost + "/e2e/pagehide", "{}")) return;
+    const sent = Number(sessionStorage.getItem("e2e_common_room_beacons") || 0);
+    sessionStorage.setItem("e2e_common_room_beacons", String(sent + 1));
+  });
+})();`;
+
+const readCommonRoomBeacons = (page) =>
+  page.evaluate(() =>
+    Number(sessionStorage.getItem("e2e_common_room_beacons") || 0),
+  );
+
+function commonRoomApiRequests(requestedUrls) {
+  return requestedUrls.filter((u) => isHostOrSubdomain(u, "api.cr-relay.com"));
+}
+
+// Runs `action`, which must make the page reload, and waits for the reload.
+async function expectReload(page, action, label) {
+  await page.evaluate(() => {
+    window.__e2eBeforeReload = true;
+  });
+  const navigated = page.waitForEvent("framenavigated", {
+    predicate: (frame) => frame === page.mainFrame(),
+    timeout: 10_000,
+  });
+  await action().catch((err) => {
+    if (!/Execution context was destroyed/.test(err.message)) throw err;
+  });
+  await navigated;
+  await page.waitForLoadState("load");
+  assert.equal(
+    await page.evaluate(() => window.__e2eBeforeReload),
+    undefined,
+    `Expected the page to reload (${label})`,
+  );
 }
 
 // Scripts the ad and analytics gates load once their category is granted.
@@ -2076,6 +2156,69 @@ function consentScenarios(browser, baseUrl) {
         await context.close();
       }
     },
+
+    // 7b. Grant, then withdraw on the same page: the page reloads once, and
+    // Common Room sends nothing after the withdrawal, not even on page close.
+    async () => {
+      const { context, page, requestedUrls } = await createIsolatedContext(
+        browser,
+        baseUrl,
+        FIRST_VISIT_CONTEXT,
+      );
+      try {
+        await page.goto(`${baseUrl}/docs`, { waitUntil: "load" });
+        await waitForCookieYesFirstVisitEvents(page);
+        await page.evaluate(() => {
+          window.__e2eBeforeGrant = true;
+        });
+        await dispatchConsentUpdate(page, { analytics: true });
+        const commonRoomSent = await waitForCondition(
+          () => commonRoomApiRequests(requestedUrls).length > 0,
+          10_000,
+        );
+        assert.ok(
+          commonRoomSent,
+          `Expected Common Room to send after the grant, got: ${JSON.stringify(requestedUrls)}`,
+        );
+        assert.equal(
+          await page.evaluate(() => window.__e2eBeforeGrant),
+          true,
+          "Expected no reload on the first consent update or on a grant",
+        );
+
+        const withdrawnAt = requestedUrls.length;
+        await expectReload(
+          page,
+          () => dispatchConsentUpdate(page, { analytics: false }),
+          "withdraw analytics",
+        );
+        assert.equal(
+          await readCommonRoomBeacons(page),
+          0,
+          "Expected no Common Room beacon while the page reloads",
+        );
+        await navigateDocsLink(page);
+        await page.evaluate(() => {
+          window.dispatchEvent(new PageTransitionEvent("pagehide"));
+        });
+        await page.waitForTimeout(1_500);
+
+        const afterWithdrawal = requestedUrls.slice(withdrawnAt);
+        assert.deepEqual(
+          commonRoomApiRequests(afterWithdrawal),
+          [],
+          "Expected no Common Room requests after the withdrawal",
+        );
+        assert.deepEqual(
+          requestedGatedVendors(afterWithdrawal),
+          [],
+          "Expected no ad or analytics vendor to load after the withdrawal",
+        );
+        console.log("PASS: withdraw after granting on the same page reloads");
+      } finally {
+        await context.close();
+      }
+    },
   ];
 }
 
@@ -2453,50 +2596,61 @@ function optOutScenarios(browser, baseUrl) {
           assert.ok(storage.cookies.includes(POSTHOG_COOKIE_NAME));
           console.log(`PASS: ${label}, gcd (${gcd})`);
 
-          // "Do Not Sell or Share" in the opt-out panel turns every category off
-          await page.evaluate(() => {
-            const optional = [
-              "functional",
-              "analytics",
-              "performance",
-              "advertisement",
-              "other",
-            ];
-            const categories = Object.fromEntries([
-              ["necessary", true],
-              ...optional.map((category) => [category, false]),
-            ]);
-            window.getCkyConsent = () => ({
-              activeLaw: "ccpa",
-              categories,
-              isUserActionCompleted: true,
-            });
-            document.cookie = `cookieyes-consent=consentid:test,consent:no,action:yes,necessary:yes,${optional.map((category) => `${category}:no`).join(",")}; path=/`;
-            window.__ckyConsentModeUpdate(categories);
-            document.dispatchEvent(
-              new CustomEvent("cookieyes_consent_update", {
-                detail: { accepted: ["necessary"], rejected: optional },
+          // "Do Not Sell or Share" in the opt-out panel turns every category off,
+          // which reloads the page.
+          const beforeOptOut = capturedEvents.length;
+          const requestsBeforeOptOut = requestedUrls.length;
+          await expectReload(
+            page,
+            () =>
+              page.evaluate(() => {
+                const optional = [
+                  "functional",
+                  "analytics",
+                  "performance",
+                  "advertisement",
+                  "other",
+                ];
+                const categories = Object.fromEntries([
+                  ["necessary", true],
+                  ...optional.map((category) => [category, false]),
+                ]);
+                window.getCkyConsent = () => ({
+                  activeLaw: "ccpa",
+                  categories,
+                  isUserActionCompleted: true,
+                });
+                document.cookie = `cookieyes-consent=consentid:test,consent:no,action:yes,necessary:yes,${optional.map((category) => `${category}:no`).join(",")}; path=/`;
+                window.__ckyConsentModeUpdate(categories);
+                document.dispatchEvent(
+                  new CustomEvent("cookieyes_consent_update", {
+                    detail: { accepted: ["necessary"], rejected: optional },
+                  }),
+                );
               }),
-            );
-          });
+            `opt-out in the panel (${embedPage.label})`,
+          );
 
           const region = embedRegion(page, embedPage);
           await region.waitFor({ state: "visible", timeout: 5_000 });
           assert.equal(
             await page.locator(embedPage.iframeSelector).count(),
             0,
-            `Expected the ${embedPage.provider} iframe to unmount after opting out`,
+            `Expected no ${embedPage.provider} iframe after opting out`,
           );
-          const buttons = region.getByRole("button");
-          assert.deepEqual(await buttons.allTextContents(), [
-            "Cookie settings",
-          ]);
           await region
             .getByText(
               "To show it here, turn off Do Not Sell or Share in Cookie settings.",
               { exact: false },
             )
-            .waitFor({ state: "visible", timeout: 5_000 });
+            .waitFor({
+              state: "visible",
+              timeout: 10_000 + COOKIEYES_DELAY_MS,
+            });
+          const buttons = region.getByRole("button");
+          assert.deepEqual(await buttons.allTextContents(), [
+            "Cookie settings",
+          ]);
           await buttons.first().click();
           const opened = await waitForCondition(
             () => page.evaluate(() => window.__ckyRevisits === 1),
@@ -2510,6 +2664,26 @@ function optOutScenarios(browser, baseUrl) {
           await assertNoPostHogStorage(page, `after opting out (${label})`, {
             checkWrites: false,
           });
+          const gotReloadPageview = await waitForCondition(
+            () =>
+              capturedEvents
+                .slice(beforeOptOut)
+                .some((ev) => ev.event === "$pageview"),
+            6_000,
+          );
+          assert.ok(
+            gotReloadPageview,
+            `Expected a $pageview for the reloaded page after opting out`,
+          );
+          const reloadPageviews = capturedEvents.slice(beforeOptOut);
+          assert.equal(reloadPageviews.length, 1);
+          assert.equal(reloadPageviews[0].cookieless, true);
+          assert.equal(reloadPageviews[0].pathname, embedPage.path);
+          assert.deepEqual(
+            requestedGatedVendors(requestedUrls.slice(requestsBeforeOptOut)),
+            [],
+            `Expected no ad or analytics vendor to load after opting out`,
+          );
           const beforeNav = capturedEvents.length;
           const nextPathname = await navigateDocsLink(page);
           const gotNext = await waitForCondition(
