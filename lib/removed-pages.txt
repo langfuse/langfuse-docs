@@ -1,0 +1,17 @@
+# Allowlist of intentionally removed pages for scripts/check-sitemap-links.js.
+#
+# When to add a path:
+# Add a path only when intentionally removing a live page without adding a
+# redirect in lib/redirects.js. Additions require @langfuse/maintainers
+# approval via .github/CODEOWNERS.
+#
+# Format:
+# - One exact path per line (no globs or prefixes), e.g. /handbook/perks-and-pay
+# - Must start with "/", with no host, no trailing slash, and no duplicates
+# - Blank lines and "#" comment lines are allowed
+#
+# Lifecycle:
+# - Entries stay here as permanent tombstones even after leaving the live sitemap.
+# - The sitemap check requests every listed path against the local build and fails
+#   if it resolves again (2xx, including after a redirect). If a new route or
+#   redirect is added on a listed path, remove the entry from this file.
