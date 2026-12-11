@@ -1,0 +1,115 @@
+---
+title: Observability for Locus with Langfuse
+sidebarTitle: Locus
+logo: /images/integrations/locus_icon.svg
+description: Trace Locus agents with Langfuse via OpenTelemetry. Capture agent runs, model calls, tool calls and token usage.
+---
+
+# Observability for Locus with Langfuse
+
+This guide shows you how to trace a **Locus** agent with **Langfuse**. Each agent run becomes one trace with its model calls, tool calls and token usage.
+
+> **What is Locus?** [Locus](https://locusagents.ai) (`locus-sdk`) is an open-source Python SDK from Oracle for building AI agents. It has one `Agent` class, multi-agent patterns from pipelines to A2A, a policy gate in front of consequential tool calls, and model support for OCI Generative AI, OpenAI, Anthropic and OpenAI-compatible servers.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source AI engineering platform. It provides tracing, debugging, evaluation, and monitoring capabilities for AI agents and LLM applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+Locus emits OpenTelemetry spans named per the [GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) through its `TelemetryHook`. The Langfuse SDK exports them, and Langfuse maps each `chat` span to a generation with its model and token usage.
+
+## Get Started
+
+<Steps>
+
+### Install dependencies
+
+```bash
+pip install "locus-sdk[openai,telemetry]" langfuse
+```
+
+### Set environment variables
+
+Get your API keys from your [Langfuse project settings](https://cloud.langfuse.com/project/~/settings/api-keys), and set the key for your model provider.
+
+```python
+import os
+
+os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..."
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
+os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"  # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+os.environ["OPENAI_API_KEY"] = "sk-proj-..."
+```
+
+### Initialize the Langfuse client
+
+Create the client before you construct the agent. The client's default filter exports only spans with `gen_ai.*` attributes, which would drop the `locus.iteration` span that sits between a run and its model and tool calls. Add the Locus instrumentation scope so the full tree is exported:
+
+```python
+from langfuse import Langfuse
+from langfuse.span_filter import is_default_export_span
+
+langfuse = Langfuse(
+    should_export_span=lambda span: is_default_export_span(span)
+    or (
+        span.instrumentation_scope is not None
+        and span.instrumentation_scope.name == "locus.hooks.telemetry"
+    )
+)
+```
+
+### Run a Locus agent
+
+Add `TelemetryHook` to the agent. `record_arguments` and `record_results` attach tool inputs and outputs to the tool spans; they are off by default because tool data can contain personal information.
+
+```python
+from locus.agent import Agent
+from locus.hooks.builtin import TelemetryHook
+from locus.tools import tool
+
+
+@tool
+def lookup_order(order_id: str) -> str:
+    """Look up the status of an order."""
+    return f"Order {order_id} shipped yesterday."
+
+
+agent = Agent(
+    model="openai:gpt-5.5",
+    name="support-agent",
+    system_prompt="You answer questions about orders. Use lookup_order.",
+    tools=[lookup_order],
+    hooks=[TelemetryHook(record_arguments=True, record_results=True)],
+)
+
+result = agent.run_sync("Where is order ord-4821?")
+print(result.message)
+
+langfuse.flush()
+```
+
+`langfuse.flush()` sends buffered spans before a short script exits. A long-running server doesn't need it.
+
+### View the trace in Langfuse
+
+Open [Tracing](https://cloud.langfuse.com/project/~/traces) in your Langfuse project and find the `invoke_agent support-agent` trace. Each `locus.iteration` holds one `chat` generation with the model and token usage, followed by the tools that call asked for: here `lookup_order`, with the tool's input and output.
+
+<Frame>
+  ![A Locus support agent in Langfuse: two iterations, each with a chat generation and its token usage, and the lookup_order tool call with its input and output](/images/cookbook/integration-locus/locus-trace.png)
+</Frame>
+
+</Steps>
+
+## What the trace contains
+
+- One trace per `agent.run_sync(...)`, `agent.arun(...)` or `agent.run(...)` call, rooted at `invoke_agent <agent name>`.
+- Pass `thread_id=` to `run_sync` or `arun` to group runs into one Langfuse [session](/docs/observability/features/sessions): the hook sets it as `gen_ai.conversation.id`. Without a `thread_id`, a run has no session.
+- A sub-agent exposed with `agent.as_tool()` appears as its own `invoke_agent` observation under the tool call that invoked it, so a multi-agent run is one trace.
+- Locus doesn't record prompts or completions on spans. Generations show the model, token usage and latency, not the message text.
+
+## Export without the Langfuse SDK
+
+If you don't use the Langfuse SDK, point the OpenTelemetry SDK's OTLP/HTTP exporter at the [Langfuse OpenTelemetry endpoint](/integrations/native/opentelemetry). Langfuse doesn't ingest metrics, so set a `TracerProvider` only. The [Locus observability guide](https://locusagents.ai/concepts/observability/) has the setup.
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
