@@ -55,13 +55,13 @@ For self-managed, containerized deployments, refer to the documentation of the r
 
 In addition to in-transit and at-rest encryption, sensitive data is also encrypted or hashed at the application level.
 
-| Data                                   | Encryption                                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| API keys                               | Hashed using `SALT`                                                                                  |
-| Langfuse Console JWTs                  | Encrypted via `NEXTAUTH_SECRET`                                                                      |
-| LLM API credentials stored in Langfuse | Encrypted using `ENCRYPTION_KEY`                                                                     |
-| Integration credentials (e.g. PostHog) | Encrypted using `ENCRYPTION_KEY`                                                                     |
-| Event upload bucket objects (opt-in)   | [Encrypted by Langfuse](#event-upload-bucket-encryption) with a data key wrapped by `ENCRYPTION_KEY` |
+| Data                                   | Encryption                                                                                                |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| API keys                               | Hashed using `SALT`                                                                                       |
+| Langfuse Console JWTs                  | Encrypted via `NEXTAUTH_SECRET`                                                                           |
+| LLM API credentials stored in Langfuse | Encrypted using `ENCRYPTION_KEY`                                                                          |
+| Integration credentials (e.g. PostHog) | Encrypted using `ENCRYPTION_KEY`                                                                          |
+| Event upload bucket objects (opt-in)   | [Encrypted by Langfuse](#event-upload-bucket-encryption) with a data key wrapped by `ENCRYPTION_KEY` (EE) |
 
 ## Event upload bucket encryption [#event-upload-bucket-encryption]
 

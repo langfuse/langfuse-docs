@@ -64,7 +64,7 @@ They need to be provided for the Langfuse Web and Langfuse Worker containers.
 | `LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY` |                    | Secret access key for the bucket.                                                                                     |
 | `LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE`  |                    | Whether to force path style on requests. Required for SeaweedFS and MinIO.                                            |
 
-On every backend, Langfuse can [encrypt event upload bucket objects](/self-hosting/configuration/encryption#event-upload-bucket-encryption) before upload, so the storage service and anyone with read access to the bucket only see ciphertext.
+On every backend, Langfuse can [encrypt event upload bucket objects](/self-hosting/configuration/encryption#event-upload-bucket-encryption) (EE) before upload, so the storage service and anyone with read access to the bucket only see ciphertext.
 
 ### Optional Configuration
 
@@ -174,7 +174,7 @@ If you use versioned buckets, delete markers and non-current versions need to be
 #### Using AWS KMS Encryption [#using-aws-kms-encryption]
 
 Amazon S3 provides server-side encryption (SSE) options to encrypt your data at rest.
-SSE lets S3 decrypt the objects; to keep event data unreadable for the storage service, use [event upload bucket encryption](/self-hosting/configuration/encryption#event-upload-bucket-encryption).
+SSE lets S3 decrypt the objects; to keep event data unreadable for the storage service, use [event upload bucket encryption](/self-hosting/configuration/encryption#event-upload-bucket-encryption) (EE).
 Langfuse supports AWS KMS encryption for all S3 interactions through the following environment variables:
 
 | Variable                                  | Required / Default | Description                                                                                                         |
