@@ -41,10 +41,12 @@ export function GatewayFeatureGrid() {
         <ChipCard
           href={providerCard.href}
           tooltip="Read the docs"
-          className="@container/provider flex w-full min-w-0 flex-col items-stretch overflow-hidden p-0 @3xl:col-span-2"
+          className="flex w-full min-w-0 flex-col items-stretch overflow-hidden p-0 @3xl:col-span-2"
         >
-          <div className="grid h-full w-full min-w-0 items-center @xl/provider:grid-cols-2">
-            <div className="flex flex-col gap-1 p-4 @xl/provider:py-10">
+          {/* Text sits beside the drawing only while the card spans the full row.
+              Next to the Budgets card it is too narrow, so it stacks like the other cards. */}
+          <div className="grid h-full w-full min-w-0 items-center @2xl:grid-cols-2 @3xl:grid-cols-1">
+            <div className="flex flex-col gap-1 p-4 @2xl:py-10 @3xl:py-4">
               <div className={titleClass}>{providerCard.title}</div>
               <p className={cn(descriptionClass, "max-w-[52ch]")}>
                 {providerCard.description}
