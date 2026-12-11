@@ -57,7 +57,7 @@ export type ValuePropText = string | { text: string; href: string };
 export type ValueProp = {
   title: string;
   body: ValuePropText[];
-  panel: "spend" | "budgets" | "models" | "halo";
+  panel: "spend" | "budgets" | "models" | "routing" | "halo";
 };
 
 export const valueProps: ValueProp[] = [
@@ -105,6 +105,23 @@ export const valueProps: ValueProp[] = [
       " instantly, and add ",
       { text: "guardrails", href: "/docs/gateway/features/guardrails" },
       " for PII and secrets.",
+    ],
+  },
+  {
+    title: "Keep agents running",
+    panel: "routing",
+    body: [
+      "When a provider is down or rate limited, requests ",
+      {
+        text: "fall back",
+        href: "/docs/gateway/features/virtual-models#routing",
+      },
+      " to the next model, without changing client code. ",
+      {
+        text: "Virtual models",
+        href: "/docs/gateway/features/virtual-models",
+      },
+      " put one model name in front of several providers and split traffic between them by weight.",
     ],
   },
   {
@@ -200,6 +217,43 @@ export const gatewayKeys = [
   },
 ];
 
+// One virtual model: a weighted primary step, a fallback step, and the attempts traced for it.
+export const virtualModel = {
+  id: "route:coding",
+  steps: [
+    {
+      name: "Primary",
+      note: "Traffic split by weight",
+      targets: [
+        { model: "anthropic-prod:claude-sonnet", weight: 70 },
+        { model: "bedrock-prod:claude-sonnet", weight: 30 },
+      ],
+    },
+    {
+      name: "Fallback",
+      note: "If step 1 fails",
+      targets: [{ model: "azure-prod:claude-sonnet" }],
+    },
+  ] as {
+    name: string;
+    note: string;
+    targets: { model: string; weight?: number }[];
+  }[],
+  attempts: [
+    { target: "anthropic-prod:claude-sonnet", step: "Primary", status: "OK" },
+    {
+      target: "anthropic-prod:claude-sonnet",
+      step: "Primary",
+      status: "429",
+      failed: true,
+    },
+    { target: "azure-prod:claude-sonnet", step: "Fallback", status: "OK" },
+    { target: "bedrock-prod:claude-sonnet", step: "Primary", status: "OK" },
+    { target: "anthropic-prod:claude-sonnet", step: "Primary", status: "OK" },
+    { target: "bedrock-prod:claude-sonnet", step: "Primary", status: "OK" },
+  ] as { target: string; step: string; status: string; failed?: boolean }[],
+};
+
 // Halo answering a question about the team's coding agent sessions.
 export const halo = {
   question:
@@ -286,6 +340,21 @@ export const providerCard = {
   } as Record<string, string>,
 };
 
+// Sits beside the provider card in the first row.
+export const budgetsCard: FeatureCard = {
+  title: "Budgets",
+  description:
+    "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
+  href: "/docs/gateway/features/budgets",
+  sketch: {
+    kind: "budget",
+    label: "platform",
+    usedPercent: 86,
+    warnAtPercent: [85, 95],
+    warning: "warning",
+  },
+};
+
 export const featureCardsTop: FeatureCard[] = [
   {
     title: "Gateway keys",
@@ -316,16 +385,19 @@ export const featureCardsTop: FeatureCard[] = [
     },
   },
   {
-    title: "Budgets",
+    title: "Virtual models",
     description:
-      "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
-    href: "/docs/gateway/features/budgets",
+      "Route one model name across several providers. Split traffic by weight and fall back to the next model when a provider fails.",
+    href: "/docs/gateway/features/virtual-models",
     sketch: {
-      kind: "budget",
-      label: "platform",
-      usedPercent: 86,
-      warnAtPercent: [85, 95],
-      warning: "warning",
+      kind: "keys",
+      group: "coding agent",
+      heading: "route:coding",
+      rows: [
+        { label: "anthropic", value: "70%", tone: "ok" },
+        { label: "bedrock", value: "30%", tone: "ok" },
+        { label: "azure", value: "fallback", tone: "warn" },
+      ],
     },
   },
 ];
