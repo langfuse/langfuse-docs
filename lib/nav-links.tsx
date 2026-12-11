@@ -11,10 +11,13 @@ import {
   LayoutGrid,
   Map,
   MessageSquare,
+  Network,
   Newspaper,
   Presentation,
   ScrollText,
   Workflow,
+  HeartPulse,
+  Landmark,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,17 +30,45 @@ export type NavPanelLink = {
 export const productLinks: NavPanelLink[] = [
   { name: "Overview", href: "/docs", icon: LayoutGrid },
   {
-    name: "LLM Observability",
+    name: "AI Observability",
     href: "/docs/observability/overview",
     icon: Activity,
   },
   {
-    name: "Prompt Management",
-    href: "/docs/prompt-management/overview",
+    name: "Prompt & Skill Management",
+    href: "/docs/prompt-and-skill-management/overview",
     icon: MessageSquare,
   },
   { name: "Evaluation", href: "/docs/evaluation/overview", icon: FlaskConical },
   { name: "Metrics", href: "/docs/metrics/overview", icon: BarChart2 },
+  { name: "AI Gateway", href: "/gateway", icon: Network },
+];
+
+export type NavCta = {
+  id: "tracing" | "gateway";
+  title: string;
+  description: string;
+  cta: string;
+  href: string;
+  badge?: string;
+};
+
+export const productCtas: NavCta[] = [
+  {
+    id: "tracing",
+    title: "AI Observability",
+    description: "Trace every prompt, tool call, latency, and cost.",
+    cta: "Learn more",
+    href: "/docs/observability/overview",
+  },
+  {
+    id: "gateway",
+    title: "AI Gateway",
+    description: "Route model calls, control access, and track spend.",
+    cta: "Learn more",
+    href: "/gateway",
+    badge: "New",
+  },
 ];
 
 export const resourcesLinks: NavPanelLink[] = [
@@ -55,6 +86,19 @@ export const useCaseLinks: NavPanelLink[] = [
   { name: "Chat agents", href: "/chat-agents", icon: Bot },
   { name: "Coding agents", href: "/coding-agents", icon: Code2 },
   { name: "Workflow automation", href: "/workflow-automation", icon: Workflow },
+];
+
+export const industryLinks: NavPanelLink[] = [
+  {
+    name: "Financial Services",
+    href: "/financial-services",
+    icon: Landmark,
+  },
+  {
+    name: "Healthcare and life sciences",
+    href: "/healthcare",
+    icon: HeartPulse,
+  },
 ];
 
 export const simpleLinks = [

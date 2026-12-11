@@ -8,18 +8,16 @@ description: "Langfuse works from any language with an OpenTelemetry SDK: point 
 
 The Langfuse SDKs cover Python and JavaScript/TypeScript, but Langfuse itself is an [OpenTelemetry backend](/integrations/native/opentelemetry): any language with an OpenTelemetry SDK can send traces to the Langfuse OTLP endpoint. If your stack is Go, Java, C#, Ruby, or anything else with OTel support, you do not need to wait for a native SDK.
 
-**TL;DR:** Configure your OpenTelemetry exporter to send OTLP over HTTP (protobuf or JSON; gRPC is not supported) to `https://cloud.langfuse.com/api/public/otel` with a Basic Auth header built from your project keys. Spans with [GenAI semantic convention](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes (`gen_ai.*`) appear in Langfuse as generations with model, token, and cost data; other spans nest around them as regular observations.
+**TL;DR:** Configure your OpenTelemetry exporter to send OTLP over HTTP (protobuf or JSON; gRPC is not supported) to `https://cloud.langfuse.com/api/public/otel` with your secret key as a Bearer token and your project ID in the `langfuse-project-id` header. Spans with [GenAI semantic convention](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes (`gen_ai.*`) appear in Langfuse as generations with model, token, and cost data; other spans nest around them as regular observations.
 
 ## The configuration every language shares
 
 OpenTelemetry SDKs read the same environment variables, so this block is the whole integration in most setups:
 
 ```bash
-# Generate the auth string from your project API keys:
-#   echo -n "pk-lf-...:sk-lf-..." | base64
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel" # 🇪🇺 EU data region
 # OTEL_EXPORTER_OTLP_ENDPOINT="https://us.cloud.langfuse.com/api/public/otel" # 🇺🇸 US data region
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 If your SDK requires signal-specific configuration, the traces path is `/api/public/otel/v1/traces`. See how to [enable real-time ingestion](/integrations/native/opentelemetry#real-time-ingestion), or review the full [OpenTelemetry property mapping](/integrations/native/opentelemetry#property-mapping).
@@ -109,18 +107,34 @@ There is no automatic LLM instrumentation ecosystem for Ruby yet, so the manual 
 
 ## FAQ
 
-### Does this work with self-hosted Langfuse?
+<FaqDetails>
+
+<Details id="does-this-work-with-self-hosted-langfuse">
+<Summary>Does this work with self-hosted Langfuse?</Summary>
 
 Yes. Replace the endpoint host with your deployment's domain; the OTLP endpoint path is the same.
 
-### Can I send traces from multiple languages into one project?
+</Details>
+
+<Details id="can-i-send-traces-from-multiple-languages-into-one-project">
+<Summary>Can I send traces from multiple languages into one project?</Summary>
 
 Yes. The OTLP endpoint does not care which SDK produced the spans; a polyglot system can send Go, Java, and Python spans to the same project. Distributed traces connect across services when you propagate the W3C `traceparent` header between them.
 
-### Why does gRPC not work?
+</Details>
+
+<Details id="why-does-grpc-not-work">
+<Summary>Why does gRPC not work?</Summary>
 
 Langfuse's OTLP endpoint accepts HTTP with protobuf or JSON encoding only. Configure `http/protobuf` explicitly in SDKs that default to gRPC (the Java agent and some collector pipelines).
 
-### Should I use an OpenTelemetry Collector in between?
+</Details>
+
+<Details id="should-i-use-an-opentelemetry-collector-in-between">
+<Summary>Should I use an OpenTelemetry Collector in between?</Summary>
 
 Optional but often useful: a collector lets you fan the same spans out to Langfuse and an APM backend simultaneously, apply sampling, or bridge from environments that cannot reach the internet directly.
+
+</Details>
+
+</FaqDetails>

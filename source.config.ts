@@ -12,6 +12,8 @@ const monokaiProLight = monokaiProLightRaw as unknown as any;
 import remarkGfm from "remark-gfm";
 import { remarkMdxMermaid } from "fumadocs-core/mdx-plugins";
 import { remarkCodeFilename } from "./lib/remark-code-filename.mjs";
+import { remarkHideStepsFromToc } from "./lib/remark-hide-steps-from-toc.mjs";
+import { remarkIntegrationSignupCta } from "./lib/remark-integration-signup-cta.mjs";
 import { mdxJsxToMarkdown } from "mdast-util-mdx-jsx";
 import { z } from "zod";
 
@@ -53,6 +55,7 @@ const changelogFrontmatterSchema = baseFrontmatterSchema.extend({
   ogVideo: z.string().nullish(),
   gif: z.string().nullish(),
   badge: z.string().nullish(),
+  showOgInHeader: z.boolean().nullish(),
 });
 
 // Extended schema for customer story pages — preserves all default fields and
@@ -71,6 +74,8 @@ const customerFrontmatterSchema = baseFrontmatterSchema.extend({
   quoteRole: z.string().nullish(),
   quoteCompany: z.string().nullish(),
   quoteAuthorImage: z.string().nullish(),
+  /** Card/hero CTA label override (e.g. "Watch" for video stories). Defaults to "Read". */
+  ctaLabel: z.string().nullish(),
   showInCustomerIndex: z.boolean().nullish(),
 });
 
@@ -154,11 +159,6 @@ export const security = defineDocs({
   docs: { schema: sidebarFrontmatterSchema },
 });
 
-export const library = defineDocs({
-  dir: "content/library",
-  docs: { schema: sidebarFrontmatterSchema },
-});
-
 export const customers = defineDocs({
   dir: "content/customers",
   docs: {
@@ -230,7 +230,13 @@ export const marketing = defineDocs({
 export default defineConfig({
   plugins: [lastModified()],
   mdxOptions: {
-    remarkPlugins: [remarkGfm, remarkMdxMermaid, remarkCodeFilename],
+    remarkPlugins: [
+      remarkGfm,
+      remarkMdxMermaid,
+      remarkCodeFilename,
+      remarkHideStepsFromToc,
+      remarkIntegrationSignupCta,
+    ],
     providerImportSource: "@/mdx-components",
     // Disable remark-image: many content files reference remote images via https://
     // and the plugin tries to fetch dimensions at compile time, causing build failures

@@ -62,9 +62,9 @@ ClickHouse gives you its performance by making explicit trade-offs. Pretending t
 
 **1. Row updates are expensive.** Covered above: we converted updates into inserts, then removed most update semantics entirely by moving to immutable, wide observation rows.
 
-**2. Substring search over payloads is a full scan.** Scanning every multi-megabyte payload in a project for a substring does not get faster by adding hardware. Langfuse [full-text search](/docs/observability/features/full-text-search) instead uses ClickHouse text indexes, which let queries skip data that cannot match before reading payloads. The trade-off is explicit: search is token-based, so `error` matches the word `error` but not `errors`, and the v2 API rejects `contains`-style substring operators on `input` and `output` with a 400 rather than silently running a query that scans a project's entire history.
+**2. Substring search over payloads is a full scan.** Scanning every multi-megabyte payload in a project for a substring does not get faster by adding hardware. Langfuse [full-text search](/docs/observability/features/full-text-search) instead uses ClickHouse text indexes, which let queries skip data that cannot match before reading payloads. The trade-off is explicit: search is token-based, so `error` matches the word `error` but not `errors`, and the v2 API rejects standalone `contains`-style substring operators on `input` and `output` (ones without an accompanying `=` or `matches` condition) with a 400 rather than silently running a query that scans a project's entire history.
 
-**3. Deletes are mutations.** A delete rewrites affected parts, so retention and deletion run as batched, rate-limited background jobs. Langfuse's data retention feature deletes expired data nightly, and on ClickHouse 25.7+ deployments can opt into lightweight deletes and updates to cut background merge work further.
+**3. Deletes are mutations.** A delete rewrites affected parts, so [retention cleanup](/docs/administration/data-retention) and deletion run as batched, rate-limited background jobs. On ClickHouse 25.7+ deployments can opt into lightweight deletes and updates to cut background merge work further.
 
 **4. There are no B-tree indexes for single-row lookups.** The smallest addressable unit is a granule of 8,192 rows, so every point lookup reads at least that much. We batch record retrievals where possible and serve table views from the truncated derived table so that point reads of full payloads stay rare.
 
@@ -80,12 +80,41 @@ Langfuse Cloud is the option where none of this is your problem: same architectu
 
 ## FAQ [#faq]
 
-**Can ClickHouse handle traces from agent workloads?**<br />Yes. Langfuse runs entirely on ClickHouse in production, storing petabytes of tracing data for thousands of teams, including agent traces with thousands of observations each. Deep agent traces are the reason we moved to an observations-first wide-table model in 2026, which made large-project table loads drop from seconds to tens of milliseconds.
+<FaqDetails>
 
-**Why did Langfuse move from Postgres to ClickHouse?**<br />Trace observability at scale is an analytical workload: high-throughput ingestion plus aggregations over billions of large rows. Postgres hit IOPS and scan limits as our largest users grew, and ClickHouse's columnar storage and batch-insert design matched the workload. We made the switch in Langfuse v3 in December 2024.
+<Details>
+<Summary>Can ClickHouse handle traces from agent workloads?</Summary>
 
-**Do I have to operate ClickHouse myself to use Langfuse?**<br />No. Langfuse Cloud is fully managed. If you self-host, you can bring managed ClickHouse (ClickHouse Cloud or BYOC) or run it yourself via the ClickHouse Kubernetes Operator or Helm; Langfuse supports ClickHouse 24.3 and above.
+Yes. Langfuse runs entirely on ClickHouse in production, storing petabytes of tracing data for thousands of teams, including agent traces with thousands of observations each. Deep agent traces are the reason we moved to an observations-first wide-table model in 2026, which made large-project table loads drop from seconds to tens of milliseconds.
 
-**Does Langfuse support full-text search across trace content?**<br />Yes. Full-text search covers inputs, outputs, and metadata of traces and observations, backed by ClickHouse text indexes so queries skip non-matching data instead of scanning payloads. Search is token-based: it matches whole words and contiguous phrases rather than arbitrary substrings.
+</Details>
 
-**How much infrastructure does self-hosted Langfuse need to start?**<br />The minimum production footprint is modest: 2 CPU / 4 GiB each for the web and worker containers and Postgres, 1 CPU / 1.5 GiB for Redis, 2 CPU / 8 GiB for ClickHouse, plus S3-compatible blob storage. A single ClickHouse shard scales to multiple terabytes of tracing data.
+<Details>
+<Summary>Why did Langfuse move from Postgres to ClickHouse?</Summary>
+
+Trace observability at scale is an analytical workload: high-throughput ingestion plus aggregations over billions of large rows. Postgres hit IOPS and scan limits as our largest users grew, and ClickHouse's columnar storage and batch-insert design matched the workload. We made the switch in Langfuse v3 in December 2024.
+
+</Details>
+
+<Details>
+<Summary>Do I have to operate ClickHouse myself to use Langfuse?</Summary>
+
+No. Langfuse Cloud is fully managed. If you self-host, you can bring managed ClickHouse (ClickHouse Cloud or BYOC) or run it yourself via the ClickHouse Kubernetes Operator or Helm. Each Langfuse major release sets a [minimum ClickHouse version](/self-hosting/deployment/infrastructure/clickhouse#supported-versions).
+
+</Details>
+
+<Details>
+<Summary>Does Langfuse support full-text search across trace content?</Summary>
+
+Yes. Full-text search covers inputs, outputs, and metadata of traces and observations, backed by ClickHouse text indexes so queries skip non-matching data instead of scanning payloads. Search is token-based: it matches whole words and contiguous phrases rather than arbitrary substrings.
+
+</Details>
+
+<Details>
+<Summary>How much infrastructure does self-hosted Langfuse need to start?</Summary>
+
+The minimum production footprint is modest: 2 CPU / 4 GiB each for the web and worker containers and Postgres, 1 CPU / 1.5 GiB for Redis, 2 CPU / 8 GiB for ClickHouse, plus S3-compatible blob storage. A single ClickHouse shard scales to multiple terabytes of tracing data.
+
+</Details>
+
+</FaqDetails>

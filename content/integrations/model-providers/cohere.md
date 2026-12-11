@@ -1,7 +1,7 @@
 ---
-title: Integrate Cohere with Langfuse
+title: Observability for Cohere with Langfuse
 sidebarTitle: Cohere
-description: Guide on integrating Cohere with Langfuse via the OpenAI SDK for observability and debugging.
+description: Trace Cohere models with Langfuse via the OpenAI SDK for observability and debugging.
 category: Integrations
 logo: /images/integrations/cohere_icon.svg
 ---
@@ -30,7 +30,7 @@ import os
 # Get keys for your project from the project settings page
 # https://cloud.langfuse.com
 
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

@@ -51,7 +51,7 @@ for file in test_files:
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -235,8 +235,12 @@ import hashlib
 import uuid
 
 base_URL = os.getenv("LANGFUSE_BASE_URL")
-public_key = os.getenv("LANGFUSE_PUBLIC_KEY")
+project_id = os.getenv("LANGFUSE_PUBLIC_KEY")
 secret_key = os.getenv("LANGFUSE_SECRET_KEY")
+auth_headers = {
+    "Authorization": f"Bearer {secret_key}",
+    "langfuse-project-id": project_id or "",
+}
 
 file_path = "static/puton.jpg"
 
@@ -277,8 +281,7 @@ create_upload_url_body
 ```python
 upload_url_request = requests.post(
     f"{base_URL}/api/public/media",
-    auth=(public_key or "", secret_key or ""),
-    headers={"Content-Type": "application/json"},
+    headers={**auth_headers, "Content-Type": "application/json"},
     json=create_upload_url_body,
 )
 
@@ -325,8 +328,7 @@ from datetime import datetime, timezone
 if upload_response is not None:
     requests.patch(
         f"{base_URL}/api/public/media/{upload_url_response['mediaId']}",
-        auth=(public_key or "", secret_key or ""),
-        headers={"Content-Type": "application/json"},
+        headers={**auth_headers, "Content-Type": "application/json"},
         json={
             "uploadedAt": datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ'), # ISO 8601
             "uploadHttpStatus": upload_response.status_code,
@@ -343,7 +345,7 @@ if upload_response is not None:
 ```python
 media_request = requests.get(
     f"{base_URL}/api/public/media/{upload_url_response['mediaId']}",
-    auth=(public_key or "", secret_key or "")
+    headers=auth_headers
 )
 
 media_response = media_request.json()

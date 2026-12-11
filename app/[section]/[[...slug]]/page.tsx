@@ -7,6 +7,7 @@ import {
   SECTION_SLUGS,
   MARKETING_SECTIONS,
   USE_CASE_SECTIONS,
+  NO_SIDEBAR_SECTIONS,
 } from "@/lib/section-registry";
 import { loadPage, buildSectionMetadata, primitiveOnly } from "@/lib/mdx-page";
 import { buildPageUrl } from "@/lib/og-url";
@@ -35,6 +36,8 @@ export default async function SectionDocPage(props: PageProps) {
   );
   const effectiveSlug = isMarketing ? [section] : slug;
   const isUseCase = USE_CASE_SECTIONS.has(section);
+  const isFlushWithNav = NO_SIDEBAR_SECTIONS.has(section);
+  const isWrapped = section === "wrapped";
 
   if (!SECTION_SLUGS.includes(section)) notFound();
   if (DEDICATED_APP_SECTIONS.has(section)) notFound();
@@ -56,7 +59,7 @@ export default async function SectionDocPage(props: PageProps) {
 
   let bodyClient = <MDX components={getMDXComponents()} />;
 
-  if (section === "wrapped") {
+  if (isWrapped) {
     bodyClient = (
       <WrappedDataProvider
         data={{
@@ -85,18 +88,36 @@ export default async function SectionDocPage(props: PageProps) {
     );
   }
 
+  // Custom landing pages (Wrapped) sit in HomeLayout like the homepage:
+  // no docs prose chrome, copy toolbar, or extra content-column padding.
+  if (isWrapped) {
+    return (
+      <DocBodyChrome withProse={false} showCopyButton={false}>
+        {bodyClient}
+      </DocBodyChrome>
+    );
+  }
+
   return (
     <div
       className={cn(
         "mx-auto w-full pb-10 md:pb-16",
         isUseCase ? "pt-4 md:pt-8" : "pt-10 md:pt-16",
         contentWidthClasses[contentWidth],
+        // `full` padding would inset the bordered card inside the navbar.
+        // Override every breakpoint; `px-0` alone does not clear sm:/md: padding.
+        isFlushWithNav && "px-0 sm:px-0 md:px-0",
       )}
       data-content-width={contentWidth}
+      data-flush={isFlushWithNav ? "" : undefined}
       data-use-case={isUseCase ? section.replaceAll("-", "_") : undefined}
       data-use-case-page={isUseCase ? `/${section}` : undefined}
     >
-      <DocBodyChrome withProse showCopyButton={!isUseCase}>
+      <DocBodyChrome
+        withProse
+        showCopyButton={!isUseCase}
+        showFeedback={section !== "gateway"}
+      >
         {bodyClient}
       </DocBodyChrome>
     </div>

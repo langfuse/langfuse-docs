@@ -2,9 +2,12 @@
 title: LiteLLM Proxy Integration
 seoTitle: Open Source Observability for LiteLLM Proxy
 sidebarTitle: LiteLLM Proxy
-logo: /images/integrations/litellm_icon.png
+logo: /images/integrations/litellm_icon.svg
 description: Open source observability and tracing for LiteLLM Proxy. Log every LLM call routed through LiteLLM to Langfuse for tracing, cost tracking, and debugging.
 ---
+
+import { SignupCTA } from "@/components/SignupCTA";
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
 
 # LiteLLM Proxy Integration
 
@@ -13,6 +16,10 @@ Langfuse provides observability for LiteLLM: every LLM call routed through the L
 > **What is LiteLLM?** [LiteLLM](https://github.com/BerriAI/litellm) is an open-source [LLM gateway](/resources/engineering/llm-gateway): a proxy and SDK that provides a single unified API to call and manage hundreds of different LLM providers and models with OpenAI-compatible endpoints.
 
 > **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM observability platform that helps you trace, monitor, and debug your LLM applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+<SignupCTA className="my-6" />
 
 ---
 
@@ -39,7 +46,7 @@ Add the integration to your proxy configuration:
 **1. Add the credentials to your environment variables**
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_OTEL_HOST="https://us.cloud.langfuse.com"  # Default US region
 # Other Langfuse data regions: https://cloud.langfuse.com (EU), https://jp.cloud.langfuse.com (Japan), https://hipaa.cloud.langfuse.com (HIPAA)
@@ -56,6 +63,18 @@ model_list:
 litellm_settings:
   callbacks: ["langfuse_otel"]
 ```
+
+<Callout type="warning">
+  If you run LiteLLM's [OpenTelemetry
+  v2](https://docs.litellm.ai/docs/observability/opentelemetry_v2)
+  (`LITELLM_OTEL_V2=true`), also set
+  `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only`. Without it, the `langfuse_otel`
+  callback sends every proxy span to Langfuse (HTTP, auth, Postgres, Redis,
+  spend writes, health checks), not just the LLM calls. This can increase the
+  number of observations, and with it your Langfuse Cloud bill, by an order of
+  magnitude or more. LiteLLM's Terraform modules enable `LITELLM_OTEL_V2`
+  automatically when an OTel collector endpoint is configured.
+</Callout>
 
 **3. Start the proxy**
 
@@ -128,7 +147,7 @@ pip install langfuse openai
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..."
+os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
 os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
 os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"  # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -184,12 +203,12 @@ calculate()
 Install the dependencies and set your Langfuse credentials:
 
 ```bash
-npm install openai @langfuse/openai @langfuse/tracing @langfuse/otel @opentelemetry/sdk-node
+npm install openai @langfuse/openai @langfuse/tracing @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
 ```
 
 ```bash filename=".env"
 LANGFUSE_SECRET_KEY = "sk-lf-..."
-LANGFUSE_PUBLIC_KEY = "pk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com" # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 ```

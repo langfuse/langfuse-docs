@@ -5,6 +5,8 @@ import type { StaticImageData } from "next/image";
 import { Fan, ListTree, MoveHorizontal } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
+import { controlTextClassName } from "@/components/ui/button";
+import { TabButton } from "@/components/ui/tab-button";
 import { TextHighlight } from "@/components/ui/text-highlight";
 import { cn } from "@/lib/utils";
 
@@ -16,12 +18,6 @@ export type Adopter = {
   useCase?: string;
   logo?: {
     src: string | StaticImageData;
-    crop?: {
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-    };
   };
   tableSummary: string;
   referenceLabel: string;
@@ -83,7 +79,7 @@ function referenceCtaLabel(adopter: Adopter) {
 function AdopterReference({ adopter }: { adopter: Adopter }) {
   if (!adopter.referenceHref) {
     return (
-      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-text-tertiary">
+      <span className={cn(controlTextClassName, "text-text-tertiary")}>
         {adopter.referenceLabel || "Public reference"}
       </span>
     );
@@ -95,7 +91,10 @@ function AdopterReference({ adopter }: { adopter: Adopter }) {
       href={adopter.referenceHref}
       target={external ? "_blank" : undefined}
       rel={external ? "noreferrer" : undefined}
-      className="font-mono text-[10px] uppercase tracking-[0.1em] text-text-secondary no-underline transition-colors hover:text-text-primary"
+      className={cn(
+        controlTextClassName,
+        "text-text-secondary no-underline transition-colors hover:text-text-primary",
+      )}
     >
       {referenceCtaLabel(adopter)} <span aria-hidden>→</span>
     </a>
@@ -109,39 +108,14 @@ function traceName(adopter: Adopter) {
 function AdopterLogo({ adopter }: { adopter: Adopter }) {
   if (!adopter.logo) return null;
 
-  const { src, crop } = adopter.logo;
-  if (!crop) {
-    return (
-      <span className="relative mb-1.5 block h-7 w-36 shrink-0 opacity-80 grayscale brightness-0 contrast-125 transition-opacity group-hover:opacity-100 dark:invert">
-        <Image
-          src={src}
-          alt=""
-          fill
-          sizes="144px"
-          className="object-contain object-left"
-          unoptimized
-        />
-      </span>
-    );
-  }
-
-  const frameHeight = 28;
-  const scale = Math.min(132 / crop.width, 24 / crop.height);
-
   return (
-    <span className="relative mb-1.5 block h-7 w-36 shrink-0 overflow-hidden opacity-80 grayscale brightness-0 contrast-125 transition-opacity group-hover:opacity-100 dark:invert">
+    <span className="relative mb-1.5 block h-7 w-36 shrink-0 opacity-80 grayscale brightness-0 contrast-125 transition-opacity group-hover:opacity-100 dark:invert">
       <Image
-        src={src}
+        src={adopter.logo.src}
         alt=""
-        width={140}
-        height={40}
-        className="absolute max-w-none"
-        style={{
-          width: 140 * scale,
-          height: 40 * scale,
-          left: -crop.x * scale,
-          top: (frameHeight - crop.height * scale) / 2 - crop.y * scale,
-        }}
+        fill
+        sizes="144px"
+        className="object-contain object-left"
         unoptimized
       />
     </span>
@@ -156,8 +130,8 @@ function TracePreview({
   onClose: () => void;
 }) {
   return (
-    <div className="flex h-full min-h-[240px] flex-col bg-surface-bg p-4">
-      <div className="border-b border-dashed border-line-structure pb-3">
+    <div className="flex h-auto min-h-full flex-col bg-surface-bg p-4">
+      <div className="shrink-0 border-b border-dashed border-line-structure pb-3">
         <a
           href={adopter.website}
           target="_blank"
@@ -168,8 +142,8 @@ function TracePreview({
         </a>
       </div>
 
-      <div className="min-h-0 flex-1 py-3">
-        <p className="m-0 font-mono text-[9px] uppercase tracking-[0.12em] text-text-tertiary">
+      <div className="py-3">
+        <p className={cn("m-0", controlTextClassName, "text-text-tertiary")}>
           Trace
         </p>
         <div className="mt-2 min-w-0 font-mono text-[11px] leading-[1.45] text-text-secondary">
@@ -194,11 +168,15 @@ function TracePreview({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4 border-t border-dashed border-line-structure pt-3">
+      <div className="mt-auto flex shrink-0 items-center justify-between gap-4 border-t border-dashed border-line-structure pt-3">
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer font-mono text-[9px] uppercase tracking-[0.1em] text-text-tertiary transition-colors hover:text-text-primary"
+          className={cn(
+            "cursor-pointer transition-colors hover:text-text-primary",
+            controlTextClassName,
+            "text-text-tertiary",
+          )}
         >
           Close <span aria-hidden>×</span>
         </button>
@@ -228,7 +206,7 @@ function AdopterCard({
       className={cn(
         "corner-box-corners relative min-h-[116px] overflow-hidden border border-line-structure bg-surface-bg",
         active &&
-          "z-10 min-h-[240px] border-text-secondary md:col-span-2 md:row-span-2",
+          "z-10 min-h-[240px] overflow-visible border-text-secondary md:col-span-2 md:row-span-2",
       )}
     >
       {active ? (
@@ -254,7 +232,12 @@ function AdopterCard({
               {adopter.name}
             </span>
           )}
-          <span className="mt-auto flex w-full items-center justify-between gap-3 border-t border-dashed border-line-structure pt-2.5 font-mono text-[9px] uppercase tracking-[0.08em] text-text-tertiary">
+          <span
+            className={cn(
+              "mt-auto flex w-full items-center justify-between gap-3 border-t border-dashed border-line-structure pt-2.5 text-text-tertiary",
+              controlTextClassName,
+            )}
+          >
             <span className="truncate">{adopter.companyDescription}</span>
             <span className="shrink-0 text-text-primary">
               Trace <span aria-hidden>→</span>
@@ -272,7 +255,7 @@ function AdoptersWall({ adopters }: { adopters: Adopter[] }) {
     setActiveId((current) => (current === id ? null : id));
 
   return (
-    <div className="grid grid-flow-row-dense grid-cols-1 gap-2 bg-surface-2 p-2 md:auto-rows-[116px] md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="grid grid-flow-row-dense grid-cols-1 gap-2 bg-surface-2 p-2 md:auto-rows-[minmax(116px,auto)] md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {adopters.map((adopter, index) => (
         <AdopterCard
           key={adopter.id}
@@ -290,7 +273,12 @@ function AdoptersTable({ adopters }: { adopters: Adopter[] }) {
   return (
     <div className="overflow-x-auto border border-line-structure bg-surface-bg">
       <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
-        <thead className="bg-surface-2 font-mono text-[10px] uppercase tracking-[0.1em] text-text-tertiary">
+        <thead
+          className={cn(
+            "bg-surface-2 text-text-tertiary",
+            controlTextClassName,
+          )}
+        >
           <tr>
             <th className="border-b border-line-structure px-4 py-3 font-normal">
               Company
@@ -330,6 +318,11 @@ function AdoptersTable({ adopters }: { adopters: Adopter[] }) {
   );
 }
 
+const VIEW_OPTIONS = [
+  { value: "wall", label: "Wall" },
+  { value: "table", label: "Table" },
+] as const;
+
 function ViewToggle({
   view,
   onChange,
@@ -339,25 +332,20 @@ function ViewToggle({
 }) {
   return (
     <div
-      className="inline-flex border border-line-structure bg-surface-bg p-1"
+      className="inline-flex items-center"
       role="group"
       aria-label="Adopters view"
     >
-      {(["wall", "table"] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={view === option}
-          onClick={() => onChange(option)}
-          className={cn(
-            "min-w-16 cursor-pointer px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            view === option
-              ? "bg-text-primary text-surface-bg"
-              : "text-text-tertiary hover:bg-surface-1 hover:text-text-primary",
-          )}
+      {VIEW_OPTIONS.map((option) => (
+        <TabButton
+          key={option.value}
+          active={view === option.value}
+          aria-pressed={view === option.value}
+          onClick={() => onChange(option.value)}
+          className="min-w-16"
         >
-          {option}
-        </button>
+          {option.label}
+        </TabButton>
       ))}
     </div>
   );
@@ -381,8 +369,10 @@ export function AdoptersExplorer({
       <header className="border-b border-line-structure px-4 py-10 sm:px-8 sm:py-14 lg:px-10">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-text-tertiary">
-              — Adopters
+            <p
+              className={cn("m-0", controlTextClassName, "text-text-tertiary")}
+            >
+              Adopters
             </p>
             <HeadingTag
               aria-label="Langfuse is adopted by 100,000+ developers worldwide"
@@ -409,7 +399,12 @@ export function AdoptersExplorer({
       </header>
 
       <div className="px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
-        <div className="mb-4 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.1em] text-text-tertiary">
+        <div
+          className={cn(
+            "mb-4 flex items-center justify-between gap-4 text-text-tertiary",
+            controlTextClassName,
+          )}
+        >
           <span>{view === "wall" ? "Adopter wall" : "Simple table"}</span>
           <span>{adopters.length} companies</span>
         </div>
@@ -418,11 +413,6 @@ export function AdoptersExplorer({
         ) : (
           <AdoptersTable adopters={adopters} />
         )}
-        <p className="mb-0 mt-4 max-w-[78ch] text-[12px] leading-[1.5] text-text-tertiary">
-          This list is assembled from public sources and may differ from current
-          usage. Please make sure you are not sharing information covered by an
-          NDA when suggesting an update.
-        </p>
       </div>
 
       <div className="mx-4 mb-8 flex flex-col gap-6 border border-text-primary bg-text-primary px-5 py-7 text-surface-bg sm:mx-8 sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:mx-10">

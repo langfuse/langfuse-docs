@@ -3,7 +3,7 @@ source: ⚠️ Jupyter Notebook
 title: Integrate Portkey LLM Gateway with Langfuse
 sidebarTitle: Portkey
 logo: /images/integrations/portkey_icon.svg
-description: Guide on using Portkey's AI gateway to access 250+ LLM models with Langfuse via the OpenAI SDK.
+description: Trace LLM calls through Portkey's AI gateway with Langfuse to observe 250+ LLM models via the OpenAI SDK.
 category: Integrations
 ---
 
@@ -14,6 +14,10 @@ This guide shows you how to integrate Portkey's AI gateway with Langfuse. Portke
 > **What is Portkey?** [Portkey](https://portkey.ai/) is an AI gateway that provides a unified interface to interact with 250+ AI models, offering advanced tools for control, visibility, and security in your Generative AI apps.
 
 > **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace LLM calls, monitor performance, and debug issues in their AI applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+<AiGatewayCallout />
 
 <Steps>
 ## Step 1: Install Dependencies
@@ -30,7 +34,7 @@ Next, set up your Langfuse API keys. You can get these keys by signing up for a 
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -90,7 +94,7 @@ After running the example, log in to Langfuse to view the detailed traces, inclu
 
 ![Langfuse Trace Example](https://langfuse.com/images/cookbook/integration-portkey/portkey-example-trace.png)
 
-_[Public example trace link in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/4a2391624dcd7478e56d188f55379049?timestamp=2025-07-01T13:54:00.114Z&display=details)_
+_[Public example trace link in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/4a2391624dcd7478e56d188f55379049?observation=5fd482d2f4357c07&timestamp=2025-07-01T13:54:00.114Z&display=details)_
 
 </Steps>
 

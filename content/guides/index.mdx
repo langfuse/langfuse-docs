@@ -3,9 +3,21 @@ title: Guides
 description: End-to-end examples and resources to get started with Langfuse for LLM Tracing, Monitoring, Prompt Management, and more.
 ---
 
+import { SignupCTA } from "@/components/SignupCTA";
+
 # Guides
 
 End-to-end examples of how to use Langfuse: tutorials, runnable cookbooks, and video walkthroughs.
+
+<SignupCTA className="my-6" />
+
+## Introduction to Langfuse
+
+If you are new to Langfuse, watch this walkthrough to get a thorough introduction to the Langfuse platform.
+
+import { WatchWalkthroughs } from "@/components/watchOrBookDemo/WatchWalkthroughs";
+
+<WatchWalkthroughs className="mt-6" />
 
 ## Evaluation Tutorials
 
@@ -25,6 +37,7 @@ import {
   Wand,
   Users,
   ThumbsUp,
+  ScrollText,
 } from "lucide-react";
 
 <TutorialCards>
@@ -102,6 +115,12 @@ Extend your evaluation approach for complex, multi-step applications.
     icon={<Play />}
   />
   <TutorialCard
+    title="How to evaluate agent traces"
+    description="Learn when to use trace-level evals, split checks into generic and agent-specific failures, and turn failing traces into datasets."
+    href="/blog/2026-12-08-how-to-evaluate-agent-traces"
+    icon={<Bot />}
+  />
+  <TutorialCard
     title="Agent Evaluation"
     description="Assess end-to-end trajectories for agents with tool use and planning. Evaluate action selection and task completion."
     href="/guides/cookbook/example_pydantic_ai_mcp_agent_evaluation"
@@ -130,6 +149,30 @@ Extend your evaluation approach for complex, multi-step applications.
     description="Capture human judgments from your own review tooling and ingest them into Langfuse as structured scores, validated against a score config."
     href="/guides/human-in-the-loop-scoring"
     icon={<Users />}
+  />
+</TutorialCards>
+
+## Administration
+
+Run Langfuse across multiple application teams with shared access controls, defaults, and onboarding.
+
+<TutorialCards>
+  <TutorialCard
+    title="Run Langfuse as an internal platform"
+    description="Decide how to structure projects, set up SSO and RBAC, standardize shared defaults, automate onboarding, and manage upgrades and costs."
+    href="/guides/run-langfuse-as-a-platform"
+    icon={<Users />}
+  />
+</TutorialCards>
+
+## Self-hosting
+
+<TutorialCards>
+  <TutorialCard
+    title="Export self-hosted Langfuse logs to ClickStack"
+    description="Collect JSON stdout from langfuse-web and langfuse-worker and search it in ClickStack."
+    href="/guides/export-self-hosted-langfuse-logs-to-clickstack"
+    icon={<ScrollText />}
   />
 </TutorialCards>
 

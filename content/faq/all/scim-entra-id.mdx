@@ -1,0 +1,85 @@
+---
+title: How do I set up SCIM with Microsoft Entra ID?
+description: Step-by-step setup and troubleshooting for provisioning Langfuse users, roles, and groups from Microsoft Entra ID via SCIM.
+tags: [administration, auth]
+---
+
+# How do I set up SCIM with Microsoft Entra ID?
+
+This guide covers how to provision users, their organization roles, and groups from Microsoft Entra ID (formerly Azure AD) to Langfuse. For general SCIM endpoints, role rules, group behavior, and plan availability, see [SCIM and Org API](/docs/administration/scim-and-org-api).
+
+Sign-in is configured separately with [Enterprise SSO](/docs/administration/authentication-and-sso#sso); the provisioning app below only syncs users and groups.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/scim_entra_blurred.mov"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Set up Microsoft Entra ID SCIM provisioning"
+  description="Microsoft Entra admin center: create a non-gallery enterprise application named Langfuse SCIM, set up provisioning with the Langfuse SCIM tenant URL and an organization secret key as the secret token, review the attribute mappings, assign users and groups, and turn provisioning on. The provisioned users and groups then appear in the Langfuse organization settings."
+/>
+
+1. **Create an enterprise application for provisioning**:
+   - In the Microsoft Entra admin center, go to **Entra ID** > **Enterprise apps** > **New application** > **Create your own application**.
+   - Enter a name, for example `Langfuse SCIM`, select **Integrate any other application you don't find in the gallery (Non-gallery)**, and click **Create**.
+2. **Connect Entra ID to Langfuse**:
+   - In Langfuse, create an organization API key under **Organization Settings** > **API Keys** > **Create new API keys**.
+   - In the new app, open **Provisioning**, start a new configuration, and set **Provisioning Mode** to **Automatic** if asked. Under **Admin Credentials**, enter:
+     - **Authentication Method**: **Bearer Authentication**
+     - **Tenant URL**: `https://your-langfuse-domain.com/api/public/scim?aadOptscim062020`. Use your self-hosted domain or one of the Langfuse Cloud domains. Keep `?aadOptscim062020`: it switches Entra ID to [SCIM-compliant `PATCH` requests](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility).
+     - **Secret Token**: the secret key (`sk-lf-...`) of the organization API key.
+   - Click **Test Connection** and save.
+3. **Check the user mapping**:
+   - Open **Attribute mapping** > **Provision Microsoft Entra ID Users**.
+   - Langfuse identifies users by `userName`, which must be the email address they sign in with. If your users' `userPrincipalName` differs from their email address, change the source attribute of `userName` to `mail`.
+   - Keep the other default mappings. Langfuse ignores attributes it does not store.
+   - Optional: to set organization roles from Entra ID, add the role mapping described in [Map roles](#map-roles) now. Without it, new users join with the role `NONE`, and you assign roles in Langfuse.
+4. **Assign users and groups, and start provisioning**:
+   - Under **Users and groups**, click **Add user/group** and assign the users or [groups](#sync-groups) to sync. Under **Provisioning** > **Settings**, keep **Scope** set to **Sync only assigned users and groups**.
+   - Test with **Provision on demand**: the user appears under **Organization Settings** > **Members** in Langfuse.
+   - Set **Provisioning Status** to **On**. The first sync can take longer for large directories; after that, Entra ID [syncs every 40 minutes](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/configure-automatic-user-provisioning-portal). Failed operations are listed under **Provisioning logs**.
+
+Once provisioning runs, changes in Entra ID apply to Langfuse as follows:
+
+| Change in Entra ID                    | Result in Langfuse                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Assign a user                         | The user joins the organization with the mapped role, or `NONE` without a [role mapping](#map-roles)                        |
+| Change the user's mapped role         | The organization role is updated                                                                                            |
+| Unassign, disable, or delete the user | The user loses their organization roles, project roles, group memberships, and gateway keys; their Langfuse account is kept |
+| Assign the user again                 | The user joins as a newly assigned user; previous project roles and gateway keys are not restored                           |
+| Change the user's email address       | Not applied; Langfuse keeps the previous address                                                                            |
+
+## Map roles [#map-roles]
+
+Langfuse reads a user's organization role from the target attribute `roles[primary eq "True"].value`.
+In **Provision Microsoft Entra ID Users**, click **Add New Mapping** and choose one of these options:
+
+- **Same role for every user**: set **Mapping type** to **Constant**, **Constant Value** to a role such as `MEMBER`, and **Target attribute** to `roles[primary eq "True"].value`.
+- **Role per user**: in **App registrations** > your app > **App roles**, create an app role for each Langfuse role you use, with **Value** set to `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, or `OWNER`. Then add a mapping with **Mapping type** **Expression**, **Expression** `SingleAppRoleAssignment([appRoleAssignments])`, and **Target attribute** `roles[primary eq "True"].value`. Pick a role for each user when you assign them.
+
+If `roles[primary eq "True"].value` is missing from the target attributes, add it under **Show advanced options** > **Edit attribute list**.
+
+<Callout type="info">
+  App role values must be uppercase, for example `ADMIN`. Langfuse ignores other values when it updates a user, so an app role with the value `Admin` leaves the role unchanged.
+</Callout>
+
+<Callout type="warn">
+  Entra ID sends the mapped role on every sync, so it replaces organization roles set by hand in Langfuse. A **Constant** mapping gives every assigned user the same role, owners included. Before adding a mapping to a running setup, make sure it yields the right role for each user, for example an `OWNER` app role for your owners.
+</Callout>
+
+## Sync groups [#sync-groups]
+
+The **Provision Microsoft Entra ID Groups** mapping is enabled by default and syncs the names and members of assigned groups to Langfuse.
+Assign the groups in step 4, then give each group a role under **Organization Settings** > **Groups** or **Project Settings** > **Groups**. See [Group Management via SCIM](/docs/administration/scim-and-org-api#scim-groups) for how group roles combine.
+To sync users only, set **Enabled** to **No** on that mapping.
+
+<Callout type="info">
+  Assigning groups to an enterprise application requires Microsoft Entra ID P1 or P2.
+</Callout>
+
+## Troubleshooting [#troubleshooting]
+
+- **A change does not show up in Langfuse yet**: Entra ID applies changes on its next sync, up to 40 minutes later. To sync a user or group right away, use [Provision on demand](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/provision-on-demand).
+- **Test Connection fails with `401`**: The **Secret Token** must be the secret key (`sk-lf-...`) of an organization API key, without a `Bearer` prefix.
+- **Unassigning or changing an owner fails with `403`**: Granting or removing `OWNER` requires an organization API key with full access, and the last owner cannot be removed.
+- **A group sync fails with `Members not found in organization`**: A member is not provisioned yet. Run **Provision on demand** for the user, then for the group.
+- **Provisioning is in quarantine**: Entra ID pauses after repeated failures. Fix the cause shown in **Provisioning logs**, then select **Restart provisioning**.

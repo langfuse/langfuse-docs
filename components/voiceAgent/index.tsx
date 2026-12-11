@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { MicIcon, MicOffIcon, PhoneOffIcon } from "lucide-react";
 import { DemoTraceLink } from "@/components/demoTraceLink";
+import { buildDemoTraceUrl } from "@/lib/demo-trace";
 
 type AgentState =
   | "idle"
@@ -115,11 +116,7 @@ export const VoiceAgent = ({ className, ...props }: VoiceAgentProps) => {
           ) {
             // Sent by the agent once the conversation's root span exists; the
             // link is shown after the call ends, when the trace is complete.
-            const params = new URLSearchParams({
-              traceId: data.traceId,
-              source: "voice_agent",
-            });
-            setTraceUrl(`/api/demo-public-trace?${params.toString()}`);
+            setTraceUrl(buildDemoTraceUrl({ traceId: data.traceId }));
           }
         } catch {
           // ignore invalid messages
@@ -158,7 +155,7 @@ export const VoiceAgent = ({ className, ...props }: VoiceAgentProps) => {
       setError(err instanceof Error ? err.message : "Failed to connect");
       setAgentState("error");
     }
-  }, [userId]);
+  }, [userId, storeAudio]);
 
   const disconnect = useCallback(() => {
     if (audioElementRef.current) {

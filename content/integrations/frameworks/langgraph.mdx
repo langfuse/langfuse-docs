@@ -2,12 +2,12 @@
 source: Jupyter Notebook
 title: Open Source Observability for LangGraph
 sidebarTitle: LangGraph
-logo: /images/integrations/langchain_icon.png
-description: Learn how to use Langfuse for open source observability/tracing in your LangGraph application (Python).
+logo: /images/integrations/langgraph_icon.svg
+description: Open source observability and tracing for LangGraph with Langfuse (without LangSmith). Trace every node, LLM call and tool call of your agents (Python).
 category: Integrations
 ---
 
-# Cookbook: LangGraph Integration
+# Open Source Observability for LangGraph
 
 ## What is LangGraph?
 
@@ -15,7 +15,7 @@ category: Integrations
 
 ## Goal of this Cookbook
 
-This cookbook demonstrates how [Langfuse](https://langfuse.com/docs) helps to debug, analyze, and iterate on your LangGraph application using the [LangChain integration](https://langfuse.com/integrations/frameworks/langchain).
+This cookbook demonstrates how [Langfuse](https://langfuse.com/docs) helps to debug, analyze, and iterate on your LangGraph application using the [LangChain integration](https://langfuse.com/integrations/frameworks/langchain). The Langfuse callback handler works without a LangSmith account or LangSmith tracing.
 
 **By the end of this cookbook, you will be able to:**
 
@@ -44,7 +44,7 @@ _**Note:** You need to run at least Python 3.11 ([GitHub Issue](https://github.c
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -182,6 +182,8 @@ with propagate_attributes(
 After running Examples 1 and 2, you will see two traces: one basic automatic trace and one named trace. In the dashboard, use the Trace Name column to find `LangGraph Simple Chatbot` and the Name column to find `handle-chatbot-message`.
 
 ![Trace view of chat app in Langfuse](https://langfuse.com/images/cookbook/integration-langgraph/integration_langgraph_chatapp_trace.png)
+
+[Example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/77c9e3efc16ea34ae0a08d6b8aecebe3?observation=2606cacd469ae56e)
 
 ## Example 3: Use a managed prompt in the chatbot trace
 
@@ -533,8 +535,8 @@ Use the Trace Name column to find `LangGraph Research Agent` and `LangGraph Time
 
 Example traces in Langfuse:
 
-1. [How does photosynthesis work?](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/7d5f970573b8214d1ca891251e42282c)
-2. [What time is it?](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/3a69fe4998df50d42054f8944bd6a8d9)
+1. [How does photosynthesis work?](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/e5a99e9799fde07956e1408e8b3538bf?observation=3e34d39d9a0f12be)
+2. [What time is it?](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/6da0995f5531aeeba7c265a86f171344?observation=99f5dc5bbd00d131)
 
 ![Trace view of multi agent in Langfuse](https://langfuse.com/images/cookbook/integration-langgraph/integration_langgraph_multiagent_traces.png)
 
@@ -664,6 +666,8 @@ Use the Trace Name column to find `LangGraph Nested Agent`. This is also the tra
 
 ![multi agent trace in Langfuse](https://langfuse.com/images/cookbook/integration-langgraph/a2a_langgraph.png)
 
+[Example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f12fac655593b246d81f3c205e7f815b?observation=9a960155a4866d79)
+
 ## Example 6: Attach a score to the nested LangGraph trace
 
 [Scores](https://langfuse.com/docs/scores/overview) are used to evaluate single observations or entire traces. They enable you to implement custom quality checks at runtime or facilitate human-in-the-loop evaluation processes.
@@ -691,7 +695,7 @@ langfuse.create_score(
 
 The score appears on the existing `LangGraph Nested Agent` trace.
 
-Example trace: https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/e60a078b828d4fdc7ea22c73193b0fe4
+Example trace: https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f12fac655593b246d81f3c205e7f815b?observation=2d7208d62ca736ff
 
 ![Trace view including added score](https://langfuse.com/images/cookbook/integration-langgraph/integration_langgraph_score.png)
 

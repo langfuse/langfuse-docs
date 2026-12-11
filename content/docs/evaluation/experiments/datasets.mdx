@@ -57,6 +57,8 @@ In the UI, open a dataset item and use the attach button, drag-and-drop, or past
   src="https://static.langfuse.com/docs-videos/2026-06-17-create-multimodal-dataset-item.mp4"
   aspectRatio={16 / 9}
   gifStyle
+  title="Add an image to a dataset item"
+  description="Datasets > support-screenshots. Click “New item”, type the input JSON, then use the attach (paperclip) button of the Input editor to upload a checkout screenshot; the editor inserts a media reference with an image preview. Click “Add to dataset” and the item appears in the list."
 />
 
 In the SDKs, wrap media in `LangfuseMedia` before creating the dataset item. The SDK uploads the media, stores a reference in the dataset item, and the Langfuse UI renders the attachment preview.
@@ -182,7 +184,7 @@ In the UI, create a dataset and use a slash (`/`) in the name field to organize 
   the API or JS/TS SDK, use URL encoding. For example, in TypeScript: `encodeURIComponent(name)`.
 </Callout>
 
-## Versioning
+## Versioning [#versioning]
 
 To access Dataset Versions via the Langfuse UI, navigate to: **Datasets** > **Navigate to a specific dataset** > **Select Items Tab**. On this page you can toggle the version view.
 
@@ -330,7 +332,7 @@ This approach ensures reproducibility by allowing you to:
 - Maintain experiment consistency and reproduce exact results from previous runs
 - Test improvements against the same baseline dataset version
 
-## Schema Enforcement
+## Schema Enforcement [#schema-enforcement]
 
 Optionally add JSON Schema validation to your datasets to ensure all dataset items conform to a defined structure. This helps maintain data quality, catch errors early, and ensure consistency across your team.
 
@@ -371,7 +373,7 @@ langfuse.create_dataset(
 <Tab>
 
 ```typescript
-await langfuse.createDataset({
+await langfuse.api.datasets.create({
   name: "qa-conversations",
   inputSchema: {
     type: "object",
@@ -468,6 +470,8 @@ In the UI, use `+ Add to dataset` on any [observation](/docs/observability/data-
   src="https://static.langfuse.com/docs-videos/datasets-add-from-trace.mp4"
   aspectRatio={16 / 9}
   gifStyle
+  title="Add a generation to a dataset"
+  description="Trace detail with the generate-reply generation selected. Click “Add to” in the observation header > “Dataset” > support-replies. The “Add item to datasets” dialog opens prefilled with the generation's input and output as expected output; click “Add to dataset”."
 />
 
 </Tab>

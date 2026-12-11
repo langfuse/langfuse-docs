@@ -11,11 +11,13 @@ Full-text search lets you find all occurrences of a specific keyword or phrase a
 <Video
   src="https://static.langfuse.com/docs-videos/full-text-search-launch.mp4"
   aspectRatio={16 / 9}
+  title="Find traces with full-text search"
+  description="Tracing page search bar: type “cracked bumper” and pick the full-text suggestion content:“cracked bumper” to search inputs and outputs. The table narrows to the matching rows; click one to open the generation in the peek panel."
 />
 
 ## Search in the UI
 
-Use the search bar above the traces and observations tables to search across `input` and `output` content. Matching traces and observations are returned so you can quickly locate the run you are looking for and combine search with the existing filters and time range selectors.
+Use the search bar above the traces and observations tables to search across `input` and `output` content. Matching traces and observations are returned so you can quickly locate the trace or observation you are looking for and combine search with the existing filters and time range selectors.
 
 On the v4 Observations and Traces tables, full-text search is also available inline in the [Filter Search Bar](/docs/observability/features/filter-search-bar), alongside structured filters like `level:ERROR` and `latency:>2`.
 
@@ -27,13 +29,13 @@ Because these indexes are token-based, a query matches whole words rather than s
 
 ## Search via the API [#api]
 
-The [Observations API v2](/docs/api-and-data-platform/features/observations-api#v2) supports a `matches` operator for token-based full-text search on `input`, `output`, and string `metadata` filters.
+The [Observations API v2](/docs/api-and-data-platform/features/public-api#v2) supports a `matches` operator for token-based full-text search on `input`, `output`, and string `metadata` filters.
 
 When building filters on `/api/public/v2/observations`, prefer `=` when you know the exact value and `matches` when you want token-based search:
 
 - `matches` is **case-insensitive** for `input` and `output`, so `refund failed` can match `Refund Failed`.
 - For metadata filters, `matches` is **case-sensitive** and applies to the string metadata value of the selected key.
-- Substring operators such as `contains`, `starts with`, and `ends with` are rejected with `400` on `input` and `output` filters because they would require slow full-content scans. Use `matches` for token search on these fields instead.
+- Substring operators such as `contains`, `starts with`, and `ends with` on `input` and `output` are rejected with `400` unless the same request also has an `=` or `matches` condition on `input` or `output`, because on their own they would require slow full-content scans. Use `matches` for token search on these fields instead.
 
 Example `matches` filter for observation output:
 
@@ -62,7 +64,7 @@ Example exact metadata filter:
 ]
 ```
 
-Pass the JSON array as the URL-encoded `filter` query parameter on `GET /api/public/v2/observations`. See the [Observations API v2 docs](/docs/api-and-data-platform/features/observations-api#v2) and the [API reference](https://api.reference.langfuse.com/#tag/observations/GET/api/public/v2/observations) for the full filter schema.
+Pass the JSON array as the URL-encoded `filter` query parameter on `GET /api/public/v2/observations`. See the [Observations API v2 docs](/docs/api-and-data-platform/features/public-api#v2) and the [API reference](https://api.reference.langfuse.com/#tag/observations/GET/api/public/v2/observations) for the full filter schema.
 
 ## GitHub Discussions
 

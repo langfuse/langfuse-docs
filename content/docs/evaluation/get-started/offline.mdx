@@ -4,15 +4,20 @@ sidebarTitle: Evaluate with Datasets
 description: Run your first offline evaluation on a Langfuse dataset and compare prompt changes.
 ---
 
+import { SignupCTA } from "@/components/SignupCTA";
+
 # Evaluate with Datasets
 
 This guide walks you through how to set up a dataset, run an experiment on it, and evaluate the results. This is useful for evaluating changes before you deploy them to production. If you don't yet know what to evaluate, [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) will help you further. For how datasets and experiments fit together, see [Datasets](/academy/datasets) and [Experiments](/academy/experiments).
+
+<SignupCTA className="my-6" />
 
 <Callout type="info">
   This walkthrough is for running [experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk): you fetch a dataset from Langfuse, run your agent externally and push the results to the Langfuse platform. You can also [run prompt experiments in the UI](/docs/evaluation/experiments/experiments-via-ui), [score traces in the UI](/docs/evaluation/evaluation-methods/scores-via-ui), or [review items in an annotation queue](/docs/evaluation/evaluation-methods/annotation-queues).
 </Callout>
 
 import { Details, Summary } from "@/components/Details";
+import McpSkillInstall from "@/components-mdx/get-started/mcp-skill-install.mdx";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 
@@ -22,7 +27,7 @@ import { Link } from "@/components/ui/link";
 
 Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let your coding agent access all Langfuse features.
 
-<Tabs items={["Ask your coding agent", "Cursor plugin", "Manual installation"]}>
+<Tabs items={["Ask your coding agent", "Langfuse MCP", "Cursor plugin", "Manual installation"]}>
 
 <Tab>
 
@@ -32,6 +37,18 @@ Ask your coding agent to install the skill by pointing to the [GitHub repository
 Install the Langfuse Agent Skill from github.com/langfuse/skills
 and use it to create a first dataset for this application
 with Langfuse.
+```
+
+</Tab>
+
+<Tab>
+
+<McpSkillInstall />
+
+Then prompt your agent:
+
+```txt filename="Agent instruction"
+Set up offline evaluation for this application with Langfuse.
 ```
 
 </Tab>
@@ -118,7 +135,7 @@ Running experiments to test the performance of your system has three aspects:
 - **Evaluators**: Functions that score the output
 
 <Callout type="info">
-  This guide uses the current Langfuse SDKs: **Python SDK v4** and **JS/TS SDK v5**. Both use Langfuse's OpenTelemetry-based tracing and the current experiment runner. If you use an older SDK, see the [Python v3 → v4](/docs/observability/sdk/upgrade-path/python-v3-to-v4) or [JS/TS v4 → v5](/docs/observability/sdk/upgrade-path/js-v4-to-v5) migration guide.
+  This guide uses the current Langfuse SDKs: **Python SDK v5** and **JS/TS SDK v6**. Both use Langfuse's OpenTelemetry-based tracing and the current experiment runner, and the code also works with Python SDK v4 and JS/TS SDK v5. If you use an older SDK, see the [upgrade paths](/docs/observability/sdk/upgrade-path) ([Python v4 → v5](/docs/observability/sdk/upgrade-path/python-v4-to-v5), [JS/TS v5 → v6](/docs/observability/sdk/upgrade-path/js-v5-to-v6)).
 </Callout>
 
 <Steps>
@@ -132,7 +149,7 @@ Running experiments to test the performance of your system has three aspects:
 Set the keys as environment variables:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 export OPENAI_API_KEY="sk-..."
@@ -154,10 +171,10 @@ pip install langfuse openai
 
 ```bash
 # pnpm
-pnpm add @langfuse/client @langfuse/openai @langfuse/otel @opentelemetry/sdk-node openai tsx
+pnpm add @langfuse/client @langfuse/openai @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" openai tsx
 
 # npm
-npm install @langfuse/client @langfuse/openai @langfuse/otel @opentelemetry/sdk-node openai tsx
+npm install @langfuse/client @langfuse/openai @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" openai tsx
 ```
 
 </Tab>
@@ -333,6 +350,8 @@ Add items one by one, import a CSV, or add cases from existing traces. For the S
     src="https://static.langfuse.com/docs-videos/dataset-item-create.mp4"
     aspectRatio={16 / 9}
     gifStyle
+    title="Add a dataset item manually"
+    description="Datasets > san-francisco-sites. Click “New item”, enter the question “Which Art Deco tower stands on Telegraph Hill?” as Input and “Coit Tower” as Expected output, then click “Add to dataset”. The item appears at the top of the Items table."
   />
 </Tab>
 <Tab>
@@ -340,6 +359,8 @@ Add items one by one, import a CSV, or add cases from existing traces. For the S
     src="https://static.langfuse.com/docs-videos/dataset-item-upload.mp4"
     aspectRatio={16 / 9}
     gifStyle
+    title="Import dataset items from CSV"
+    description="An empty dataset > “Upload CSV”: choose a CSV file, then drag the CSV columns input, expected_output and metadata onto the Input, Expected Output and Metadata fields under “Map to Dataset Items” and click “Import”. The rows appear as dataset items."
   />
 </Tab>
 <Tab>
@@ -347,6 +368,8 @@ Add items one by one, import a CSV, or add cases from existing traces. For the S
     src="https://static.langfuse.com/docs-videos/datasets-add-from-trace.mp4"
     aspectRatio={16 / 9}
     gifStyle
+    title="Add a generation to a dataset"
+    description="Trace detail with the generate-reply generation selected. Click “Add to” in the observation header > “Dataset” > support-replies. The “Add item to datasets” dialog opens prefilled with the generation's input and output as expected output; click “Add to dataset”."
   />
 </Tab>
 </Tabs>
@@ -534,6 +557,8 @@ Run the script again. Both runs use the same stored dataset, so you can compare 
 
 ## FAQ [#faq]
 
+<FaqDetails>
+
 <Details>
 <Summary>What if the dataset already exists?</Summary>
 
@@ -554,6 +579,8 @@ Check your Langfuse environment variables. For Python, keep `langfuse.flush()` a
 Open the affected item and compare the model output with the expected output. Capitalization, extra words, and punctuation all cause exact match to fail. This is useful for deterministic output contracts; use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) when correctness requires semantic judgment.
 
 </Details>
+
+</FaqDetails>
 
 ## Next steps
 

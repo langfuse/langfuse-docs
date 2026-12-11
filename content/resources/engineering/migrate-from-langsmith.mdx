@@ -34,6 +34,7 @@ Teams tend to evaluate a LangSmith-to-Langfuse move for a few recurring reasons:
 
 - **Pricing model.** LangSmith charges [per seat plus per trace, retention upgrade, and LangSmith Unit](https://www.langchain.com/pricing), with Tuned Evaluators billed per evaluation. Langfuse Cloud has [no seat fees on any plan](/pricing); platform price covers observability, evaluation, prompt management, and metrics.
 - **Retention.** LangSmith bills retention per trace, and the maximum paid window drops from 400 to [180 days in September 2026](https://docs.langchain.com/langsmith/usage-and-billing). Langfuse Pro and Enterprise retain traces for 3 years with no per-trace retention charge. If you have LangSmith history you care about, export it before it ages out.
+- **Training on customer trace data.** On LangSmith self-serve plans from December 1, 2026, LangChain may use trace inputs, outputs, and steps for training unless you opt out in settings; opting out later stops future use only. Enterprise agreements exclude training ([LangChain FAQ](https://kb.langchain.com/articles/1355426865-faqs-tos-privacy-policy-dpa-update-effective-december-1-2026)). Langfuse [does not train or fine-tune ML/LLM models on customer data](/security/privacy-faq), and you can [self-host on your own infrastructure](/self-hosting).
 - **Hosting and licensing.** LangSmith is proprietary SaaS; self-hosting is an Enterprise option. Langfuse's core is [MIT-licensed](https://github.com/langfuse/langfuse), and [self-hosting](/self-hosting) runs the same core product as [Langfuse Cloud](https://cloud.langfuse.com).
 - **Framework neutrality.** LangSmith is lowest-friction with LangChain and LangGraph. Langfuse is [OpenTelemetry-based](/integrations/native/opentelemetry) and framework-neutral, with [native integrations](/integrations) for LangChain, OpenAI, the Vercel AI SDK, Pydantic AI, and many more.
 
@@ -101,7 +102,6 @@ def answer(question: str) -> str:
 
 ```python
 # After: same instrumentation, spans fan out to LangSmith and Langfuse
-import base64
 import os
 
 os.environ["LANGSMITH_OTEL_ENABLED"] = "true"  # set before the first traced call
@@ -111,9 +111,6 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-auth = base64.b64encode(
-    f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
-).decode()
 provider = TracerProvider()
 provider.add_span_processor(
     BatchSpanProcessor(
@@ -121,7 +118,8 @@ provider.add_span_processor(
             endpoint=os.environ.get("LANGFUSE_BASE_URL", "https://cloud.langfuse.com").rstrip("/")
             + "/api/public/otel/v1/traces",
             headers={
-                "Authorization": f"Basic {auth}",
+                "Authorization": f"Bearer {os.environ['LANGFUSE_SECRET_KEY']}",
+                "langfuse-project-id": os.environ["LANGFUSE_PUBLIC_KEY"],
                 "x-langfuse-ingestion-version": "4",  # real-time ingestion
             },
         )
@@ -242,7 +240,7 @@ get_client().flush()  # required in short-lived scripts
 <Tab>
 
 ```bash
-npm install @langfuse/langchain @langfuse/otel @opentelemetry/sdk-node
+npm install @langfuse/langchain @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
 ```
 
 ```typescript
@@ -679,7 +677,7 @@ LangSmith history migrates cleanly because the run export API returns full trees
 
 1. **Extract** runs with the LangSmith SDK. `list_runs()` is deprecated (removal after Jan 2027) in favor of `client.runs.query()`; either returns root runs and full trees per `trace_id`. For large histories, [LangSmith bulk export](https://docs.langchain.com/langsmith/data-export) (Parquet to S3, plan-gated) extracts the same run fields without paging the API; the mapping below stays the same.
 2. **Bound the window at cutover time.** Runs after the fan-out went live are already in Langfuse; reingesting them duplicates data.
-3. **Transform to plain OTLP JSON** and POST to `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Basic auth and the `x-langfuse-ingestion-version: 4` header. Do not create the spans through an OTel tracer. Tracers assign new timestamps and IDs. Raw JSON preserves the original `start_time` / `end_time`.
+3. **Transform to plain OTLP JSON** and POST to `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Bearer auth and the `x-langfuse-ingestion-version: 4` header. Do not create the spans through an OTel tracer. Tracers assign new timestamps and IDs. Raw JSON preserves the original `start_time` / `end_time`.
 4. **Derive IDs deterministically** from LangSmith IDs (for example `sha256(trace_id)[:32]` for the trace, `sha256(run_id)[:16]` per span) so every run maps to a stable Langfuse ID. Langfuse does [not deduplicate re-ingested IDs](/integrations/native/opentelemetry/migration-to-v4#export-complete-immutable-spans), so an interrupted import must not resend what was already accepted: checkpoint ingested LangSmith trace IDs and resume by skipping them.
 5. **Map fields**: run type to `langfuse.observation.type` (`llm` → `generation`, `tool` → `tool`, `chain` → `chain`), `inputs` / `outputs` to observation input/output, `prompt_tokens` / `completion_tokens` to `langfuse.observation.usage_details`, the model name from `extra.invocation_params.model` with a fallback to `extra.metadata.ls_model_name` (some runs only set the latter; without it, cost is lost), and errored runs to `langfuse.observation.level: ERROR`. Keep the source ID in `langfuse.trace.metadata.langsmith_trace_id`.
 6. **Reconcile counts** per trace (source runs vs destination observations) and spot-check timestamps in the Langfuse UI.
@@ -714,21 +712,37 @@ The [project-to-project migration cookbook](/guides/cookbook/example_data_migrat
 
 ## FAQ
 
-### Do I have to re-instrument my application?
+<FaqDetails>
+
+<Details id="do-i-have-to-re-instrument-my-application">
+<Summary>Do I have to re-instrument my application?</Summary>
 
 Not to start. `traceable` code reaches Langfuse over OpenTelemetry unchanged (Python: `LANGSMITH_OTEL_ENABLED=true`; JS/TS: `LANGSMITH_TRACING_MODE=otel` plus the OTel bootstrap), and LangChain apps add a callback handler. Moving fully to the [Langfuse SDK](/docs/observability/sdk/overview) is a follow-up step that removes the `langsmith` dependency.
 
-### Can I send traces to both platforms during the migration?
+</Details>
+
+<Details id="can-i-send-traces-to-both-platforms-during-the-migration">
+<Summary>Can I send traces to both platforms during the migration?</Summary>
 
 In Python, yes, per request: hybrid OTel mode exports to LangSmith and Langfuse simultaneously until you set `LANGSMITH_OTEL_ONLY=true`. In JS/TS, per process: point a canary at Langfuse with `LANGSMITH_TRACING_MODE=otel` while the rest stays on LangSmith ([Limitations](#limitations) explains why per-request dual-send does not work there). LangChain and LangGraph apps dual-send in both languages via the callback handler. Keep the parallel window until you have confirmed the Langfuse data.
 
-### Can I evaluate old LangSmith traces in Langfuse?
+</Details>
+
+<Details id="can-i-evaluate-old-langsmith-traces-in-langfuse">
+<Summary>Can I evaluate old LangSmith traces in Langfuse?</Summary>
 
 Evaluators run on data in Langfuse, so historical evaluation requires [reingesting those traces](#historical-traces) first. Most teams start judges on new traffic at cutover instead.
 
-### I use the EU (or another regional) LangSmith instance. Anything different?
+</Details>
+
+<Details id="i-use-the-eu-or-another-regional-langsmith-instance-anything-different">
+<Summary>I use the EU (or another regional) LangSmith instance. Anything different?</Summary>
 
 Only the endpoints: set `LANGSMITH_ENDPOINT` to your regional API host (for example `https://eu.api.smith.langchain.com`) for the export steps. The Langfuse region is chosen independently via `LANGFUSE_BASE_URL`.
+
+</Details>
+
+</FaqDetails>
 
 ## Get help with the migration [#get-help]
 

@@ -4,6 +4,8 @@ seoTitle: Open Source AI Engineering Platform
 description: Langfuse is an open-source AI engineering platform (GitHub) that helps teams collaboratively debug, analyze, and iterate on their AI agent applications. All platform features are natively integrated to accelerate the development workflow.
 ---
 
+import { SignupCTA } from "@/components/SignupCTA";
+
 # Langfuse Overview
 
 Langfuse is an open-source AI engineering platform ([GitHub](https://github.com/langfuse/langfuse)) that helps teams collaboratively debug, analyze, and iterate on their AI agent applications. All platform features are natively integrated to accelerate the development workflow. Langfuse is open, self-hostable, and extensible ([_why Langfuse?_](/why)).
@@ -18,7 +20,9 @@ import {
 
 <FeatureOverview />
 
-## Observability [#observability]
+<SignupCTA className="my-6" />
+
+## AI Observability [#observability]
 
 [Observability](/docs/observability/overview) is essential for understanding and debugging AI agent applications. Unlike traditional software, AI agent applications involve complex, non-deterministic interactions that can be challenging to monitor and debug. Langfuse provides comprehensive tracing capabilities that help you understand exactly what's happening in your application.
 
@@ -28,9 +32,11 @@ import {
 - Capture traces via our native SDKs for Python/JS, 100+ library/framework integrations, OpenTelemetry, or via an LLM Gateway such as LiteLLM
 - Based on OpenTelemetry to increase compatibility and reduce vendor lock-in
 
-<Callout type="info" emoji="🚀" title="Want to see it in action?">
+Want to see an example? Play with the [interactive demo](/docs/demo).
 
-[Create a free account](/cloud) and explore Langfuse Observability in the [interactive example project](/docs/demo).
+<Callout type="info" emoji="🎥" title="Want to learn more?">
+
+[Watch end-to-end walkthrough](/watch-demo) of Langfuse Observability and how to integrate it with your application.
 
 </Callout>
 
@@ -39,18 +45,34 @@ import TracingOverview from "@/components-mdx/tracing-overview-gifs.mdx";
 <div className="h-6" />
 <TracingOverview />
 
-## Prompt Management [#prompts]
+## AI Gateway [#gateway]
 
-[Prompt Management](/docs/prompt-management/overview) is critical in building effective AI applications. Langfuse provides tools to help you manage, version, and optimize your prompts throughout the development lifecycle.
+The [AI Gateway](/docs/gateway/overview) gives your organization one endpoint for calls to your model providers. Every call is recorded in Langfuse, so you can see and control AI usage across your company.
+
+- [Set up the gateway](/docs/gateway/get-started/admin-setup) for your organization (admin) or [send your first request](/docs/gateway/get-started/first-request) (user)
+- Keep provider credentials in one place and hand out per-user or service account [gateway keys](/docs/gateway/features/api-keys) instead
+- Track [AI spend](/docs/gateway/features/analytics) per user, API key, and model
+- [Approve models](/docs/gateway/features/models) centrally so unvetted or expensive ones don't creep in
+- Record each call as a [Langfuse trace](/docs/gateway/features/tracing) that you can search, evaluate, and annotate like traces from the SDKs
+
+import GatewayOverview from "@/components-mdx/gateway-overview-gifs.mdx";
+
+<div className="h-6" />
+<GatewayOverview />
+
+## Prompt and Skill Management [#prompts]
+
+[Prompt Management](/docs/prompt-management/overview) lets you manage and version model-call templates. [Skill Management](/docs/skill-management/overview), currently in beta, brings versioning and labels to agent instructions and supporting files. Use both to connect the instructions your application receives to its behavior in traces.
 
 - [Get started](/docs/prompt-management/get-started) with prompt management
+- [Create and load a skill](/docs/skill-management/get-started) for your agent
 - Manage, version, and optimize your prompts throughout the development lifecycle
 - Test prompts interactively in the [LLM Playground](/docs/prompt-management/features/playground)
 - Run [Experiments](/docs/evaluation/features/prompt-experiments) against datasets to test new prompt versions directly within Langfuse
 
-<Callout type="info" emoji="🚀">
+<Callout type="info" emoji="🎥">
 
-Want to see it in action? [**Create a free account**](/cloud) and explore Langfuse Prompt Management in the [interactive example project](/docs/demo).
+Want to learn more? [**Watch end-to-end walkthrough**](/watch-demo) of Langfuse Prompt Management and how to integrate it with your application.
 
 </Callout>
 
@@ -64,14 +86,15 @@ import PromptOverview from "@/components-mdx/prompt-overview-gifs.mdx";
 [Evaluation](/docs/evaluation/overview) is crucial for ensuring the quality and reliability of your LLM applications. Langfuse provides flexible evaluation tools that adapt to your specific needs, whether you're testing in development or monitoring production performance.
 
 - [Evaluate Production Traffic](/docs/evaluation/get-started/online) to score live production traces
+- [Evaluate with Datasets](/docs/evaluation/get-started/offline) to evaluate changes on a dataset before you deploy them
 - Get started with different [evaluation methods](/docs/evaluation/overview): LLM-as-a-judge, code evaluators, user feedback, manual labeling, or custom pipelines
 - Identify issues early by running evaluations on production traces
 - Create and manage [Datasets](/docs/evaluation/features/datasets) for systematic testing in development that ensure your application performs reliably across different scenarios
 - Run [Experiments](/docs/evaluation/core-concepts#experiments) to systematically test your LLM application
 
-<Callout type="info" emoji="🚀">
+<Callout type="info" emoji="🎥">
 
-Want to see it in action? [**Create a free account**](/cloud) and explore Langfuse Evaluation in the [interactive example project](/docs/demo).
+Want to learn more? [**Watch end-to-end walkthrough**](/watch-demo) of Langfuse Evaluation and how to use it to improve your LLM application.
 
 </Callout>
 
@@ -90,7 +113,7 @@ If you're new to AI engineering, take a look at the [Academy](/academy), where y
 
 <Callout type="info" emoji="💡">
 
-Tip: let your coding agent do the setup and work with Langfuse through the [Agent Skill](/docs/api-and-data-platform/features/agent-skill), [CLI](/docs/api-and-data-platform/features/cli), or [MCP server](/docs/api-and-data-platform/features/mcp-server). On Langfuse Cloud, you can also ask the [Langfuse Assistant](/docs/langfuse-assistant) about your project data from inside the app.
+Tip: let your coding agent do the setup and work with Langfuse through the [Agent Skill](/docs/api-and-data-platform/features/agent-skill), [CLI](/docs/api-and-data-platform/features/cli), or [MCP server](/docs/api-and-data-platform/features/mcp-server). On Langfuse Cloud, you can also ask [Halo](/docs/api-and-data-platform/features/halo), the Langfuse assistant, about your project data from inside the app.
 
 </Callout>
 
@@ -113,8 +136,14 @@ Get up and running with Langfuse in minutes. Choose the path that best fits your
   />
   <Card
     icon={<ThumbsUp size="24" />}
-    title="Setup Evaluations"
+    title="Evaluate Production Traffic"
     href="/docs/evaluation/get-started/online"
+    arrow
+  />
+  <Card
+    icon={<FlaskConical size="24" />}
+    title="Evaluate with Datasets"
+    href="/docs/evaluation/get-started/offline"
     arrow
   />
 </Cards>

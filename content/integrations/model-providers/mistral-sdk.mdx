@@ -3,11 +3,11 @@ source: ⚠️ Jupyter Notebook
 title: Trace Mistral models with Langfuse
 sidebarTitle: Mistral
 logo: /images/integrations/mistral_icon.svg
-description: Cookbook with examples of the Langfuse Integration for Mistral SDK (Python).
+description: Trace Mistral SDK calls in Python with Langfuse for open source observability of your Mistral models.
 category: Integrations
 ---
 
-# Cookbook: Mistral SDK Integration (Python)
+# Trace Mistral models with Langfuse
 
 This cookbook provides step-by-step examples of integrating Langfuse with the Mistral AI SDK (v1) in Python. By following these examples, you'll learn how to seamlessly log and trace interactions with Mistral's language models, enhancing the transparency, debuggability, and performance monitoring of your AI-driven applications.
 
@@ -37,7 +37,7 @@ For more detailed guidance on the Mistral SDK or the **@observe** decorator from
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

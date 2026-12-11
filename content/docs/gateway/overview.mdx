@@ -1,0 +1,65 @@
+---
+title: Langfuse AI Gateway overview
+shortTitle: Overview
+seoTitle: "Langfuse AI Gateway overview"
+description: Send OpenAI and Anthropic API calls through Langfuse to trace every model call, keep provider keys in one place, and track cost, with no SDK or code changes.
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+import { GatewayFlowDiagram } from "@/components/gateway/GatewayFlowDiagram";
+import GatewayUpdateSignup from "@/components-mdx/gateway-update-signup.mdx";
+
+# AI Gateway
+
+<GatewayUpdateSignup />
+
+<GatewayFlowDiagram />
+
+AI is being used in many different areas of a company, with engineers using coding agents, often dozens of AI apps running in production, internally or externally. Companies need to keep visibility and control over rising AI usage, answering questions like:
+
+- Who in our organization uses which models?
+- What do we use it for?
+- What does it cost?
+- Is it secure?
+- How can we optimize it?
+
+The **Langfuse AI Gateway** is a central entry point to govern all AI traffic, easy to host, adopt, and enforce. It can log all requests natively in Langfuse to analyze and make decisions based on AI usage.
+
+If you have feedback, questions, or feature requests, please [share them on GitHub](https://github.com/orgs/langfuse/discussions/19686).
+
+<Frame fullWidth>
+  ![Gateway analytics page showing total cost, requests, tokens, cost over time, and cost and requests per user](/images/docs/ai-gateway/analytics.png)
+</Frame>
+
+## What the Langfuse AI Gateway can do
+
+Most gateways tell you what AI costs. Because every call through the **Langfuse AI Gateway** becomes a full Langfuse trace, it's more powerful than that.
+
+- **See and cap your spend.** Track cost and usage in the [AI spend dashboard](/docs/gateway/features/analytics) and set [budgets](/docs/gateway/features/budgets) per key, user, [group](/docs/gateway/features/budgets#group-budgets), or organization.
+- **Control model usage.** [Approve models](/docs/gateway/features/models) centrally, so expensive or unvetted ones don't creep in unnoticed, and [cap reasoning effort or disallow fast mode](/docs/gateway/features/models#request-options) per policy.
+- **Enforce guardrails.** Block, redact, or log PII, secrets, prompt injection, and custom patterns on requests and responses with [guardrails](/docs/gateway/features/guardrails).
+- **Observe usage.** Log every call as a [complete trace](/docs/gateway/features/tracing) you can extend with [OpenTelemetry](/integrations/native/opentelemetry), use Langfuse as memory for agents via [MCP](/docs/api-and-data-platform/features/mcp-server) and the [CLI](/docs/api-and-data-platform/features/cli), and [export metrics and raw logs](/docs/api-and-data-platform/features/export-to-blob-storage) to a data lake.
+
+## Features [#sidebar-folder-docs-gateway-features]
+
+Browse the [Features section](#sidebar-folder-docs-gateway-features) in the sidebar for a complete list of AI Gateway features.
+
+## Roadmap [#roadmap]
+
+This is only the beginning. We have a strong roadmap for the AI Gateway to help govern AI usage:
+
+- **More providers:** custom providers that support the gateway's API formats
+- **Model routing:** automatically pick the best model for the task
+
+If you are interested in being a design partner on one of these, [reach out to us](/talk-to-us).
+
+## Getting Started [#getting-started]
+
+Depending on your role, you're likely looking to:
+
+- [set up the gateway for your organization](/docs/gateway/get-started/admin-setup) (admin)
+- [start using your organization's gateway to send your LLM calls](/docs/gateway/get-started/first-request) (user)
+
+For more information on how the gateway, keys, and model routing fit together, read [Core Concepts](/docs/gateway/concepts).
+
+<SignupCTA className="my-6" />

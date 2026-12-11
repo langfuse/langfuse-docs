@@ -1,0 +1,27 @@
+---
+title: How do I redeem a discount code?
+description: "Upgrade your Langfuse Cloud organization to a paid plan to activate billing, then enter the discount code on the coupon page to receive credits."
+tags: [cloud, administration]
+---
+
+# How do I redeem a discount code?
+
+[Discount codes](/pricing#discounts) add credits to a paid Langfuse Cloud organization. An organization `Owner` redeems the code:
+
+1. Upgrade the organization to a paid plan in **Organization Settings → Billing**, for example Core at US$29 per month, and pay the first invoice. This activates the billing account that receives the credits. You can also upgrade straight to Pro, or start on Core and move to Pro after you redeem the code. The first invoice isn't covered by the credits and may be prorated, so it can be less than the full monthly price.
+2. Open **Organization Settings** and replace `settings` at the end of the URL with `coupon`. The URL now ends in `/organization/<organization-id>/coupon`.
+3. Enter the discount code in **Coupon code** and select **Redeem coupon**.
+
+<Frame>
+  ![Redeem coupon page showing the organization, its Langfuse and ClickHouse organization IDs, and fields for the coupon code, first name, and last name](/images/docs/redeem-coupon-page.png)
+</Frame>
+
+We email you once the code has been reviewed, and the credits then apply to your invoices. Billing settings don't show redeemed credits or the remaining balance yet. If you have questions about your credits or see a discrepancy on your Langfuse bill, [contact support](/support).
+
+<Callout type="warning">
+  We cannot refund the first payment that activates the billing account.
+</Callout>
+
+<Callout type="info">
+  Subscriptions created before November 23, 2026 are billed through Stripe. Redeem the code through Stripe instead: select **Add Promotion Code** in **Organization Settings → Billing**.
+</Callout>

@@ -8,7 +8,6 @@ import {
   faqSource,
   integrationsSource,
   securitySource,
-  librarySource,
   usersSource,
   handbookSource,
   academySource,
@@ -92,13 +91,6 @@ export const docSections: Record<string, SectionMeta> = {
     layout: "docs",
     hasOwnRoute: true,
   },
-  library: {
-    source: librarySource,
-    collection: "library",
-    title: "Library",
-    layout: "docs",
-    hasOwnRoute: true,
-  },
   users: {
     source: usersSource,
     collection: "customers",
@@ -158,7 +150,20 @@ export const MARKETING_SLUGS = marketingSource
 export const USE_CASE_SECTIONS = new Set<string>([
   "chat-agents",
   "coding-agents",
+  "gateway",
   "workflow-automation",
+  "financial-services",
+  "healthcare",
+]);
+
+/**
+ * Sections that hide both HomeLayout sidebars and keep the content column
+ * flush with the navbar. Keep slug membership here — do not hardcode section
+ * names in layouts.
+ */
+export const NO_SIDEBAR_SECTIONS = new Set<string>([
+  "financial-services",
+  "healthcare",
 ]);
 
 /** Build a unified config that includes both doc sections and marketing entries. */
@@ -186,8 +191,10 @@ export const SECTION_CONFIG: Record<string, SectionMeta> = {
 export const DEDICATED_MARKETING_SLUGS = new Set<string>([
   "pricing",
   "pricing-self-host",
+  "india",
   "japan",
   "events",
+  "reinvent",
 ]);
 
 export const DEDICATED_APP_SECTIONS = new Set<string>([

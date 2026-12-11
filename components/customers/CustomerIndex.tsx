@@ -2,33 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { CornerBox } from "@/components/ui/corner-box";
-import { Button } from "@/components/ui/button";
+import { useMemo } from "react";
+import { CornerGrid, CornerGridItem } from "@/components/ui/corner-grid";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
+import { buttonVariants, controlTextClassName } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CustomerStory } from "./CustomerCarousel";
-import { companyName } from "./customerStoryLabels";
-
-const INITIAL_VISIBLE = 10;
+import { companyName, storyCtaLabel } from "./customerStoryLabels";
 
 export function CustomerIndex({
   stories: allStories = [],
   maxItems,
-  initialVisible,
   showHeader = true,
 }: {
   stories?: CustomerStory[];
   maxItems?: number;
-  /** Caps the grid before “Show more”. Embeds omit this to show all stories. */
-  initialVisible?: number;
   /** Landing-page intro header. Disable for embeds that already have their own. */
   showHeader?: boolean;
 }) {
-  const resolvedInitialVisible =
-    initialVisible ?? (showHeader ? INITIAL_VISIBLE : Number.POSITIVE_INFINITY);
-
   const customerStories = useMemo(
     () =>
       allStories
@@ -36,13 +28,6 @@ export function CustomerIndex({
         .slice(0, maxItems),
     [allStories, maxItems],
   );
-
-  const [expanded, setExpanded] = useState(false);
-  const visibleCount = expanded
-    ? customerStories.length
-    : Math.min(resolvedInitialVisible, customerStories.length);
-  const visibleStories = customerStories.slice(0, visibleCount);
-  const hasMore = customerStories.length > resolvedInitialVisible;
 
   if (customerStories.length === 0) return null;
 
@@ -61,24 +46,16 @@ export function CustomerIndex({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2">
-        {visibleStories.map((story, index) => {
+      <CornerGrid>
+        {customerStories.map((story, index) => {
           const company = companyName(story);
           const headline = story.frontMatter.title ?? story.route;
           const quote = story.frontMatter.customerQuote;
           const logo = story.frontMatter.customerLogo;
           const logoDark = story.frontMatter.customerLogoDark;
-          const withStripes = index % 3 === 1;
 
           return (
-            <CornerBox
-              key={story.route}
-              withStripes={withStripes}
-              hoverStripes={!withStripes}
-              className={cn(
-                "-mt-px flex min-h-[176px] flex-col p-5 sm:-ml-px sm:p-6",
-              )}
-            >
+            <CornerGridItem key={story.route} index={index}>
               <Link
                 href={story.route}
                 className="group flex h-full flex-col no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -117,7 +94,7 @@ export function CustomerIndex({
                       )}
                     </div>
                   ) : (
-                    <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-text-tertiary">
+                    <span className="font-analog text-[18px] font-medium leading-none text-text-primary">
                       {company}
                     </span>
                   )}
@@ -134,35 +111,23 @@ export function CustomerIndex({
                     {story.frontMatter.description}
                   </p>
                 ) : null}
-                <span className="mt-auto inline-flex items-center gap-1.5 pt-4 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition-colors group-hover:text-text-primary">
-                  Read
-                  <span aria-hidden>→</span>
+                <span
+                  className={buttonVariants({
+                    variant: "primary",
+                    size: "default",
+                    className: cn(
+                      "mt-auto w-auto self-start pl-[10px] pr-[10px]",
+                      controlTextClassName,
+                    ),
+                  })}
+                >
+                  {storyCtaLabel(story.frontMatter.ctaLabel)}
                 </span>
               </Link>
-            </CornerBox>
+            </CornerGridItem>
           );
         })}
-      </div>
-
-      {hasMore || showHeader ? (
-        <div className="mt-6 flex items-center justify-between gap-4">
-          {hasMore ? (
-            <Button
-              variant="secondary"
-              size="default"
-              className="w-auto min-w-[160px]"
-              onClick={() => setExpanded((v) => !v)}
-            >
-              {expanded ? "Show fewer stories" : "Show more stories"}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <p className="m-0 font-mono text-[11px] uppercase tracking-[0.12em] text-text-tertiary">
-            {visibleCount} of {customerStories.length}
-          </p>
-        </div>
-      ) : null}
+      </CornerGrid>
     </section>
   );
 }
