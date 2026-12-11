@@ -21,10 +21,8 @@ export const TEAMS: Record<string, { name: string; firstPage: string }> = {
   "sales-and-cs": { name: "Sales & Customer Success", firstPage: "overview" },
   support: { name: "Support", firstPage: "support" },
   devrel: { name: "Developer Relations", firstPage: "community-hour" },
-  operations: { name: "Operations", firstPage: "finance" },
   "how-we-work": { name: "How we work", firstPage: "principles" },
   "how-we-hire": { name: "How we hire", firstPage: "philosophy" },
-  "perks-and-pay": { name: "Perks & Pay", firstPage: "perks-and-pay" },
   "tools-and-processes": {
     name: "Tools & Processes",
     firstPage: "using-linear",
