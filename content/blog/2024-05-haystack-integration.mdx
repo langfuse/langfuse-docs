@@ -101,14 +101,14 @@ from haystack.document_stores.in_memory import InMemoryDocumentStore
 from haystack_integrations.components.connectors.langfuse import LangfuseConnector
 
 basic_rag_pipeline = Pipeline()
-    # Add components to your pipeline
-    basic_rag_pipeline.add_component("tracer", LangfuseConnector("Basic RAG Pipeline"))
-    basic_rag_pipeline.add_component(
-        "text_embedder", SentenceTransformersTextEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
-    )
-    basic_rag_pipeline.add_component("retriever", retriever)
-    basic_rag_pipeline.add_component("prompt_builder", prompt_builder)
-    basic_rag_pipeline.add_component("llm", OpenAIGenerator(model="gpt-4o", generation_kwargs={"n": 2}))
+# Add components to your pipeline
+basic_rag_pipeline.add_component("tracer", LangfuseConnector("Basic RAG Pipeline"))
+basic_rag_pipeline.add_component(
+    "text_embedder", SentenceTransformersTextEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
+)
+basic_rag_pipeline.add_component("retriever", retriever)
+basic_rag_pipeline.add_component("prompt_builder", prompt_builder)
+basic_rag_pipeline.add_component("llm", OpenAIGenerator(model="gpt-4o", generation_kwargs={"n": 2}))
 ```
 
 For each trace, you can see:
