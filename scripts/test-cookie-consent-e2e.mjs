@@ -2491,6 +2491,12 @@ function optOutScenarios(browser, baseUrl) {
           assert.deepEqual(await buttons.allTextContents(), [
             "Cookie settings",
           ]);
+          await region
+            .getByText(
+              "To show it here, turn off Do Not Sell or Share in Cookie settings.",
+              { exact: false },
+            )
+            .waitFor({ state: "visible", timeout: 5_000 });
           await buttons.first().click();
           const opened = await waitForCondition(
             () => page.evaluate(() => window.__ckyRevisits === 1),

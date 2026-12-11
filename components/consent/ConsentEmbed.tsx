@@ -191,7 +191,9 @@ function ConsentEmbedPlaceholder({
         address.
         {banner === "gpc"
           ? null
-          : " To show it here, allow functional cookies."}
+          : banner === "opt-out"
+            ? " To show it here, turn off Do Not Sell or Share in Cookie settings."
+            : " To show it here, allow functional cookies."}
       </p>
       {banner === "gpc" ? (
         <p className="max-w-md text-[14px] leading-[150%] text-text-tertiary">

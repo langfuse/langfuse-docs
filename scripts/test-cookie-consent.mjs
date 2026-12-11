@@ -2433,7 +2433,11 @@ test("ConsentEmbed placeholder under the opt-out law opens the cookie settings, 
     await buttons[0].props.onClick();
     assert.equal(optOut.calls.openSettings, 1);
     assert.deepEqual(optOut.calls.grant, []);
-    assert.match(collectText(rendered), /To show it here/);
+    assert.match(
+      collectText(rendered),
+      /address\. To show it here, turn off Do Not Sell or Share in Cookie settings\./,
+    );
+    assert.doesNotMatch(collectText(rendered), /allow functional cookies/);
     placeholder.unmount();
 
     // Opt-out with GPC: the GPC message, no buttons, the external link stays
