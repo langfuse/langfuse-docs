@@ -41,7 +41,7 @@ To chart an error rate, start from a query that counts all observations:
 Select **Duplicate query** and add `level:ERROR` to the copy's **Where**. Because `B` is `A` plus one filter, it counts the errors among exactly the observations that `A` counts.
 
 <Video
-  src="https://static.langfuse.com/docs-videos/dashboards-formula-duplicate-query.mp4"
+  src="https://static.langfuse.com/docs-videos/dashboards-formula-duplicate-query-2.mp4"
   aspectRatio={16 / 9}
   gifStyle
   title="Duplicate a query and filter it to errors"
@@ -53,7 +53,7 @@ Select **Duplicate query** and add `level:ERROR` to the copy's **Where**. Becaus
 Select **Add formula** and enter `(B / A) * 100`. `B / A` alone gives a fraction such as `0.03`; multiplying by `100` shows it as `3`.
 
 <Video
-  src="https://static.langfuse.com/docs-videos/dashboards-formula-add.mp4"
+  src="https://static.langfuse.com/docs-videos/dashboards-formula-add-2.mp4"
   aspectRatio={16 / 9}
   gifStyle
   title="Add an error rate formula"
@@ -65,7 +65,7 @@ Select **Add formula** and enter `(B / A) * 100`. `B / A` alone gives a fraction
 Hide `A` and `B` with their eye icons. The inputs are counts and the rate is a plain number, and a line chart can't plot different units together. Hidden queries still feed the formula. With only the rate visible, you can also select **Big number** to show it for the whole time range.
 
 <Video
-  src="https://static.langfuse.com/docs-videos/dashboards-formula-hide-inputs.mp4"
+  src="https://static.langfuse.com/docs-videos/dashboards-formula-hide-inputs-2.mp4"
   aspectRatio={16 / 9}
   gifStyle
   title="Hide the formula inputs"
