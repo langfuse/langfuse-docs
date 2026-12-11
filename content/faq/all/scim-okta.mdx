@@ -1,0 +1,120 @@
+---
+title: How do I set up SCIM with Okta?
+description: Step-by-step setup and troubleshooting for provisioning Langfuse users, roles, and groups from Okta via SCIM.
+tags: [administration, auth]
+---
+
+# How do I set up SCIM with Okta?
+
+This guide covers how to set up Okta user and group provisioning for Langfuse. For general SCIM endpoints, role rules, group behavior, and plan availability, see [SCIM and Org API](/docs/administration/scim-and-org-api).
+
+<Callout type="info">
+  **Okta requires two separate applications.** Okta does not support enabling
+  [SCIM on a custom OIDC app](https://support.okta.com/help/s/article/configure-scim-for-a-custom-oidc-app?language=en_US).
+  Configure:
+
+1. An **OIDC application** for SSO — see [Authentication and SSO → Okta](/docs/administration/authentication-and-sso#okta)
+2. A separate **SAML application** for SCIM provisioning — steps below
+
+The SSO settings on the SCIM/SAML application do not need to work; Langfuse uses the OIDC app for authentication.
+
+</Callout>
+
+<Video
+  src="https://static.langfuse.com/docs-videos/2025-08-06-okta-scim-setup.mov.mp4"
+  aspectRatio={647 / 463}
+  gifStyle
+  title="Set up Okta SCIM provisioning"
+  description="Okta Admin Console: create a SAML 2.0 app named Langfuse SCIM with the Audience URI langfuse, set Provisioning to SCIM, and enter the SCIM connection with the base URL ending in /api/public/scim, the unique identifier userName and Basic Auth. In Langfuse, Organization Settings > “API Keys” > “Create new API keys”; paste the public key as the username and the secret key as the password, then test the connector. Enable Create Users, Update User Attributes and Deactivate Users, add a roles attribute in the Profile Editor, and assign a user with the Member role. The user then appears under Organization Settings > “Members” in Langfuse."
+/>
+
+Langfuse supports the SCIM 2.0 protocol for user provisioning.
+After your OIDC SSO app is in place, create a second Okta application for SCIM:
+
+1. **Create a SAML application for SCIM** (separate from your OIDC SSO app):
+   - Log in to your Okta admin console.
+   - Navigate to **Applications** > **Create App Integration**.
+   - Choose **SAML 2.0** as the sign-in method and click **Next**.
+   - Fill in the application settings. Use your self-hosted domain or one of the Langfuse Cloud domains.
+     - **App name**: `Langfuse SCIM`
+     - **Single sign-on URL**: `https://your-langfuse-domain.com` (placeholder only — Langfuse authenticates via the OIDC app, not this SAML SSO URL)
+     - **Audience URI**: `langfuse`
+   - Click **Next** and then **Finish**.
+2. **Configure SCIM Settings**:
+   - In the **General** tab, set `Provisioning` to SCIM.
+   - In the **Provisioning** tab, edit your **SCIM Connection**.
+   - Enter your credentials:
+     - **SCIM connector base URL**: `https://your-langfuse-domain.com/api/public/scim`
+     - **Unique identifier field for users**: `userName`
+     - **Supported provisioning actions**: `Import new Users and Profile Updates`, `Push New Users`, `Push Profile Updates`, and `Push Groups` if you want to [sync groups](#push-groups)
+     - **Basic Auth - Username**: The public key of an organization API key. Create one in Langfuse under **Organization Settings** > **API Keys** > **Create new API keys**.
+     - **Basic Auth - Password**: The secret key of the same organization API key.
+   - Test the API credentials and press **Save**.
+3. **Configure Provisioning**:
+   - In the **Provisioning** tab, enable the following options:
+     - **Create Users**
+     - **Update User Attributes**
+     - **Deactivate Users**
+   - Click **Save**.
+4. **Add Default User Permissions** (Optional):
+   - In the **Provisioning** tab, go to the Profile Editor and add a new `roles` attribute:
+     - **Data type**: `string array`
+     - **Display Name**: Langfuse Roles
+     - **Variable Name**: `roles`
+     - **External Name**: `roles`
+     - **External Namespace**: `urn:ietf:params:scim:schemas:core:2.0:User`
+     - **Attribute members**: `NONE`, `VIEWER`, `MEMBER`, `ADMIN`, `OWNER`, `AI_GATEWAY`
+     - **Attribute type**: `Personal`
+   - In the **Provisioning** tab, modify the `roles` attribute to set default permissions for new users.
+   - You can set it for all users of the application to provide a default. Set it to "NONE", "VIEWER", "MEMBER", "ADMIN", "OWNER", or "AI_GATEWAY".
+5. **Assign Users**:
+   - Navigate to the **Assignments** tab.
+   - Click **Assign** > **Assign to People**.
+   - Select the users you want to assign to the Langfuse SCIM application. You can overwrite the role here.
+   - Click **Done** and then **Save**.
+   - Users should appear as Member within your Langfuse Organization.
+
+## Update a user's role [#update-roles]
+
+Once a user is provisioned, Okta keeps their Langfuse organization role in sync with the `roles` attribute:
+
+1. In the Langfuse SCIM application, open the **Assignments** tab.
+2. Click the edit (pencil) icon next to the user.
+3. Change **Langfuse Roles** to the new role and click **Save**.
+
+Okta sends the change to Langfuse as a `PUT /Users/{id}` request, and Langfuse updates the user's organization role.
+This requires **Push Profile Updates** (step 2) and **Update User Attributes** (step 3) to be enabled.
+
+Okta is the source of truth for roles it manages: if you change a user's role in the Langfuse UI, Okta overwrites it the next time it pushes that user's profile.
+
+## Push groups [#push-groups]
+
+Use Okta **Push Groups** to sync Okta groups and their members to Langfuse, then assign each group a role in Langfuse. See [Group Management via SCIM](/docs/administration/scim-and-org-api#scim-groups) for how group roles combine.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/langfuse_okta.mov"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Push Okta groups to Langfuse"
+  description="Okta Admin Console: enable Push Groups on the SCIM connection, then push a group from the Push Groups tab. In Langfuse, the group appears under Organization Settings > “Groups”, where you assign it a role."
+/>
+
+1. **Enable group push**: In the **Provisioning** tab, edit the **SCIM Connection** and make sure `Push Groups` is selected under **Supported provisioning actions**.
+2. **Assign the group members to the application**: Every member of a pushed group must also be assigned to the Langfuse SCIM application (individually or through a group assignment), so that Okta provisions them as users first.
+3. **Push groups**: Open the **Push Groups** tab and click **Push Groups**:
+   - **Find groups by name** pushes specific groups. Select the group, choose **Create Group**, keep **Push group memberships immediately** checked, and click **Save**.
+   - **Find groups by rule** pushes every group that matches a rule, for example **Group name starts with** `Langfuse`. Groups created later that match the rule are pushed automatically.
+4. **Assign roles in Langfuse**: Open **Organization Settings** > **Groups** to give a group an organization role, or **Project Settings** > **Groups** to give it a role on a single project. The group lists its members as managed in your identity provider.
+
+From then on, Okta pushes membership changes, renames, and deletions to Langfuse automatically.
+To stop syncing a group, open the **Push Groups** tab, select **Unlink pushed group** in the group's status menu, and choose whether to delete the group in Langfuse (this removes the access it grants) or leave it in place.
+
+## Troubleshooting [#troubleshooting]
+
+- **Users are provisioned with NONE/VIEWER permissions instead of their intended `role`**: This usually happens if the `roles` attribute has an attribute type `Group` instead of `Personal`.
+- **User lost their role after enabling SCIM**: During initial SCIM setup, if a user is deprovisioned and re-provisioned, their organization role is overwritten with the value from the SCIM `roles` attribute. If no role is configured in the IdP, the default is `NONE`. To fix this, ensure the correct role (including `OWNER` for organization owners) is set in the IdP profile before provisioning.
+- **A role change in Okta does not show up in Langfuse**: Check that **Update User Attributes** is enabled and that the `roles` attribute type is `Personal`. Failed pushes are listed in the Okta admin console under **Dashboard** > **Tasks**. A push that grants or removes `OWNER` fails with `403` unless the organization API key used for SCIM has full access.
+- **A group push fails with `Members not found in organization`**: A member of the group is not provisioned in Langfuse yet. Assign the user to the Langfuse SCIM application, wait until they appear under **Organization Settings** > **Members**, then retry the push.
+- **A pushed group shows `Linked group is missing in Langfuse`**: Okta still links the group to an ID that does not exist in this Langfuse organization, for example after you changed the **SCIM connector base URL** or the organization API key to another organization or instance. Okta keeps the old user and group IDs, so for each affected group select **Unlink pushed group** with **Leave the group in the target app**, unassign and reassign the affected users (or their assignment group) so Okta provisions them again, and then push the groups again. **Retry All Groups** reuses the old member IDs and fails again.
+- **A push rule does not pick up groups you unlinked**: Okta does not re-push groups that were unlinked from a rule. Deactivate and reactivate the rule from its status menu, or push the groups by name.
+- **A group is pushed but grants no access**: SCIM never assigns roles. Assign the group a role under **Organization Settings** > **Groups** or **Project Settings** > **Groups**.
