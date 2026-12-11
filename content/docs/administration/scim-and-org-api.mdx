@@ -10,7 +10,7 @@ description: Langfuse is open and meant to be extended via custom workflows and 
   availability={{
     hobby: "not-available",
     core: "not-available",
-    pro: "not-available",
+    pro: "team-add-on",
     enterprise: "full",
     selfHosted: "ee",
   }}
@@ -115,16 +115,14 @@ The following SCIM endpoints are available:
 
 Your identity provider (IdP) can push its groups to Langfuse with the SCIM `/Groups` endpoints.
 Langfuse keeps each group and its members in sync with the IdP, and you decide in Langfuse which organization or project role each group grants.
-This lets you manage access by team (for example, "everyone in `Langfuse-Engineering` is a Member of the organization") instead of user by user.
+This lets you manage access by team (for example, "everyone in `Langfuse-Engineering` is a Member of the organization") instead of user by user. For how groups and roles work in general, see [Groups](/docs/administration/rbac#groups).
 
 ### How groups work [#scim-groups-how-it-works]
 
 - **SCIM syncs groups and members, not roles.** A group pushed by your IdP starts with no role and grants no access until a Langfuse admin assigns it one.
 - **Members must be provisioned users.** A group can only contain users that are already members of the organization, provisioned via `/Users` or added manually. If a group references an unknown user, Langfuse rejects the request with `400` and the message `Members not found in organization: … Provision the users via /Users first.`
-- **Roles are assigned in Langfuse.** Owners and Admins set a group's role in the Langfuse UI:
-  - **Organization Settings** > **Groups**: the organization role the group grants (applies to all projects).
-  - **Project Settings** > **Groups**: the [project-level role](/docs/administration/rbac#project-level-roles) the group grants on that project.
-- **Groups only add access.** A user's effective permissions are the combination of their direct role and the group role assignments. For example, a user in one group with `VIEWER` and another with `ADMIN` on the same project has the permissions of both there. A direct project role of `NONE` does not remove access that a group grants. To lower access, remove the user from the group in your IdP.
+- **Roles are assigned in Langfuse.** Owners and Admins set the organization and project roles a group grants in the Langfuse UI; see [Assign roles to a group](/docs/administration/rbac#group-roles).
+- **Groups only add access.** A user's permissions combine their direct role with every role their groups grant, so a group can raise access but never lower it. See [How access combines](/docs/administration/rbac#effective-access) for the rules and examples. To lower access, remove the user from the group in your IdP.
 - **Membership changes apply immediately.** When your IdP adds or removes a member, the user gains or loses the access the group grants on the next request.
 - **Renaming a group keeps its roles.** Langfuse updates the name; role assignments and members are unchanged.
 - **Deleting a group removes the access it grants.** When your IdP deletes the group, or unlinks it with the option to delete it in the target app, Langfuse deletes the group and its role assignments. Users keep their organization membership and any direct role assignments.
