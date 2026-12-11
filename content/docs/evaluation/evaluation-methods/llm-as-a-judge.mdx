@@ -5,6 +5,8 @@ description: "Learn how LLM-as-a-Judge evaluation works — use large language m
 ---
 
 import { Details, Summary } from "@/components/Details";
+import EvaluationChooseScope from "@/components-mdx/evaluation-choose-scope.mdx";
+import EvaluationMultiThreadedIntro from "@/components-mdx/evaluation-multi-threaded-intro.mdx";
 
 # LLM-as-a-Judge
 
@@ -81,22 +83,7 @@ An evaluator defines how data is scored: its [judge prompt](/academy/evaluate/wr
 
 <span id="observation-evaluator-context" />
 
-On the right, under **Evaluate**, choose whether the evaluator scores single observations or whole traces, then filter to representative samples.
-
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
-<Tab>
-
-Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole trace, choose **Traces**, or filter on **Is Root Observation** and record the trace's overall input and output on the root observation.
-
-</Tab>
-<Tab>
-
-Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
-
-A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
-
-</Tab>
-</Tabs>
+<EvaluationChooseScope />
 
 ### Map variables
 
@@ -188,7 +175,7 @@ The selected LLM-as-a-Judge model and provider must support the media type. Lang
 
 ### Multi-threaded agents [#multi-threaded-agents]
 
-Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main agent's thread.
+<EvaluationMultiThreadedIntro />
 
 A trace variable reads the first thread by default. To evaluate another thread, open the variable's mapping and choose an entry under **Threads**:
 
