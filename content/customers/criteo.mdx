@@ -118,7 +118,7 @@ Tracing also helps the team optimize response times. In another use case Clémen
 
 ## What's next for Criteo and Langfuse
 
-Most of Criteo's evaluation so far has been [offline](/docs/evaluation/get-started/offline), usually in nightly runs on test datasets. But as Clément explains, the team is moving toward continuous [online evaluation](/docs/evaluation/get-started/online), scoring production traces as they arrive in Langfuse. An LLM-as-a-judge will assess whether each answer meets the evaluation criteria. Traces highlighting areas for improvement can then be added to test datasets, while the scores help monitor production performance and flag deviations for review.
+Most of Criteo's evaluation so far has been [offline](/docs/evaluation/get-started/evaluate-experiments), usually in nightly runs on test datasets. But as Clément explains, the team is moving toward continuous [online evaluation](/docs/evaluation/get-started/evaluate-production-traffic), scoring production traces as they arrive in Langfuse. An LLM-as-a-judge will assess whether each answer meets the evaluation criteria. Traces highlighting areas for improvement can then be added to test datasets, while the scores help monitor production performance and flag deviations for review.
 
 They're also starting work on prompt optimization. The goal is to update LLM prompts continuously and automatically. Each change would launch an experiment, and an agent connected to the Langfuse MCP server would check the results and traces to see whether the new prompt performs better, then adjust from there. "That's something that is going to be very beneficial to us and our product improvement cycle," Clément says.
 
