@@ -63,12 +63,17 @@ In addition to in-transit and at-rest encryption, sensitive data is also encrypt
 | Integration credentials (e.g. PostHog) | Encrypted using `ENCRYPTION_KEY`                                                                          |
 | Event upload bucket objects (opt-in)   | [Encrypted by Langfuse](#event-upload-bucket-encryption) with a data key wrapped by `ENCRYPTION_KEY` (EE) |
 
-## Event upload bucket encryption (EE) [#event-upload-bucket-encryption]
+## Event upload bucket encryption [#event-upload-bucket-encryption]
 
-<Callout type="info">
-  This feature requires an Enterprise license. Please add your [license
-  key](/self-hosting/license-key) to activate it.
-</Callout>
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "not-available",
+    enterprise: "not-available",
+    selfHosted: "ee",
+  }}
+/>
 
 Langfuse can encrypt every object it writes to the [event upload bucket](/self-hosting/deployment/infrastructure/blobstorage) before upload. The bucket then holds only ciphertext, so storage administrators and anyone with read access to the bucket cannot read trace content. Unlike server-side encryption (`LANGFUSE_S3_EVENT_UPLOAD_SSE`), the key never reaches the storage service. This is supported on all compatible blob storage backends.
 
@@ -76,11 +81,11 @@ Langfuse can encrypt every object it writes to the [event upload bucket](/self-h
 
 Set these variables on both the Langfuse Web and Langfuse Worker containers.
 
-| Variable                                               | Required / Default | Description                                                                                                                                                                                |
-| ------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED`          | `false`            | Set to `true` to encrypt new event upload bucket objects. Requires `ENCRYPTION_KEY` and an Enterprise license. If either is missing, Langfuse does not start instead of writing plaintext. |
-| `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_REJECT_PLAINTEXT` | `false`            | Set to `true` to fail reads of unencrypted objects. Turn it on once no plaintext objects are left, or from the start on a fresh installation.                                              |
-| `ENCRYPTION_KEY`                                       | Required           | Key-encryption key. It wraps the data key that encrypts the objects. Already required for every deployment; see [configuration](/self-hosting/configuration).                              |
+| Variable                                               | Required / Default | Description                                                                                                                                                                                                     |
+| ------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_ENABLED`          | `false`            | Set to `true` to encrypt new event upload bucket objects. Requires `ENCRYPTION_KEY` and a [license key](/self-hosting/license-key). If either is missing, Langfuse does not start instead of writing plaintext. |
+| `LANGFUSE_S3_EVENT_UPLOAD_ENCRYPTION_REJECT_PLAINTEXT` | `false`            | Set to `true` to fail reads of unencrypted objects. Turn it on once no plaintext objects are left, or from the start on a fresh installation.                                                                   |
+| `ENCRYPTION_KEY`                                       | Required           | Key-encryption key. It wraps the data key that encrypts the objects. Already required for every deployment; see [configuration](/self-hosting/configuration).                                                   |
 
 ### How it works
 
