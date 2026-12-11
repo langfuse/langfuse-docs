@@ -62,7 +62,7 @@ for assessment in (complete, partial):
 
 ## Step 3: Score a synthetic trace
 
-To run the live example, set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, and `OPENAI_API_KEY` in your notebook environment. Use your [Langfuse project's credentials](/docs/observability/sdk/overview) and its region or self-hosted URL. Then set `RUN_LIVE = True` in the cell below.
+To run the live example, set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, and `OPENAI_API_KEY` in your notebook environment. Use your [Langfuse project's credentials](/docs/observability/sdk/overview) and its region or self-hosted URL. Set `HERMES_RUBRIC_OPENAI_SDK_MODEL` to a model available to your OpenAI project. The pinned Rubric backend uses Chat Completions with `temperature`, `seed`, and `max_tokens`. Then set `RUN_LIVE = True` in the cell below.
 
 The live cell sends the synthetic support reply and policy context to your configured model provider for grading. Your Langfuse project receives the traced input and output and the score rows. Evidence quotations and grading rationales stay with the assessment result.
 
