@@ -309,6 +309,7 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
     blockCookieYes = false,
     holdCookieYes = false,
     realGtag = false,
+    gpc = false,
   } = options;
   const context = await browser.newContext({
     locale: "de-DE",
@@ -326,7 +327,13 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
   }
 
   await context.addInitScript(
-    ({ consent, firstVisitPending }) => {
+    ({ consent, firstVisitPending, gpc }) => {
+      if (gpc) {
+        Object.defineProperty(navigator, "globalPrivacyControl", {
+          get: () => true,
+          configurable: true,
+        });
+      }
       // posthog-js treats navigator.webdriver === true and "HeadlessChrome" in
       // navigator.userAgentData.brands (present in Playwright's headless shell)
       // as bots and drops events; override only inside this E2E context so real
@@ -395,6 +402,7 @@ async function createIsolatedContext(browser, baseUrl, options = {}) {
     },
     {
       consent: initialConsent ?? null,
+      gpc,
       firstVisitPending:
         !blockCookieYes &&
         Boolean(cookieyesScriptBody?.includes("__ckyFirstVisitPending")),
@@ -954,6 +962,67 @@ const FIRST_VISIT_WITH_PREFERENCES_CONTEXT = {
   cookieyesBannerBody: FIRST_VISIT_WITH_PREFERENCES_COOKIEYES_BANNER,
 };
 
+// CookieYes in an opt-out region ("US State Laws"): `activeLaw: "ccpa"`, every
+// category granted before any action, or every category denied when the
+// browser sends Global Privacy Control, with no user action either way. The
+// opt-out panel has no category toggles; `revisitCkyConsent()` opens it.
+// The cookie's `consent:` flag is the inverse of the categories, as written by
+// the real script.
+function optOutCookieYesScript({ gpc }) {
+  const flag = gpc ? "no" : "yes";
+  return `(() => {
+  const optional = ["functional", "analytics", "performance", "advertisement", "other"];
+  const categories = Object.fromEntries([
+    ["necessary", true],
+    ...optional.map((category) => [category, ${!gpc}]),
+  ]);
+  document.cookie = "cookieyes-consent=consentid:test,consent:${gpc ? "yes" : "no"},action:,necessary:yes," + optional.map((category) => category + ":${flag}").join(",") + "; path=/";
+  window.getCkyConsent = () => ({
+    activeLaw: "ccpa",
+    categories,
+    isUserActionCompleted: false,
+  });
+  window.__ckyRevisits = 0;
+  window.revisitCkyConsent = () => {
+    window.__ckyRevisits += 1;
+  };
+  window.__ckyConsentModeUpdate(categories);
+  window.__ckyBannerLoadedAt = Date.now();
+  document.dispatchEvent(
+    new CustomEvent("cookieyes_consent_update", {
+      detail: {
+        accepted: Object.keys(categories).filter((slug) => categories[slug]),
+        rejected: optional.filter((slug) => !categories[slug]),
+      },
+    }),
+  );
+  document.dispatchEvent(new CustomEvent("cookieyes_banner_load"));
+})();`;
+}
+
+// Scripts the ad and analytics gates load once their category is granted.
+const GATED_VENDOR_HOSTS = {
+  advertisement: [
+    "www.googletagmanager.com",
+    "snap.licdn.com",
+    "www.redditstatic.com",
+    "static.ads-twitter.com",
+    "pixel.byspotify.com",
+  ],
+  analytics: ["static.reo.dev", "cdn.cr-relay.com"],
+};
+
+function requestedGatedVendors(requestedUrls) {
+  const hosts = Object.values(GATED_VENDOR_HOSTS).flat();
+  return [
+    ...new Set(
+      requestedUrls
+        .map((u) => parseUrl(u)?.hostname)
+        .filter((host) => hosts.includes(host)),
+    ),
+  ];
+}
+
 function embedRegion(page, embedPage) {
   return page.getByRole("region", { name: embedPage.region });
 }
@@ -1099,6 +1168,7 @@ async function run() {
     await runConcurrently([
       ...consentScenarios(browser, baseUrl),
       ...embedScenarios(browser, baseUrl),
+      ...optOutScenarios(browser, baseUrl),
     ]);
 
     assert.deepEqual(
@@ -2324,6 +2394,220 @@ function embedScenarios(browser, baseUrl) {
           await context.close();
         }
       }),
+    ];
+  });
+}
+
+// Opt-out regions (activeLaw "ccpa"): everything loads on page load unless the
+// browser sends Global Privacy Control or the visitor opts out in the panel.
+function optOutScenarios(browser, baseUrl) {
+  return EMBED_PAGES.flatMap((embedPage) => {
+    const url = `${baseUrl}${embedPage.path}`;
+
+    return [
+      // O1. No GPC: no click needed. Vendors and embeds load, PostHog sends one
+      // identified pageview. O3. Opting out in the panel then stops it all.
+      async () => {
+        const label = `opt-out without GPC (${embedPage.label})`;
+        const {
+          context,
+          page,
+          capturedEvents,
+          requestedUrls,
+          waitForPostHogInit,
+        } = await createIsolatedContext(browser, baseUrl, {
+          cookieyesScriptBody: optOutCookieYesScript({ gpc: false }),
+          realGtag: true,
+        });
+        try {
+          await page.goto(url, { waitUntil: "load" });
+          await waitForPostHogInit();
+          await waitForEmbedLoaded(page, context, requestedUrls, embedPage);
+
+          const vendorsLoaded = await waitForCondition(() => {
+            const loaded = requestedGatedVendors(requestedUrls);
+            return Object.values(GATED_VENDOR_HOSTS)
+              .flat()
+              .every((host) => loaded.includes(host));
+          }, 10_000);
+          assert.ok(
+            vendorsLoaded,
+            `Expected every ad and analytics vendor on ${label}, got: ${JSON.stringify(requestedGatedVendors(requestedUrls))}`,
+          );
+          const gcd = await assertGcdGranted(requestedUrls, label);
+
+          const gotPageview = await waitForCondition(
+            () => capturedEvents.some((ev) => ev.event === "$pageview"),
+            6_000,
+          );
+          assert.ok(gotPageview, `Expected a $pageview on ${label}`);
+          await page.waitForTimeout(800);
+          const pageviews = capturedEvents.filter(
+            (ev) => ev.event === "$pageview",
+          );
+          assert.equal(pageviews.length, 1);
+          assert.equal(pageviews[0].cookieless, false);
+          assert.notEqual(pageviews[0].distinct_id, "$posthog_cookieless");
+          assert.equal(pageviews[0].pathname, embedPage.path);
+          const storage = await inspectStorage(page);
+          assert.ok(storage.cookies.includes(POSTHOG_COOKIE_NAME));
+          console.log(`PASS: ${label}, gcd (${gcd})`);
+
+          // "Do Not Sell or Share" in the opt-out panel turns every category off
+          await page.evaluate(() => {
+            const optional = [
+              "functional",
+              "analytics",
+              "performance",
+              "advertisement",
+              "other",
+            ];
+            const categories = Object.fromEntries([
+              ["necessary", true],
+              ...optional.map((category) => [category, false]),
+            ]);
+            window.getCkyConsent = () => ({
+              activeLaw: "ccpa",
+              categories,
+              isUserActionCompleted: true,
+            });
+            document.cookie = `cookieyes-consent=consentid:test,consent:no,action:yes,necessary:yes,${optional.map((category) => `${category}:no`).join(",")}; path=/`;
+            window.__ckyConsentModeUpdate(categories);
+            document.dispatchEvent(
+              new CustomEvent("cookieyes_consent_update", {
+                detail: { accepted: ["necessary"], rejected: optional },
+              }),
+            );
+          });
+
+          const region = embedRegion(page, embedPage);
+          await region.waitFor({ state: "visible", timeout: 5_000 });
+          assert.equal(
+            await page.locator(embedPage.iframeSelector).count(),
+            0,
+            `Expected the ${embedPage.provider} iframe to unmount after opting out`,
+          );
+          const buttons = region.getByRole("button");
+          assert.deepEqual(await buttons.allTextContents(), [
+            "Cookie settings",
+          ]);
+          await region
+            .getByText(
+              "To show it here, turn off Do Not Sell or Share in Cookie settings.",
+              { exact: false },
+            )
+            .waitFor({ state: "visible", timeout: 5_000 });
+          await buttons.first().click();
+          const opened = await waitForCondition(
+            () => page.evaluate(() => window.__ckyRevisits === 1),
+            5_000,
+          );
+          assert.ok(
+            opened,
+            `Expected Cookie settings to open the opt-out panel (${embedPage.label})`,
+          );
+
+          await assertNoPostHogStorage(page, `after opting out (${label})`, {
+            checkWrites: false,
+          });
+          const beforeNav = capturedEvents.length;
+          const nextPathname = await navigateDocsLink(page);
+          const gotNext = await waitForCondition(
+            () =>
+              capturedEvents
+                .slice(beforeNav)
+                .some((ev) => ev.event === "$pageview"),
+            6_000,
+          );
+          assert.ok(gotNext, `Expected a $pageview after opting out`);
+          await clickAutocaptureTarget(page);
+          await page.waitForTimeout(800);
+          const afterOptOut = capturedEvents.slice(beforeNav);
+          assert.equal(afterOptOut.length, 1);
+          assert.equal(afterOptOut[0].event, "$pageview");
+          assert.equal(afterOptOut[0].cookieless, true);
+          assert.equal(afterOptOut[0].pathname, nextPathname);
+          console.log(`PASS: opt-out in the panel (${embedPage.label})`);
+        } finally {
+          await context.close();
+        }
+      },
+
+      // O2. GPC: nothing loads, one cookieless pageview as soon as CookieYes
+      // has loaded, and the placeholder explains GPC without buttons.
+      async () => {
+        const label = `opt-out with GPC (${embedPage.label})`;
+        const {
+          context,
+          page,
+          capturedEvents,
+          requestedUrls,
+          waitForPostHogInit,
+        } = await createIsolatedContext(browser, baseUrl, {
+          cookieyesScriptBody: optOutCookieYesScript({ gpc: true }),
+          gpc: true,
+        });
+        try {
+          await page.goto(url, { waitUntil: "load" });
+          const posthogInitAt = await waitForPostHogInit();
+          await page.waitForFunction(
+            () => typeof window.__ckyBannerLoadedAt === "number",
+            null,
+            { timeout: 10_000 + COOKIEYES_DELAY_MS },
+          );
+          const bannerLoadedAt = await page.evaluate(
+            () => window.__ckyBannerLoadedAt,
+          );
+          const gotPageview = await waitForCondition(
+            () => capturedEvents.some((ev) => ev.event === "$pageview"),
+            6_000,
+          );
+          assert.ok(gotPageview, `Expected a cookieless $pageview on ${label}`);
+
+          const region = await assertEmbedBlocked(
+            page,
+            context,
+            requestedUrls,
+            embedPage,
+            label,
+          );
+          await region
+            .getByText(
+              "Your browser's Global Privacy Control setting is on, so this content is not loaded here.",
+            )
+            .waitFor({ state: "visible", timeout: 5_000 });
+          assert.equal(await region.getByRole("button").count(), 0);
+          assert.ok(
+            await region
+              .getByRole("link", {
+                name: /^(Open in Google Slides|Open on Hex)/,
+              })
+              .isVisible(),
+          );
+
+          await clickAutocaptureTarget(page);
+          await page.waitForTimeout(800);
+          assert.equal(capturedEvents.length, 1);
+          assert.equal(capturedEvents[0].event, "$pageview");
+          assert.equal(capturedEvents[0].cookieless, true);
+          assert.equal(capturedEvents[0].distinct_id, "$posthog_cookieless");
+          assert.equal(capturedEvents[0].pathname, embedPage.path);
+          const sinceBanner = capturedEvents[0].receivedAt - bannerLoadedAt;
+          assert.ok(
+            sinceBanner >= 0 && sinceBanner < 2_000,
+            `Expected the $pageview right after CookieYes loaded, got ${sinceBanner}ms after it (${capturedEvents[0].receivedAt - posthogInitAt}ms after PostHog init)`,
+          );
+          await assertNoPostHogStorage(page, label);
+          assert.deepEqual(
+            requestedGatedVendors(requestedUrls),
+            [],
+            `Expected no ad or analytics vendors on ${label}`,
+          );
+          console.log(`PASS: ${label}`);
+        } finally {
+          await context.close();
+        }
+      },
     ];
   });
 }
