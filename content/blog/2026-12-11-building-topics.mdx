@@ -9,6 +9,10 @@ highlight: true
 
 import { BlogHeader } from "@/components/blog/BlogHeader";
 import { TopicsArchitectureDiagram } from "@/components/TopicsArchitectureDiagram";
+import { TopicsIdleWindowDiagram } from "@/components/blog/TopicsIdleWindowDiagram";
+import { TopicsTranscriptDedupDiagram } from "@/components/blog/TopicsTranscriptDedupDiagram";
+import { TopicsClickHouseBatchingDiagram } from "@/components/blog/TopicsClickHouseBatchingDiagram";
+import { TopicsCostBreakdownDiagram } from "@/components/blog/TopicsCostBreakdownDiagram";
 
 <BlogHeader
   title="Running an LLM over every trace: how we built Topics"
@@ -37,6 +41,8 @@ A trace has no end signal. An agent might send spans for two seconds or twenty m
 
 Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes since the last observation, configurable per project from 1 to 60 minutes because ingestion patterns are usually consistent within a project. In production, p99 trace duration sits around three to five minutes depending on region, so a five-minute idle window covers almost all traces without holding everything for the p99.9 tail. If a late span arrives afterward, it [reopens the trace](https://github.com/langfuse/langfuse/pull/18602), and the next read covers the whole trace again.
 
+<TopicsIdleWindowDiagram />
+
 We make the admission decision during ingestion, while each span is already in memory: does it match a Topics rule, and is its trace sampled? Sampling hashes the trace ID, so every worker gives the same answer for every span of a trace without coordinating.
 
 For each admitted trace, Redis holds three small entries per shard and no span payloads:
@@ -61,6 +67,8 @@ A finished trace has to be read back from ClickHouse. We started with the obviou
 
 ClickHouse reads stay cheap when they are narrow in project and time. The dispatcher now packs roughly 100 to 150 due traces into batches whose rows sit close together in ClickHouse's granules, even across projects. In an early local benchmark, reading 240 traces from 240 projects took 240 queries, 1,149 ms and 1,127 MB read. Packed into four batches, it took 54 ms and 49.5 MB.
 
+<TopicsClickHouseBatchingDiagram />
+
 Getting batching right in production took several rounds. Four things mattered:
 
 - Bytes predict failures, row counts do not. We first capped batches by trace count, and a few traces carrying hundreds of megabytes failed on every retry. Batches are now [bounded by estimated byte weight](https://github.com/langfuse/langfuse/pull/18296) (64 MiB per batch), and traces above 50 MiB are logged and excluded.
@@ -75,6 +83,8 @@ The trade-off is shared fate: when a batched read fails, every trace in it fails
 LLM calls are stateless. On every step of an agent loop, the app resends the conversation so far plus the next tool call and result. A trace with 30 generations repeats the first user prompt 30 times across 30 separate observation events.
 
 Deduplicating by event does not work because every event is distinct. Instead, as batch rows stream out of ClickHouse, we deduplicate at the message-part level and build one canonical transcript per trace: messages in order, each part once, with tool calls, tool results and errors attached. On one long agent trace in our test set, raw JSON was 472,000 tokens and the rendered transcript was 55,000.
+
+<TopicsTranscriptDedupDiagram />
 
 We write that transcript to S3 once per trace revision under `events-dispatch/trace-transcript/`. Everything downstream reads from S3. If a model call hits a rate limit and retries, ClickHouse never sees it.
 
@@ -95,6 +105,8 @@ Second, prompt caching decides the bill on typical traffic. Our fixed instructio
 Third, token counts do not transfer across models. Across identical rendered Topics transcripts and prompts, Claude Haiku 5.5 consistently billed about 1.6x as many prompt tokens as GPT-6 Luna (1.57x overall and 1.59x median across a 100-trace check, holding at 1.56x even on traces above 8,000 tokens, and replicating at 1.59x across a second 99-trace benchmark). That swing changes real-world cost comparisons beyond list price per million tokens, and an input budget sized in one tokenizer can still overflow another model's context window. Topics checks the budget before calling and skips oversized traces instead of silently truncating them into a confident summary of half a run.
 
 In the first two weeks after launch (about 2.6 million summarized traces across EU and US), the real-world numbers lined up closely with what we aimed for. On our default small model (`gpt-6-luna`, used on 89% of traces), the median trace in large projects costs about $0.40 to $0.55 per 1,000 traces ($0.42 across the five largest projects). Because a handful of long multi-step traces cost much more, what a project actually pays averages about $1 per 1,000 traces (weighted average $1.05 across large projects on the default model, ranging from about $0.25 to $5.60 depending on trace length). Across all models customers choose to connect, model choice moves cost by 10x to 100x, and trace size moves it by another 10x to 30x within one model. Because facet summaries are short, embeddings are roughly 1% of the bill, and topic naming is a rounding error.
+
+<TopicsCostBreakdownDiagram />
 
 The surprise on our side of the bill was not ClickHouse or Redis. When you run a bring-your-own-key pipeline over large agent traces at high volume, your biggest internal infrastructure cost is network transfer through NAT gateways and outbound egress to external LLM providers. You barely notice it at small volume, and you notice it immediately at tens of millions of traces. Next on our list: requesting base64-encoded embeddings instead of JSON floats, verifying response compression, and routing more provider traffic off NAT gateways.
 
