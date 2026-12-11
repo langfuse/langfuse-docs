@@ -5,14 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  PINNED_COMMIT,
   downloadRepo,
   rewriteMarkdownReferences,
   syncFromRepo,
 } from "./sync-workshop.mjs";
 
 const SOURCE_PATH = "docs/learner/04-monitoring.md";
-const RAW_IMAGE_BASE =
-  "https://raw.githubusercontent.com/langfuse/langfuse-workshop/main/docs/images/monitoring";
+const RAW_IMAGE_BASE = `https://raw.githubusercontent.com/langfuse/langfuse-workshop/${PINNED_COMMIT}/docs/images/monitoring`;
 
 function rewrite(markdown) {
   return rewriteMarkdownReferences(markdown, SOURCE_PATH, new Map());

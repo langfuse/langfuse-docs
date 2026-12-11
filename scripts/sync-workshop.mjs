@@ -14,15 +14,22 @@ const execFileAsync = promisify(execFile);
 
 const OWNER = "langfuse";
 const REPO = "langfuse-workshop";
+// Branch that "view source" links point at, so readers land on the latest file.
 const REF = "main";
+// Commit whose content is built into the site. The pages are compiled as MDX,
+// which can run code during the build, so the content is pinned to a reviewed
+// commit instead of following the branch. To publish workshop changes, set
+// this to the new commit of langfuse/langfuse-workshop in a pull request.
+const PINNED_COMMIT = "df8f386dd6594074ca31227b811c8472d377d595";
 const REPO_SLUG = `${OWNER}/${REPO}`;
 const REPO_URL = `https://github.com/${REPO_SLUG}`;
 // codeload serves the public archive without counting against the REST API
 // rate limit, so builds do not depend on a GitHub token's hourly quota.
-const TARBALL_URL = `https://codeload.github.com/${REPO_SLUG}/tar.gz/refs/heads/${REF}`;
+const TARBALL_URL = `https://codeload.github.com/${REPO_SLUG}/tar.gz/${PINNED_COMMIT}`;
 const GITHUB_BLOB_BASE = `${REPO_URL}/blob/${REF}`;
 const GITHUB_TREE_BASE = `${REPO_URL}/tree/${REF}`;
-const RAW_BASE = `https://raw.githubusercontent.com/${REPO_SLUG}/${REF}`;
+// Images come from the same commit as the pages that embed them.
+const RAW_BASE = `https://raw.githubusercontent.com/${REPO_SLUG}/${PINNED_COMMIT}`;
 const OUTPUT_DIR = path.join(process.cwd(), "content", "workshop");
 const FENCED_CODE_BLOCK_PATTERN = /(```[\s\S]*?```|~~~[\s\S]*?~~~)/g;
 const { WORKSHOP_DEFAULT_CHAPTER } = workshopConfig;
@@ -80,7 +87,7 @@ async function downloadRepo(targetDir) {
       lastError = error;
       if (attempt === MAX_FETCH_ATTEMPTS) throw error;
       console.warn(
-        `Retrying ${REPO_SLUG}@${REF} download after it failed: ${error.message} (attempt ${attempt}/${MAX_FETCH_ATTEMPTS})`,
+        `Retrying ${REPO_SLUG}@${PINNED_COMMIT} download after it failed: ${error.message} (attempt ${attempt}/${MAX_FETCH_ATTEMPTS})`,
       );
       await delay(retryDelayMs(attempt));
       continue;
@@ -98,7 +105,7 @@ async function downloadRepo(targetDir) {
     }
 
     console.warn(
-      `Retrying ${REPO_SLUG}@${REF} download after ${response.status} (attempt ${attempt}/${MAX_FETCH_ATTEMPTS})`,
+      `Retrying ${REPO_SLUG}@${PINNED_COMMIT} download after ${response.status} (attempt ${attempt}/${MAX_FETCH_ATTEMPTS})`,
     );
     await delay(retryDelayMs(attempt, response));
   }
@@ -171,7 +178,7 @@ async function collectSection(repoDir, section) {
     )
   ) {
     throw new Error(
-      `Expected ${sectionDir}/${WORKSHOP_DEFAULT_CHAPTER}.md in ${REPO_SLUG}@${REF}`,
+      `Expected ${sectionDir}/${WORKSHOP_DEFAULT_CHAPTER}.md in ${REPO_SLUG}@${PINNED_COMMIT}`,
     );
   }
 
@@ -853,7 +860,7 @@ async function syncFromRepo(repoDir, outputDir = OUTPUT_DIR) {
   });
 
   console.log(
-    `Synced ${pages.length} workshop page(s) from ${REPO_SLUG}@${REF} into content/workshop`,
+    `Synced ${pages.length} workshop page(s) from ${REPO_SLUG}@${PINNED_COMMIT} into content/workshop`,
   );
 }
 
@@ -867,4 +874,4 @@ if (
   });
 }
 
-export { downloadRepo, rewriteMarkdownReferences, syncFromRepo };
+export { PINNED_COMMIT, downloadRepo, rewriteMarkdownReferences, syncFromRepo };
