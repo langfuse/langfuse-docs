@@ -12,6 +12,8 @@ import { flush } from "@/src/instrumentation";
 import { rateLimit } from "@/lib/rateLimit";
 import { buildDemoTraceUrl } from "@/lib/demo-trace";
 
+const MAX_PROMPT_CHARS = 2_000;
+
 let _openai: OpenAI | null = null;
 const getOpenAI = () => (_openai ??= new OpenAI());
 
@@ -30,11 +32,20 @@ const handler = async (req: Request) => {
   const { prompt, userId }: { prompt: string; userId: string } =
     await req.json();
 
-  if (!prompt || prompt.trim().length === 0) {
+  if (typeof prompt !== "string" || prompt.trim().length === 0) {
     return new Response(JSON.stringify({ error: "Prompt is required." }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
     });
+  }
+
+  if (prompt.length > MAX_PROMPT_CHARS) {
+    return new Response(
+      JSON.stringify({
+        error: `Prompt is limited to ${MAX_PROMPT_CHARS} characters.`,
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
+    );
   }
 
   return propagateAttributes(
