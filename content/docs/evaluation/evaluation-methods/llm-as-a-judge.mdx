@@ -14,7 +14,7 @@ LLM-as-a-Judge is an evaluation methodology where an LLM is used to assess the q
 
 This approach has become one of the most popular methods for evaluating LLM applications because it combines the nuance of human judgment with the scalability of automated evaluation.
 
-To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online).
+To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-llmaaj-setup.mp4"
@@ -44,14 +44,6 @@ The judge model then returns a structured score and reasoning that can be tracke
 - **Repeatable:** With a fixed rubric, you can rerun the same prompts to get consistent scores.
 
 A judge is a prompt you wrote, so check that it scores cases the way your reviewers would before you rely on it: [calibrate it against labeled examples](/guides/llm-as-a-judge-calibration-skill), or compare its scores with human annotation scores on the same data in [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement).
-
-## Evaluation targets [#evaluation-targets]
-
-<span id="understanding-each-evaluation-target" />
-
-<EvaluationTargetsTree />
-
-See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
 
 ## Set up step-by-step [#set-up-step-by-step]
 

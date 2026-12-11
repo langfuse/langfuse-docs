@@ -38,7 +38,9 @@ Code evaluators run custom Python or TypeScript logic in Langfuse and return one
 
 Common examples include exact match checks, regex validation, JSON parseability, schema validation, keyword checks, tool-call checks, and custom business rules.
 
-Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead when the evaluation needs semantic judgment, rubric-based reasoning, or subjective assessment such as helpfulness, tone, or answer quality. To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online).
+Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead when the evaluation needs semantic judgment, rubric-based reasoning, or subjective assessment such as helpfulness, tone, or answer quality.
+
+To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-code-setup.mp4"
@@ -47,14 +49,6 @@ Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead
   title="Set up a code evaluator"
   description="Evaluators > “New evaluator” > browse templates, search for and pick “Detect User Frustration (ALL CAPS)” (TypeScript code evaluator). In “Test with sample observations”, filter to the support chatbot's generations, select one and click “Run test on this sample” to see the score and comment. “Create evaluator” at the bottom right saves it."
 />
-
-## Evaluation targets [#evaluation-targets]
-
-<span id="understanding-each-evaluation-target" />
-
-<EvaluationTargetsTree />
-
-See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
 
 ## Set up step-by-step [#set-up-step-by-step]
 
