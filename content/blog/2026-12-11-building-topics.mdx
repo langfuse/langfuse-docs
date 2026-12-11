@@ -53,11 +53,9 @@ For each admitted trace, Redis holds three small entries per shard and no span p
 {trace-dispatch:<shard>:<suffix>}:due              sorted set, score = arrival time + idle interval
 ```
 
-Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. We load tested the atomic Lua scripts at roughly 1,500 traces per second (about 130 million a day). Across the whole cluster, tracking used 18.8% of one core at around 40 microseconds per call. During our all-traffic rollout at 100%, tracking took about 200 to 250 bytes per tracked trace, and recording trace activity adds about 2.5 to 3.5 ms at median per ingestion batch, with zero lost or double-dispatched traces.
+Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. In our all-traffic rollout, tracking itself was cheap: roughly 200 to 250 bytes per tracked trace and 2.5 to 3.5 ms at median per ingestion batch, with zero lost or double-dispatched traces.
 
-Redis was fine. The bottleneck was elsewhere. A single dispatcher wakes up every 60 seconds, collects due traces, and packs them into batches. At 100% it hit its per-run candidate cap, runs stretched to 85 to 343 seconds against a 60-second interval, and the backlog grew until we stepped one region back to 50% for a day.
-
-Our first fix was batching Redis commands inside the dispatcher's Lua scripts. That cut internal commands on a large run from 1.33 million to 88,000 and shortened the run from 4.6 to 2.8 seconds, while Redis CPU barely moved. Per-call overhead dominated the work inside the script. What did drop Redis CPU by about 20% was changing the layout in [PR #19554](https://github.com/langfuse/langfuse/pull/19554): one key per trace with a native TTL, and hash-tag suffixes chosen by CRC16 slot so the 16 shards spread evenly across cluster primaries. Before that, one primary took half of all calls.
+The bottleneck was the dispatcher, not tracking. A single dispatcher wakes up every 60 seconds to collect due traces and pack batches. At 100% sampling, runs stretched to several minutes and a backlog built up. Batching Redis commands inside Lua cut internal commands on a large run from 1.33 million to 88,000, but Redis CPU barely moved because per-call overhead dominated. What actually dropped Redis CPU by about 20% was changing the key layout in [PR #19554](https://github.com/langfuse/langfuse/pull/19554): one key per trace with a native TTL, and CRC16-balanced hash-tag suffixes so the 16 shards spread evenly across cluster primaries instead of one primary taking half of all calls.
 
 The trade-off is latency. A trace reaches its topic no sooner than the idle window plus one dispatcher cycle, and long-paused traces can be summarized again if late spans arrive. For a map that updates daily, that is a fair price for a rule that works with every framework.
 
@@ -74,7 +72,7 @@ Getting batching right in production took several rounds. Four things mattered:
 - One bad timestamp can fail a hundred healthy traces. Some SDKs send spans with start time `0`, stored as `1970-01-01`. One such trace stretched its batch's time window back to 1970, making ClickHouse scan the entire project history until it timed out. In a two-hour test over all production traffic, 0.2% to 0.7% of dispatch jobs hit a ClickHouse timeout; traces with a 1970 start time explained roughly 97% of them in one region and two-thirds in the other before we [excluded traces older than a year](https://github.com/langfuse/langfuse/pull/20047) before batching.
 - Some database errors are your own worker. Reads failed with an "aborted" error, and we blamed ClickHouse first. The worker was pausing socket reads while busy with downstream work until the connection idled out. [Draining the stream into a bounded buffer](https://github.com/langfuse/langfuse/pull/18339) fixed it.
 
-The trade-off is shared fate: when a batched read fails, every trace in it fails. We limit the damage by excluding oversized and bad-timestamp traces up front, and by sending traces that fail later back to Redis individually with 5, 15 and 45 minute backoff.
+The trade-off is shared fate: when a batched read fails, every trace in it fails. We limit the damage by excluding oversized and bad-timestamp traces up front, and by sending traces that fail later back to Redis individually with exponential backoff.
 
 ## One transcript, read once
 
@@ -82,11 +80,11 @@ Because every generation in an agent loop resends the prior conversation, a 30-s
 
 <TopicsTranscriptDedupDiagram />
 
-We write that transcript to S3 once per trace revision under `events-dispatch/trace-transcript/`. Everything downstream reads from S3. If a model call hits a rate limit and retries, ClickHouse never sees it.
+We write that transcript to S3 once per trace revision, and everything downstream reads from there. If a model call hits a rate limit and retries, ClickHouse never sees it.
 
 Solving this once paid off beyond Topics. The same transcript powers the message view in Trace View, the session view, and whole-trace evaluations. One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to over 90%.
 
-The trade-off is a hard size cap. Rendered transcripts over 800,000 characters (raised from 500,000 shortly after launch in [PR #21848](https://github.com/langfuse/langfuse/pull/21848), beneath a 1,000,000-character raw transcript envelope cap) are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
+The trade-off is a hard size cap: rendered transcripts over [800,000 characters](https://github.com/langfuse/langfuse/pull/21848) are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
 
 ## What it costs, for customers and for us
 
@@ -114,7 +112,7 @@ Live maps refit daily. UMAP reduces the last 30 days of embeddings to 10 dimensi
 
 HDBSCAN only seeds the map. After a refit, each topic is stored as a centroid and a radius in the original embedding space. Incoming traces are assigned by comparing their embedding against those centroids, with no model call and no reclustering. Anything outside every radius stays unassigned rather than falling back to the nearest cluster, which would slowly turn every topic into a catch-all bucket.
 
-Just as important as clustering quality is topic continuity. If you run Topics over a month, you want to see that a new issue appeared yesterday after a deploy or disappeared a week ago. A map that reshuffles IDs and names every night destroys that signal. Instead of starting from scratch each night, refits carry existing topics forward with a [claim-and-retire rule](https://github.com/langfuse/langfuse/pull/21777): a new cluster only joins the map when it is genuinely novel and mostly unclaimed by existing topics, and a carried topic retires only after three consecutive misses below half its peak share. When the model does name a new or changed cluster, it sees a sample of summaries inside the cluster alongside neighboring summaries outside it, plus the previous name as context, so steady topics stay steady while names can still adapt gradually as user behavior shifts.
+Just as important as clustering quality is topic continuity. If you run Topics over a month, you want to see that a new issue appeared yesterday after a deploy or disappeared a week ago; a map that reshuffles IDs and names every night destroys that signal. Instead of starting from scratch each night, refits carry existing topics forward under a [claim-and-retire rule](https://github.com/langfuse/langfuse/pull/21777) and pass neighboring summaries plus the previous name when naming new or shifted clusters, so steady topics stay steady while emerging ones still surface.
 
 The last piece to hit a memory wall was loading 30 days of summaries for a large project with a narrow filter. A single query ran out of memory. [PR #20169](https://github.com/langfuse/langfuse/pull/20169) split the read into stepped windows (7, 14 and 30 days) and two phases per step: load light keys first, then stream only matching payloads. On a sparse 30-day rule over 199M events, query time dropped from 55.1 seconds to 12.9 seconds and peak memory from 6.81 GiB to 2.36 GiB.
 
@@ -124,6 +122,6 @@ Getting the pipeline to run at 100% sampling is only half the problem; the other
 
 Topics is live in public beta on [Langfuse Cloud](/cloud) and on self-hosted Langfuse v4 (`>=v4.86.0`). See the [Topics docs](/docs/observability/features/topics) for setup, self-hosting notes and model selection.
 
-Next up on the roadmap: custom facets so you can ask domain-specific questions about your traces, session-level topics alongside trace-level maps, smarter dynamic trace filtering so long traces do not get skipped, and richer continuity views that highlight which topics appeared, grew or disappeared over time.
+Next on our list: dynamic transcript trimming so traces over 800,000 characters do not get skipped, extending the shared transcript pipeline to session-level topics, and custom user-defined facets.
 
 If one of these decisions gets in your way, tell us in the [feedback discussion](https://github.com/orgs/langfuse/discussions/20801). The code is open source in the [Langfuse repository](https://github.com/langfuse/langfuse), and if you enjoy working on systems problems like this, [we are hiring](/careers).
