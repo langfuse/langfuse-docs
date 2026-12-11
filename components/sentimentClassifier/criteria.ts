@@ -136,3 +136,17 @@ Think carefully about sarcasm, mixed signals, and ambiguous wording before decid
 export const LLM_SENTIMENT_SYSTEM_PROMPT = llmSystemPrompt(
   CLASSIFIERS.sentiment,
 );
+
+/** Longest text either classifier endpoint accepts, in characters. */
+export const MAX_TEXT_CHARS = 5_000;
+
+/** Returns an error message when `text` is not usable classifier input. */
+export const validateClassifierText = (text: unknown): string | null => {
+  if (typeof text !== "string" || text.trim().length === 0) {
+    return "Text is required.";
+  }
+  if (text.length > MAX_TEXT_CHARS) {
+    return `Text is limited to ${MAX_TEXT_CHARS} characters.`;
+  }
+  return null;
+};
