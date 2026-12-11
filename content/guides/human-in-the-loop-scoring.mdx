@@ -242,6 +242,39 @@ When you reference a config, Langfuse validates the score before storing it: the
 
 </Steps>
 
+## Example: approval decisions on agent actions
+
+A common human-in-the-loop setup for agents is approval before an action runs: the agent drafts a reply or proposes a tool call, and a person approves, edits, or rejects it. Recording that decision as a score lets you see which steps people trust, and whether that trust grows after a prompt or model change.
+
+Create a categorical score config, for example `human_approval` with the categories `approved`, `edited`, and `rejected`, and attach each decision to the observation the person reviewed:
+
+```python
+from langfuse import get_client
+
+langfuse = get_client()
+
+langfuse.create_score(
+    trace_id="trace_id_here",
+    observation_id="observation_id_here",  # the draft or tool call the person reviewed
+    name="human_approval",
+    value="edited",  # approved | edited | rejected
+    data_type="CATEGORICAL",
+    config_id="your_config_id",
+    comment="Changed the repair date before sending.",
+)
+
+# Optional: how much the person changed, e.g. characters edited
+langfuse.create_score(
+    trace_id="trace_id_here",
+    observation_id="observation_id_here",
+    name="human_edit_size",
+    value=42,
+    data_type="NUMERIC",
+)
+```
+
+Keep `edited` separate from `approved`. When a person fixes an output and then approves it, the action still goes ahead, but the agent got it wrong. Counting it as an approval hides exactly the cases you want to improve. The share of `approved` decisions per step is a useful signal for deciding when a step can run without review.
+
 ## What you can do with the scores
 
 Once reviews are flowing in, the scores appear on the linked traces and sessions in the Langfuse UI. You can filter and slice on them, fetch them via the public API to drive your own dashboards, or use [score analytics](/docs/evaluation/scores/score-analytics) to track reviewer agreement and quality trends over time.
