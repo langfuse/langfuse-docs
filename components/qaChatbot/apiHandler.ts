@@ -13,57 +13,12 @@ import { getActiveTraceId } from "@langfuse/tracing";
 import { after } from "next/server";
 import { flush } from "@/src/instrumentation";
 import { trace } from "@opentelemetry/api";
-import { z } from "zod";
 import { rateLimit } from "@/lib/rateLimit";
+import { parseChatRequest, type ChatRequest } from "./chatRequest";
 
-// Bounds on what one request may send to the model.
-const MAX_MESSAGES = 200;
-const MAX_MESSAGE_CHARS = 16_000;
-// Older turns beyond this budget are dropped, newest kept.
-const MAX_HISTORY_CHARS = 64_000;
 // Upper bound per model step, including reasoning tokens. The prompt config
 // can lower it with `maxOutputTokens`.
 const MAX_OUTPUT_TOKENS = 16_000;
-
-// The chat UI sends `chat_<uuid>` and a persisted nanoid such as `u-AbC123`.
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-const optionalId = z
-  .unknown()
-  .optional()
-  .transform((value) =>
-    typeof value === "string" && ID_PATTERN.test(value) ? value : undefined,
-  );
-
-// Only the text parts are used; the UI also echoes back reasoning, tool and
-// source parts of earlier answers, which are ignored here.
-const partSchema = z
-  .looseObject({ type: z.string() })
-  .transform((part) =>
-    part.type === "text" && typeof part.text === "string" ? part.text : "",
-  );
-
-const bodySchema = z.object({
-  messages: z
-    .array(
-      z.object({
-        // The system prompt comes from Langfuse prompt management only. A
-        // client-supplied `system` message would otherwise be merged into it.
-        role: z.enum(["user", "assistant"]),
-        parts: z.array(partSchema).max(1_000),
-      }),
-    )
-    .min(1)
-    .max(MAX_MESSAGES),
-  chatId: optionalId,
-  userId: optionalId,
-});
-
-type ChatTurn = { role: "user" | "assistant"; content: string };
-type ChatRequest = {
-  chatHistory: ChatTurn[];
-  chatId?: string;
-  userId?: string;
-};
 
 // Read-only documentation tools. The MCP server's `submitFeedback` tool posts
 // to Slack and must not be reachable from this public endpoint.
@@ -78,35 +33,6 @@ const jsonError = (error: string, status: number) =>
     status,
     headers: { "Content-Type": "application/json" },
   });
-
-/** Validates the request body and trims the history to the size budget. */
-const parseChatRequest = (body: unknown): ChatRequest | string => {
-  const parsed = bodySchema.safeParse(body);
-  if (!parsed.success) return "Invalid chat request.";
-
-  const turns: ChatTurn[] = parsed.data.messages.map((message) => ({
-    role: message.role,
-    content: message.parts.join(""),
-  }));
-  if (turns.some((turn) => turn.content.length > MAX_MESSAGE_CHARS)) {
-    return `Messages are limited to ${MAX_MESSAGE_CHARS} characters.`;
-  }
-
-  // Keep the newest turns that fit the budget; always keep the latest one.
-  const chatHistory: ChatTurn[] = [];
-  let historyChars = 0;
-  for (let i = turns.length - 1; i >= 0; i--) {
-    historyChars += turns[i].content.length;
-    if (chatHistory.length > 0 && historyChars > MAX_HISTORY_CHARS) break;
-    chatHistory.unshift(turns[i]);
-  }
-
-  return {
-    chatHistory,
-    chatId: parsed.data.chatId,
-    userId: parsed.data.userId,
-  };
-};
 
 const langfuseClient = new LangfuseClient({
   baseUrl: process.env.NEXT_PUBLIC_EU_LANGFUSE_BASE_URL,
