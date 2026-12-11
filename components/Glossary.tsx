@@ -24,7 +24,6 @@ const CATEGORY_COLORS: Record<CategoryKey, string> = {
 export interface GlossaryTerm {
   term: string;
   id: string;
-  legacyIds?: string[];
   definition: string;
   link?: string;
   categories: CategoryKey[];
@@ -103,9 +102,6 @@ const GlossaryEntry = ({ term }: { term: GlossaryTerm }) => {
       id={term.id}
       className="scroll-mt-20 py-4 border-b border-border last:border-b-0"
     >
-      {term.legacyIds?.map((legacyId) => (
-        <span key={legacyId} id={legacyId} className="scroll-mt-20" />
-      ))}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-lg font-semibold m-0">
