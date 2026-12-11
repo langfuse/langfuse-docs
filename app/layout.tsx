@@ -20,6 +20,7 @@ import { ConversionTracker } from "@/components/analytics/ConversionTracker";
 import { AdConsentGate } from "@/components/analytics/AdConsentGate";
 import { AnalyticsConsentGate } from "@/components/analytics/AnalyticsConsentGate";
 import { ClickIdPersistence } from "@/components/analytics/ClickIdPersistence";
+import { ConsentWithdrawalReload } from "@/components/analytics/ConsentWithdrawalReload";
 import { CommonRoom } from "@/components/analytics/common-room";
 import { Reo } from "@/components/analytics/reo";
 import { AhrefsAnalytics } from "@/components/analytics/ahrefs";
@@ -160,6 +161,9 @@ if (ckyConsent) {
               <CommonRoom />
               <Reo />
             </AnalyticsConsentGate>
+            {/* Reloads once when either category is withdrawn, because the
+                gates cannot unload scripts that already ran. */}
+            <ConsentWithdrawalReload />
             <AhrefsAnalytics />
           </>
         )}

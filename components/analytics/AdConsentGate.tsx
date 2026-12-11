@@ -17,8 +17,8 @@ import { readAdvertisementConsent } from "@/lib/cookie-consent";
 //    their choices in the preference center.
 //
 // Once granted, the gate stays open for the lifetime of the page: loaded
-// scripts cannot be un-executed, so revoking consent takes effect on the next
-// page load, when the gate starts closed again.
+// scripts cannot be un-executed, so a withdrawal reloads the page
+// (ConsentWithdrawalReload), which starts with the gate closed again.
 export function AdConsentGate({ children }: { children: React.ReactNode }) {
   const [granted, setGranted] = useState(false);
 

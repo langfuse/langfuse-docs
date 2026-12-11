@@ -16,8 +16,8 @@ import { readAnalyticsConsent } from "@/lib/cookie-consent";
 //    their choices in the preference center.
 //
 // Once granted, the gate stays open for the lifetime of the page: loaded
-// scripts cannot be un-executed, so revoking stops loading them on the next
-// page load (manual SPA helpers like `crPageView` re-check consent directly).
+// scripts cannot be un-executed, so a withdrawal reloads the page
+// (ConsentWithdrawalReload), which starts with the gate closed again.
 export function AnalyticsConsentGate({
   children,
 }: {
