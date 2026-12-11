@@ -5,23 +5,27 @@ description: "Principles for exercising human judgment on Langfuse documentation
 
 # Documentation
 
-_"Documentation is product."_ Every [owner](/handbook/how-we-work/ownership) of a feature or product area owns its docs in [`langfuse/langfuse-docs`](https://github.com/langfuse/langfuse-docs).
+_"Documentation is product."_ Our documentation lives in [`langfuse/langfuse-docs`](https://github.com/langfuse/langfuse-docs).
 
-Specific rules for [writing and formatting](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md#documentation-page-specific-guidelines), [page types](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [PR reviews](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md) live in [`.agents/`](https://github.com/langfuse/langfuse-docs/tree/main/.agents) so coding agents apply them automatically. Agents handle those mechanics, not editorial judgment — **you are still ultimately responsible for writing good docs that serve our users well.**
+Specific rules for [writing and formatting](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md#documentation-page-specific-guidelines), [page types](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [PR reviews](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md) live in [`.agents/`](https://github.com/langfuse/langfuse-docs/tree/main/.agents) so coding agents apply them automatically. Agents handle those mechanics, not editorial judgment — **the human author of a docs change is still ultimately responsible for writing good docs that serve our users well.**
 
-Operate by four principles on every docs change:
+Operate by these principles on every docs change:
 
-## Read as a first-time user, not the author
+## Read as a first-time user
 
-A new reader doesn't care about the PR you just shipped, already has the UI open in front of them, and has no memory of how things used to work. Don't narrate buttons and fields the screen already shows, and don't leave new terms undefined. When retiring old behavior, delete the outdated line instead of explaining what used to exist.
+A new reader already has the UI open in front of them, and has no memory of how things used to work. The docs page resulting from your change should read with this first-time reader in mind. Some common things to look out for:
 
-## Judge the whole page, not just your diff
+- Don't narrate buttons and fields the screen already shows
+- Don't leave new terms undefined
+- When retiring old behavior, delete the outdated line instead of explaining what used to exist
 
-Authors and agents naturally ask _"Is my new section accurate?"_ instead of _"Does this whole page still work?"_ Read the full page after your edit to make sure you didn't push the core workflow down, turn an Overview into a feature inventory, or leave another table on the page stale. Don't copy bad precedent on the page either: if one long, niche provider section is already inline, adding a second one is your cue to move both to FAQs.
+## Judge the change in the context of the whole page
+
+Agents naturally ask _"Is my new section accurate?"_ instead of _"Does this whole page still work?"_ Read the full page after your edit to make sure you didn't push the core workflow down, or turn an Overview into a feature inventory.
 
 ## Match prominence and order to who needs it
 
-Order every page by the sequence a reader makes decisions — core concepts and default setup first, advanced options lower down, edge cases in collapsibles or FAQs — never by ship date. Protect Overview pages, Get started guides, and the sidebar from incremental additions. Users find most features through links in the parent workflow, in-app pointers, search, and the [changelog](/changelog).
+Order every page by the sequence a reader makes decisions: concepts and default setup first, advanced options lower down, edge cases in collapsibles or FAQs. Protect Overview pages, Get started guides, and the sidebar from incremental additions (most changes should not touch this).
 
 ## Reason from each page's job
 
