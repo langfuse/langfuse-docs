@@ -806,14 +806,17 @@ function toDataUrl(buffer: ArrayBuffer, mime: string): string {
 /**
  * Background image with decorators (light beige, geometric corner elements)
  * and the two fonts. Read from disk, never fetched from the request's host:
- * the host is caller-controlled on deployments that forward `Host`. The files
- * are added to this route's server trace in next.config.mjs
- * (`outputFileTracingIncludes`).
+ * the host is caller-controlled on deployments that forward `Host`.
+ *
+ * Each path below is a string literal on purpose. The build traces the files a
+ * route reads, and a path assembled from a variable makes it trace all of
+ * `public/` into this function, which exceeds the function size limit.
  */
-const readPublicFile = (relativePath: string): Promise<ArrayBuffer> =>
-  readFile(join(process.cwd(), "public", relativePath)).then((file) =>
-    file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
-  );
+const toArrayBuffer = (file: Buffer): ArrayBuffer =>
+  file.buffer.slice(
+    file.byteOffset,
+    file.byteOffset + file.byteLength,
+  ) as ArrayBuffer;
 
 type OgAssets = {
   ogBgData: ArrayBuffer | null;
@@ -826,9 +829,15 @@ let ogAssets: Promise<OgAssets> | undefined;
 function loadOgAssets(): Promise<OgAssets> {
   ogAssets ??= Promise.all([
     // Fall back gracefully if the background is not present.
-    readPublicFile("og-bg.png").catch(() => null),
-    readPublicFile("fonts/F37Analog-Medium.ttf"),
-    readPublicFile("fonts/Inter-Regular.ttf"),
+    readFile(join(process.cwd(), "public/og-bg.png"))
+      .then(toArrayBuffer)
+      .catch(() => null),
+    readFile(join(process.cwd(), "public/fonts/F37Analog-Medium.ttf")).then(
+      toArrayBuffer,
+    ),
+    readFile(join(process.cwd(), "public/fonts/Inter-Regular.ttf")).then(
+      toArrayBuffer,
+    ),
   ]).then(([ogBgData, fontAnalog, fontInter]) => ({
     ogBgData,
     fontAnalog,
