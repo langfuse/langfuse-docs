@@ -27,6 +27,19 @@ In `app/layout.tsx`, the inline `#consent-defaults` script must run first, so Go
 
 Visitors change their choice with the **Cookie Settings** button in the footer (`components/layout/CookieSettingsButton.tsx`), which opens the CookieYes preference center. CookieYes's floating revisit button is not needed.
 
+## Regions
+
+CookieYes shows one of two banners, depending on where the visitor is:
+
+- **Opt-in** (`getCkyConsent().activeLaw === "gdpr"`): everywhere by default, including the EU, UK, Canada and California. Categories stay off until the visitor accepts.
+- **Opt-out** (`activeLaw === "ccpa"`): the other US states, Australia, India, Indonesia, Pakistan and Vietnam.
+
+The region list lives in CookieYes, under **Cookie Banner > General > Customise: US State Laws > Geo-target**.
+
+In opt-out regions, CookieYes reports every category as granted before the visitor acts, so the gates open on page load. CookieYes respects Global Privacy Control, and every category carries **Sells or shares personal data** in CookieYes, so GPC and **Do Not Sell or Share** switch every category off, embeds included. The embed placeholder then opens the cookie settings instead of granting functional cookies, and with GPC on it shows no buttons, because the opt-out panel cannot override GPC.
+
+Never branch on the visitor's country. Read `getCkyConsent()` only (through `lib/cookie-consent.ts`), so the region list can change in CookieYes without a code change.
+
 ## Rules
 
 1. Fail closed: before consent, a script may only run if it stores nothing on the device (Ahrefs, Speed Insights, PostHog's cookieless mode) or only stores what the feature the visitor uses needs to work (Inkeep's chat session).
@@ -38,7 +51,7 @@ Visitors change their choice with the **Cookie Settings** button in the footer (
 1. Decide the category: necessary (only what the feature the visitor uses needs to work), functional (embeds), analytics, or advertisement.
 2. For analytics or advertisement, add a component in this folder and render it inside `AnalyticsConsentGate` or `AdConsentGate` in `app/layout.tsx`. For an embed, see [Embeds](#embeds).
 3. Add its cookies to CookieYes, and update the cookie policy if needed.
-4. Test in a clean profile: no choice, Reject, Accept, and with `cdn-cookieyes.com` blocked.
+4. Test in a clean profile: no choice, Reject, Accept, and with `cdn-cookieyes.com` blocked. To see the opt-out banner against the real CookieYes script, have Playwright answer `https://directory.cookieyes.com/api/v1/ip` with `{"country":"US","region_code":"VA"}` (or `{"country":"DE"}` for opt-in).
 
 ## Embeds
 
