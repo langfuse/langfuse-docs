@@ -33,7 +33,7 @@ This post walks through the pipeline in order: what we built, what surprised us,
 
 A trace has no end signal. An agent might send spans for two seconds or twenty minutes, and nothing in OpenTelemetry tells you the last span has arrived. Even if we invented a custom completion event in Langfuse, many workflows still would not know when to fire it. Think of an agent paused for human approval: does that approval land in the same trace, or start the next one?
 
-Instead, we treat a trace as done after an idle window. The default is five minutes since the last observation, configurable per project because ingestion patterns are usually consistent within a project. That sits just above the p99 trace duration we see in production (roughly four minutes from first observation to last). If a late span arrives afterward, it [reopens the trace](https://github.com/langfuse/langfuse/pull/18602), and the next read covers the whole trace again.
+Instead, we treat a trace as done after an idle window. The default is 10 minutes since the last observation, configurable per project from 1 to 60 minutes because ingestion patterns are usually consistent within a project. In production, p99 trace duration sits around 3 to 5 minutes depending on region, so 10 minutes covers p99 with room to spare without holding every trace for the p99.9 tail. If a late span arrives afterward, it [reopens the trace](https://github.com/langfuse/langfuse/pull/18602), and the next read covers the whole trace again.
 
 We make the admission decision during ingestion, while each span is already in memory: does it match a Topics rule, and is its trace sampled? Sampling hashes the trace ID, so every worker gives the same answer for every span of a trace without coordinating.
 
@@ -45,7 +45,7 @@ For each admitted trace, Redis holds three small entries per shard and no span p
 {trace-dispatch:<shard>:<suffix>}:due              sorted set, score = arrival time + idle interval
 ```
 
-Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. We load tested the atomic Lua scripts at roughly 1,500 traces per second (about 130 million a day). Across the whole cluster, tracking used 18.8% of one core at around 40 microseconds per call. In production at 100%, it takes about 165 bytes per tracked trace and adds 2 to 3 ms to the median ingestion job, with zero lost or double-dispatched traces.
+Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. We load tested the atomic Lua scripts at roughly 1,500 traces per second (about 130 million a day). Across the whole cluster, tracking used 18.8% of one core at around 40 microseconds per call. During our all-traffic rollout at 100%, it took about 165 bytes per tracked trace, and recording trace activity adds about 2.5 to 3.5 ms at median per ingestion batch, with zero lost or double-dispatched traces.
 
 Redis was fine. The bottleneck was elsewhere. A single dispatcher wakes up every 60 seconds, collects due traces, and packs them into batches. At 100% it hit its per-run candidate cap, runs stretched to 85 to 343 seconds against a 60-second interval, and the backlog grew until we stepped one region back to 50% for a day.
 
@@ -63,7 +63,7 @@ Getting batching right in production took several rounds. Four things mattered:
 
 - Bytes predict failures, row counts do not. We first capped batches by trace count, and a few traces carrying hundreds of megabytes failed on every retry. Batches are now [bounded by estimated weight](https://github.com/langfuse/langfuse/pull/18296) (1,500 event updates and 64 MiB), and traces above 5,000 updates or 50 MiB are logged and excluded.
 - Exact filtering is not pruning. We use `arrayExists` over the batch's traces to select exact rows, but ClickHouse cannot use it to skip granules. Only plain comparisons on `project_id` and `start_time` prune, so those bounds have to stay tight.
-- One bad timestamp can fail a hundred healthy traces. Some SDKs send spans with start time `0`, stored as `1970-01-01`. One such trace stretched its batch's time window back to 1970, making ClickHouse scan the entire project history until it timed out. That single cause accounted for 92% and 59% of failed dispatch jobs in two regions before we [excluded traces older than a year](https://github.com/langfuse/langfuse/pull/20047) before batching.
+- One bad timestamp can fail a hundred healthy traces. Some SDKs send spans with start time `0`, stored as `1970-01-01`. One such trace stretched its batch's time window back to 1970, making ClickHouse scan the entire project history until it timed out. During the pre-fix incident window, that single cause accounted for 92% and 59% of failed dispatch jobs across two regions before we [excluded traces older than a year](https://github.com/langfuse/langfuse/pull/20047) before batching.
 - Some database errors are your own worker. Reads failed with an "aborted" error, and we blamed ClickHouse first. The worker was pausing socket reads while busy with downstream work until the connection idled out. [Draining the stream into a bounded buffer](https://github.com/langfuse/langfuse/pull/18339) fixed it.
 
 The trade-off is shared fate: when a batched read fails, every trace in it fails. We limit the damage by excluding oversized and bad-timestamp traces up front, and by sending traces that fail later back to Redis individually with 5, 15 and 45 minute backoff.
@@ -78,7 +78,7 @@ We write that transcript to S3 once per trace revision under `events-dispatch/tr
 
 Solving this once paid off beyond Topics. The same transcript powers the message view in Trace View, the session view, and whole-trace evaluations. One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to over 90%. That work deserves its own follow-up post on Topics quality.
 
-The trade-off is a hard size cap. Transcripts over roughly 500,000 characters are skipped today without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
+The trade-off is a hard size cap. Rendered transcripts over 800,000 characters (raised from 500,000 shortly after launch in [PR #21848](https://github.com/langfuse/langfuse/pull/21848), beneath a 1,000,000-character raw transcript envelope cap) are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
 
 ## What it costs, for customers and for us
 
