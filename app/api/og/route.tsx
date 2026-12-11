@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "@vercel/og";
 import { NextRequest } from "next/server";
 import { SITE_DEFAULT_OG_DESCRIPTION } from "@/lib/og-url";
@@ -802,9 +804,42 @@ function toDataUrl(buffer: ArrayBuffer, mime: string): string {
 }
 
 /**
- * Background image with decorators (light beige, geometric corner elements)..
+ * Background image with decorators (light beige, geometric corner elements)
+ * and the two fonts. Read from disk, never fetched from the request's host:
+ * the host is caller-controlled on deployments that forward `Host`. The files
+ * are added to this route's server trace in next.config.mjs
+ * (`outputFileTracingIncludes`).
  */
-const OG_BG_PATH = "/og-bg.png";
+const readPublicFile = (relativePath: string): Promise<ArrayBuffer> =>
+  readFile(join(process.cwd(), "public", relativePath)).then((file) =>
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
+  );
+
+type OgAssets = {
+  ogBgData: ArrayBuffer | null;
+  fontAnalog: ArrayBuffer;
+  fontInter: ArrayBuffer;
+};
+
+let ogAssets: Promise<OgAssets> | undefined;
+
+function loadOgAssets(): Promise<OgAssets> {
+  ogAssets ??= Promise.all([
+    // Fall back gracefully if the background is not present.
+    readPublicFile("og-bg.png").catch(() => null),
+    readPublicFile("fonts/F37Analog-Medium.ttf"),
+    readPublicFile("fonts/Inter-Regular.ttf"),
+  ]).then(([ogBgData, fontAnalog, fontInter]) => ({
+    ogBgData,
+    fontAnalog,
+    fontInter,
+  }));
+  // Do not cache a failed load; the next request retries.
+  ogAssets.catch(() => {
+    ogAssets = undefined;
+  });
+  return ogAssets;
+}
 
 const CANVAS_W = 1200;
 const CANVAS_H = 630;
@@ -835,18 +870,7 @@ const TITLE_PAD_Y = 24;
 const BG_COLOR = "#f6f6f3";
 
 export async function GET(request: NextRequest) {
-  const base = new URL("/", request.url).toString();
-  // Try to load the background image (decorators); fall back gracefully if not present.
-  const bgUrl = new URL(OG_BG_PATH, base);
-  const [ogBgData, fontAnalog, fontInter] = await Promise.all([
-    fetch(bgUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.resolve(null))),
-    fetch(new URL("/fonts/F37Analog-Medium.ttf", base)).then((r) =>
-      r.arrayBuffer(),
-    ),
-    fetch(new URL("/fonts/Inter-Regular.ttf", base)).then((r) =>
-      r.arrayBuffer(),
-    ),
-  ]);
+  const { ogBgData, fontAnalog, fontInter } = await loadOgAssets();
 
   const { searchParams } = new URL(request.url);
   const title = searchParams.get("title")?.trim() || "Langfuse";
