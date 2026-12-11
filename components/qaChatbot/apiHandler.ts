@@ -1,5 +1,5 @@
 import { openai, OpenAIResponsesProviderOptions } from "@ai-sdk/openai";
-import { streamText, UIMessage, stepCountIs } from "ai";
+import { streamText, stepCountIs } from "ai";
 import { createMCPClient } from "@ai-sdk/mcp";
 import {
   observe,
@@ -13,6 +13,26 @@ import { getActiveTraceId } from "@langfuse/tracing";
 import { after } from "next/server";
 import { flush } from "@/src/instrumentation";
 import { trace } from "@opentelemetry/api";
+import { rateLimit } from "@/lib/rateLimit";
+import { parseChatRequest, type ChatRequest } from "./chatRequest";
+
+// Upper bound per model step, including reasoning tokens. The prompt config
+// can lower it with `maxOutputTokens`.
+const MAX_OUTPUT_TOKENS = 16_000;
+
+// Read-only documentation tools. The MCP server's `submitFeedback` tool posts
+// to Slack and must not be reachable from this public endpoint.
+const DOCS_TOOL_NAMES = [
+  "searchLangfuseDocs",
+  "getLangfuseDocsPage",
+  "getLangfuseOverview",
+] as const;
+
+const jsonError = (error: string, status: number) =>
+  new Response(JSON.stringify({ error }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 const langfuseClient = new LangfuseClient({
   baseUrl: process.env.NEXT_PUBLIC_EU_LANGFUSE_BASE_URL,
@@ -25,17 +45,8 @@ const tracedGetPrompt = observe(
   { name: "get-langfuse-prompt" },
 );
 
-export const handler = async (req: Request) => {
-  const {
-    messages,
-    chatId,
-    userId,
-  }: { messages: UIMessage[]; chatId: string; userId: string } =
-    await req.json();
-
-  const inputText = messages[messages.length - 1].parts.find(
-    (part) => part.type === "text",
-  )?.text;
+const handler = async ({ chatHistory, chatId, userId }: ChatRequest) => {
+  const inputText = chatHistory[chatHistory.length - 1].content;
 
   return propagateAttributes(
     {
@@ -67,14 +78,6 @@ export const handler = async (req: Request) => {
         | "high"
         | undefined;
 
-      const chatHistory = messages.map((msg) => ({
-        role: msg.role,
-        content: msg.parts
-          .filter((part) => part.type === "text")
-          .map((part) => part.text)
-          .join(""),
-      }));
-
       const compiledPrompt = prompt.compile({}, { chat_history: chatHistory });
       const systemPrompt = compiledPrompt
         .filter((message) => message.role === "system")
@@ -87,7 +90,7 @@ export const handler = async (req: Request) => {
       const mcpClient = await startActiveObservation(
         "create-mcp-client",
         async () => {
-          const mcpUrl = new URL("https://langfuse.com/api/mcp", req.url);
+          const mcpUrl = new URL("https://langfuse.com/api/mcp");
 
           return createMCPClient({
             transport: new StreamableHTTPClientTransport(mcpUrl, {
@@ -97,7 +100,19 @@ export const handler = async (req: Request) => {
         },
       );
 
-      const tools = await mcpClient.tools();
+      const availableTools = await mcpClient.tools();
+      const tools = Object.fromEntries(
+        DOCS_TOOL_NAMES.flatMap((name) =>
+          availableTools[name] ? [[name, availableTools[name]]] : [],
+        ),
+      );
+      const configuredMaxOutputTokens = prompt.config.maxOutputTokens;
+      const maxOutputTokens =
+        typeof configuredMaxOutputTokens === "number" &&
+        Number.isInteger(configuredMaxOutputTokens) &&
+        configuredMaxOutputTokens > 0
+          ? Math.min(configuredMaxOutputTokens, MAX_OUTPUT_TOKENS)
+          : MAX_OUTPUT_TOKENS;
 
       const result = streamText({
         model: openai(String(prompt.config.model)),
@@ -112,6 +127,7 @@ export const handler = async (req: Request) => {
         messages: modelMessages,
         tools: tools as Parameters<typeof streamText>[0]["tools"],
         stopWhen: stepCountIs(10),
+        maxOutputTokens,
         runtimeContext: {
           langfusePrompt: prompt,
         },
@@ -146,10 +162,31 @@ export const handler = async (req: Request) => {
   );
 };
 
-export const POST = observe(handler, {
+const observedHandler = observe(handler, {
   name: "handle-chatbot-message",
   endOnExit: false, // end after stream has finished
   asType: "agent",
 });
+
+// Requests are rate limited and validated before a trace is started, so
+// rejected requests cost no model call and leave no open observation.
+export const POST = async (req: Request) => {
+  const { success } = rateLimit(req, { limit: 20, windowMs: 60_000 });
+  if (!success) {
+    return jsonError("Rate limit exceeded. Please try again later.", 429);
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonError("Invalid JSON body.", 400);
+  }
+
+  const chatRequest = parseChatRequest(body);
+  if (typeof chatRequest === "string") return jsonError(chatRequest, 400);
+
+  return observedHandler(chatRequest);
+};
 
 export const maxDuration = 30;
