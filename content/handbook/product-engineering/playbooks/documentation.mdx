@@ -1,36 +1,63 @@
 ---
 title: Documentation
-description: "Principles for exercising human judgment on Langfuse documentation changes, alongside the writing and review rules in .agents/."
+description: "How Langfuse treats documentation as product: who owns which pages, how docs get written and reviewed, and the standards they follow."
 ---
-
-import { DocumentationWorkflowDiagram } from "@/components/handbook/DocumentationWorkflowDiagram";
 
 # Documentation
 
-Even though fewer people read docs first today, when someone puts in the work to figure something out in our docs, we should respect their time and give them high-quality pages.
+_"Documentation is product"_ and we care a lot about it as it helps us efficiently scale to a large and growing community.
+Docs are maintained by Product Engineering and GTM teams together; the [owner](/handbook/how-we-work/ownership) of a product feature/area is responsible to keep docs in order.
 
-We automate as many checks and guidelines for agents as we can in [`.agents/`](https://github.com/langfuse/langfuse-docs/tree/main/.agents) ([writing and formatting](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md#documentation-page-specific-guidelines), [page types](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [PR reviews](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md)), but that still can't get docs 100% right on its own. Shipping good docs remains our responsibility, and we count on the human author of a docs change to get it to a very good state.
+## How to make edits to Langfuse Documentation
 
-<DocumentationWorkflowDiagram />
+The documentation page (and website) is in the [langfuse/langfuse-docs](https://github.com/langfuse/langfuse-docs) repo.
+Follow the [README.md](https://github.com/langfuse/langfuse-docs/blob/main/README.md) to set up the project on your local machine.
+Make changes via Pull Requests. Anyone can make changes, contributions welcome.
 
-So how do you make good judgments as a human author? Here are some principles that will help you on your way.
+Coding agents follow our [writing](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md#documentation-page-specific-guidelines), [page-type](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [review](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md) rules in [`.agents/`](https://github.com/langfuse/langfuse-docs/tree/main/.agents), but they can't get docs 100% right on their own. As the human author, read the full page (not just your diff) as a first-time user and make sure the whole page reads well.
 
-## Read as a first-time user
+## How to write good technical documentation?
 
-A new reader already has the UI open in front of them, and has no memory of how things used to work. The docs page resulting from your change should read with this first-time reader in mind. Some common things to look out for:
+- Be clear about your objective and audience
+- Include links to other related documentation pages
+- Start high-level for novice users and incrementally build up customization/complexity when needed
+- Familiarize yourself with [diataxis](https://diataxis.fr) and the difference of:
+  - Tutorials
+  - How-to Guides
+  - References
+  - Explanations
+- For an exhaustive list of SDK configuration options or API routes, refer to references
 
-- Don't narrate buttons and fields the screen already shows
-- Don't leave new terms undefined
-- When retiring old behavior, delete the outdated line instead of explaining what used to exist
+Good reads:
 
-## Judge the change in the context of the whole page
+- [leerob.com/docs](https://leerob.com/docs)
+- [Posthog _How we write docs?_](https://posthog.com/handbook/content/docs)
+- [Mintlify Docs Guide](https://www.mintlify.com/guides/introduction)
 
-Agents naturally ask _"Is my new section accurate?"_ instead of _"Does this whole page still work?"_ Read the full page after your edit to make sure you didn't push the core workflow down, or turn an Overview into a feature inventory.
+## Changelog
 
-## Match prominence and order to who needs it
+For new capabilities and updates, we write [changelog](/changelog) posts.
 
-Order every page by the sequence a reader makes decisions: concepts and default setup first, advanced options lower down, edge cases in collapsibles or FAQs. Protect Overview pages, Get started guides, and the sidebar from incremental additions (most changes should not touch this).
+Motivation:
 
-## Reason from each page's job
+- People who are using Langfuse should get new value by starting to use the new feature
+- People who've been considering Langfuse for some time finally see the features from their wishlist and get started because of it
+- People who aren't using Langfuse should think "this team ships"
 
-Ask yourself what the user's goal is when they land on that page. Product docs teach how to use Langfuse today, [Changelog](/changelog) posts announce what's newly possible. Learn the different [page types](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md) and their goals and use this to apply your judgment.
+## Documentation/Changelog Reviews
+
+The [owner](/handbook/how-we-work/ownership) of a feature/area is responsible to maintain its documentation.
+
+Sometimes it's hard though to write good docs if you are very much in the weeds. Felix and Jannik are happy to help with PR reviews to get the docs right.
+
+No hard rules here, it's up to you:
+
+- If changes were major or you think a 2nd pair of eyes makes sense (we're happy to take a look in any case!)
+- If you added a headline (h2, h3) showing in the "on this page," it's probably worth a review
+- If you're doing a changelog post, usually getting a review is a good idea
+
+Steps:
+
+1. Decide if you need a docs review and if it should be before or after feature release
+2. Assign Felix or Jannik as reviewer on the docs change PR - they commit to same-day reviews. If it's too late in the day, then the next morning.
+3. In most cases, we'll just release the docs for you and notify you; sometimes we might sync back
