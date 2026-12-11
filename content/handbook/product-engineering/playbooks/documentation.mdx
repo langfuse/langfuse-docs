@@ -3,13 +3,13 @@ title: Documentation
 description: "Principles for exercising human judgment on Langfuse documentation changes, alongside the writing and review rules in .agents/."
 ---
 
+import { DocumentationWorkflowDiagram } from "@/components/handbook/DocumentationWorkflowDiagram";
+
 # Documentation
 
-_"Documentation is product."_ Our documentation lives in [`langfuse/langfuse-docs`](https://github.com/langfuse/langfuse-docs).
+_"Documentation is product."_ Even though fewer people read docs first today, when someone puts in the work and energy to figure something out in our docs ([`langfuse/langfuse-docs`](https://github.com/langfuse/langfuse-docs)), giving them high-quality pages is how we respect their time. We automate as many checks and guidelines for agents as we can in [`.agents/`](https://github.com/langfuse/langfuse-docs/tree/main/.agents) ([writing and formatting](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md#documentation-page-specific-guidelines), [page types](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [PR reviews](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md)), but that still can't get docs 100% right on its own — **shipping good docs remains our responsibility, and we count on the human author of a docs change to get it to a very good state.** Below are the high-level operating principles for doing that.
 
-Specific rules for [writing and formatting](https://github.com/langfuse/langfuse-docs/blob/main/.agents/AGENTS.md#documentation-page-specific-guidelines), [page types](https://github.com/langfuse/langfuse-docs/blob/main/.agents/page-types.md), and [PR reviews](https://github.com/langfuse/langfuse-docs/blob/main/.agents/review-guidelines.md) live in [`.agents/`](https://github.com/langfuse/langfuse-docs/tree/main/.agents) so coding agents apply them automatically. Agents handle those mechanics, not editorial judgment — **the human author of a docs change is still ultimately responsible for writing good docs that serve our users well.**
-
-Operate by these principles on every docs change:
+<DocumentationWorkflowDiagram />
 
 ## Read as a first-time user
 

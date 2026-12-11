@@ -1,0 +1,200 @@
+.frame {
+  margin: 1.75rem 0 2rem;
+  padding: 1.25rem 1rem;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+@media (min-width: 640px) {
+  .frame {
+    padding: 1.5rem 1.5rem;
+  }
+}
+
+.figure {
+  margin: 0;
+  width: 100%;
+}
+
+.desktop {
+  min-width: 0;
+}
+
+.diagram {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.mobile {
+  display: none;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.stageLabel {
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-tertiary);
+}
+
+.loopPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.loopIcon {
+  align-self: center;
+  color: var(--line-cta);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid var(--line-structure);
+  border-radius: 2px;
+  background: var(--surface-bg);
+  padding: 10px 12px;
+}
+
+.authorCard {
+  border-color: var(--line-cta);
+  box-shadow:
+    -1px 2px 5px rgba(0, 0, 0, 0.04),
+    -4px 8px 9px rgba(0, 0, 0, 0.03);
+}
+
+.artifactCard {
+  align-items: center;
+  text-align: center;
+  padding: 12px 14px;
+  box-shadow:
+    -1px 2px 5px rgba(0, 0, 0, 0.04),
+    -4px 8px 9px rgba(0, 0, 0, 0.03);
+}
+
+.actorRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.userRow {
+  justify-content: center;
+}
+
+.actorTitle {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.actorTitleStrong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.actorMetaMono {
+  padding-left: 22px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-tertiary);
+}
+
+.actorMeta {
+  padding-left: 22px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.artifactTitle {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.highlightTitle {
+  display: inline-block;
+  padding: 0 4px;
+  background: var(--surface-cta-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--text-secondary);
+}
+
+.connector {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.connectorMono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.rail {
+  justify-self: center;
+  width: 1.5px;
+  height: 100%;
+  min-height: 20px;
+  background: var(--line-cta);
+  border-radius: 1px;
+}
+
+.dashedConnector {
+  margin: 4px 0 8px;
+}
+
+.dashedConnector .rail {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--text-tertiary) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+@container (max-width: 559px) {
+  .desktop {
+    display: none;
+  }
+
+  .mobile {
+    display: block;
+  }
+}
