@@ -1,0 +1,140 @@
+---
+source: Jupyter Notebook
+title: Audit Prompt-Cache Breaks in Multi-Turn Traces
+description: Export multi-turn generation traces from Langfuse and audit them in CI for silent prompt-cache invalidation using KVBytePack.
+category: Examples
+sidebarTitle: Audit Prompt-Cache Breaks
+---
+
+# Audit Prompt-Cache Breaks in Multi-Turn Traces
+
+Multi-turn LLM agent loops resend the same system instructions, tool schemas, and prior messages on every step. If a timestamp, per-request ID, reordered tool list, or scrambled JSON key enters the prefix, provider prompt caching silently misses without returning an API error.
+
+This cookbook shows how to export multi-turn `GENERATION` observations from Langfuse and audit them locally or in CI with [KVBytePack](https://github.com/mynotwo/kvbytepack), which parses Langfuse generation exports natively (`--input-format langfuse`).
+
+## Step 1: Install dependencies
+
+Install `kvbytepack` (zero third-party runtime dependencies) and `langfuse`:
+
+
+```python
+%pip install --upgrade langfuse git+https://github.com/mynotwo/kvbytepack.git
+```
+
+## Step 2: Export multi-turn generations from Langfuse
+
+Use `langfuse.api.observations.get_many(type="GENERATION")` to export recent generations, or download a JSON export from the Langfuse UI. Each serialized record preserves `traceId`, `sessionId`, `model`, `input`, `modelParameters`, and `usageDetails`.
+
+
+```python
+import json
+import os
+from pathlib import Path
+
+# Optional: export live generations from your Langfuse project
+if os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY"):
+    from langfuse import get_client
+
+    langfuse = get_client()
+    page = langfuse.api.observations.get_many(type="GENERATION", limit=50)
+    records = [obs.model_dump(by_alias=True, mode="json") for obs in page.data]
+else:
+    # Self-contained sample mirroring Langfuse generation export schema
+    static_system = "You are a support assistant. " + ("Follow policy rules carefully. " * 250)
+    tools_a = [
+        {"type": "function", "function": {"name": "lookup_order", "parameters": {"type": "object", "properties": {"order_id": {"type": "string"}}}}},
+        {"type": "function", "function": {"name": "check_refund", "parameters": {"type": "object", "properties": {"ticket_id": {"type": "string"}}}}},
+    ]
+    tools_b = list(reversed(tools_a))
+    records = [
+        {
+            "id": "gen-1",
+            "traceId": "trace-support-01",
+            "sessionId": "session-support-01",
+            "model": "claude-sonnet-4",
+            "input": [
+                {"role": "system", "content": f"Timestamp: 2026-12-08T10:00:00Z\n{static_system}"},
+                {"role": "user", "content": "Where is order #1042?"},
+            ],
+            "modelParameters": {"tools": tools_a},
+            "usageDetails": {"input": 1750, "cachedInput": 0},
+        },
+        {
+            "id": "gen-2",
+            "traceId": "trace-support-01",
+            "sessionId": "session-support-01",
+            "model": "claude-sonnet-4",
+            "input": [
+                {"role": "system", "content": f"Timestamp: 2026-12-08T10:01:00Z\n{static_system}"},
+                {"role": "user", "content": "Where is order #1042?"},
+                {"role": "assistant", "content": "Order #1042 shipped yesterday."},
+                {"role": "user", "content": "Can I request a refund?"},
+            ],
+            "modelParameters": {"tools": tools_b},
+            "usageDetails": {"input": 1785, "cachedInput": 0},
+        },
+    ]
+
+export_path = Path("langfuse_generations.json")
+export_path.write_text(json.dumps({"data": records}, indent=2), encoding="utf-8")
+print(f"Wrote {len(records)} generation(s) to {export_path}")
+```
+
+## Step 3: Audit the exported traces in Python or CLI
+
+`audit_file(..., fmt="langfuse")` groups generations by `sessionId` (falling back to `traceId`), compares consecutive request prefixes, and reports the exact byte offset and break code (`DYNAMIC_TIMESTAMP_IN_PREFIX`, `VOLATILE_ID_IN_PREFIX`, `UNSTABLE_TOOL_ORDER`, `UNSTABLE_JSON_KEY_ORDER`, `MUTATED_HISTORY_PREFIX`, `UNSTABLE_CONTENT_BLOCK_SHAPE`, `MISSING_ANTHROPIC_CACHE_CONTROL`).
+
+
+```python
+from kvbytepack import audit_file, format_markdown
+
+report = audit_file("langfuse_generations.json", fmt="langfuse", daily_requests=25000)
+print(format_markdown(report))
+```
+
+You can run the same audit from the CLI and exit non-zero in CI when breaks are found:
+
+
+```python
+!kvbytepack audit langfuse_generations.json --input-format langfuse --format markdown --daily-requests 25000 --fail-on-breaks
+```
+
+## Step 4: Verify deterministic prefix fixes
+
+Normalize the Langfuse records and run `fix_trace` + `verify_fix` to confirm that sorting tools, hoisting volatile timestamp lines, and placing Anthropic `cache_control` breakpoints eliminate all prefix breaks:
+
+
+```python
+from kvbytepack import fix_trace, normalize_record, verify_fix
+
+normalized = []
+for idx, rec in enumerate(records):
+    sid, payload, usage = normalize_record(rec, idx, fmt="langfuse")
+    normalized.append({"session_id": sid, "request": payload, "usage": usage})
+
+fixed, changes = fix_trace(normalized, provider="anthropic", add_cache_control=True)
+before_rep, after_rep = verify_fix(normalized, fixed)
+print(f"Modified: {len(changes)}/{len(normalized)}")
+print(f"Hit rate: {before_rep.observed_hit_rate:.2%} -> {after_rep.observed_hit_rate:.2%}")
+print(f"Remaining breaks: {sum(after_rep.break_counts.values())}")
+```
+
+## Step 5: Gate pull requests in GitHub Actions
+
+To catch prompt-cache regressions automatically on pull requests, add the `mynotwo/kvbytepack@v0.5.0` action against a recorded trace fixture (or export recent Langfuse generations in a scheduled job):
+
+```yaml
+name: Prompt Cache Audit
+on: [pull_request]
+jobs:
+  cache-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mynotwo/kvbytepack@v0.5.0
+        with:
+          trace-path: traces/langfuse_generations.json
+          min-hit-rate: "0.70"
+          fail-on-breaks: "true"
+          daily-requests: "25000"
+```
