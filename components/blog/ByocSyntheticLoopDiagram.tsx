@@ -27,7 +27,7 @@ export function ByocSyntheticLoopDiagram() {
               </div>
             </div>
             <div className="mt-2.5 border border-dashed border-line-structure bg-surface-bg/70 px-2.5 py-1.5 text-[11px] text-text-tertiary">
-              Raw medical or financial trace never copied to datasets
+              Raw sensitive trace data never copied to datasets
             </div>
           </div>
 

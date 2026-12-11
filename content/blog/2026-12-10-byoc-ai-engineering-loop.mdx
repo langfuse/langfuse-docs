@@ -8,6 +8,7 @@ author: Lotte
 ---
 
 import { BlogHeader } from "@/components/blog/BlogHeader";
+import { ByocEngineeringLoopDiagram } from "@/components/blog/ByocEngineeringLoopDiagram";
 import { ByocSplitLoopDiagram } from "@/components/blog/ByocSplitLoopDiagram";
 import { ByocVpcScoringDiagram } from "@/components/blog/ByocVpcScoringDiagram";
 import { ByocSyntheticLoopDiagram } from "@/components/blog/ByocSyntheticLoopDiagram";
@@ -22,6 +23,8 @@ import { ByocSyntheticLoopDiagram } from "@/components/blog/ByocSyntheticLoopDia
 Every piece of practical advice on shipping reliable agents starts with the same step: read your production traces. Then an enterprise customer buys your agent on one condition: it runs inside their cloud account (BYOC), and raw prompts, retrieved documents, and tool outputs never leave their VPC.
 
 On the [Alien blog](https://www.alien.dev/blog), Alon Gubkin covers the infrastructure part of this setup: running a [self-hosted Langfuse](/self-hosting) instance inside the customer's account and sending out only safe operational metrics. That leaves the AI engineering question: once raw traces stay in your customer's cloud, how do you [close the loop](/academy/ai-engineering-loop) and actually improve the agent?
+
+<ByocEngineeringLoopDiagram />
 
 ## Splitting the loop between two clouds [#splitting-the-loop-between-two-clouds]
 
@@ -90,9 +93,9 @@ function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
 
 ### 2. Category judges on the customer's own models [#category-judges]
 
-For things code can't check — like whether the agent followed the retrieved policy or made up an exception — run [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) or a [decision model](/docs/evaluation/evaluation-methods/decision-models) on [models inside the customer's own cloud](/docs/administration/llm-connection): Amazon Bedrock, Google Vertex AI, or Azure OpenAI.
+For things code can't check, run [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) or a [decision model](/docs/evaluation/evaluation-methods/decision-models) on [models inside the customer's own cloud](/docs/administration/llm-connection) like Amazon Bedrock, Google Vertex AI, or Azure OpenAI.
 
-Pick a fixed list of categories up front (for example `compliant`, `outdated_policy_retrieved`, `policy_ignored`, `ambiguous_escalation`) instead of a 1-to-10 score. Fixed categories are easier to grade consistently than 1-to-10 ratings, and because every label comes from a list you wrote, the counts are safe to send out of the VPC.
+Pick a fixed list of categories up front (for example `compliant`, `outdated_policy_retrieved`, `policy_ignored`, `ambiguous_escalation`). Fixed categories are easier to grade consistently than 1-to-10 ratings, and because every label comes from a list you wrote, the counts are safe to send out of the VPC.
 
 ### 3. Catching new bugs with user signals and topics [#user-signals-and-topics]
 
@@ -120,7 +123,7 @@ curl -s -G \
   }'
 ```
 
-If a score like `policy_ignored` doubles after a new version rolls out, you immediately know which release caused it without reading a single customer trace, and you can roll back. If your tests didn't catch it, that's also a sign to expand your dataset.
+If a score like `policy_ignored` increases after a new version rolls out, you immediately know which release caused it without reading a single customer trace, and you can roll back. If your tests didn't catch it, that's also a sign to expand your dataset.
 
 ## When a human needs to look at a trace [#when-a-human-needs-to-look-at-a-trace]
 
@@ -131,14 +134,14 @@ Scores tell you what broke and when, not why. Sometimes a human still has to rea
 
 ## Recreate the bug with synthetic data, then ship a fix [#recreate-the-bug-with-synthetic-data]
 
-In a cloud project you own, you turn production bugs into [Dataset](/docs/evaluation/experiments/datasets) items by adding a trace directly to a dataset. In BYOC, copying a customer's medical or financial trace into your own dataset breaks the agreement that put you in their VPC.
+In a cloud project you own, you turn production bugs into [Dataset](/docs/evaluation/experiments/datasets) items by adding a trace directly to a dataset. In BYOC, copying a customer's sensitive trace data into your own dataset breaks the agreement that put you in their VPC.
 
-Instead, recreate the pattern with fake data:
+Instead, recreate the pattern with synthetic data:
 
 <ByocSyntheticLoopDiagram />
 
-- **Write synthetic test cases.** Once a customer reviewer, a temporary debugging session, or a masked trace shows why a score is spiking (for example, `verify_before_refund` failing whenever a user quotes an exception from an old return policy and asks to rush the refund), write five to ten fake test cases in your own Langfuse project that match that prompt pattern and tool setup using made-up products and users.
-- **Test the fix before shipping.** Run your updated agent against that synthetic dataset using a copy of the same evaluators running in customer clouds. [Compare the old and new runs side by side](/docs/evaluation/experiments/compare-experiments) before shipping `v1.9.0`.
+- **Write synthetic test cases.** Once a customer reviewer, a temporary debugging session, or a masked trace shows why a score is spiking, write 5-10 fake test cases in your own Langfuse project that match that prompt pattern and tool setup using made-up products and users.
+- **Test the fix before shipping.** Run your updated agent against that synthetic dataset using a copy of the same evaluators running in customer clouds. [Compare the old and new runs side by side](/docs/evaluation/experiments/compare-experiments) before shipping the new version.
 - **Keep customer Langfuse setups automated.** Set up each customer's Langfuse instance automatically with [headless initialization](/self-hosting/administration/headless-initialization) (`LANGFUSE_INIT_ORG_ID`, `LANGFUSE_INIT_PROJECT_ID`, and pre-set keys), sync updated prompts and evaluators via the [Langfuse API](/docs/api-and-data-platform/features/public-api) or [CLI](/docs/api-and-data-platform/features/cli) alongside `LANGFUSE_RELEASE=v1.9.0`, and roll out the release across customer accounts (for example with [Alien](https://www.alien.dev)). Your next score check confirms whether the bug dropped in production.
 
 ## Good habits you get out of this [#good-habits-you-get-out-of-this]

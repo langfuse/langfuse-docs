@@ -282,7 +282,7 @@ export function ByocSplitLoopDiagram() {
             Recreate the bug in
           </text>
           <text x="518" y="222" fontSize="11.5" fill="var(--text-secondary)">
-            experiments with fake data
+            experiments with synthetic data
           </text>
 
           <line
