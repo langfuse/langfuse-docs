@@ -71,7 +71,7 @@ export const indiaTrustPoints = [
   {
     title: "Hosted in Mumbai (ap-south-1)",
     body: "Langfuse Cloud India runs on AWS and ClickHouse Cloud in Mumbai so traces, prompts, datasets, and scores stay within India.",
-    href: "/security/data-regions#langfuse-cloud-regions",
+    href: "/security/data-regions",
   },
   {
     title: "Never in the inference path",
@@ -100,7 +100,7 @@ export const indiaDeploymentModes = [
     id: "cloud-india" as const,
     label: "Cloud India (Early 2027)",
     title: "Managed Langfuse Cloud on AWS and ClickHouse Cloud in Mumbai.",
-    href: "/security/data-regions#langfuse-cloud-regions",
+    href: "/security/data-regions",
     flow: ["Your app", "OTel SDK", "Langfuse Cloud (Mumbai)"],
     specs: [
       { k: "Region", v: "AWS ap-south-1 (Mumbai)" },
@@ -127,7 +127,7 @@ export const indiaDeploymentModes = [
     label: "Cloud EU, US, or JP now",
     title:
       "Start on an existing Cloud region today and migrate to a new India account at launch.",
-    href: "/security/data-regions#langfuse-cloud-regions",
+    href: "/security/data-regions",
     flow: ["Your app", "OTel SDK", "Langfuse Cloud"],
     specs: [
       { k: "Availability", v: "Start immediately" },
@@ -206,10 +206,10 @@ export const indiaCapabilityColumns = [
       {
         title: "Migrate to Mumbai at launch",
         body: "Langfuse Cloud regions have separate accounts. When Mumbai opens, create a new account and project in the India region, transfer existing data with the data migration cookbook, and update LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, and LANGFUSE_BASE_URL in your app.",
-        href: "/security/data-regions#langfuse-cloud-regions",
+        href: "/security/data-regions",
         links: [
           {
-            href: "/security/data-regions#langfuse-cloud-regions",
+            href: "/security/data-regions",
             label: "Data regions",
           },
           {
@@ -255,12 +255,12 @@ export const indiaFaqs: FAQItem[] = [
   {
     question: "When does Langfuse Cloud India launch?",
     answer:
-      "Langfuse Cloud India is scheduled to launch in early 2027 on AWS and ClickHouse Cloud in Mumbai (ap-south-1). See [Data regions](/security/data-regions#langfuse-cloud-regions), or register for the waitlist at the top of this page to receive launch updates and early onboarding access.",
+      "Langfuse Cloud India is scheduled to launch in early 2027 on AWS and ClickHouse Cloud in Mumbai (ap-south-1). Register for the waitlist at the top of this page to receive launch updates and early onboarding access.",
   },
   {
     question: "Where is customer data stored in Langfuse Cloud India?",
     answer:
-      "All customer data, including traces, observations, prompts, datasets, and evaluation scores, is stored and processed on AWS and ClickHouse Cloud in Mumbai (ap-south-1), so customer data stays in India. See [Data regions](/security/data-regions#langfuse-cloud-regions).",
+      "All customer data, including traces, observations, prompts, datasets, and evaluation scores, is stored and processed on AWS and ClickHouse Cloud in Mumbai (ap-south-1), so customer data stays in India. See [Data regions](/security/data-regions).",
   },
   {
     question: "Which Langfuse features will be available in the India region?",
@@ -276,7 +276,7 @@ export const indiaFaqs: FAQItem[] = [
     question:
       "Can we start on another Langfuse Cloud region now and migrate to India later?",
     answer:
-      "Yes. You can start building on our EU, US, or Japan regions today. Because [Langfuse Cloud regions](/security/data-regions#langfuse-cloud-regions) have separate accounts and isolated data, switching to Mumbai requires creating a new account and project in the India region, transferring traces, prompts, and datasets with the [data migration cookbook](/guides/cookbook/example_data_migration), and updating **LANGFUSE_PUBLIC_KEY**, **LANGFUSE_SECRET_KEY**, and **LANGFUSE_BASE_URL** in your application.",
+      "Yes. You can start building on our EU, US, or Japan regions today. Because [Langfuse Cloud regions](/security/data-regions) have separate accounts and isolated data, switching to Mumbai requires creating a new account and project in the India region, transferring traces, prompts, and datasets with the [data migration cookbook](/guides/cookbook/example_data_migration), and updating **LANGFUSE_PUBLIC_KEY**, **LANGFUSE_SECRET_KEY**, and **LANGFUSE_BASE_URL** in your application.",
   },
   {
     question: "How does Langfuse handle security and compliance?",
