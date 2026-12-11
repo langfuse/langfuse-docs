@@ -4,16 +4,19 @@ description: Langfuse offers extensive RBAC capabilities to manage project shari
 sidebarTitle: Access Control (RBAC)
 ---
 
+import { RbacAccessDiagram } from "@/components/RbacAccessDiagram";
+
 # Role-Based Access Controls in Langfuse
 
-The role-based access control (RBAC) in Langfuse is based on users, organizations, projects, and roles:
+The role-based access control (RBAC) in Langfuse is based on users, organizations, projects, roles, and groups:
 
 - `Users` are [authenticated](/docs/administration/authentication-and-sso) individuals who access Langfuse
 - `Organizations` are the top-level entities that contain projects.
 - `Projects` group all Langfuse data to allow for fine-grained role-based access control (RBAC).
 - `Roles` define the permissions of users within an organization and project:
   - By default, users get assigned a role on the organizational level.
-  - For more fine-grained control, users can be assigned project-roles. This is useful when you want to differentiate permissions for different projects within the same organization.
+  - For more fine-grained control, users can be assigned [project-level roles](#project-level-roles) on individual projects.
+- `Groups` grant organization and project roles to teams instead of user by user (see [Groups](#groups)).
 
 `API Keys` are used to authenticate with the Langfuse API. They are associated with a project and can be used to access the project's data programmatically. API keys are not tied to a user.
 
@@ -96,6 +99,8 @@ export function RolePermissionTable({ roleScopes }) {
             "organizationModels:CUD",
             "organizationMembers:CUD",
             "organizationMembers:read",
+            "groups:CUD",
+            "groups:read",
             "orgAuditLogs:read",
             "langfuseCloudBilling:CRUD",
             "gateway:read",
@@ -112,12 +117,19 @@ export function RolePermissionTable({ roleScopes }) {
             "organizationModels:CUD",
             "organizationMembers:CUD",
             "organizationMembers:read",
+            "groups:CUD",
+            "groups:read",
             "orgAuditLogs:read",
             "gateway:read",
             "gateway:manage",
             "gateway:invoke",
           ],
-          MEMBER: ["organizationMembers:read", "gateway:read", "gateway:invoke"],
+          MEMBER: [
+            "organizationMembers:read",
+            "groups:read",
+            "gateway:read",
+            "gateway:invoke",
+          ],
           VIEWER: ["gateway:read"],
           NONE: [],
           AI_GATEWAY: ["gateway:read", "gateway:invoke"],
@@ -136,6 +148,8 @@ export function RolePermissionTable({ roleScopes }) {
             "project:delete",
             "projectMembers:read",
             "projectMembers:CUD",
+            "projectGroups:read",
+            "projectGroups:CUD",
             "apiKeys:read",
             "apiKeys:CUD",
             "integrations:CRUD",
@@ -193,6 +207,8 @@ export function RolePermissionTable({ roleScopes }) {
             "project:update",
             "projectMembers:read",
             "projectMembers:CUD",
+            "projectGroups:read",
+            "projectGroups:CUD",
             "apiKeys:read",
             "apiKeys:CUD",
             "integrations:CRUD",
@@ -248,6 +264,7 @@ export function RolePermissionTable({ roleScopes }) {
           MEMBER: [
             "project:read",
             "projectMembers:read",
+            "projectGroups:read",
             "apiKeys:read",
             "objects:publish",
             "objects:bookmark",
@@ -338,7 +355,7 @@ Each scope is `resource:action`. `read` grants viewing; `CUD` (create, update, d
 | See [AI Gateway analytics](/docs/gateway/features/analytics) of their own usage                                                      | Organization `AI Gateway` (`gateway:invoke`)                                                           |
 | Set up the AI Gateway: provider credentials, models, ingestion mode, and service account keys                                        | Organization `Admin` (`gateway:manage`)                                                                |
 
-A user's effective role in a project is their [project-level role](#project-level-roles) if one is assigned, otherwise their organization role. Assigning the project role `None` means "do not override the organization role" for that project. Projects in which the effective role lacks `project:read` are hidden from the user entirely, which is why a `Viewer` or `None` organization member may see `Forbidden` on project endpoints until a project role is granted. Roles of the user's groups add to this; see [How access combines](#effective-access).
+Projects where a user lacks `project:read` (such as organization role `None` or `AI Gateway` with no project or group access) are hidden from the user.
 
 A platform team with the Admin or Owner role can provision notification automations. Product teams with the Member role can then independently create alerts and attach those existing automations without Admin assistance. Members cannot create, edit, or delete the automations themselves. See [Alert permissions](/docs/observability/features/alerts#permissions) for details.
 
@@ -376,11 +393,9 @@ During this process, no data will be lost, all project settings, data, and confi
   }}
 />
 
-Users by default inherit the role of the organization they are part of. For more fine-grained control, you can assign a user a role on the project level. This is useful when you want to differentiate permissions for different projects within the same organization.
+By default, users inherit their organization role across all projects. Assign a project-level role in **Project Settings** > **Members** to override a user's organization role on a single project (setting the project role back to `None` removes the override).
 
-If a project-level role is assigned, it will override the organization-level role for that project. Roles granted through groups still add to it; see [How access combines](#effective-access).
-
-If you want to give a user access to only certain projects within an organization, you can set their role to `None` on the organization level and then assign them a role on the project level.
+To give a user access only to specific projects, set their organization role to `None` and assign roles on those projects. Roles from [groups](#groups) still add on top; see [How access combines](#effective-access).
 
 ## Groups [#groups]
 
@@ -394,52 +409,24 @@ If you want to give a user access to only certain projects within an organizatio
   }}
 />
 
-Groups let you grant roles to a team instead of user by user. Every member of a group gets the organization role and the project roles the group grants.
+<span id="create-groups" />
 
-### Create groups [#create-groups]
-
-- **Synced from your identity provider:** your IdP pushes groups and their members through SCIM. The IdP owns the group's name and members, so they are read-only in Langfuse. See [Group Management via SCIM](/docs/administration/scim-and-org-api#scim-groups).
-- **Created in Langfuse:** in **Organization Settings** > **Groups**, create a group and add organization members to it.
+Groups let you grant roles to teams instead of individual users. Create groups in **Organization Settings** > **Groups**, or sync them from your identity provider via [SCIM](/docs/administration/scim-and-org-api#scim-groups) (where group names and members stay read-only in Langfuse).
 
 ### Assign roles to a group [#group-roles]
 
-A new group grants no access until it has a role. Owners and Admins set a group's roles for both kinds of groups:
+Owners and Admins can assign any role except `Owner` to a group:
 
-- **Organization Settings** > **Groups**: the organization role the group grants. It applies to all projects.
-- **Project Settings** > **Groups**: the [project-level role](#project-level-roles) the group grants on that project. Project Admins can only grant a project role whose permissions they hold themselves.
-
-A group can grant `Admin`, `Member`, or `Viewer`. Its organization role can also be `AI Gateway`.
+- **Organization Settings** > **Groups**: sets an organization role, which applies to the organization and all projects.
+- **Project Settings** > **Groups**: sets a role on a single project.
 
 ### How access combines [#effective-access]
 
-A user can get access to a project through their organization role, a [project-level role](#project-level-roles), and the roles of the [groups](#groups) they belong to. Langfuse resolves them per project:
+A user gets every permission granted by their direct role and all of their groups — groups only add access and never reduce it.
 
-1. **Direct role:** the user's project-level role on the project if one is assigned, otherwise their organization role.
-2. **Group roles:** the organization role of every group the user is in, which applies to all projects, and each group's role on this project.
-3. **Combined access:** the user has every permission that the direct role or any group role grants. Group roles only add access; no role removes a permission that another one grants.
+<RbacAccessDiagram />
 
-Organization permissions, such as managing members or organization API keys, combine the same way: the user's organization role plus the organization roles of their groups.
-
-In the table, Group A and Group B are example groups the user is a member of.
-
-| Organization role | Project-level role | Group roles                                                        | Effective access on the project                                              |
-| ----------------- | ------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `Member`          | none               | none                                                               | `Member`                                                                     |
-| `Admin`           | `Viewer`           | none                                                               | `Viewer`, because the project-level role overrides the organization role     |
-| `None`            | none               | Group A: `Viewer` on the project                                   | `Viewer`                                                                     |
-| `Viewer`          | none               | Group A: organization `Member`                                     | `Member`                                                                     |
-| `None`            | `Viewer`           | Group A: `Admin` on the project                                    | `Admin`                                                                      |
-| `None`            | none               | Group A: organization `Admin` and `Viewer` on the project          | `Admin`, because a group's project role does not lower its organization role |
-| `None`            | none               | Group A: `Viewer` on the project; Group B: `Member` on the project | `Member`                                                                     |
-
-**Example:** Maria's organization role is `None`, and she has the project-level role `Viewer` on the project _Chatbot_. She is also in the group `Data-Science`, which grants `Member` on _Chatbot_ and `Admin` on the project _Search_.
-
-- On _Chatbot_, Maria is a `Member`. She holds both `Viewer` (her own role) and `Member` (from the group), and `Member` can do everything `Viewer` can and more.
-- On _Search_, Maria is an `Admin`, from the group alone.
-- On every other project, Maria has no access. Her organization role is `None`, and her group grants nothing there.
-- If Maria is removed from `Data-Science`, she is back to `Viewer` on _Chatbot_ and loses access to _Search_.
-
-To lower access that a group grants, remove the user from the group or change the group's role.
+To lower access granted by a group, remove the user from the group or lower the group's role.
 
 ## API keys [#api-keys]
 
