@@ -1,6 +1,7 @@
 # Review guidelines
 
 - Always read the surrounding docs, the product, and the screenshots before you judge a change. Take a step back and think whether this is the most efficient, least invasive change possible given the importance of the feature for the user. More often than not, an extra sentence should actually be a rewrite of an existing sentence for example.
+- When the problem you flag also exists in unchanged parts of the page, flag the whole page, not only the diff.
 - Run gate 1 first. Say what to remove or which home it belongs in. Then run gate 2.
 
 ## Gate 1: Necessity and place
