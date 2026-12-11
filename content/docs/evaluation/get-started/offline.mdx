@@ -1,14 +1,14 @@
 ---
-title: Evaluate with Datasets
-sidebarTitle: Evaluate with Datasets
-description: Run your first offline evaluation on a Langfuse dataset and compare prompt changes.
+title: Evaluate Experiments
+sidebarTitle: Evaluate Experiments
+description: Run your first experiment on a Langfuse dataset, evaluate the outputs, and compare prompt changes.
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
-# Evaluate with Datasets
+# Evaluate Experiments
 
-This guide walks you through how to set up a dataset, run an experiment on it, and evaluate the results. This is useful for evaluating changes before you deploy them to production. If you don't yet know what to evaluate, [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) will help you further. For how datasets and experiments fit together, see [Datasets](/academy/datasets) and [Experiments](/academy/experiments).
+This guide walks you through how to set up a dataset, run an experiment on it, and evaluate the results (also called offline evaluation). This is useful for testing changes before you deploy them to production. If you don't yet know what to evaluate, [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) will help you further. For how datasets, experiments, and evaluators fit together, see [Core Concepts](/docs/evaluation/core-concepts).
 
 <SignupCTA className="my-6" />
 
@@ -31,12 +31,12 @@ Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let yo
 
 <Tab>
 
-Ask your coding agent to install the skill by pointing to the [GitHub repository](https://github.com/langfuse/skills) and instruct it to get started with offline evaluation.
+Ask your coding agent to install the skill by pointing to the [GitHub repository](https://github.com/langfuse/skills) and instruct it to evaluate experiments.
 
 ```txt filename="Agent instruction"
 Install the Langfuse Agent Skill from github.com/langfuse/skills
-and use it to create a first dataset for this application
-with Langfuse.
+and use it to create a dataset and evaluate an experiment for this
+application with Langfuse.
 ```
 
 </Tab>
@@ -48,7 +48,7 @@ with Langfuse.
 Then prompt your agent:
 
 ```txt filename="Agent instruction"
-Set up offline evaluation for this application with Langfuse.
+Evaluate experiments for this application with Langfuse.
 ```
 
 </Tab>
@@ -72,7 +72,7 @@ Langfuse has a [Cursor Plugin](https://cursor.com/docs/plugins) that includes th
 Then prompt your agent:
 
 ```txt filename="Agent instruction"
-Set up offline evaluation for this application with Langfuse.
+Evaluate experiments for this application with Langfuse.
 ```
 
 </Tab>
@@ -117,7 +117,7 @@ ln -s /path/to/langfuse-skills/skills/langfuse /path/to/<agent-skill-root>/skill
 Then prompt your agent:
 
 ```txt filename="Agent instruction"
-Set up offline evaluation for this application with Langfuse.
+Evaluate experiments for this application with Langfuse.
 ```
 
 </Tab>

@@ -17,11 +17,11 @@ import {
 // lib/markdown-component-renderers.js.
 const DATA_SOURCES = [
   {
-    title: "Live production data",
+    title: "Production traffic",
     description: "Score real traffic as it arrives",
   },
   {
-    title: "Offline experiment data",
+    title: "Experiments",
     description: "Test changes before you ship",
   },
 ];
@@ -75,9 +75,9 @@ export function EvaluationTargetsTree() {
   return (
     <figure
       className="not-prose flex flex-col items-center gap-6 py-8 my-6"
-      aria-label="Evaluation targets: live production data and offline experiment data are both evaluated at trace or observation scope"
+      aria-label="Evaluation targets: production traffic and experiments are both evaluated at trace or observation scope"
     >
-      <QuestionCard>Which data do you want to evaluate?</QuestionCard>
+      <QuestionCard>What do you want to evaluate?</QuestionCard>
 
       <ArrowDown className="size-6 text-primary" aria-hidden />
 

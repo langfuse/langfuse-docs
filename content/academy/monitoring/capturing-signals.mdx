@@ -54,9 +54,9 @@ export const references = [
 
 # Capturing user signals
 
-Once you have [traces](/academy/tracing), you will want to know whether what your agent did was good. You can either set up [online evaluators](/academy/evaluate) that measure specific aspects of a trace, or you can capture [signals of judgment from your users](/docs/observability/features/user-feedback).
+Once you have [traces](/academy/tracing), you will want to know whether what your agent did was good. You can either [evaluate production traffic](/academy/evaluate) with evaluators that measure specific aspects of a trace, or you can capture [signals of judgment from your users](/docs/observability/features/user-feedback).
 
-Unlike traditional online evaluation, capturing user signals does not directly evaluate the quality of the agent's work. Instead, it captures things a user did or said that indicate whether the user perceives the agent's work as good or bad: a thumbs down, a retry, a request for a human, etc.
+Unlike evaluating production traffic with an evaluator, capturing user signals does not directly grade the quality of the agent's work. Instead, it captures things a user did or said that indicate whether the user perceives the agent's work as good or bad: a thumbs down, a retry, a request for a human, etc.
 
 <Callout type="info">
 **Signals measure perceived quality at the moment of use.**
@@ -64,7 +64,7 @@ Unlike traditional online evaluation, capturing user signals does not directly e
 
 ## Why this is important [#why-this-is-important]
 
-This is a **cheap and scalable way to get quality judgments on production traffic**, compared to other methods such as experts annotating traces (human time) or online LLM-as-a-judge evaluators (LLM cost). Your users judge every output anyway, through what they do next, so you just need to instrument your application to catch these signals.
+This is a **cheap and scalable way to get quality judgments on production traffic**, compared to other methods such as experts annotating traces (human time) or LLM-as-a-judge evaluators on production traffic (LLM cost). Your users judge every output anyway, through what they do next, so you just need to instrument your application to catch these signals.
 
 While through traditional evaluation you encode what you believe is important, user signals will also **surface behaviors you didn't anticipate but might be worth taking a look at**. This makes them especially valuable in staying on top of how users experience your agent's work.
 
