@@ -13,7 +13,7 @@ export function ByocSplitLoopDiagram() {
         <svg
           viewBox="0 0 760 426"
           role="img"
-          aria-label="BYOC AI engineering loop split across two clouds. In the customer cloud (production): 1. Agent and self-hosted Langfuse keep full traces in the VPC, 2. Code evals, local judges, and user signals score runs, and 3. Annotation Queues let customer experts review flagged runs. Optional masked traces, score counts only, and labels and bug summaries cross into your cloud (development): Metrics API v2 aggregates score and signal counts by release, 4. Synthetic datasets and experiments recreate the bug in CI, and 5. A new release rolls out with LANGFUSE_RELEASE=v1.9.0 back into the customer cloud."
+          aria-label="BYOC AI engineering loop split across two clouds. In the customer cloud (production): 1. Agent and self-hosted Langfuse keep full traces in the VPC, 2. Code evals, local judges, and user signals score traces, and 3. Annotation Queues let customer experts review flagged traces. Optional masked traces, score counts only, and labels and bug summaries cross into your cloud (development): Metrics API v2 aggregates score and signal counts by release, 4. Synthetic datasets and experiments recreate the bug in CI, and 5. A new release rolls out with LANGFUSE_RELEASE=v1.9.0 back into the customer cloud."
           className="block h-auto w-full font-sans text-text-primary"
         >
           <defs>
@@ -210,7 +210,7 @@ export function ByocSplitLoopDiagram() {
             Customer experts review
           </text>
           <text x="50" y="328" fontSize="11.5" fill="var(--text-secondary)">
-            flagged runs in their UI
+            flagged traces in their UI
           </text>
 
           {/* Card D: Metrics API v2 */}
@@ -451,7 +451,7 @@ export function ByocSplitLoopDiagram() {
               3. Annotation Queues
             </div>
             <div className="mt-0.5 text-[11px]">
-              Customer experts review flagged runs
+              Customer experts review flagged traces
             </div>
           </div>
         </div>

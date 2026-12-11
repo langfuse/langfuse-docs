@@ -21,7 +21,7 @@ export function ByocSyntheticLoopDiagram() {
                   verify_before_refund = false
                 </div>
                 <div className="mt-1 text-[11px] leading-snug text-text-secondary">
-                  Spikes when turn 1 mentions a return window and turn 2 asks to
+                  Spikes when a user quotes an old return policy and asks to
                   rush it
                 </div>
               </div>
@@ -53,7 +53,7 @@ export function ByocSyntheticLoopDiagram() {
                   1. Synthetic dataset
                 </div>
                 <div className="mt-1 text-[11px] leading-snug">
-                  5–10 fake cases matching the turn flow and tools
+                  5–10 fake cases matching the prompt pattern and tools
                 </div>
               </div>
               <div className="border border-line-structure bg-surface-bg p-2.5">
@@ -115,7 +115,7 @@ export function ByocSyntheticLoopDiagram() {
                 1. Synthetic dataset (5–10 fake cases)
               </div>
               <div className="mt-0.5 text-[11px]">
-                Match the multi-turn flow and tool setup with made-up users and
+                Match the prompt pattern and tool setup with made-up users and
                 products.
               </div>
             </div>

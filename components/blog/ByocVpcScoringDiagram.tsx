@@ -103,7 +103,7 @@ export function ByocVpcScoringDiagram() {
             strokeWidth="0.75"
           />
           <text x="42" y="108" fontSize="11.5" fill="var(--text-secondary)">
-            – User turns
+            – User message
           </text>
           <text x="42" y="127" fontSize="11.5" fill="var(--text-secondary)">
             – Policy &amp; docs
@@ -408,8 +408,8 @@ export function ByocVpcScoringDiagram() {
           <div className="border border-line-structure bg-surface-bg p-2.5">
             <div className="font-medium text-text-primary">Full trace</div>
             <div className="mt-0.5 text-[11px]">
-              User turns, retrieved policy/medical docs, and tool inputs/outputs
-              (raw text stays in VPC).
+              User message, retrieved policy/medical docs, and tool
+              inputs/outputs (raw text stays in VPC).
             </div>
           </div>
           <div className="space-y-1.5 pl-2">

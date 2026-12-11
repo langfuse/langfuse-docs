@@ -1,5 +1,6 @@
 ---
 title: "Closing the AI engineering loop when you cannot read production traces"
+seoTitle: "Closing the AI engineering loop without production traces"
 date: 2026/12/10
 description: "When an enterprise customer runs your agent in their own cloud (BYOC) and raw traces stay in their VPC, here is how to monitor, evaluate, and improve it."
 tag: engineering, agents, evaluation
@@ -18,7 +19,7 @@ import { ByocSyntheticLoopDiagram } from "@/components/blog/ByocSyntheticLoopDia
   authors={["lotteverheyden"]}
 />
 
-Every piece of practical advice on shipping reliable agents starts with the same step: read your production traces. Then an enterprise customer buys your agent on one condition: it runs inside their cloud account (BYOC), and raw conversations, retrieved documents, and tool outputs never leave their VPC.
+Every piece of practical advice on shipping reliable agents starts with the same step: read your production traces. Then an enterprise customer buys your agent on one condition: it runs inside their cloud account (BYOC), and raw prompts, retrieved documents, and tool outputs never leave their VPC.
 
 On the [Alien blog](https://www.alien.dev/blog), Alon Gubkin covers the infrastructure part of this setup: running a [self-hosted Langfuse](/self-hosting) instance inside the customer's account and sending out only safe operational metrics. That leaves the AI engineering question: once raw traces stay in your customer's cloud, how do you [close the loop](/academy/ai-engineering-loop) and actually improve the agent?
 
@@ -28,7 +29,7 @@ When you host your own agent, one Langfuse project holds the whole loop. Product
 
 In BYOC, that loop splits in two:
 
-- **Inside each customer's cloud:** Tracing, automated evaluation, and human review of sensitive conversations happen in the customer's self-hosted Langfuse instance, right next to the agent.
+- **Inside each customer's cloud:** Tracing, automated evaluation, and human review of sensitive traces happen in the customer's self-hosted Langfuse instance, right next to the agent.
 - **Inside your own cloud:** Test datasets, prompt and skill changes, and CI experiments happen in your own Langfuse project before you ship a new version.
 
 <ByocSplitLoopDiagram />
@@ -37,7 +38,7 @@ In BYOC, that loop splits in two:
 | :------------------------- | :---------------------------------------------------- | :------------------------------------------------ | :--------------------------------------------------------------------- |
 | **1. Trace**               | Customer VPC (self-hosted Langfuse)                   | Full prompts, retrieved docs, tool inputs/outputs | Request counts, latencies, error rates (plus masked traces if allowed) |
 | **2. Monitor and score**   | Customer VPC (code evals, local judges, user signals) | Full trace data and judge explanations            | True/false, category, and signal counts by release                     |
-| **3. Human review**        | Customer VPC (Annotation Queues)                      | Conversations reviewed by customer experts        | Labels and bug summaries (or temporary approved access)                |
+| **3. Human review**        | Customer VPC (Annotation Queues)                      | Flagged traces reviewed by customer experts       | Labels and bug summaries (or temporary approved access)                |
 | **4. Build datasets**      | Your Langfuse project                                 | Real customer data and documents                  | Synthetic test cases that recreate the bug                             |
 | **5. Experiment and ship** | Your CI + BYOC release channel                        | Customer production data (never used in CI)       | New agent, prompt, and evaluator release (`v1.9.0`)                    |
 
@@ -50,7 +51,7 @@ Not being able to read production traces isn't ideal, and you should always look
 
 When an evaluator runs inside the customer's self-hosted Langfuse instance, it can read the full trace. Privacy is enforced on the scores that come out and get sent back to you.
 
-Written judge explanations (`comment`) and free-text error messages can accidentally quote a customer conversation. True/false scores and fixed categories are much safer.
+Written judge explanations (`comment`) and free-text error messages can accidentally quote a customer message. True/false scores and fixed categories are much safer.
 
 <ByocVpcScoringDiagram />
 
@@ -119,13 +120,13 @@ curl -s -G \
   }'
 ```
 
-If a score like `policy_ignored` doubles after a new version rolls out, you immediately know which release caused it without reading a single customer conversation, and you can roll back. If your tests didn't catch it, that's also a sign to expand your dataset.
+If a score like `policy_ignored` doubles after a new version rolls out, you immediately know which release caused it without reading a single customer trace, and you can roll back. If your tests didn't catch it, that's also a sign to expand your dataset.
 
 ## When a human needs to look at a trace [#when-a-human-needs-to-look-at-a-trace]
 
 Scores tell you what broke and when, not why. Sometimes a human still has to read the trace. When that happens, work with your customer:
 
-- **Let the customer's experts review routine cases.** Send traces with negative user feedback or failing scores into [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues) inside their Langfuse UI. Their support lead or compliance reviewer already has permission to read those conversations and knows their policies better than your team anyway.
+- **Let the customer's experts review routine cases.** Send traces with negative user feedback or failing scores into [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues) inside their Langfuse UI. Their support lead or compliance reviewer already has permission to read those traces and knows their policies better than your team anyway.
 - **Keep engineer access temporary and approved.** When scores and customer review aren't enough and your own engineer needs to look at raw traces, use temporary, customer-approved access (for example via Alien's [Remote Operator](https://www.alien.dev/docs/production/remote-operator)) paired with [Langfuse RBAC](/docs/administration/rbac).
 
 ## Recreate the bug with synthetic data, then ship a fix [#recreate-the-bug-with-synthetic-data]
@@ -136,7 +137,7 @@ Instead, recreate the pattern with fake data:
 
 <ByocSyntheticLoopDiagram />
 
-- **Write synthetic test cases.** Once a customer reviewer, a temporary debugging session, or a masked trace shows why a score is spiking (for example, `verify_before_refund` failing whenever a user mentions a different return window in turn one and asks to rush it in turn two), write five to ten fake test cases in your own Langfuse project that match that conversation flow and tool setup using made-up products and users.
+- **Write synthetic test cases.** Once a customer reviewer, a temporary debugging session, or a masked trace shows why a score is spiking (for example, `verify_before_refund` failing whenever a user quotes an exception from an old return policy and asks to rush the refund), write five to ten fake test cases in your own Langfuse project that match that prompt pattern and tool setup using made-up products and users.
 - **Test the fix before shipping.** Run your updated agent against that synthetic dataset using a copy of the same evaluators running in customer clouds. [Compare the old and new runs side by side](/docs/evaluation/experiments/compare-experiments) before shipping `v1.9.0`.
 - **Keep customer Langfuse setups automated.** Set up each customer's Langfuse instance automatically with [headless initialization](/self-hosting/administration/headless-initialization) (`LANGFUSE_INIT_ORG_ID`, `LANGFUSE_INIT_PROJECT_ID`, and pre-set keys), sync updated prompts and evaluators via the [Langfuse API](/docs/api-and-data-platform/features/public-api) or [CLI](/docs/api-and-data-platform/features/cli) alongside `LANGFUSE_RELEASE=v1.9.0`, and roll out the release across customer accounts (for example with [Alien](https://www.alien.dev)). Your next score check confirms whether the bug dropped in production.
 
@@ -144,7 +145,7 @@ Instead, recreate the pattern with fake data:
 
 Not having direct access to raw production traces is a real limitation: figuring out brand-new edge cases will always take longer than in a cloud you control.
 
-Still, working around that constraint forces habits that make any agent better: code checks for clear rules, fixed categories instead of 1-to-10 scores, user feedback and topics to catch surprises, release tags on every run, and clean test datasets in CI. Your customer's data stays in their cloud, and you can still improve the agent.
+Still, working around that constraint forces habits that make any agent better: code checks for clear rules, fixed categories instead of 1-to-10 scores, user feedback and topics to catch surprises, release tags on every trace, and clean test datasets in CI. Your customer's data stays in their cloud, and you can still improve the agent.
 
 ## Further reading [#further-reading]
 
