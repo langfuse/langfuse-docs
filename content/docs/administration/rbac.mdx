@@ -393,9 +393,9 @@ During this process, no data will be lost, all project settings, data, and confi
   }}
 />
 
-By default, users inherit their organization role across all projects. Assign a project-level role in **Project Settings** > **Members** to override a user's organization role on a single project (setting the project role back to `None` removes the override).
+By default, users inherit their organization role across all projects. Assign a project-level role in **Project Settings** > **Members** to override — raise or restrict — a user's organization role on a single project (setting it back to `None` removes the override).
 
-To give a user access only to specific projects, set their organization role to `None` and assign roles on those projects. Roles from [groups](#groups) still add on top; see [How access combines](#effective-access).
+To follow least privilege across projects, set a user's organization role to `None` and grant access per project or through [groups](#groups).
 
 ## Groups [#groups]
 
@@ -411,7 +411,7 @@ To give a user access only to specific projects, set their organization role to 
 
 <span id="create-groups" />
 
-Groups let you grant roles to teams instead of individual users. Create groups in **Organization Settings** > **Groups**, or sync them from your identity provider via [SCIM](/docs/administration/scim-and-org-api#scim-groups) (where group names and members stay read-only in Langfuse).
+Groups grant roles to teams instead of individual users. Create groups in **Organization Settings** > **Groups**, or sync them from your identity provider via [SCIM](/docs/administration/scim-and-org-api#scim-groups) (where group names and members stay read-only in Langfuse).
 
 ### Assign roles to a group [#group-roles]
 
@@ -422,11 +422,9 @@ Owners and Admins can assign any role except `Owner` to a group:
 
 ### How access combines [#effective-access]
 
-A user gets every permission granted by their direct role and all of their groups — groups only add access and never reduce it.
+Roles always add permissions (most permissive wins) — except a user's direct [project role](#project-level-roles), which overrides and can restrict their own organization role on that project.
 
 <RbacAccessDiagram />
-
-To lower access granted by a group, remove the user from the group or lower the group's role.
 
 ## API keys [#api-keys]
 
