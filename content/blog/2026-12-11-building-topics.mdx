@@ -21,11 +21,11 @@ import { TopicsCostBreakdownDiagram } from "@/components/blog/TopicsCostBreakdow
   date="December 11, 2026"
 />
 
-{/* Draft review before un-drafting: confirm final publish date, slug, co-authors, and cross-link to Post 2; optionally verify trace duration p99 (3 to 5 min) on a second day beyond Dec 3; fold in Rust vs. Node/TS benchmark numbers; add 2 to 3 static charts. */}
+{/* Draft review before un-drafting: confirm final publish date, slug, co-authors, and cross-link to Post 2; optionally verify trace duration p99 (3 to 5 min) on a second day beyond Dec 3; fold in Rust vs. Node/TS benchmark numbers. */}
 
 In late November, we [launched Topics](/blog/introducing-topics) in public beta. [Topics](/docs/observability/features/topics) summarizes your production traces across four facets (Intent, Sentiment, Outcome and Issues), embeds the summaries, and clusters them into a map so you can see how your agent is used and where it breaks before you know what to evaluate.
 
-The method comes from [Clio](https://arxiv.org/abs/2412.13678), which Anthropic published in 2024: summarize each conversation, embed the summaries, cluster them, and let a model name the clusters. The paper covers that method well, and we recommend reading it.
+The method comes from [Clio](https://arxiv.org/abs/2412.13678), which Anthropic published in 2024: summarize each conversation, embed the summaries, cluster them, and let a model name the clusters.
 
 Clustering is still hard. Density-based clustering is non-deterministic, 2D projections flip between runs, and different workloads suit different algorithms. We are still improving that part. What shaped our architecture was a simple split between two-way doors and one-way doors. Once you have good summaries and embeddings, you can swap clustering algorithms or tune parameters later. You cannot cheaply reprocess tens of millions of traces if the front half of the pipeline is wrong.
 
@@ -33,13 +33,13 @@ So most of our engineering went into the problem the paper does not have to answ
 
 <TopicsArchitectureDiagram />
 
-This post walks through the pipeline in order: what we built, what surprised us, and the trade-off we accepted at each step.
+This post walks through the pipeline in order: what we built, what surprised us, and the trade-offs we accepted along the way.
 
 ## When is a trace done?
 
 A trace has no end signal. An agent might send spans for two seconds or twenty minutes, and nothing in OpenTelemetry tells you the last span has arrived. Even if we invented a custom completion event in Langfuse, many workflows still would not know when to fire it. Think of an agent paused for human approval: does that approval land in the same trace, or start the next one?
 
-Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes since the last observation, configurable per project from 1 to 60 minutes because ingestion patterns are usually consistent within a project. In production, p99 trace duration sits around three to five minutes depending on region, so a five-minute idle window covers almost all traces without holding everything for the p99.9 tail. If a late span arrives afterward, it [reopens the trace](https://github.com/langfuse/langfuse/pull/18602), and the next read covers the whole trace again.
+Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes since the last observation, configurable per project from 1 to 60 minutes. In production, p99 trace duration sits around three to five minutes depending on region, so a five-minute idle window covers almost all traces without holding everything for the p99.9 tail. If a late span arrives afterward, it [reopens the trace](https://github.com/langfuse/langfuse/pull/18602), and the next read covers the whole trace again.
 
 <TopicsIdleWindowDiagram />
 
@@ -63,9 +63,7 @@ The trade-off is latency. A trace reaches its topic no sooner than the idle wind
 
 ## Reading ClickHouse without hurting it
 
-A finished trace has to be read back from ClickHouse. We started with the obvious version: one job and one query per trace. That breaks at scale. ClickHouse is built for wide scans, not hundreds of thousands of small concurrent lookups, each opening parts, reading marks and decompressing the same granules as the lookup next to it.
-
-ClickHouse reads stay cheap when they are narrow in project and time. The dispatcher now packs roughly 100 to 150 due traces into batches whose rows sit close together in ClickHouse's granules, even across projects. In an early local benchmark, reading 240 traces from 240 projects took 240 queries, 1,149 ms and 1,127 MB read. Packed into four batches, it took 54 ms and 49.5 MB.
+A finished trace has to be read back from ClickHouse, and one query per trace breaks down under concurrent load. Instead, the dispatcher packs roughly 100 to 150 due traces into batches whose rows sit close together in ClickHouse's granules by project and time, even across projects. In an early local benchmark, reading 240 traces from 240 projects took 240 queries, 1,149 ms and 1,127 MB read; packed into four batches, it took 54 ms and 49.5 MB.
 
 <TopicsClickHouseBatchingDiagram />
 
@@ -80,37 +78,31 @@ The trade-off is shared fate: when a batched read fails, every trace in it fails
 
 ## One transcript, read once
 
-LLM calls are stateless. On every step of an agent loop, the app resends the conversation so far plus the next tool call and result. A trace with 30 generations repeats the first user prompt 30 times across 30 separate observation events.
-
-Deduplicating by event does not work because every event is distinct. Instead, as batch rows stream out of ClickHouse, we deduplicate at the message-part level and build one canonical transcript per trace: messages in order, each part once, with tool calls, tool results and errors attached. On one long agent trace in our test set, raw JSON was 472,000 tokens and the rendered transcript was 55,000.
+Because every generation in an agent loop resends the prior conversation, a 30-step trace repeats the first prompt 30 times across 30 distinct observation events. As batch rows stream out of ClickHouse, we deduplicate at the message-part level and build one canonical transcript per trace: messages in order, each part once, with tool calls, tool results and errors attached. On one long agent trace in our test set, that cut raw JSON from 472,000 tokens down to 55,000.
 
 <TopicsTranscriptDedupDiagram />
 
 We write that transcript to S3 once per trace revision under `events-dispatch/trace-transcript/`. Everything downstream reads from S3. If a model call hits a rate limit and retries, ClickHouse never sees it.
 
-Solving this once paid off beyond Topics. The same transcript powers the message view in Trace View, the session view, and whole-trace evaluations. One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to over 90%. That work deserves its own follow-up post on Topics quality.
+Solving this once paid off beyond Topics. The same transcript powers the message view in Trace View, the session view, and whole-trace evaluations. One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to over 90%.
 
 The trade-off is a hard size cap. Rendered transcripts over 800,000 characters (raised from 500,000 shortly after launch in [PR #21848](https://github.com/langfuse/langfuse/pull/21848), beneath a 1,000,000-character raw transcript envelope cap) are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
 
 ## What it costs, for customers and for us
 
-Because Topics runs on your own LLM connections, there are two cost curves to manage: your model bill, and our infrastructure bill to run the pipeline.
-
-On the model side, the goal is keeping 100% sampling cheap enough that you do not have to sample down and miss rare issues. Three choices mattered most.
+On your model bill, keeping 100% sampling affordable came down to three choices.
 
 First, we summarize all active facets in one LLM call per trace instead of one call per facet. Standard LLM-as-a-judge advice is to split criteria across separate calls so one dimension does not contaminate another. We tested both. Even with prompt caching on the trace prefix, separate calls pay roughly a 25% cache-write premium on the first call plus 10% for each cached read after that, putting four facets around 155% to 165% of a single call and rising further as custom facets are added. [Bundling all facets into one call](https://github.com/langfuse/langfuse/pull/18013) took 146 calls on a test set down to 37 and cut input tokens by 73%. Naive bundling dropped Intent from 0.70 to 0.58 as outcomes leaked into intent, but explicit independence rules brought it to 0.83, matching or beating separate calls.
 
 Second, prompt caching decides the bill on typical traffic. Our fixed instruction prefix is about 2,800 tokens, while the median production transcript is around 700 tokens. Most of every request is identical. On Amazon Bedrock, caching [did the opposite at first](https://github.com/langfuse/langfuse/pull/18402): through the Converse API, calls recorded zero cache reads and billed 95% to 99% of input tokens as cache writes, which cost more than uncached input. Setting explicit cache breakpoints fixed it, and roughly nine in ten calls now read from cache.
 
-Third, token counts do not transfer across models. Across identical rendered Topics transcripts and prompts, Claude Haiku 5.5 consistently billed about 1.6x as many prompt tokens as GPT-6 Luna (1.57x overall and 1.59x median across a 100-trace check, holding at 1.56x even on traces above 8,000 tokens, and replicating at 1.59x across a second 99-trace benchmark). That swing changes real-world cost comparisons beyond list price per million tokens, and an input budget sized in one tokenizer can still overflow another model's context window. Topics checks the budget before calling and skips oversized traces instead of silently truncating them into a confident summary of half a run.
+Third, token counts do not transfer across models. Across identical rendered Topics transcripts and prompts, Claude Haiku 5.5 billed about 1.6x as many prompt tokens as GPT-6 Luna across roughly 200 production traces, holding even above 8,000 tokens. That swing changes real-world cost comparisons beyond list price per million tokens, and an input budget sized in one tokenizer can still overflow another model's context window. Topics checks the budget before calling and skips oversized traces instead of silently truncating them into a confident summary of half a run.
 
-In the first two weeks after launch (about 2.6 million summarized traces across EU and US), the real-world numbers lined up closely with what we aimed for. On our default small model (`gpt-6-luna`, used on 89% of traces), the median trace in large projects costs about $0.40 to $0.55 per 1,000 traces ($0.42 across the five largest projects). Because a handful of long multi-step traces cost much more, what a project actually pays averages about $1 per 1,000 traces (weighted average $1.05 across large projects on the default model, ranging from about $0.25 to $5.60 depending on trace length). Across all models customers choose to connect, model choice moves cost by 10x to 100x, and trace size moves it by another 10x to 30x within one model. Because facet summaries are short, embeddings are roughly 1% of the bill, and topic naming is a rounding error.
+Across the first 2.6 million summarized traces in EU and US, real-world spend on our default small model (`gpt-6-luna`, used on 89% of traces) lined up closely with our target. The median trace in large projects costs $0.40 to $0.55 per 1,000 traces, while a tail of long multi-step traces pulls the volume-weighted average to $1.05. Because facet summaries are short, embeddings are roughly 1% of the bill, and topic naming is a rounding error.
 
 <TopicsCostBreakdownDiagram />
 
 The surprise on our side of the bill was not ClickHouse or Redis. When you run a bring-your-own-key pipeline over large agent traces at high volume, your biggest internal infrastructure cost is network transfer through NAT gateways and outbound egress to external LLM providers. You barely notice it at small volume, and you notice it immediately at tens of millions of traces. Next on our list: requesting base64-encoded embeddings instead of JSON floats, verifying response compression, and routing more provider traffic off NAT gateways.
-
-The trade-off is model capability. A small, fast model makes 100% sampling affordable and works well with clear instructions, but it hits a ceiling on subtle calls like separating a real issue from a harmless hiccup. We will share those numbers in the quality post.
 
 ## From summaries to a stable map
 
@@ -126,7 +118,7 @@ Just as important as clustering quality is topic continuity. If you run Topics o
 
 The last piece to hit a memory wall was loading 30 days of summaries for a large project with a narrow filter. A single query ran out of memory. [PR #20169](https://github.com/langfuse/langfuse/pull/20169) split the read into stepped windows (7, 14 and 30 days) and two phases per step: load light keys first, then stream only matching payloads. On a sparse 30-day rule over 199M events, query time dropped from 55.1 seconds to 12.9 seconds and peak memory from 6.81 GiB to 2.36 GiB.
 
-The open trade-off here is how maps stay stable and how new traces are assigned without over- or under-matching. We unpack what we changed on clustering, radius sizing and prompt quality in our follow-up post.
+Getting the pipeline to run at 100% sampling is only half the problem; the other half is making the summaries, model choices, and clusters accurate enough to trust. We unpack what we changed on prompt quality, small-model limits, clustering, and radius sizing in our follow-up post on Topics quality.
 
 ## What's next
 
