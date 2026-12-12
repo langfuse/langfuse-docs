@@ -17,7 +17,6 @@ import {
   Playground,
 } from "@/components/docs";
 import { AvailabilityBanner } from "@/components/Availability";
-import { EvaluationTargetsTree } from "@/components/EvaluationTargetsTree";
 import { Link as MdxLink, type LinkProps } from "@/components/ui/link";
 import { Callout } from "@/components/ui/callout";
 import { SignupCTA } from "@/components/SignupCTA";
@@ -139,7 +138,6 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     "FileTree.Folder": FileTreeFolder,
     GitHubReadme,
     AvailabilityBanner,
-    EvaluationTargetsTree,
     Mermaid,
     Playground,
     LoopDiagram,
