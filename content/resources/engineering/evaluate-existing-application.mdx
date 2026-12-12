@@ -431,7 +431,7 @@ Run `npx tsx publish-results.ts`.
 
 These are new experiment observations containing the recorded outputs and scores. Their timing describes the import, not the original application's latency or cost, and they do not reconstruct its intermediate tool calls. Retain the original run or trace identifiers in item metadata when available. If the original traces are already in Langfuse, [attach scores to those traces](/docs/evaluation/evaluation-methods/scores-via-sdk) instead of creating duplicate observations.
 
-Open the experiment link printed by the script, then [share the comparison](/docs/evaluation/experiments/compare-experiments#share-results) or [hand answers to a QA team](/docs/evaluation/evaluation-methods/annotation-queues#review-experiment-answers). A completed import reports existing results; it does not establish that the application passes your release policy.
+Open the experiment link printed by the script, then [share the comparison](/docs/evaluation/experiments/compare-experiments#share-results) or route items through an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues). A completed import reports existing results; it does not establish that the application passes your release policy.
 
 ## Add a regression gate [#regression-gate]
 

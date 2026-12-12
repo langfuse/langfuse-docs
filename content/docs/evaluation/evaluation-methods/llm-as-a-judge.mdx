@@ -10,11 +10,11 @@ import EvaluationMultiThreadedIntro from "@/components-mdx/evaluation-multi-thre
 
 # LLM-as-a-Judge
 
-LLM-as-a-Judge is an evaluation methodology where an LLM is used to assess the quality of outputs produced by another LLM application. Instead of relying solely on human reviewers or simple heuristic metrics, you prompt a capable model (the "judge") to score and reason about application outputs against defined criteria.
+<span id="how-llm-as-a-judge-works" />
 
-This approach has become one of the most popular methods for evaluating LLM applications because it combines the nuance of human judgment with the scalability of automated evaluation.
+LLM-as-a-Judge prompts a model (the "judge") with an input, an application output, an optional reference answer, and a scoring rubric, returning a structured [`score`](/docs/evaluation/scores/overview) (numeric, categorical, or boolean) with reasoning. Use [decision-model evaluators](/docs/evaluation/evaluation-methods/decision-models) when you want typed verdicts without written reasoning, or [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks.
 
-To evaluate production traffic with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
+Before relying on a judge in production, [calibrate it against labeled examples](/guides/llm-as-a-judge-calibration-skill) or measure agreement with human annotations in [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement). To evaluate production traffic end to end, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic), or read [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for trace vs. observation scope.
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-llmaaj-setup.mp4"
@@ -23,27 +23,6 @@ To evaluate production traffic with an evaluator and a rule, start with [Evaluat
   title="Set up an LLM-as-a-judge evaluator"
   description="Evaluators > “New evaluator” > template “Classify Input Topic” (LLM-as-a-judge). Filter the sample observations to the support chatbot, map the {{input}} variable to payload.message under “Map variables to data”, run the judge on one sample to see its score and reasoning, then click “Create evaluator” and confirm the rule in the “Evaluator saved” dialog."
 />
-
-## How LLM-as-a-Judge works [#how-llm-as-a-judge-works]
-
-The core idea is straightforward: present an LLM with the input, the application's output, and a scoring rubric, then ask it to evaluate the output. The judge model produces a [`score`](/docs/evaluation/scores/overview) along with reasoning explaining its assessment.
-
-A typical LLM-as-a-Judge prompt includes:
-
-1. **Evaluation criteria** — a rubric defining what "good" looks like (e.g., "Score 1 if the answer is factually incorrect, 5 if fully accurate and well-sourced")
-2. **Input context** — the original user query or prompt
-3. **Output to evaluate** — the application's response
-4. **Optional reference** — ground truth or expected output for comparison
-
-The judge model then returns a structured score and reasoning that can be tracked, aggregated, and analyzed over time. In Langfuse, that score can be numeric, categorical, or boolean. Use numeric scores for continuous judgments like helpfulness from `0` to `1`. Use categorical scores when you want explicit labels such as `correct`, `partially_correct`, or `incorrect`. Use boolean scores for binary decisions where the outcome is `true` or `false`, such as whether a user is disagreeing with the assistant, whether a request is out-of-scope, or whether an answer violates policy. For more production-monitoring examples, see [LLM-as-a-Judge for Production Monitoring](/blog/2026-04-01-llm-as-a-judge-production-monitoring).
-
-## Why use LLM-as-a-Judge?
-
-- **Scalable:** Judge thousands of outputs quickly versus human annotators.
-- **Human‑like:** Captures nuance (e.g. helpfulness, toxicity, relevance) better than simple metrics, especially when rubric‑guided.
-- **Repeatable:** With a fixed rubric, you can rerun the same prompts to get consistent scores.
-
-A judge is a prompt you wrote, so check that it scores cases the way your reviewers would before you rely on it: [calibrate it against labeled examples](/guides/llm-as-a-judge-calibration-skill), or compare its scores with human annotation scores on the same data in [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement).
 
 ## Set up step-by-step [#set-up-step-by-step]
 
@@ -69,7 +48,7 @@ An evaluator defines how data is scored: its [judge prompt](/academy/evaluate/wr
 
 1. Select the model to use: the project default model or a dedicated model for this evaluator.
 2. Write or edit the evaluation prompt with `{{variables}}` for the data the judge needs, such as `{{input}}`, `{{output}}`, or `{{ground_truth}}`. See [Judge prompt](#judge-prompt) for prompt roles and media.
-3. Choose a [score type](/docs/evaluation/scores/overview#score-types): Numeric for values such as helpfulness from `0` to `1`, Categorical for labels, or Boolean for `true` / `false` decisions. For Categorical scores, define the allowed categories. You can allow multiple matches when more than one category may apply.
+3. Choose a [score type](/docs/evaluation/scores/overview#score-types): Numeric for values such as helpfulness from `0` to `1`, Categorical for labels (with optional multi-select), or Boolean for `true` / `false` decisions. Under **Advanced**, you can also customize the score description and reasoning instructions passed in the structured output schema.
 
 ### Choose the scope [#choose-the-scope]
 
@@ -257,16 +236,6 @@ See the stable [Evaluators](https://api.reference.langfuse.com/#tag/evaluators) 
 
 The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) uses the same `target` and `threads` names in its evaluator and rule tools. To test an evaluator on a whole trace, call `testEvaluator` without an `observationId`.
 
-## Advanced topics
-
-### Advanced score configuration
-
-In Advanced, use the score description and score reasoning fields to give the model more detail about the structured output it should return. This helps the judge return the intended score and explanation.
-
-### Backfill historical observation scores
-
-Use [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) to run an LLM-as-a-Judge evaluator on selected historical observations.
-
 ## Debug LLM-as-a-Judge executions
 
 <span id="trace-evaluator-executions" />
@@ -340,37 +309,16 @@ Rerun the original application data, rather than the judge's execution traces. B
 <FaqDetails>
 
 <Details>
-<Summary>What is LLM-as-a-Judge evaluation?</Summary>
-
-LLM-as-a-Judge is an evaluation methodology where a large language model (the "judge") assesses the quality of outputs from another LLM application. The judge model is given the input, the application's output, and a scoring rubric, then produces a score with reasoning. It's one of the most popular approaches for evaluating LLM applications because it combines human-like nuance with automated scalability.
-
-</Details>
-
-<Details>
 <Summary>How accurate is LLM-as-a-Judge compared to human evaluation?</Summary>
 
-Research shows that strong LLM judges (such as GPT-5 class models) achieve 80-90% agreement with human evaluators on many quality dimensions, which is comparable to inter-annotator agreement between humans. Accuracy improves significantly with well-designed rubrics and clear evaluation criteria. For best results, [calibrate your LLM-as-a-Judge setup](/guides/llm-as-a-judge-calibration-skill) against a small set of human-annotated examples, and use [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement) to measure agreement between judge and human scores.
-
-</Details>
-
-<Details>
-<Summary>What models work best as LLM judges?</Summary>
-
-The most capable models generally produce the best evaluations. Models with strong instruction-following and reasoning capabilities (such as GPT-4o, Claude Sonnet, or Gemini Pro) are commonly used. The judge model should support structured output so scores can be reliably parsed. In Langfuse, you configure the judge model via [LLM Connections](/docs/administration/llm-connection).
-
-</Details>
-
-<Details>
-<Summary>How much does LLM-as-a-Judge cost?</Summary>
-
-Cost depends on the judge model and the size of the inputs being evaluated. A typical evaluation costs $0.01-0.10 per assessment. You can manage costs by: (1) using sampling to evaluate a percentage of traces, (2) targeting specific observations instead of full traces, and (3) choosing cost-effective judge models for simpler evaluations.
+Strong judge models with clear, specific rubrics closely match inter-annotator agreement between humans on many dimensions. Before relying on a judge, [calibrate your LLM-as-a-Judge setup](/guides/llm-as-a-judge-calibration-skill) against a labeled set of examples, and use [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement) to track agreement between judge and human scores.
 
 </Details>
 
 <Details>
 <Summary>Can I use LLM-as-a-Judge for RAG evaluation?</Summary>
 
-Yes. LLM-as-a-Judge is particularly effective for RAG pipelines. You can evaluate faithfulness (is the answer grounded in the retrieved context?), relevance (does the answer address the question?), and completeness (does the answer cover all relevant information?). Langfuse also integrates with [RAGAS](/resources/engineering/evaluation-of-rag-with-ragas) for specialized RAG evaluation metrics.
+Yes. LLM-as-a-Judge works well for evaluating faithfulness (is the answer grounded in retrieved context?), relevance (does it address the question?), and completeness. Langfuse also integrates with [RAGAS](/integrations/frameworks/ragas) for specialized RAG metrics.
 
 </Details>
 
