@@ -10,7 +10,7 @@ Please make sure that all relative links match to what is available.
 
 # Langfuse
 
-> Langfuse is an **open-source AI engineering platform** ([GitHub](https://github.com/langfuse/langfuse)) for agent evals and observability. [Trace](/docs/observability/get-started.md) your agent or LLM application, evaluate it [with datasets](/docs/evaluation/get-started/offline.md) or [on production traces](/docs/evaluation/get-started/online.md), manage prompts, and route model calls through the [AI gateway](/docs/gateway/overview.md). Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting.md) it.
+> Langfuse is an **open-source AI engineering platform** ([GitHub](https://github.com/langfuse/langfuse)) for agent evals and observability. [Trace](/docs/observability/get-started.md) your agent or LLM application, evaluate [production traffic](/docs/evaluation/get-started/evaluate-production-traffic.md) or [experiments](/docs/evaluation/get-started/evaluate-experiments.md), manage prompts, and route model calls through the [AI gateway](/docs/gateway/overview.md). Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting.md) it.
 
 ## When to use Langfuse
 
@@ -149,7 +149,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Versions & Compatibility](/docs/compatibility.md): How Langfuse server, SDK, and API versions relate across Langfuse Cloud and self-hosted deployments, including the SDK ↔ server compatibility matrix.
 - [Example Project](/docs/demo.md): Try Langfuse in action with a live example project for free. Interact with the chatbot to see new traces and user feedback (👍/👎) in Langfuse. No credit card required.
 - [Langfuse docs MCP server](/docs/docs-mcp.md): The Langfuse Docs MCP server exposes the Langfuse documentation to AI agents and coding assistants. How to connect it and which tools it provides.
-- [Concepts](/docs/evaluation/core-concepts.md): Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Datasets, and Experiments.
+- [Concepts](/docs/evaluation/core-concepts.md): Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Targets, Production Traffic, and Experiments.
 - [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues.md): Manage your annotation tasks with ease using our new workflow tooling. Create queues, add traces to them, and get a simple UI to review and label LLM application traces in Langfuse.
 - [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators.md): Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations, traces, and experiments.
 - [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models.md): Use decision models to ask typed questions about observations or traces and write structured evaluation scores.
@@ -163,8 +163,8 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Experiments via OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry.md): Group OpenTelemetry traces as Langfuse experiments by attaching experiment and item attributes.
 - [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk.md): Start experiments via the Langfuse SDK to programmatically test your application
 - [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui.md): Experiment with different prompt versions and models on a dataset and compare the results side-by-side directly from the Langfuse UI.
-- [Evaluate with Datasets](/docs/evaluation/get-started/offline.md): Run your first offline evaluation on a Langfuse dataset and compare prompt changes.
-- [Evaluate Production Traffic](/docs/evaluation/get-started/online.md): Score live production traces in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
+- [Evaluate Experiments](/docs/evaluation/get-started/evaluate-experiments.md): Run your first experiment on a Langfuse dataset, evaluate the outputs, and compare prompt changes.
+- [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic.md): Evaluate production traffic in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
 - [Agentic access](/docs/evaluation/more/agentic-access.md): Let AI agents work with scores, datasets, experiments, evaluators, and annotation queues through the Agent Skill, CLI, or MCP server.
 - [Troubleshooting and FAQ](/docs/evaluation/more/troubleshooting-and-faq.md): Troubleshooting and FAQ for Langfuse Evaluation.
 - [Overview](/docs/evaluation/overview.md): With Langfuse you can capture all your LLM evaluations in one place. You can combine a variety of different evaluation metrics like model-based evaluations (LLM-as-a-Judge), human annotations or fully custom evaluation workflows via API/SDKs. This allows you to measure quality, tonality, factual accuracy, completeness, and other dimensions of your LLM application.
