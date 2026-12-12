@@ -2,7 +2,7 @@
 title: Arize Alternative? Langfuse vs. Arize AX and Arize Phoenix
 shortTitle: Arize / Phoenix
 seoTitle: "Langfuse vs. Arize AX and Arize Phoenix"
-description: Langfuse is the open-source alternative to Arize AX and Phoenix. October 2026 comparison of unit vs span+GB pricing, evals, and the Dynatrace acquisition.
+description: Langfuse is the open-source alternative to Arize AX and Phoenix. December 2026 comparison of unit vs span+GB pricing, evals, and the Dynatrace acquisition.
 tags: [comparison]
 ---
 
@@ -13,7 +13,7 @@ import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-data
 
 # Langfuse vs. Arize AX / Arize Phoenix
 
-**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide compares it with **[Arize Phoenix](https://phoenix.arize.com)** and **[Arize AX](https://arize.com/products/ax/)**. Arize facts were checked against public Arize sources in October 2026.
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide compares it with **[Arize Phoenix](https://phoenix.arize.com)** and **[Arize AX](https://arize.com/products/ax/)**. Arize facts were checked against public Arize sources in December 2026.
 
 Arize is part of Dynatrace following the [acquisition completed on October 1, 2026](https://ir.dynatrace.com/news-events/press-releases/detail/439/dynatrace-completes-acquisition-of-arize-extending-ai-observability-across-the-full-development-lifecycle). This page compares Arize AX and Phoenix as they ship today.
 
@@ -27,7 +27,7 @@ Arize is part of Dynatrace following the [acquisition completed on October 1, 20
 
 **Choose Langfuse** if you want the same MIT-licensed product at any scale, for everyday and highly sensitive workloads alike: identical on Cloud, self-hosted, and air-gapped, and proven at 21 of the Fortune 50. On a 500k-trace month it is [~6.5x cheaper](#worked-example) than AX at list prices, with 3 years of history instead of 30 days. When self-hosting, you accept a ClickHouse, Postgres, and Redis stack rather than a single container; that is what the scale and history run on.
 
-**Choose Arize Phoenix** if you want one container on SQLite (Postgres when you outgrow it), OpenInference as the native instrumentor, and client-side evaluators as code you run yourself. You accept Elastic License 2.0, one tenant per instance, and a different product when you need managed production.
+**Choose Arize Phoenix** if you want one container on SQLite (Postgres when you outgrow it), OpenInference as the native instrumentor, and [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview) that score new spans, traces, and sessions as they arrive (Phoenix 23.0.0). You accept Elastic License 2.0, one tenant per instance, and a different product when you need managed production.
 
 **Choose Arize AX** if you already run classical ML on Arize, or you want one managed platform covering classical ML and GenAI. You accept span + ingested-GB billing, 30-day Pro retention, and custom code evaluators on Enterprise.
 
@@ -140,18 +140,18 @@ Langfuse records a [trace](/docs/observability/data-model) per request with type
 
 [Langfuse evaluations](/docs/evaluation/overview) include [LLM-as-a-judge evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge), [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) on live observations and experiments, custom scores via SDK/API, [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), and dataset experiments, Cloud and self-hosted. [CI/CD gates](/docs/evaluation/experiments/experiments-ci-cd) fail a pipeline on experiment results. Coding agents can run the same loop through the [CLI, MCP server, and agent skill](/docs/evaluation/more/agentic-access).
 
-Arize AX includes unlimited online and offline evaluations, human annotations, and labeling queues on all plans. The [Arize pricing page](https://arize.com/pricing/) lists agent-as-a-judge on all plans, plus session- and trajectory-level judges. Langfuse LLM-as-a-Judge scores [observations or traces](/docs/evaluation/core-concepts#evaluation-targets). For a multi-turn conversation, evaluate the observation that holds the history, or the whole trace via its [trace messages](/docs/observability/features/messages). The pattern is in [evaluating sessions](/resources/engineering/evaluating-sessions-conversations). Session scores and session annotation queues still apply.
+Arize AX includes unlimited online and offline evaluations, human annotations, and labeling queues on all plans. The [Arize pricing page](https://arize.com/pricing/) lists agent-as-a-judge on all plans, plus session- and trajectory-level judges. Phoenix 23.0.0 runs [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview) on new spans, traces, and sessions as they arrive; SDK evaluators still cover data already in the project. Langfuse LLM-as-a-Judge scores [observations or traces](/docs/evaluation/core-concepts#evaluation-targets). For a multi-turn conversation, evaluate the observation that holds the history, or the whole trace via its [trace messages](/docs/observability/features/messages). The pattern is in [evaluating sessions](/resources/engineering/evaluating-sessions-conversations). Session scores and session annotation queues still apply.
 
 Custom code evaluators are Enterprise-only on Arize AX. Langfuse code evaluators and CI gates run on every plan.
 
-| Feature           | Langfuse                                                                                          | Arize AX                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| LLM-as-a-judge    | [Yes](/docs/evaluation/evaluation-methods/llm-as-a-judge) (observations, traces, and experiments) | Yes, on all plans, incl. session- and trajectory-level evals |
-| Code evaluators   | [Yes](/docs/evaluation/evaluation-methods/code-evaluators), every plan and self-hosted            | Custom code evaluators: Enterprise-only                      |
-| Experiments       | [UI + SDK](/docs/evaluation/experiments/experiments-via-sdk), versioned datasets                  | Unlimited datasets and experiments on all plans              |
-| CI/CD gates       | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd)                                   | Via SDK / custom                                             |
-| Annotation queues | [UI + API](/docs/evaluation/evaluation-methods/annotation-queues)                                 | Human annotations and labeling queues on all plans           |
-| Where evals run   | Cloud or self-hosted                                                                              | AX SaaS (self-host on Enterprise); Phoenix runs locally      |
+| Feature           | Langfuse                                                                                          | Arize AX                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LLM-as-a-judge    | [Yes](/docs/evaluation/evaluation-methods/llm-as-a-judge) (observations, traces, and experiments) | Yes, on all plans, incl. session- and trajectory-level evals                                                                                                              |
+| Code evaluators   | [Yes](/docs/evaluation/evaluation-methods/code-evaluators), every plan and self-hosted            | Custom code evaluators: Enterprise-only                                                                                                                                   |
+| Experiments       | [UI + SDK](/docs/evaluation/experiments/experiments-via-sdk), versioned datasets                  | Unlimited datasets and experiments on all plans                                                                                                                           |
+| CI/CD gates       | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd)                                   | Via SDK / custom                                                                                                                                                          |
+| Annotation queues | [UI + API](/docs/evaluation/evaluation-methods/annotation-queues)                                 | Human annotations and labeling queues on all plans                                                                                                                        |
+| Where evals run   | Cloud or self-hosted                                                                              | AX SaaS (self-host on Enterprise); Phoenix [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview) on the self-hosted server (23.0.0) |
 
 ---
 
@@ -188,7 +188,7 @@ Langfuse lists a [GDPR DPA](/dpa) on all Cloud plans, and [SOC 2 Type II and ISO
 
 **Langfuse** if you want one MIT product on an open ClickHouse store. That includes the [AI engineering loop](/academy/ai-engineering-loop), code evaluators and CI experiments, and years of queryable history, on Cloud or self-host.
 
-**Arize Phoenix** if you want a single container on SQLite or Postgres, OpenInference as the native instrumentor, and client-side evaluators you run yourself.
+**Arize Phoenix** if you want a single container on SQLite or Postgres, OpenInference as the native instrumentor, and [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview) on incoming spans, traces, and sessions.
 
 **Arize AX** if one managed platform must cover classical ML and GenAI, or you want its Alyx assistant, Signal issue detection, and session-level judges, and will take span+GB billing with 30-day Pro retention.
 

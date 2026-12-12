@@ -46,8 +46,10 @@ Teams tend to evaluate a Phoenix-to-Langfuse move for a few recurring reasons:
   projects, plus project-level RBAC and [Enterprise SSO](/docs/administration/authentication-and-sso). Phoenix documents org/space multi-tenancy and SAML as
   [Arize AX](https://arize.com/docs/ax/security-and-settings/sso-and-rbac) features.
 - **One product for the production loop.** Phoenix covers tracing, evals, datasets,
-  experiments, and prompts as a local-first app. Continuous evals on production traffic with
-  alerting are an [Arize AX](https://arize.com/docs/ax/evaluate/online-evals) feature.
+  experiments, and prompts as a local-first app. Phoenix 23.0.0 runs
+  [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview)
+  on new spans, traces, and sessions as they arrive. Alerting on production evals is an
+  [Arize AX](https://arize.com/docs/ax/evaluate/online-evals) feature.
   Langfuse keeps that loop on one MIT codebase: production traces feed
   [datasets](/docs/evaluation/experiments/datasets) and
   [experiments](/docs/evaluation/experiments/experiments-via-sdk),
@@ -62,15 +64,15 @@ to consolidate on Langfuse.
 
 Phoenix and Langfuse share most concepts, which keeps the mental migration small:
 
-| Phoenix                        | Langfuse                                                                                                                                                   | Notes                                                                            |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Project                        | Project                                                                                                                                                    | Langfuse project is selected by API keys, not Phoenix `project_name`             |
-| Traces / spans (OpenInference) | [Traces / observations](/docs/observability/data-model)                                                                                                    | Same OTel foundation; spans map to observations                                  |
-| Datasets                       | [Datasets](/docs/evaluation/experiments/datasets)                                                                                                          | Versioned example collections in both                                            |
-| Experiments                    | [Experiments / dataset runs](/docs/evaluation/experiments/experiments-via-sdk)                                                                             | Runs linked to dataset items and scores                                          |
-| Evals (LLM and code)           | [Evaluators / LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) + [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Both can score experiments and traces. AX productizes online evals with alerting |
-| Playground                     | [Playground](/docs/prompt-management/features/playground)                                                                                                  | Replay and iterate on traced calls                                               |
-| Prompt Management              | [Prompt Management](/docs/prompt-management)                                                                                                               | Phoenix tags map to Langfuse labels                                              |
+| Phoenix                        | Langfuse                                                                                                                                                   | Notes                                                                                                                                                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project                        | Project                                                                                                                                                    | Langfuse project is selected by API keys, not Phoenix `project_name`                                                                                                                                               |
+| Traces / spans (OpenInference) | [Traces / observations](/docs/observability/data-model)                                                                                                    | Same OTel foundation; spans map to observations                                                                                                                                                                    |
+| Datasets                       | [Datasets](/docs/evaluation/experiments/datasets)                                                                                                          | Versioned example collections in both                                                                                                                                                                              |
+| Experiments                    | [Experiments / dataset runs](/docs/evaluation/experiments/experiments-via-sdk)                                                                             | Runs linked to dataset items and scores                                                                                                                                                                            |
+| Evals (LLM and code)           | [Evaluators / LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) + [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Both can score experiments and traces. Phoenix 23.0.0 adds [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview) on incoming data; AX productizes online evals with alerting |
+| Playground                     | [Playground](/docs/prompt-management/features/playground)                                                                                                  | Replay and iterate on traced calls                                                                                                                                                                                 |
+| Prompt Management              | [Prompt Management](/docs/prompt-management)                                                                                                               | Phoenix tags map to Langfuse labels                                                                                                                                                                                |
 
 ## Step 1: Keep OpenInference, replace `register()` [#switch-exporter]
 
