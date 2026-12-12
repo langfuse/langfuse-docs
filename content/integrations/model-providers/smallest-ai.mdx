@@ -1,0 +1,82 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Observability for Smallest AI with Langfuse
+sidebarTitle: Smallest AI
+logo: /images/integrations/smallest-ai_icon.png
+logoAppearance: dark
+description: Trace Smallest AI's Electron LLM in Langfuse with the OpenAI SDK, and trace voice agents that use Smallest AI speech models with LiveKit or Pipecat.
+category: Integrations
+---
+
+# Observability for Smallest AI with Langfuse
+
+This notebook shows how to trace **Smallest AI** models with **Langfuse**. Smallest AI's Electron LLM is served through an OpenAI-compatible API, so the Langfuse OpenAI SDK wrapper traces every call.
+
+> **What is Smallest AI?** [Smallest AI](https://smallest.ai) builds real-time voice AI models: the Electron LLM, Lightning text-to-speech, and Pulse speech-to-text.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace API calls, monitor performance, and debug issues in their LLM applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+## Step 1: Install Dependencies
+
+```python
+%pip install openai langfuse
+```
+
+## Step 2: Set Up Environment Variables
+
+Get your Langfuse keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or set up [self-hosting](https://langfuse.com/self-hosting).
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://langfuse.com/cloud
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+os.environ.setdefault("SMALLEST_API_BASE", "https://api.smallest.ai/waves/v1");
+os.environ.setdefault("SMALLEST_API_KEY", "...");
+```
+
+## Step 3: Use Langfuse OpenAI Drop-in Replacement
+
+Instead of importing `openai` directly, import it from `langfuse.openai`. Calls through this client are automatically traced.
+
+```python
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+  api_key=os.environ.get("SMALLEST_API_KEY"),
+  base_url=os.environ.get("SMALLEST_API_BASE")
+)
+```
+
+## Step 4: Run an Example
+
+```python
+response = client.chat.completions.create(
+  model="electron",
+  messages=[
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Why is open source important?"},
+  ],
+  name="Smallest-AI-Trace" # name of the trace
+)
+print(response.choices[0].message.content)
+```
+
+## Step 5: View Traces in Langfuse
+
+After running the example, open your Langfuse project to see the trace, including prompts, completions, tool calls, token usage, and latency.
+
+</Steps>
+
+## Voice agents with Lightning and Pulse
+
+To trace a voice agent that uses Smallest AI's Lightning text-to-speech or Pulse speech-to-text, use the Smallest AI plugin of your voice framework together with the Langfuse integration for [LiveKit Agents](/integrations/frameworks/livekit) or [Pipecat](/integrations/frameworks/pipecat). Langfuse then records each speech-to-text, LLM, and text-to-speech step of a conversation turn.
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />

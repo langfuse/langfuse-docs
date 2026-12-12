@@ -1,0 +1,109 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace Composio Tool Calls with Langfuse
+sidebarTitle: Composio
+logo: /images/integrations/composio_icon.png
+logoAppearance: dark
+description: Trace agents that use Composio tools in Langfuse, with every model call, tool call, token count, and latency linked to the Composio session.
+category: Integrations
+---
+
+# Trace Composio Tool Calls with Langfuse
+
+This notebook shows how to trace an agent that uses **Composio** tools with **Langfuse**. The example uses the OpenAI Agents SDK; Composio tools show up in the same way in every agent framework that Langfuse traces.
+
+> **What is Composio?** [Composio](https://composio.dev) gives AI agents tools to take action in 1000+ apps such as GitHub, Gmail, and Slack, and handles authentication for each of your users.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace API calls, monitor performance, and debug issues in their LLM applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+## Step 1: Install Dependencies
+
+```python
+%pip install langfuse composio composio-openai-agents openai-agents openinference-instrumentation-openai-agents nest_asyncio -U
+```
+
+## Step 2: Set Up Environment Variables
+
+Get your Langfuse keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or set up [self-hosting](https://langfuse.com/self-hosting).
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://langfuse.com/cloud
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+os.environ.setdefault("COMPOSIO_API_KEY", "...");  # from the Composio dashboard
+os.environ.setdefault("OPENAI_API_KEY", "sk-proj-...");
+```
+
+With the environment variables set, initialize the Langfuse client. `get_client()` picks up the env vars above and returns a client bound to your project.
+
+```python
+from langfuse import get_client
+
+langfuse = get_client()
+
+# Verify connection
+if langfuse.auth_check():
+    print("Langfuse client is authenticated and ready!")
+else:
+    print("Authentication failed. Please check your credentials and host.")
+```
+
+## Step 3: Instrument the OpenAI Agents SDK
+
+The [OpenInference instrumentation](https://github.com/Arize-ai/openinference/tree/main/python/instrumentation/openinference-instrumentation-openai-agents) captures every agent step, model call, and tool call as OpenTelemetry spans and sends them to Langfuse. Composio tools are regular function tools of the agent, so each Composio call becomes a tool observation in the trace.
+
+```python
+import nest_asyncio
+from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
+
+nest_asyncio.apply()
+OpenAIAgentsInstrumentor().instrument()
+```
+
+## Step 4: Run an Agent with Composio Tools
+
+Create a Composio session for one of your users and pass its tools to the agent. `propagate_attributes` sets the Langfuse [session](/docs/observability/features/sessions) and [user](/docs/observability/features/users) to the Composio session ID and user ID, so you can find the Langfuse trace for any execution in the Composio logs.
+
+```python
+from agents import Agent, Runner
+from composio import Composio
+from composio_openai_agents import OpenAIAgentsProvider
+from langfuse import propagate_attributes
+
+composio = Composio(provider=OpenAIAgentsProvider())
+
+# Each session is scoped to one of your users
+user_id = "user_123"
+session = composio.create(user_id=user_id)
+
+agent = Agent(
+    name="Personal Assistant",
+    instructions="You are a helpful assistant. Use Composio tools to take action.",
+    tools=session.tools(),
+)
+
+with propagate_attributes(session_id=session.session_id, user_id=user_id):
+    result = await Runner.run(agent, "What are the top three stories on Hacker News right now?")
+
+print(result.final_output)
+
+langfuse.flush()
+```
+
+A session starts with Composio's meta tools, which search for app tools, connect accounts, and execute tools at runtime. If a task needs an app the user has not connected yet, the agent replies with a link to connect it.
+
+## Step 5: View Traces in Langfuse
+
+After running the example, open your Langfuse project to see the trace, including prompts, completions, tool calls, token usage, and latency.
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />

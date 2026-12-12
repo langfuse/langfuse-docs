@@ -1,0 +1,74 @@
+---
+title: "Bolna with the Langfuse AI Gateway"
+sidebarTitle: Bolna
+seoTitle: "Trace Bolna voice agents with the Langfuse AI Gateway"
+description: Route the LLM calls of your Bolna voice agents through the Langfuse AI Gateway to trace every model call, token, and cost in Langfuse.
+logo: /images/integrations/bolna_icon.png
+logoAppearance: dark
+category: Integrations
+---
+
+import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-intro.mdx";
+
+# Bolna with the Langfuse AI Gateway
+
+<AiGatewayIntegrationIntro title="What is Bolna?">
+[Bolna](https://www.bolna.ai) is a voice AI platform for building and running phone agents. It connects telephony, speech-to-text, an LLM, and text-to-speech into one agent.
+</AiGatewayIntegrationIntro>
+
+Bolna runs your agent on its own servers, so the Langfuse SDK cannot trace it. Instead, add the gateway to Bolna as a [custom LLM](https://www.bolna.ai/docs/customizations/using-custom-llm): Bolna then sends each LLM call to the gateway, which relays it to your provider and records it as a Langfuse [generation](/docs/observability/data-model). Speech-to-text, text-to-speech, and telephony steps do not pass through the gateway and are not traced.
+
+Requests need a provider connection that supports the OpenAI API format, see [supported providers](/docs/gateway/features/models#supported-providers).
+
+## Setup [#setup]
+
+<Steps>
+
+### Create a gateway API key [#create-a-key]
+
+Create a [service account key](/docs/gateway/features/api-keys#key-types) under **AI Gateway → Gateway keys**, so the key does not belong to a single person. See [API keys](/docs/gateway/features/api-keys#create-a-key).
+
+### Add the gateway as a custom LLM [#add-custom-llm]
+
+In the Bolna dashboard, open your agent's LLM settings, select **Add Custom LLM** in the model dropdown, and enter:
+
+| Field   | Value                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------- |
+| Model   | A [model ID](/docs/gateway/features/models#model-ids) of the form `<connection>:<model>` |
+| URL     | The gateway's OpenAI route, including `/v1` (see below)                                  |
+| API key | Your gateway key                                                                         |
+
+```text
+https://gateway.cloud.langfuse.com/openai/v1
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com/openai/v1
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com/openai/v1
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com/openai/v1
+```
+
+If you create agents through the Bolna API, set the same values in the agent's `llm_config`:
+
+```json
+{
+  "llm_config": {
+    "provider": "custom",
+    "model": "<connection>:<model>",
+    "base_url": "https://gateway.cloud.langfuse.com/openai/v1"
+  }
+}
+```
+
+### Verify [#verify]
+
+Place a test call to your agent. Each LLM turn of the call appears as a generation in your Langfuse project.
+
+</Steps>
+
+<Callout type="info">
+  Prompts and responses are only stored in the `FULL` [ingestion
+  mode](/docs/gateway/features/tracing#ingestion-modes). The default mode
+  records usage, cost, and latency only.
+</Callout>
+
+## Not seeing what you expected? [#not-seeing-what-you-expected]
+
+For error codes, see [Troubleshooting](/faq/all/ai-gateway-error-codes).
