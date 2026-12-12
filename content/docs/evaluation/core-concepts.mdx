@@ -49,66 +49,94 @@ Langfuse has two evaluation targets: **[production traffic](#evaluating-producti
 
 Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) read the trace's [messages](/docs/observability/features/messages) at trace scope, or one observation's input, output, metadata, and tool calls at observation scope. You pick the scope when testing an evaluator, and any [rule](#evaluators-and-rules) attached to it uses that scope.
 
+## Evaluators and rules [#evaluators-and-rules]
+
+Managed evaluators use the same evaluator-and-rule model for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model:
+
+| Concept       | Role                                                                                                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. Runs automatically via rules or on demand via [batch evaluation](#batch-evaluation). |
+| **Rule**      | Filters and sampling rate that match incoming observations or traces and trigger one or more evaluators.                                                                                              |
+
+How rules target each workflow:
+
+- **Production traffic:** Filter incoming observations or traces (for example by observation type, name, environment, tags, or metadata) and set a sampling rate to control volume and cost.
+- **Experiments:** Filter incoming observations from experiment runs (for example by dataset, experiment name, or an experiment item's root observation). Selecting managed evaluators on a dataset or experiment creates an observation rule scoped to that dataset at 100% sampling so new runs are scored automatically.
+
+One rule can trigger multiple evaluators, and one evaluator can be reused across rules for both production traffic and experiments. When data shapes differ between rules, override the evaluator's default variable mapping on that rule assignment.
+
 ## Evaluating production traffic [#evaluating-production-traffic]
 
 <span id="online-evaluation" />
 
-To evaluate production traffic continuously, attach managed evaluators to a rule that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to set one up.
+To evaluate production traffic continuously, attach managed evaluators to a [rule](#evaluators-and-rules) that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI. You can also score live traffic manually in the UI, route items to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), or push [scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
-### Evaluators and rules [#evaluators-and-rules]
-
-Langfuse separates _how_ data is scored from _which_ incoming data is scored:
-
-| Concept       | Role                                                                                                                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Evaluator** | Reusable scoring definition (prompt, model, or code). Runs on [production rules](#evaluating-production-traffic), [prompt experiments](/docs/evaluation/experiments/experiments-via-ui), and [historical observations](#batch-evaluation). |
-| **Rule**      | Filters and sampling rate that match incoming observations or traces and trigger one or more evaluators.                                                                                                                                   |
-
-You can reuse an evaluator across multiple rules. When data shapes differ between rules, override the evaluator's default variable mapping on that rule assignment.
-
-### Score historical observations [#batch-evaluation]
+### Batch evaluation [#batch-evaluation]
 
 <span id="backfill-evaluator-scores" />
 
-You can also run observation evaluators on existing traces that have already been ingested:
+Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
 
-| Workflow             | How to run it                                                                                                           | Use when                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Backfill**         | Enable **Also run on past observations** when saving a rule (up to 6 months / 25,000 observations, with a cost preview) | Seed scores on recent production traffic when turning on a new rule                                    |
-| **Batch evaluation** | Select rows in the Traces table and click **Actions → Evaluate**                                                        | Test a new or updated evaluator on a hand-picked set of historical traces, or rerun failed evaluations |
+1. Open the Tracing table.
+2. Filter to the timeframe and observation criteria you want to evaluate.
+3. Select the matching rows.
+4. Click **Actions → Evaluate**.
+5. Choose an evaluator and run it on the selected observations.
 
-### Monitor evaluator results [#monitor-evaluator-results]
+<Frame fullWidth>
+  ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
+</Frame>
 
-Track scores over time in [Score Analytics](/docs/evaluation/scores/score-analytics) or [custom dashboards](/docs/metrics/features/custom-dashboards). To get notified when scores or evaluator spend cross a threshold, open an evaluator and click **Add alert** (or click **Add alert** on the **Evaluators** page to watch combined evaluator spend):
-
-- **Score threshold:** Defaults to the 1-day average for numeric and boolean outputs, or 1-day count for categorical outputs (for code evaluators, uses the first non-text score output).
-- **Cost threshold:** Tracks spend for an individual LLM-as-a-Judge evaluator or across all evaluators.
-
-Evaluator test runs are excluded automatically. See [Alerts](/docs/observability/features/alerts#alert-setup) for notification channels and configuration.
+The resulting scores are attached to the selected observations.
 
 ## Evaluating experiments [#experiments]
 
 <span id="evaluating-experiments" />
 
-An experiment runs your application or prompt against a [dataset](/docs/evaluation/experiments/datasets) and scores each output so you can compare versions before deploying. Follow [Evaluate Experiments](/docs/evaluation/get-started/evaluate-experiments) to run your first experiment.
+An experiment runs your application against a [dataset](/docs/evaluation/experiments/datasets) and evaluates the outputs. This is how you test changes before deploying to production. Follow [Evaluate Experiments](/docs/evaluation/get-started/evaluate-experiments) to run your first experiment.
 
-| Object             | Role                                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| **Dataset**        | Collection of test cases (`DatasetItem`s), each with an `input` and optional `expectedOutput` |
-| **Task**           | Application function or prompt executed on each dataset item                                  |
-| **Evaluator**      | Check that scores each item's output (or aggregates across the full run)                      |
-| **Experiment run** | One execution of a task across a dataset, producing traced outputs and [scores](#scores)      |
+### Definitions
+
+Before diving into experiments, it helps to understand the building blocks in Langfuse:
+
+| Object                | Definition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dataset**           | A collection of test cases (dataset items). You can run experiments on a dataset.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Dataset item**      | One item in a dataset. Each dataset item contains an `input` (the scenario to test) and optionally an `expectedOutput`.                                                                                                                                                                                                                                                                                                                                                                        |
+| **Task**              | The application code or prompt that you want to test in an experiment. It runs on each dataset item to produce an output.                                                                                                                                                                                                                                                                                                                                                                      |
+| **Evaluation method** | A function that scores experiment results: a managed evaluator attached via a [rule](#evaluators-and-rules) ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision model](/docs/evaluation/evaluation-methods/decision-models), or [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators)), or a check run in your own code via [SDK](/docs/evaluation/experiments/experiments-via-sdk) or [API](/docs/evaluation/evaluation-methods/scores-via-sdk). |
+| **Score**             | The output of an evaluation. See [Scores](#scores) for the available data types and details.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Experiment run**    | A single execution of your task against all items in a dataset, producing traced outputs and scores.                                                                                                                                                                                                                                                                                                                                                                                           |
+
+See the [experiments data model](/docs/evaluation/experiments/data-model) for these objects.
+
+### How these work together
+
+When you run an experiment on a **dataset**, each **dataset item** is passed to the **task** you defined (for example, an LLM call, agent workflow, or prompt in your application). The task produces an output for each dataset item. This execution is an **experiment run**, and the resulting collection of outputs linked to dataset items are the **experiment results**.
+
+To score these experiment results, [evaluation methods](#evaluation-methods) take in the dataset item and the output produced by the task, and produce [scores](#scores) based on criteria you define, either in your experiment runner via the SDK or automatically in Langfuse via [evaluators and rules](#evaluators-and-rules). Together, those scores show how your application performs across all test cases.
 
 <Frame fullWidth>
   ![Experiments flow](/images/docs/evaluation/experiments-flow.jpg)
 </Frame>
 
-Compare experiment runs side by side to spot improvements and individual regressions before shipping; see [Compare experiments](/docs/evaluation/experiments/compare-experiments) and the [experiments data model](/docs/evaluation/experiments/data-model).
+You can [compare experiment runs](/docs/evaluation/experiments/compare-experiments) to see whether a new prompt or application version improves scores, or identify specific inputs where your application struggles, before deploying to production. See the [experiments data model](/docs/evaluation/experiments/data-model) for how these objects link together under the hood.
 
 ### Ways to run experiments [#ways-to-run-experiments]
 
 | Path                                                                                        | Execution      | Data source                    | Use when                                                                                                                        |
 | ------------------------------------------------------------------------------------------- | -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk)                     | Local or CI/CD | Langfuse dataset or local data | Testing full application or agent code in Python or JS/TS, including [CI gates](/docs/evaluation/experiments/experiments-ci-cd) |
-| [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui)                       | Langfuse       | Langfuse dataset               | Iterating on [Prompt Management](/docs/prompt-management/overview) prompts and models without code                              |
 | [Experiments via OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry) | Local or CI/CD | Langfuse dataset or local data | Grouping OpenTelemetry spans into experiments from other languages or custom pipelines                                          |
+| [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui)                       | Langfuse       | Langfuse dataset               | Iterating on [Prompt Management](/docs/prompt-management/overview) prompts and models without code                              |
+
+## Monitor evaluator results [#monitor-evaluator-results]
+
+Across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), track scores over time in [Score Analytics](/docs/evaluation/scores/score-analytics) or [custom dashboards](/docs/metrics/features/custom-dashboards), and compare runs in [Compare experiments](/docs/evaluation/experiments/compare-experiments).
+
+To get notified when scores or evaluator spend cross a threshold, open an evaluator and click **Add alert** (or click **Add alert** on the **Evaluators** page to watch combined evaluator spend):
+
+- **Score threshold:** Defaults to the 1-day average for numeric and boolean outputs, or 1-day count for categorical outputs (for code evaluators, uses the first non-text score output).
+- **Cost threshold:** Tracks spend for an individual LLM-as-a-Judge evaluator or across all evaluators.
+
+Evaluator test runs are excluded automatically. See [Alerts](/docs/observability/features/alerts#alert-setup) for notification channels and configuration.
