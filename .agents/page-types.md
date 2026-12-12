@@ -6,7 +6,7 @@
 2. a visual + any link to a demo if relevant
 3. Getting Started section that links to typical things users to first to get started with this product area
 
-Leave anything that doesn't help the reader see that value, such as request formats, credentials, limitations, availability, pricing, and lists of next steps, to deeper pages. Every thing on this page really needs to earn its place.
+Leave anything that doesn't help the reader see that value, such as request formats, credentials, limitations, availability, pricing, and lists of next steps, to deeper pages. Every thing on this page really needs to earn its place: keep it to at most five value points, each followed by one short sentence that links to the feature pages.
 
 ## Concepts page structure + content [#concepts-pages]
 
@@ -55,7 +55,7 @@ When the tool already has an integration page for another Langfuse product area,
 - Title: describe what the user can now do, not an abstract concept. "Filter Observations by Tool Calls" > "Simplify for Scale". Never use the "Feature Name: Rephrasing of Feature Name" format (e.g., "Code-Based Evaluators: Deterministic Evaluation Without LLM Calls"). Keep titles short and punchy — e.g., "Code as a Judge" or "Code-Based Evaluators".
 - Lead with what's now possible, not what was missing before. Frame positively — don't highlight past limitations of Langfuse. Weave the value naturally into the intro, not in a "Why This Matters" section buried later.
 - A changelog entry can be updated to record that something was retired. Do not copy that history onto a docs or integration page unless readers of that page would otherwise follow a dead path.
-- For new features, follow the intro immediately with 2-3 concrete use cases, not in a separate section. For additions to existing features, such as a new provider or endpoint, use cases are optional. A one-sentence entry that restates the title and links to docs is incomplete.
+- When a new feature's uses aren't clear from the intro, follow it immediately with 2-3 concrete use cases, not in a separate section. Otherwise use cases are optional, and a short entry that links to the docs is fine.
 - Keep it concise — every sentence should add new information. Don't repeat what was already said.
 - Do not reproduce durable conceptual breakdowns, schema inventories, or general how-it-works explanations. Link to evergreen docs instead.
 - Use visuals (screenshots, `.mp4` videos) for UI changes, interleaved with text. Flag UI-change entries that have no screenshot or video. Frontmatter `ogImage` or `ogVideo` counts only when `showOgInHeader` is not `false`. When that flag is `false`, the visual has to be in the body. Do not invent a visual.
