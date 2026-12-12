@@ -108,7 +108,7 @@ export const FeatureOverview = () => {
               {platformFeature.items.map((item, itemIndex) => (
                 <li key={itemIndex} className="flex items-start gap-2">
                   <span
-                    className="w-0.75 h-0.75 shrink-0 bg-text-tertiary"
+                    className="w-0.75 h-0.75 shrink-0 bg-text-tertiary mt-2 lg:mt-1.5"
                     aria-hidden
                   />
                   <Text size="s">{item}</Text>
