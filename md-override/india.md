@@ -101,8 +101,8 @@ Trace every model call, tool invocation, and multi-step agent run in one place.
 
 Test before release, monitor live traffic, and version prompts safely.
 
-- **[Offline experiments and CI gates](/docs/evaluation/get-started/offline):** Build datasets from production traces, compare prompt and model variants against baselines, and block regressions in CI.
-- **[Online LLM-as-a-Judge & code evals](/docs/evaluation/get-started/online):** Score production traffic continuously with managed evaluators, custom Python or TypeScript evaluators, and threshold alerts.
+- **[Offline experiments and CI gates](/docs/evaluation/get-started/evaluate-experiments):** Build datasets from production traces, compare prompt and model variants against baselines, and block regressions in CI.
+- **[Online LLM-as-a-Judge & code evals](/docs/evaluation/get-started/evaluate-production-traffic):** Score production traffic continuously with managed evaluators, custom Python or TypeScript evaluators, and threshold alerts.
 - **[Prompt and skill management](/docs/prompt-and-skill-management/overview):** Version prompts and agent skills with staging and production labels, low-latency SDK caching, and instant rollback.
 - **[Human annotation queues](/docs/evaluation/evaluation-methods/annotation-queues):** Route edge cases to domain experts, capture corrected outputs, and measure agreement between human labels and LLM judges.
 

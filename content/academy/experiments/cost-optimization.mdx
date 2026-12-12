@@ -74,7 +74,7 @@ Agentic features can be very powerful, but the cost of running them is higher, a
 While it can be tempting, investing heavily in optimizing for cost should probably not be the first thing you do. There are 2 prerequisites for systematically optimizing cost of your agent:
 
 - you are happy with the output quality of your agent
-- you have a clear set of criteria to judge the output quality, in the form of [offline evals](/academy/evaluate/writing-evaluators#online-or-offline)
+- you have a clear set of criteria to judge the output quality, in the form of [evaluators for experiments](/academy/evaluate/writing-evaluators#online-or-offline)
 
 The reason for this is that you will, in a way, be reducing resources/capacity of your agent, and you need to measure whether doing this has an impact on output quality. **This means you will start with a larger, more expensive model** so you can see what good looks like first.
 
@@ -92,7 +92,7 @@ Are your traces structured to do cost optimization well? See [Appendix: Preparin
 
 ### The cost optimization process
 
-We talk a lot about the [AI engineering loop](/academy/ai-engineering-loop). The cost optimization process essentially is an application of this loop, heavily focused on trying cost improvements and running offline experiments on it.
+We talk a lot about the [AI engineering loop](/academy/ai-engineering-loop). The cost optimization process essentially is an application of this loop, heavily focused on trying cost improvements and evaluating experiments on it.
 
 <CostOptimizationLoopDiagram />
 

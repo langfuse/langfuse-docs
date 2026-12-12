@@ -10,24 +10,24 @@ This page digs into the different concepts of evaluations, and what's available 
 
 If you are still deciding _what_ to measure, [Choosing what to evaluate in the Langfuse Academy](/academy/evaluate/choosing-what-to-evaluate) works through how to turn observed failures into a small set of metrics, and [Writing good evaluators](/academy/evaluate/writing-evaluators) covers how to make those checks trustworthy.
 
-## The Evaluation Loop
+## The Evaluation Loop [#the-evaluation-loop]
 
 LLM applications often have a constant [loop of testing and monitoring](/academy/ai-engineering-loop).
 
-**[Offline evaluation](/academy/evaluate)** lets you test your application against a fixed dataset before you deploy. You run your new prompt or model against test cases, review the [scores](#scores), iterate until the results look good, then deploy your changes. In Langfuse, you can do that by running [Experiments](/docs/evaluation/core-concepts#experiments).
+**[Evaluating experiments](/academy/evaluate)** (also called _offline evaluation_) lets you test your application against a fixed dataset before you deploy. You run your new prompt or model against test cases, review the [scores](#scores), iterate until the results look good, then deploy your changes. See [Evaluating experiments](#experiments).
 
-**[Online evaluation](/academy/monitoring)** scores live traces to catch issues in real traffic. When you find edge cases your dataset didn't cover, you add them back to your dataset so future experiments will catch them.
+**[Evaluating production traffic](/academy/monitoring)** (also called _online evaluation_) scores traces in production to catch issues in real traffic. When you find edge cases your dataset didn't cover, you add them back to your dataset so future experiments will catch them.
 
 <LoopDiagram />
 
 > **Here's an example workflow** for building a customer support chatbot
 >
 > 1. You update your prompt to make responses less formal.
-> 2. Before deploying, you run an **experiment**: test the new prompt against your dataset of customer questions **(offline evaluation)**.
+> 2. Before deploying, you **evaluate an experiment**: test the new prompt against your dataset of customer questions.
 > 3. You review the scores and outputs. The tone improved, but responses are longer and some miss important links.
 > 4. You refine the prompt and run the experiment again.
 > 5. The results look good now. You deploy the new prompt to production.
-> 6. You monitor with **online evaluation** to catch any new edge cases.
+> 6. You **evaluate production traffic** to catch any new edge cases.
 > 7. You notice that a customer asked a question in French, but the bot responded in English.
 > 8. You add this French query to your dataset so future experiments will catch this issue.
 > 9. You update your prompt to support French responses and run another experiment.
@@ -59,18 +59,20 @@ When setting up new evaluation methods, you can use [Score Analytics](/docs/eval
 
 <EvaluationTargetsTree />
 
-An evaluator scores live production data, or an experiment that runs your application on a [dataset](/docs/evaluation/experiments/datasets) before you ship a change. For either, the scope decides what one score covers:
+An evaluator can [evaluate production traffic](#evaluating-production-traffic), or [evaluate experiments](#experiments) that run your application on a [dataset](/docs/evaluation/experiments/datasets) before you ship a change. For either, the scope decides what one score covers:
 
 - **Trace** scores a whole trace, using its [trace messages](/docs/observability/features/messages).
 - **Observation** scores one operation, such as an LLM call or a retrieval, using its input, output, metadata, and tool calls.
 
-Most teams run experiments while developing and score live data in production. Choose **Observations** or **Traces** when you test the evaluator. The rule you attach uses the same scope.
+Most teams evaluate experiments while developing and evaluate production traffic once deployed. Choose **Observations** or **Traces** when you test the evaluator. The rule you attach uses the same scope.
 
-## Online evaluation [#online-evaluation]
+## Evaluating production traffic [#evaluating-production-traffic]
 
-For online evaluation, create a rule to match incoming production observations or traces. The rule triggers its attached evaluators, which score the matching data. This helps you catch issues in real traffic.
+<span id="online-evaluation" />
 
-Follow [Evaluate Production Traffic](/docs/evaluation/get-started/online) to create an evaluator and attach a rule in the UI.
+To evaluate production traffic, create a rule to match incoming observations or traces. The rule triggers its attached evaluators, which score the matching data. This helps you catch issues in real traffic.
+
+Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI.
 
 ### Evaluators and rules [#evaluators-and-rules]
 
@@ -89,13 +91,13 @@ Evaluators define how Langfuse scores data. Rules define which incoming observat
       <td>
         <ul>
           <li>
+            [Evaluating production traffic](#evaluating-production-traffic): attach it to a rule to score incoming observations or traces.
+          </li>
+          <li>
+            [Evaluating experiments](/docs/evaluation/experiments/experiments-via-ui): score experiment runs.
+          </li>
+          <li>
             [Batch evaluation](#batch-evaluation): score selected historical observations.
-          </li>
-          <li>
-            [Online evaluation](#online-evaluation): attach it to a rule to score incoming production observations or traces.
-          </li>
-          <li>
-            [Prompt experiments](/docs/evaluation/experiments/experiments-via-ui): score experiment runs.
           </li>
         </ul>
       </td>
@@ -146,9 +148,11 @@ To use an LLM-as-a-Judge evaluator for batch evaluation, enable the [Langfuse v4
 
 The resulting scores are attached to the matching observations in each selected trace.
 
-## Experiments [#experiments]
+## Evaluating experiments [#experiments]
 
-An experiment runs your application against a dataset and evaluates the outputs. This is how you test changes before deploying to production.
+<span id="evaluating-experiments" />
+
+An experiment runs your application against a dataset and evaluates the outputs. This is how you test changes before deploying to production. Follow [Evaluate Experiments](/docs/evaluation/get-started/evaluate-experiments) to run your first experiment.
 
 ### Definitions
 

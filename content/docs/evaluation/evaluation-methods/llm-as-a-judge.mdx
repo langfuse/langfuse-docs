@@ -14,7 +14,7 @@ LLM-as-a-Judge is an evaluation methodology where an LLM is used to assess the q
 
 This approach has become one of the most popular methods for evaluating LLM applications because it combines the nuance of human judgment with the scalability of automated evaluation.
 
-To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
+To evaluate production traffic with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-llmaaj-setup.mp4"
@@ -126,7 +126,7 @@ After saving, you can:
 
 </Steps>
 
-✨ Done! You have created an evaluator, tested it on sample data, and can run it online with a rule.
+✨ Done! You have created an evaluator, tested it on sample data, and can run it on production traffic with a rule.
 
 <Callout type="info">
   Need deterministic custom logic? Use [code
@@ -328,7 +328,7 @@ Langfuse does not provide a requests-per-minute limit or a time-of-day execution
 1. On the **Evaluators** page, open the evaluator's actions menu and choose **View executions**. You can also filter the Traces table to the environment `langfuse-llm-as-a-judge`. Adjust the time range to include the failed attempts.
 2. Inspect executions with errors and open their traces to read the provider error and rendered prompt. A failed attempt may still have a scheduled retry; check whether the evaluation is **Delayed** or has reached terminal **Error** before rerunning it.
 3. Identify the original application data from the execution trace's `target_trace_id` and, for observation-level evaluation, `target_observation_id` metadata. Resolve the provider quota or configuration problem first.
-4. Open the evaluator and check for a blocked status or banner. After fixing the provider problem, **reactivate** the evaluator if it was paused so it can resume scoring live traffic. See [LLM connection troubleshooting](/faq/all/observation-eval-not-executing#llm-connection).
+4. Open the evaluator and check for a blocked status or banner. After fixing the provider problem, **reactivate** the evaluator if it was paused so it can resume evaluating production traffic. See [LLM connection troubleshooting](/faq/all/observation-eval-not-executing#llm-connection).
 5. Return to the original application traces in the Traces table, select the affected rows, and choose **Actions → Evaluate**. Select the evaluator to run a new [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) on those observations. For a broader historical backfill, use [Also run on past observations](/docs/evaluation/core-concepts#backfill-evaluator-scores).
 
 <Callout type="info">

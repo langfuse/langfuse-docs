@@ -65,12 +65,12 @@ We'll first touch upon inputs, outputs, and which evaluator to choose. Then we'l
 
 Evaluators come in different kinds, each with its own pros and cons. For most evaluation tasks, there is one clear right choice.
 
-### Offline vs online [#online-or-offline]
+### Evaluating experiments vs production traffic [#online-or-offline]
 
-An evaluator can run in two places, and the purpose is different in each:
+An evaluator can run in two places (also called offline and online evaluation), and the purpose is different in each:
 
-- **Offline, on experiments.** You run a new version of your application on a dataset, and the evaluator measures your metric on the outputs. The score exists to compare: is the new version better than the current one? This is the [experiments](/academy/experiments) loop.
-- **Online, on production traffic.** The evaluator scores live traces as they come in. There is no comparison here, the score exists to watch the trend over time. This is part of [monitoring](/academy/monitoring).
+- **Evaluating experiments.** You run a new version of your application on a dataset, and the evaluator measures your metric on the outputs. The score exists to compare: is the new version better than the current one? This is the [experiments](/academy/experiments) loop.
+- **Evaluating production traffic.** The evaluator scores traces in production as they come in. There is no comparison here, the score exists to watch the trend over time. This is part of [monitoring](/academy/monitoring).
 
 The two are not exclusive. You can measure the same metric in your experiments during development and on production traffic.
 
