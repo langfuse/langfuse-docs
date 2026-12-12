@@ -1,0 +1,127 @@
+---
+title: "Running an LLM over every trace: how we built Topics"
+date: 2026/12/11
+description: "What it took to run an open-source, bring-your-own-model LLM pipeline over every trace at 100% sampling: knowing when a trace is done, batching ClickHouse reads, building a shared transcript, and what it costs."
+tag: engineering
+author: Lysander
+highlight: true
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { TopicsArchitectureDiagram } from "@/components/TopicsArchitectureDiagram";
+import { TopicsIdleWindowDiagram } from "@/components/blog/TopicsIdleWindowDiagram";
+import { TopicsTranscriptDedupDiagram } from "@/components/blog/TopicsTranscriptDedupDiagram";
+import { TopicsClickHouseBatchingDiagram } from "@/components/blog/TopicsClickHouseBatchingDiagram";
+import { TopicsCostBreakdownDiagram } from "@/components/blog/TopicsCostBreakdownDiagram";
+
+<BlogHeader
+  title="Running an LLM over every trace: how we built Topics"
+  description="What it took to run an open-source, bring-your-own-model LLM pipeline over every trace at 100% sampling: knowing when a trace is done, batching ClickHouse reads, building a shared transcript, and what it costs."
+  authors={["lysanderkiesel"]}
+  date="December 11, 2026"
+/>
+
+{/* Draft review before un-drafting: confirm final publish date, slug, co-authors, and cross-link to Post 2; optionally verify trace duration p99 (3 to 5 min) on a second day beyond Dec 3; fold in Rust vs. Node/TS benchmark numbers. */}
+
+In late November, we [launched Topics](/blog/introducing-topics) in public beta. [Topics](/docs/observability/features/topics) summarizes your production traces across four facets (Intent, Sentiment, Outcome and Issues), embeds the summaries, and clusters them into a map so you can see how your agent is used and where it breaks before you know what to evaluate.
+
+The method comes from [Clio](https://arxiv.org/abs/2412.13678), which Anthropic published in 2024: summarize each conversation, embed the summaries, cluster them, and let a model name the clusters.
+
+Clustering is still hard. Density-based clustering is non-deterministic, 2D projections flip between runs, and different workloads suit different algorithms. We are still improving that part. What shaped our architecture was a simple split between two-way doors and one-way doors. Once you have good summaries and embeddings, you can swap clustering algorithms or tune parameters later. You cannot cheaply reprocess tens of millions of traces if the front half of the pipeline is wrong.
+
+So most of our engineering went into the problem the paper does not have to answer: running an LLM pipeline over every trace of an observability platform, as spans arrive, without slowing down ingestion or hurting ClickHouse. We set two constraints early. Running Topics on 100% of traffic or on 1% had to be a budget decision, not a pipeline limit, tested at tens of millions of traces a day. And it had to be open source and self-hostable from day one. We considered hosting or training our own models and decided against it. You run Topics on your own LLM connections, so the bottleneck should be your provider's rate limits, not Langfuse.
+
+<TopicsArchitectureDiagram />
+
+This post walks through the pipeline in order: what we built, what surprised us, and the trade-offs we accepted along the way.
+
+## When is a trace done?
+
+A trace has no end signal. An agent might send spans for two seconds or twenty minutes, and nothing in OpenTelemetry tells you the last span has arrived. Even if we invented a custom completion event in Langfuse, many workflows still would not know when to fire it. Think of an agent paused for human approval: does that approval land in the same trace, or start the next one?
+
+Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes since the last observation, configurable per project from 1 to 60 minutes. In production, p99 trace duration sits around three to five minutes depending on region, so a five-minute idle window covers almost all traces without holding everything for the p99.9 tail. If a late span arrives afterward, it [reopens the trace](https://github.com/langfuse/langfuse/pull/18602), and the next read covers the whole trace again.
+
+<TopicsIdleWindowDiagram />
+
+We make the admission decision during ingestion, while each span is already in memory: does it match a Topics rule, and is its trace sampled? Sampling hashes the trace ID, so every worker gives the same answer for every span of a trace without coordinating.
+
+For each admitted trace, Redis holds three small entries per shard and no span payloads:
+
+```text
+{trace-dispatch:<shard>:<suffix>}:b:<trace hash>   earliest and latest span start, byte estimate
+{trace-dispatch:<shard>:<suffix>}:pending          hash: revision, matched rule IDs, failure count
+{trace-dispatch:<shard>:<suffix>}:due              sorted set, score = arrival time + idle interval
+```
+
+Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. In our all-traffic rollout, tracking itself was cheap: roughly 200 to 250 bytes per tracked trace and 2.5 to 3.5 ms at median per ingestion batch, with zero lost or double-dispatched traces.
+
+The bottleneck was the dispatcher, not tracking. A single dispatcher wakes up every 60 seconds to collect due traces and pack batches. At 100% sampling, runs stretched to several minutes and a backlog built up. Batching Redis commands inside Lua cut internal commands on a large run from 1.33 million to 88,000, but Redis CPU barely moved because per-call overhead dominated. What actually dropped Redis CPU by about 20% was changing the key layout in [PR #19554](https://github.com/langfuse/langfuse/pull/19554): one key per trace with a native TTL, and CRC16-balanced hash-tag suffixes so the 16 shards spread evenly across cluster primaries instead of one primary taking half of all calls.
+
+The trade-off is latency. A trace reaches its topic no sooner than the idle window plus one dispatcher cycle, and long-paused traces can be summarized again if late spans arrive. For a map that updates daily, that is a fair price for a rule that works with every framework.
+
+## Reading ClickHouse without hurting it
+
+A finished trace has to be read back from ClickHouse, and one query per trace breaks down under concurrent load. Instead, the dispatcher packs roughly 100 to 150 due traces into batches whose rows sit close together in ClickHouse's granules by project and time, even across projects. In an early local benchmark, reading 240 traces from 240 projects took 240 queries, 1,149 ms and 1,127 MB read; packed into four batches, it took 54 ms and 49.5 MB.
+
+<TopicsClickHouseBatchingDiagram />
+
+Getting batching right in production took several rounds. Four things mattered:
+
+- Bytes predict failures, row counts do not. We first capped batches by trace count, and a few traces carrying hundreds of megabytes failed on every retry. Batches are now [bounded by estimated byte weight](https://github.com/langfuse/langfuse/pull/18296) (64 MiB per batch), and traces above 50 MiB are logged and excluded.
+- Exact filtering is not pruning. We use `arrayExists` over the batch's traces to select exact rows, but ClickHouse cannot use it to skip granules. Only plain comparisons on `project_id` and `start_time` prune, so those bounds have to stay tight.
+- One bad timestamp can fail a hundred healthy traces. Some SDKs send spans with start time `0`, stored as `1970-01-01`. One such trace stretched its batch's time window back to 1970, making ClickHouse scan the entire project history until it timed out. In a two-hour test over all production traffic, 0.2% to 0.7% of dispatch jobs hit a ClickHouse timeout; traces with a 1970 start time explained roughly 97% of them in one region and two-thirds in the other before we [excluded traces older than a year](https://github.com/langfuse/langfuse/pull/20047) before batching.
+- Some database errors are your own worker. Reads failed with an "aborted" error, and we blamed ClickHouse first. The worker was pausing socket reads while busy with downstream work until the connection idled out. [Draining the stream into a bounded buffer](https://github.com/langfuse/langfuse/pull/18339) fixed it.
+
+The trade-off is shared fate: when a batched read fails, every trace in it fails. We limit the damage by excluding oversized and bad-timestamp traces up front, and by sending traces that fail later back to Redis individually with exponential backoff.
+
+## One transcript, read once
+
+Because every generation in an agent loop resends the prior conversation, a 30-step trace repeats the first prompt 30 times across 30 distinct observation events. As batch rows stream out of ClickHouse, we deduplicate at the message-part level and build one canonical transcript per trace: messages in order, each part once, with tool calls, tool results and errors attached. On one long agent trace in our test set, that cut raw JSON from 472,000 tokens down to 55,000.
+
+<TopicsTranscriptDedupDiagram />
+
+We write that transcript to S3 once per trace revision, and everything downstream reads from there. If a model call hits a rate limit and retries, ClickHouse never sees it.
+
+Solving this once paid off beyond Topics. The same transcript powers the message view in Trace View, the session view, and whole-trace evaluations. One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to over 90%.
+
+The trade-off is a hard size cap: rendered transcripts over [800,000 characters](https://github.com/langfuse/langfuse/pull/21848) are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
+
+## What it costs, for customers and for us
+
+On your model bill, keeping 100% sampling affordable came down to three choices.
+
+First, we summarize all active facets in one LLM call per trace instead of one call per facet. Standard LLM-as-a-judge advice is to split criteria across separate calls so one dimension does not contaminate another. We tested both. Even with prompt caching on the trace prefix, separate calls pay roughly a 25% cache-write premium on the first call plus 10% for each cached read after that, putting four facets around 155% to 165% of a single call and rising further as custom facets are added. [Bundling all facets into one call](https://github.com/langfuse/langfuse/pull/18013) took 146 calls on a test set down to 37 and cut input tokens by 73%. Naive bundling dropped Intent from 0.70 to 0.58 as outcomes leaked into intent, but explicit independence rules brought it to 0.83, matching or beating separate calls.
+
+Second, prompt caching decides the bill on typical traffic. Our fixed instruction prefix is about 2,800 tokens, while the median production transcript is around 700 tokens. Most of every request is identical. On Amazon Bedrock, caching [did the opposite at first](https://github.com/langfuse/langfuse/pull/18402): through the Converse API, calls recorded zero cache reads and billed 95% to 99% of input tokens as cache writes, which cost more than uncached input. Setting explicit cache breakpoints fixed it, and roughly nine in ten calls now read from cache.
+
+Third, token counts do not transfer across models. Across identical rendered Topics transcripts and prompts, Claude Haiku 5.5 billed about 1.6x as many prompt tokens as GPT-6 Luna across roughly 200 production traces, holding even above 8,000 tokens. That swing changes real-world cost comparisons beyond list price per million tokens, and an input budget sized in one tokenizer can still overflow another model's context window. Topics checks the budget before calling and skips oversized traces instead of silently truncating them into a confident summary of half a run.
+
+Across the first 2.6 million summarized traces in EU and US, real-world spend on our default small model (`gpt-6-luna`, used on 89% of traces) lined up closely with our target. The median trace in large projects costs $0.40 to $0.55 per 1,000 traces, while a tail of long multi-step traces pulls the volume-weighted average to $1.05. Because facet summaries are short, embeddings are roughly 1% of the bill, and topic naming is a rounding error.
+
+<TopicsCostBreakdownDiagram />
+
+The surprise on our side of the bill was not ClickHouse or Redis. When you run a bring-your-own-key pipeline over large agent traces at high volume, your biggest internal infrastructure cost is network transfer through NAT gateways and outbound egress to external LLM providers. You barely notice it at small volume, and you notice it immediately at tens of millions of traces. Next on our list: requesting base64-encoded embeddings instead of JSON floats, verifying response compression, and routing more provider traffic off NAT gateways.
+
+## From summaries to a stable map
+
+Each summary is embedded and stored in ClickHouse next to its text. Embeddings make up roughly 90% of a row, so precision drives storage cost. [Moving the column from `Float32` to `BFloat16`](https://github.com/langfuse/langfuse/pull/19513) cut 50,000 vectors from 294 MiB to 122 MiB with a worst-case cosine error of 0.0000023 and recall@10 of 0.999. The one side effect we did not expect: every existing topic got renamed once after the migration because recomputed centroids no longer matched the stored ones bit-for-bit.
+
+{/* Draft review: add Rust vs. Node/TS benchmark numbers here once the local benchmark completes. */}
+
+Live maps refit daily. UMAP reduces the last 30 days of embeddings to 10 dimensions and HDBSCAN clusters them. Both run in Rust through the native addon our worker already ships, inside a separate child process with no credentials and a two-minute timeout. That keeps Python out of the worker image, which keeps self-hosting simple.
+
+HDBSCAN only seeds the map. After a refit, each topic is stored as a centroid and a radius in the original embedding space. Incoming traces are assigned by comparing their embedding against those centroids, with no model call and no reclustering. Anything outside every radius stays unassigned rather than falling back to the nearest cluster, which would slowly turn every topic into a catch-all bucket.
+
+Just as important as clustering quality is topic continuity. If you run Topics over a month, you want to see that a new issue appeared yesterday after a deploy or disappeared a week ago; a map that reshuffles IDs and names every night destroys that signal. Instead of starting from scratch each night, refits carry existing topics forward under a [claim-and-retire rule](https://github.com/langfuse/langfuse/pull/21777) and pass neighboring summaries plus the previous name when naming new or shifted clusters, so steady topics stay steady while emerging ones still surface.
+
+The last piece to hit a memory wall was loading 30 days of summaries for a large project with a narrow filter. A single query ran out of memory. [PR #20169](https://github.com/langfuse/langfuse/pull/20169) split the read into stepped windows (7, 14 and 30 days) and two phases per step: load light keys first, then stream only matching payloads. On a sparse 30-day rule over 199M events, query time dropped from 55.1 seconds to 12.9 seconds and peak memory from 6.81 GiB to 2.36 GiB.
+
+Getting the pipeline to run at 100% sampling is only half the problem; the other half is making the summaries, model choices, and clusters accurate enough to trust. We unpack what we changed on prompt quality, small-model limits, clustering, and radius sizing in our follow-up post on Topics quality.
+
+## What's next
+
+Topics is live in public beta on [Langfuse Cloud](/cloud) and on self-hosted Langfuse v4 (`>=v4.86.0`). See the [Topics docs](/docs/observability/features/topics) for setup, self-hosting notes and model selection.
+
+Next on our list: dynamic transcript trimming so traces over 800,000 characters do not get skipped, extending the shared transcript pipeline to session-level topics, and custom user-defined facets.
+
+If one of these decisions gets in your way, tell us in the [feedback discussion](https://github.com/orgs/langfuse/discussions/20801). The code is open source in the [Langfuse repository](https://github.com/langfuse/langfuse), and if you enjoy working on systems problems like this, [we are hiring](/careers).
