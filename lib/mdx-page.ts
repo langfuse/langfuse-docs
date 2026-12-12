@@ -1,7 +1,17 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import { toIsoDate } from "@/lib/iso-date";
 import type { Metadata } from "next";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { buildCanonicalUrl, buildOgImageUrl, buildPageUrl } from "@/lib/og-url";
+import {
+  buildArticleJsonLd,
+  buildFaqPageJsonLd,
+  getPageDates,
+  markdownToPlainText,
+  resolveAuthors,
+  type ArticleSchemaType,
+} from "@/lib/structured-data";
 import type { ComponentType } from "react";
 
 type AnySource = {
@@ -97,6 +107,87 @@ function enrichOgTitle(
   return `${context} ${title}`;
 }
 
+const OG_ARTICLE_SECTIONS = new Set(["blog", "changelog"]);
+
+// Blog posts and customer stories render their byline and date from the
+// `<BlogHeader>` props in the MDX body, not from frontmatter, and the two
+// disagree on some pages. Reading the props keeps the schema and the visible
+// header on one source.
+const BLOG_HEADER_SECTIONS = new Set(["blog", "users"]);
+const blogHeaderCache = new Map<
+  string,
+  { authors?: string[]; date?: string }
+>();
+
+function readBlogHeaderProps(fullPath: string | undefined): {
+  authors?: string[];
+  date?: string;
+} {
+  if (!fullPath) return {};
+  const cached = blogHeaderCache.get(fullPath);
+  if (cached) return cached;
+
+  let props: { authors?: string[]; date?: string } = {};
+  try {
+    const header = readFileSync(fullPath, "utf8").match(
+      /<BlogHeader\b([\s\S]*?)\/>/,
+    )?.[1];
+    if (header) {
+      const authorList = header.match(/\bauthors=\{\s*\[([^\]]*)\]\s*\}/)?.[1];
+      props = {
+        authors: authorList
+          ? [...authorList.matchAll(/["']([^"']+)["']/g)].map((m) => m[1])
+          : undefined,
+        date: header.match(/\bdate=["']([^"']+)["']/)?.[1],
+      };
+    }
+  } catch {
+    // Unreadable source: fall back to frontmatter.
+  }
+  blogHeaderCache.set(fullPath, props);
+  return props;
+}
+
+/** Publication dates and credited authors shared by OG tags and JSON-LD. */
+function getArticleFacts(pageData: any, section: string) {
+  const header = BLOG_HEADER_SECTIONS.has(section)
+    ? readBlogHeaderProps(pageData.info?.fullPath)
+    : {};
+  return {
+    ...getPageDates({
+      date: toIsoDate(header.date) ? header.date : pageData.date,
+      lastModified: pageData.lastModified,
+    }),
+    authors: resolveAuthors(header.authors, pageData.author),
+  };
+}
+
+/** Canonical URL, title, and OG image shared by metadata and JSON-LD. */
+function resolvePageSeo(
+  page: { data: any },
+  section: string,
+  sectionTitle: string,
+  slug: string[],
+  canonicalFallback?: string | null,
+) {
+  const pageData = page.data;
+  const pagePath = `/${section}${slug.length > 0 ? `/${slug.join("/")}` : ""}`;
+  const canonicalUrl = buildCanonicalUrl(
+    pageData.canonical ?? canonicalFallback ?? pagePath,
+  );
+  const seoTitle: string = pageData.seoTitle || pageData.title;
+  const ogTitle = pageData.seoTitle
+    ? seoTitle
+    : enrichOgTitle(seoTitle, slug, sectionTitle);
+  const ogImage = buildOgImageUrl({
+    title: ogTitle,
+    description: pageData.description,
+    section: sectionTitle,
+    staticOgImage: pageData.ogImage,
+  });
+  return { pagePath, canonicalUrl, seoTitle, ogImage };
+}
+
 /**
  * Builds Next.js Metadata for a section page.
  *
@@ -126,20 +217,13 @@ export function buildSectionMetadata(
   },
 ): Metadata {
   const pageData = page.data;
-  const pagePath = `/${section}${slug.length > 0 ? `/${slug.join("/")}` : ""}`;
-  const canonicalUrl = buildCanonicalUrl(
-    pageData.canonical ?? opts?.canonicalFallback ?? pagePath,
+  const { pagePath, canonicalUrl, seoTitle, ogImage } = resolvePageSeo(
+    page,
+    section,
+    sectionTitle,
+    slug,
+    opts?.canonicalFallback,
   );
-  const seoTitle = pageData.seoTitle || page.data.title;
-  const ogTitle = pageData.seoTitle
-    ? seoTitle
-    : enrichOgTitle(seoTitle, slug, sectionTitle);
-  const ogImage = buildOgImageUrl({
-    title: ogTitle,
-    description: page.data.description,
-    section: sectionTitle,
-    staticOgImage: pageData.ogImage,
-  });
   const ogVideoUrl = pageData.ogVideo
     ? pageData.ogVideo.startsWith("http")
       ? pageData.ogVideo
@@ -174,14 +258,120 @@ export function buildSectionMetadata(
     },
     ...(pageData.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      type:
-        section === "blog" || section === "changelog" ? "article" : "website",
+      ...(OG_ARTICLE_SECTIONS.has(section)
+        ? {
+            type: "article" as const,
+            publishedTime: getArticleFacts(pageData, section).datePublished,
+            modifiedTime: getArticleFacts(pageData, section).dateModified,
+            authors: getArticleFacts(pageData, section).authors.map(
+              (a) => a.name,
+            ),
+          }
+        : { type: "website" as const }),
       images: [{ url: ogImage }],
       url: canonicalUrl,
       ...(ogVideoUrl ? { videos: [{ url: ogVideoUrl }] } : {}),
     },
     twitter: { images: [{ url: ogImage }] },
   };
+}
+
+// schema.org type per section. Blog posts and customer stories are dated
+// posts, docs-like sections are technical articles. Sections not listed here
+// (marketing pages, index listings) get no page-level JSON-LD.
+const ARTICLE_TYPE_BY_SECTION: Record<string, ArticleSchemaType> = {
+  blog: "BlogPosting",
+  users: "BlogPosting",
+  changelog: "Article",
+  handbook: "Article",
+  resources: "Article",
+  compare: "Article",
+  docs: "TechArticle",
+  "self-hosting": "TechArticle",
+  integrations: "TechArticle",
+  guides: "TechArticle",
+  security: "TechArticle",
+  academy: "TechArticle",
+  "academy/japan": "TechArticle",
+  workshop: "TechArticle",
+};
+
+// Sections whose folder index pages are listings rather than articles.
+const INDEX_ROOT_SECTIONS = new Set(["resources", "compare"]);
+
+/**
+ * Builds the page-level JSON-LD (Article, BlogPosting, TechArticle, or
+ * FAQPage) for a section page. Takes the same arguments as
+ * `buildSectionMetadata`, so the schema URL always matches the canonical.
+ * Returns null for pages that should not carry one: noindex pages, pages
+ * whose canonical is another URL, and sections without a schema type.
+ */
+export function buildSectionJsonLd(
+  page: { data: any; path?: string },
+  section: string,
+  sectionTitle: string,
+  slug: string[],
+  opts?: { canonicalFallback?: string | null },
+): Record<string, unknown> | null {
+  const pageData = page.data;
+  if (pageData.noindex) return null;
+
+  const { pagePath, canonicalUrl, seoTitle, ogImage } = resolvePageSeo(
+    page,
+    section,
+    sectionTitle,
+    slug,
+    opts?.canonicalFallback,
+  );
+  if (canonicalUrl !== buildCanonicalUrl(pagePath)) return null;
+
+  const { datePublished, dateModified, authors } = getArticleFacts(
+    pageData,
+    section,
+  );
+  // Japanese translations live under academy/japan or carry a `-jp` slug.
+  const inLanguage =
+    section === "academy/japan" || slug[slug.length - 1]?.endsWith("-jp")
+      ? "ja"
+      : "en";
+
+  if (section === "faq") {
+    if (slug.length !== 2 || slug[0] !== "all") return null;
+    const answer =
+      markdownToPlainText(
+        (pageData.structuredData?.contents ?? [])
+          .map((block: { content: string }) => block.content)
+          .join("\n\n"),
+      ) || pageData.description;
+    if (!answer) return null;
+    return buildFaqPageJsonLd({
+      url: canonicalUrl,
+      question: pageData.title,
+      answer,
+      dateModified,
+      inLanguage,
+    });
+  }
+
+  const type = ARTICLE_TYPE_BY_SECTION[section];
+  if (!type) return null;
+  if (
+    INDEX_ROOT_SECTIONS.has(section) &&
+    (slug.length === 0 || page.path?.endsWith("index.mdx"))
+  )
+    return null;
+
+  return buildArticleJsonLd({
+    type,
+    url: canonicalUrl,
+    headline: seoTitle,
+    description: pageData.description,
+    image: ogImage,
+    authors,
+    datePublished,
+    dateModified,
+    inLanguage,
+  });
 }
 
 /**

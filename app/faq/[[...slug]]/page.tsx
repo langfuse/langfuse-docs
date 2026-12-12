@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { faqSource } from "@/lib/source";
 import { DocsChromePage } from "@/components/DocsChromePage";
-import { buildSectionMetadata } from "@/lib/mdx-page";
+import { buildSectionJsonLd, buildSectionMetadata } from "@/lib/mdx-page";
 import { buildOgImageUrl, buildPageUrl } from "@/lib/og-url";
 import { DocsPage } from "fumadocs-ui/page";
 import { DocBodyChrome } from "@/components/DocBodyChrome";
@@ -31,7 +31,13 @@ export default async function FaqPage({ params }: PageProps) {
   const { slug = [] } = await params;
   const page = faqSource.getPage(slug);
 
-  if (page) return <DocsChromePage page={page} />;
+  if (page)
+    return (
+      <DocsChromePage
+        page={page}
+        jsonLd={buildSectionJsonLd(page, "faq", "FAQ", slug)}
+      />
+    );
 
   const tag = parseTagSlug(slug);
   if (tag) {

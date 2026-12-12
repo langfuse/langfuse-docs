@@ -3,7 +3,7 @@ import { DocsBody, DocsPage } from "fumadocs-ui/page";
 import { notFound, redirect } from "next/navigation";
 import { workshopSource } from "@/lib/source";
 import { DocsChromePage } from "@/components/DocsChromePage";
-import { buildSectionMetadata } from "@/lib/mdx-page";
+import { buildSectionJsonLd, buildSectionMetadata } from "@/lib/mdx-page";
 import { WORKSHOP_DEFAULT_CHAPTER } from "@/lib/workshop-config.js";
 
 type PageProps = {
@@ -53,7 +53,12 @@ export default async function WorkshopPage({ params }: PageProps) {
 
   const page = workshopSource.getPage(slug);
   if (!page) notFound();
-  return <DocsChromePage page={page} />;
+  return (
+    <DocsChromePage
+      page={page}
+      jsonLd={buildSectionJsonLd(page, "workshop", "Workshop", slug)}
+    />
+  );
 }
 
 export async function generateMetadata({
