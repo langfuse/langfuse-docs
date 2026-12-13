@@ -1,15 +1,12 @@
 ---
 title: Send your first request
-seoTitle: "Send your first request through the Langfuse AI Gateway (beta)"
+seoTitle: "Send your first request through the Langfuse AI Gateway"
 description: Create a personal gateway API key, connect your coding agent, SDK, or app to the Langfuse AI Gateway, and see your first trace.
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import { BookOpen } from "lucide-react";
 
 # Send your first request
-
-<AiGatewayBetaCallout />
 
 This page walks you through how to send your first request through the Gateway. If the gateway is not set up for your organization yet, ask an admin to follow [Set up the gateway](/docs/gateway/get-started/admin-setup) first.
 
@@ -52,10 +49,10 @@ Pick a model you can call. Its ID has the form `<connection>:<model>`, for examp
 
 <Tab>
 
-Go to **AI Gateway → Connections & Models → Models** and choose a connection in the **Connection** filter. The list shows each model's name without the connection prefix, the routes it supports, and whether it's enabled. Add the connection's name as the prefix when you call a model.
+Go to **AI Gateway → Connections & Models → Models** and choose a connection in the **Connection** filter. The list shows each model's name without the connection prefix, the routes it supports, and whether it's available to you. Add the connection's name as the prefix when you call a model.
 
 <Frame fullWidth>
-  ![Connections & Models page on the Models tab, filtered to one connection, listing model names with a copy button, their supported routes, and an Enabled switch per model](/images/docs/ai-gateway/models-list.png)
+  ![Connections & Models page on the Models tab for a non-admin member, filtered to one connection, listing model names with a copy button, their supported routes, an All and Available filter, and an Access indicator per model](/images/docs/ai-gateway/models-list.png)
 </Frame>
 
 <Callout type="info">

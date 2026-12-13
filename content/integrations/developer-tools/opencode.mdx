@@ -78,7 +78,7 @@ Create a credentials file at `~/.config/opencode/opencode-langfuse.json`:
 
 ```json
 {
-  "publicKey": "pk-lf-...",
+  "publicKey": "<your-project-id>",
   "secretKey": "sk-lf-...",
   "baseUrl": "https://cloud.langfuse.com",
   "environment": "development",
@@ -91,7 +91,7 @@ Only `publicKey` and `secretKey` are required. If `baseUrl` is omitted, the plug
 Alternatively, set your credentials with environment variables:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASEURL="https://cloud.langfuse.com"
 export LANGFUSE_ENVIRONMENT="development"
@@ -124,7 +124,7 @@ Open your Langfuse project to see the captured traces. The structure mirrors how
 
 | Variable               | Description                                                                                                                                                             | Required                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `LANGFUSE_PUBLIC_KEY`  | Your Langfuse public key (`pk-lf-...`)                                                                                                                                  | Yes                            |
+| `LANGFUSE_PUBLIC_KEY`  | Your Langfuse project ID                                                                                                                                                | Yes                            |
 | `LANGFUSE_SECRET_KEY`  | Your Langfuse secret key (`sk-lf-...`)                                                                                                                                  | Yes                            |
 | `LANGFUSE_BASEURL`     | Langfuse host. EU: `https://cloud.langfuse.com`, US: `https://us.cloud.langfuse.com`, Japan: `https://jp.cloud.langfuse.com`, HIPAA: `https://hipaa.cloud.langfuse.com` | No (defaults to EU)            |
 | `LANGFUSE_ENVIRONMENT` | Environment label for the traces (e.g. `production`)                                                                                                                    | No (defaults to `development`) |
@@ -137,7 +137,7 @@ Setting both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` makes the plugin us
 ### No traces appearing in Langfuse
 
 1. **The plugin isn't loaded.** Confirm `@langfuse/opencode-observability-plugin` is in the `plugins` array for OpenCode 2 or the `plugin` array for OpenCode 1.18.29 and newer, then restart OpenCode.
-2. **Credentials are missing.** Make sure `publicKey`/`secretKey` are set, either in `~/.config/opencode/opencode-langfuse.json` or via environment variables. Verify the public key starts with `pk-lf-`.
+2. **Credentials are missing.** Make sure `publicKey`/`secretKey` are set, either in `~/.config/opencode/opencode-langfuse.json` or via environment variables.
 3. **Region mismatch.** `baseUrl` (or `LANGFUSE_BASEURL`) must match the region your keys belong to.
 
 ### Authentication errors

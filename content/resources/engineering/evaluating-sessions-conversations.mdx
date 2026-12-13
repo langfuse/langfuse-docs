@@ -4,8 +4,6 @@ tags: [guide]
 description: "How to evaluate entire sessions in Langfuse rather than individual traces: session scores, LLM-as-a-judge on conversations, annotation, and SDK patterns."
 ---
 
-import { V4CutoverDate } from "@/components/V4CutoverDate";
-
 # How to evaluate sessions/conversations?
 
 This guide explains how to evaluate entire [sessions](/docs/observability/features/sessions) (such as conversations, threads, etc.), rather than just individual traces.
@@ -20,7 +18,7 @@ Scores in Langfuse can be assigned to traces, observations, or sessions (see the
 
 ## LLM-as-a-Judge evaluators [#llm-as-a-judge]
 
-[LLM-as-a-Judge evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge) can be applied to observations (recommended) or traces (legacy).
+[LLM-as-a-Judge evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge) can be applied to observations or traces.
 They cannot be applied directly to sessions, as Langfuse does not inherently know when a session has concluded.
 
 It is recommended to evaluate the conversation using an observation-level LLM-as-a-Judge evaluator. Target an observation that contains the complete conversation history, typically the root observation or the LLM call that receives the conversation history as input (i.e., conversation history or short-term memory). The evaluator only sees data on the observation it matches, so make sure your application writes the full history onto that observation.
@@ -32,4 +30,4 @@ You can either:
 
 In both cases, the score will be assigned to the matched observation.
 
-Trace-level LLM-as-a-Judge evaluators are legacy: on Langfuse Cloud they stop producing results at the v4 cutover on <V4CutoverDate />. On self-hosted, they will stop producing results once you run the v4 server in `events_only` mode. See the [upgrade guide](/faq/all/llm-as-a-judge-migration) for migrating them to observation-level evaluators.
+Alternatively, use a [trace evaluation](/docs/evaluation/core-concepts#evaluation-targets) when the trace's LLM calls receive the conversation history. It reads the trace's [messages](/docs/observability/features/messages), not other traces in the session, so no single observation needs to hold the full history.

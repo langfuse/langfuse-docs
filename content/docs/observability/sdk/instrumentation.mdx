@@ -597,7 +597,7 @@ await startActiveObservation("api-request", async () => {
 Trace input/output mirror whatever you set on the **root observation**, the first observation in your trace. To change the trace input or output, update the root observation.
 
 <Callout type="info">
-[LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators run on observations. If your evaluation payload differs from what your application returns, set the input/output of the observation you evaluate deliberately. Trace-level evaluators are deprecated; see the [LLM-as-a-Judge migration guide](/faq/all/llm-as-a-judge-migration).
+Observation [evaluators](/docs/evaluation/core-concepts#evaluation-targets) read the input/output of the observation they evaluate. If your evaluation payload differs from what your application returns, set the input/output of that observation deliberately.
 </Callout>
 
 <LangTabs items={["Python SDK", "JS/TS SDK"]}>

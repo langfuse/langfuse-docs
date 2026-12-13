@@ -56,7 +56,7 @@ Langfuse is an open-source example of this category. It captures traces of compl
 
 You monitor LLM outputs in production by attaching evaluation scores to live traces and then tracking, visualizing, and alerting on those scores, rather than reading individual outputs by hand. In Langfuse, four mechanisms work together:
 
-**1.** **Online evaluation** scores live production traffic automatically. An [LLM-as-a-Judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge) runs on incoming traces or observations and returns a numeric, categorical, or boolean score, for example a hallucination check that returns `true` or `false` per response.
+**1.** **Evaluating production traffic** (also called online evaluation) scores incoming traces or observations automatically. An [LLM-as-a-Judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge) runs on matching data and returns a numeric, categorical, or boolean score, for example a hallucination check that returns `true` or `false` per response.
 
 **2.** **User feedback** captures whether outputs actually helped users. Explicit signals like thumbs up/down, star ratings, and comments, or implicit signals like retries and accepted suggestions, are stored as [scores linked to traces](/docs/observability/features/user-feedback), so you can filter for poorly rated interactions and inspect the full context.
 

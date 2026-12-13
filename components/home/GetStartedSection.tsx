@@ -184,7 +184,10 @@ function NeedHelpFooter() {
 const QUICKSTART_LINKS = [
   { label: "Observability", href: "/docs/observability/get-started" },
   { label: "Prompt Management", href: "/docs/prompt-management/get-started" },
-  { label: "Evals", href: "/docs/evaluation/get-started/online" },
+  {
+    label: "Evals",
+    href: "/docs/evaluation/get-started/evaluate-production-traffic",
+  },
 ];
 
 function ManualTab() {

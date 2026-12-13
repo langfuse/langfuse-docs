@@ -1,12 +1,12 @@
 ---
-title: Integration - Amazon Bedrock AgentCore
+title: Amazon Bedrock AgentCore observability with Langfuse
 sidebarTitle: Amazon Bedrock AgentCore
 seoTitle: Open Source Observability for Amazon Bedrock AgentCore
 description: Learn how to integrate Langfuse with Amazon Bedrock AgentCore for comprehensive tracing, evaluation, and continuous improvement of your AI agents.
 logo: /images/integrations/amazon_agentcore_icon.svg
 ---
 
-# Integration: Amazon Bedrock AgentCore
+# Amazon Bedrock AgentCore observability with Langfuse
 
 > **What is Amazon Bedrock AgentCore?** [Amazon Bedrock AgentCore](https://aws.amazon.com/bedrock/agents/) is a managed service that enables you to build, deploy, and manage AI agents in production. It provides containerized agent runtimes that can execute complex workflows, use tools, and interact with external APIs while leveraging foundation models from Amazon Bedrock.
 
@@ -33,22 +33,16 @@ Configure your AWS and Langfuse credentials:
 
 ```python
 import os
-import base64
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");  # 🇪🇺 EU region (default)
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
-# Build Basic Auth header for OTEL
-langfuse_auth = base64.b64encode(
-    f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
-).decode()
-
 # Configure OpenTelemetry endpoint & headers
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = os.environ["LANGFUSE_BASE_URL"] + "/api/public/otel"
-os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Basic {langfuse_auth},x-langfuse-ingestion-version=4"
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Bearer {os.environ['LANGFUSE_SECRET_KEY']},langfuse-project-id={os.environ['LANGFUSE_PUBLIC_KEY']},x-langfuse-ingestion-version=4"
 ```
 
 **2.2 Configure AWS Credentials**
@@ -207,7 +201,7 @@ DISABLE_ADOT_OBSERVABILITY=true
 
 # Configure OTEL to export to Langfuse
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic $(echo -n 'pk-xxx:sk-xxx' | base64),x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 For other regions, replace the endpoint host accordingly: `https://us.cloud.langfuse.com/api/public/otel` (US), `https://jp.cloud.langfuse.com/api/public/otel` (Japan), or `https://hipaa.cloud.langfuse.com/api/public/otel` (HIPAA).
@@ -215,19 +209,12 @@ For other regions, replace the endpoint host accordingly: `https://us.cloud.lang
 Here's an example of how to launch an AgentCore runtime with the required environment variables:
 
 ```python
-import base64
-
-# Prepare auth header
-langfuse_auth = base64.b64encode(
-    f"{LANGFUSE_PUBLIC_KEY}:{LANGFUSE_SECRET_KEY}".encode()
-).decode()
-
 # Launch with required env vars
 launch_result = agentcore_runtime.launch(
     env_vars={
         "DISABLE_ADOT_OBSERVABILITY": "true",
         "OTEL_EXPORTER_OTLP_ENDPOINT": f"{LANGFUSE_BASE_URL}/api/public/otel",
-        "OTEL_EXPORTER_OTLP_HEADERS": f"Authorization=Basic {langfuse_auth},x-langfuse-ingestion-version=4",
+        "OTEL_EXPORTER_OTLP_HEADERS": f"Authorization=Bearer {LANGFUSE_SECRET_KEY},langfuse-project-id={LANGFUSE_PUBLIC_KEY},x-langfuse-ingestion-version=4",
     }
 )
 ```

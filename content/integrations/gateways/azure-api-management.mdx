@@ -29,7 +29,7 @@ Three parts make up the route:
 2. **APIM forwards the spans to Langfuse.** An [APIM API definition](https://learn.microsoft.com/en-us/azure/api-management/add-api-manually) accepts the OTLP/HTTP requests and a [policy](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-policies) forwards them to the Langfuse OTLP endpoint, attaching the Langfuse authentication header at the gateway with the [set-header policy](https://learn.microsoft.com/en-us/azure/api-management/set-header-policy).
 3. **Langfuse ingests the spans.** Spans that carry [GenAI semantic convention](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes (`gen_ai.*`) render as generations with model, token usage, and cost; surrounding spans nest around them as regular observations.
 
-The Langfuse-side contract is the same regardless of what forwards the spans: OTLP over HTTP with protobuf or JSON encoding (gRPC is not supported), sent to `/api/public/otel`, authenticated with Basic Auth built from your project API keys.
+The Langfuse-side contract is the same regardless of what forwards the spans: OTLP over HTTP with protobuf or JSON encoding (gRPC is not supported), sent to `/api/public/otel`, authenticated with a Bearer token and the `langfuse-project-id` header.
 
 ## Set up the route [#set-up]
 
@@ -38,22 +38,20 @@ The Langfuse-side contract is the same regardless of what forwards the spans: OT
 ### Set up Langfuse
 
 1. Sign up for [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting).
-2. Create a project and copy your API keys from the project settings.
+2. Create a project and copy your project ID and secret key from the project settings.
 
 ### Build the Langfuse endpoint configuration
 
-APIM needs two things to forward spans: the Langfuse OTLP endpoint as the backend URL, and the authentication header to attach on the way out.
+APIM needs two things to forward spans: the Langfuse OTLP endpoint as the backend URL, and the authentication headers to attach on the way out.
 
 ```bash
-# Build the Basic Auth string from your Langfuse project API keys
-AUTH_STRING="$(printf '%s' 'pk-lf-...:sk-lf-...' | base64 | tr -d '\n')"
-
 # Backend URL for the APIM API definition
 # https://cloud.langfuse.com/api/public/otel   # 🇪🇺 EU data region
 # https://us.cloud.langfuse.com/api/public/otel # 🇺🇸 US data region
 
-# Header to set in the APIM outbound policy
-# Authorization: Basic ${AUTH_STRING}
+# Headers to set in the APIM outbound policy
+# Authorization: Bearer sk-lf-...
+# langfuse-project-id: <your-project-id>
 # x-langfuse-ingestion-version: 4
 ```
 
@@ -61,7 +59,7 @@ Langfuse Cloud also offers Japan (`https://jp.cloud.langfuse.com`) and HIPAA (`h
 
 ### Expose the OTel endpoint in APIM
 
-Create an APIM API that accepts `POST` requests for the OTLP path and forwards them to the Langfuse [backend](https://learn.microsoft.com/en-us/azure/api-management/backends) URL, attaching the two headers above in the outbound policy via [set-header](https://learn.microsoft.com/en-us/azure/api-management/set-header-policy). Setting the Langfuse credentials at the gateway means services inside the network never hold Langfuse API keys.
+Create an APIM API that accepts `POST` requests for the OTLP path and forwards them to the Langfuse [backend](https://learn.microsoft.com/en-us/azure/api-management/backends) URL, attaching the headers above in the outbound policy via [set-header](https://learn.microsoft.com/en-us/azure/api-management/set-header-policy). Setting the Langfuse credentials at the gateway means services inside the network never hold Langfuse API keys.
 
 ### Point your services at the gateway
 
@@ -97,7 +95,7 @@ Open the [Traces view](https://cloud.langfuse.com/project/~/traces) in Langfuse.
 
 ### Authentication errors
 
-Verify that the Basic Auth string is the base64 encoding of `<public key>:<secret key>` with no trailing newline (the `printf ... | base64 | tr -d '\n'` command above handles this), that the APIM outbound policy actually attaches the header, and that the endpoint region matches the region your keys belong to.
+Verify that the APIM outbound policy actually attaches the headers, and that the endpoint region matches the region your keys belong to.
 
 ### Generations show no model, usage, or cost
 

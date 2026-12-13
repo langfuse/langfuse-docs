@@ -12,13 +12,13 @@ If you have feedback or ideas for new tools, please [share them on GitHub](https
 
 <Callout type="info">
 
-If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). This MCP server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
+If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). For [dashboard creation and maintenance](#dashboards), prefer MCP: it supports multi-query formulas, Markdown widgets, and the current widget schema through `getDashboardWidgetGuide`. This server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
 
 </Callout>
 
 <Callout type="info">
 
-This is the Langfuse MCP server, which needs the project's API keys. The [Langfuse docs MCP server](/docs/docs-mcp) is a separate public server for searching the documentation.
+This is the Langfuse MCP server, which needs a Langfuse API key. The [Langfuse docs MCP server](/docs/docs-mcp) is a separate public server for searching the documentation.
 
 </Callout>
 
@@ -30,7 +30,7 @@ The [MCP Reference](https://mcp.reference.langfuse.com) is the canonical source 
 
 ## Set up [#set-up]
 
-The Langfuse MCP server uses a stateless architecture where each API key is scoped to a specific project. Use the following configuration to connect to the MCP server:
+The Langfuse MCP server uses a stateless architecture. Use the following configuration to connect to the MCP server:
 
 <Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
 
@@ -38,7 +38,7 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 - Endpoint: `https://cloud.langfuse.com/api/public/mcp`
 - Transport: `streamableHttp`
-- Authentication: Basic Auth via authorization header
+- Authentication: Bearer token via authorization header
 
 </Tab>
 
@@ -46,7 +46,7 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 - Endpoint: `https://us.cloud.langfuse.com/api/public/mcp`
 - Transport: `streamableHttp`
-- Authentication: Basic Auth via authorization header
+- Authentication: Bearer token via authorization header
 
 </Tab>
 
@@ -54,7 +54,7 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 - Endpoint: `https://jp.cloud.langfuse.com/api/public/mcp`
 - Transport: `streamableHttp`
-- Authentication: Basic Auth via authorization header
+- Authentication: Bearer token via authorization header
 
 </Tab>
 
@@ -62,7 +62,7 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 - Endpoint: `https://hipaa.cloud.langfuse.com/api/public/mcp`
 - Transport: `streamableHttp`
-- Authentication: Basic Auth via authorization header
+- Authentication: Bearer token via authorization header
 
 </Tab>
 
@@ -70,7 +70,7 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 - Endpoint: `https://your-domain.com/api/public/mcp`
 - Transport: `streamableHttp`
-- Authentication: Basic Auth via authorization header
+- Authentication: Bearer token via authorization header
 - For reverse-proxy deployments, and when [Halo](/self-hosting/configuration/halo#langfuse-mcp)'s
   worker calls MCP via an internal Docker or Kubernetes hostname, make sure the
   public `Host` header is preserved, or set `LANGFUSE_MCP_ALLOWED_HOSTS` to a
@@ -85,13 +85,7 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 ### Get Authentication Header
 
-1. Navigate to your project settings and create or copy a **project-scoped API key**:
-   - Public Key: `pk-lf-...`
-   - Secret Key: `sk-lf-...`
-2. Encode the credentials to base64 format:
-   ```bash filename="your-base64-token"
-   echo -n "pk-lf-your-public-key:sk-lf-your-secret-key" | base64
-   ```
+Create or copy the secret key (`sk-lf-...`) of a project API key, or of an organization API key to work across all projects of the organization.
 
 ### Client Setup
 
@@ -99,32 +93,32 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 <Tab>
 
-1. Register the Langfuse MCP server with a single command, replace `{your-base64-token}` with your encoded credentials:
+1. Register the Langfuse MCP server with a single command, replace `{your-secret-key}` with your secret key:
 
-   ```bash filename="terminal" /{your-base64-token}/
+   ```bash filename="terminal" /{your-secret-key}/
    # Langfuse Cloud (EU)
    claude mcp add --transport http langfuse https://cloud.langfuse.com/api/public/mcp \
-       --header "Authorization: Basic {your-base64-token}"
+       --header "Authorization: Bearer {your-secret-key}"
 
    # Langfuse Cloud (US)
    claude mcp add --transport http langfuse https://us.cloud.langfuse.com/api/public/mcp \
-       --header "Authorization: Basic {your-base64-token}"
+       --header "Authorization: Bearer {your-secret-key}"
 
    # Langfuse Cloud (Japan)
    claude mcp add --transport http langfuse https://jp.cloud.langfuse.com/api/public/mcp \
-       --header "Authorization: Basic {your-base64-token}"
+       --header "Authorization: Bearer {your-secret-key}"
 
    # Langfuse Cloud (HIPAA)
    claude mcp add --transport http langfuse https://hipaa.cloud.langfuse.com/api/public/mcp \
-       --header "Authorization: Basic {your-base64-token}"
+       --header "Authorization: Bearer {your-secret-key}"
 
    # Self-Hosted (HTTPS required)
    claude mcp add --transport http langfuse https://your-domain.com/api/public/mcp \
-       --header "Authorization: Basic {your-base64-token}"
+       --header "Authorization: Bearer {your-secret-key}"
 
    # Local Development
    claude mcp add --transport http langfuse http://localhost:3000/api/public/mcp \
-       --header "Authorization: Basic {your-base64-token}"
+       --header "Authorization: Bearer {your-secret-key}"
    ```
 
 2. Verify the connection by asking Claude Code to `list all prompts in the project`. Claude Code should use the `listPrompts` tool to return the list of prompts.
@@ -133,52 +127,52 @@ The Langfuse MCP server uses a stateless architecture where each API key is scop
 
 <Tab>
 
-1. Add the Langfuse MCP server to `~/.codex/config.toml`, replace `{your-base64-token}` with your encoded credentials:
+1. Add the Langfuse MCP server to `~/.codex/config.toml`, replace `{your-secret-key}` with your secret key:
 
 <Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
 
 <Tab>
 
-```toml filename="~/.codex/config.toml" /{your-base64-token}/
+```toml filename="~/.codex/config.toml" /{your-secret-key}/
 [mcp_servers.langfuse]
 url = "https://cloud.langfuse.com/api/public/mcp"
-http_headers = { "Authorization" = "Basic {your-base64-token}" }
+http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 ```
 
 </Tab>
 <Tab>
 
-```toml filename="~/.codex/config.toml" /{your-base64-token}/
+```toml filename="~/.codex/config.toml" /{your-secret-key}/
 [mcp_servers.langfuse]
 url = "https://us.cloud.langfuse.com/api/public/mcp"
-http_headers = { "Authorization" = "Basic {your-base64-token}" }
+http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 ```
 
 </Tab>
 <Tab>
 
-```toml filename="~/.codex/config.toml" /{your-base64-token}/
+```toml filename="~/.codex/config.toml" /{your-secret-key}/
 [mcp_servers.langfuse]
 url = "https://jp.cloud.langfuse.com/api/public/mcp"
-http_headers = { "Authorization" = "Basic {your-base64-token}" }
+http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 ```
 
 </Tab>
 <Tab>
 
-```toml filename="~/.codex/config.toml" /{your-base64-token}/
+```toml filename="~/.codex/config.toml" /{your-secret-key}/
 [mcp_servers.langfuse]
 url = "https://hipaa.cloud.langfuse.com/api/public/mcp"
-http_headers = { "Authorization" = "Basic {your-base64-token}" }
+http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 ```
 
 </Tab>
 <Tab>
 
-```toml filename="~/.codex/config.toml" /{your-base64-token}/
+```toml filename="~/.codex/config.toml" /{your-secret-key}/
 [mcp_servers.langfuse]
 url = "https://your-domain.com/api/public/mcp"
-http_headers = { "Authorization" = "Basic {your-base64-token}" }
+http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 ```
 
 </Tab>
@@ -194,20 +188,20 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 1. Open Cursor Settings (`Cmd/Ctrl + Shift + J`)
 2. Navigate to **Tools & Integrations** tab
 3. Click **"Add Custom MCP"**
-4. Add your Langfuse MCP server configuration, replace `{your-base64-token}` with your encoded credentials:
+4. Add your Langfuse MCP server configuration, replace `{your-secret-key}` with your secret key:
 
 <Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
 
 <Tab>
 
-```json filename="mcp.json" /{your-base64-token}/
+```json filename="mcp.json" /{your-secret-key}/
 {
   "mcp": {
     "servers": {
       "langfuse": {
         "url": "https://cloud.langfuse.com/api/public/mcp",
         "headers": {
-          "Authorization": "Basic {your-base64-token}"
+          "Authorization": "Bearer {your-secret-key}"
         }
       }
     }
@@ -218,14 +212,14 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="mcp.json" /{your-base64-token}/
+```json filename="mcp.json" /{your-secret-key}/
 {
   "mcp": {
     "servers": {
       "langfuse": {
         "url": "https://us.cloud.langfuse.com/api/public/mcp",
         "headers": {
-          "Authorization": "Basic {your-base64-token}"
+          "Authorization": "Bearer {your-secret-key}"
         }
       }
     }
@@ -236,14 +230,14 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="mcp.json" /{your-base64-token}/
+```json filename="mcp.json" /{your-secret-key}/
 {
   "mcp": {
     "servers": {
       "langfuse": {
         "url": "https://jp.cloud.langfuse.com/api/public/mcp",
         "headers": {
-          "Authorization": "Basic {your-base64-token}"
+          "Authorization": "Bearer {your-secret-key}"
         }
       }
     }
@@ -254,14 +248,14 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="mcp.json" /{your-base64-token}/
+```json filename="mcp.json" /{your-secret-key}/
 {
   "mcp": {
     "servers": {
       "langfuse": {
         "url": "https://hipaa.cloud.langfuse.com/api/public/mcp",
         "headers": {
-          "Authorization": "Basic {your-base64-token}"
+          "Authorization": "Bearer {your-secret-key}"
         }
       }
     }
@@ -272,14 +266,14 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="mcp.json" /{your-base64-token}/
+```json filename="mcp.json" /{your-secret-key}/
 {
   "mcp": {
     "servers": {
       "langfuse": {
         "url": "https://your-domain.com/api/public/mcp",
         "headers": {
-          "Authorization": "Basic {your-base64-token}"
+          "Authorization": "Bearer {your-secret-key}"
         }
       }
     }
@@ -305,19 +299,19 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
    pi install npm:pi-mcp-adapter
    ```
 
-2. Add the Langfuse MCP server to `~/.pi/agent/mcp.json`, replace `{your-base64-token}` with your encoded credentials:
+2. Add the Langfuse MCP server to `~/.pi/agent/mcp.json`, replace `{your-secret-key}` with your secret key:
 
 <Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
 
 <Tab>
 
-```json filename="~/.pi/agent/mcp.json" /{your-base64-token}/
+```json filename="~/.pi/agent/mcp.json" /{your-secret-key}/
 {
   "mcpServers": {
     "langfuse": {
       "url": "https://cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer {your-secret-key}"
       }
     }
   }
@@ -327,13 +321,13 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="~/.pi/agent/mcp.json" /{your-base64-token}/
+```json filename="~/.pi/agent/mcp.json" /{your-secret-key}/
 {
   "mcpServers": {
     "langfuse": {
       "url": "https://us.cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer {your-secret-key}"
       }
     }
   }
@@ -343,13 +337,13 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="~/.pi/agent/mcp.json" /{your-base64-token}/
+```json filename="~/.pi/agent/mcp.json" /{your-secret-key}/
 {
   "mcpServers": {
     "langfuse": {
       "url": "https://jp.cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer {your-secret-key}"
       }
     }
   }
@@ -359,13 +353,13 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="~/.pi/agent/mcp.json" /{your-base64-token}/
+```json filename="~/.pi/agent/mcp.json" /{your-secret-key}/
 {
   "mcpServers": {
     "langfuse": {
       "url": "https://hipaa.cloud.langfuse.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer {your-secret-key}"
       }
     }
   }
@@ -375,13 +369,13 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 </Tab>
 <Tab>
 
-```json filename="~/.pi/agent/mcp.json" /{your-base64-token}/
+```json filename="~/.pi/agent/mcp.json" /{your-secret-key}/
 {
   "mcpServers": {
     "langfuse": {
       "url": "https://your-domain.com/api/public/mcp",
       "headers": {
-        "Authorization": "Basic {your-base64-token}"
+        "Authorization": "Bearer {your-secret-key}"
       }
     }
   }
@@ -398,8 +392,8 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 <Tab>
 
 - Transport: `streamableHttp`
-- Authentication: Basic Auth via authorization header
-  - `Authorization: Basic {your-base64-token}`
+- Authentication: Bearer token via authorization header
+  - `Authorization: Bearer {your-secret-key}`
 
 </Tab>
 </Tabs>
@@ -409,6 +403,20 @@ http_headers = { "Authorization" = "Basic {your-base64-token}" }
 ## Bundled skills [#bundled-skills]
 
 The MCP server bundles the official [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) (`langfuse`) and migration skill (`migrate-to-langfuse`) via the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`). Clients that support MCP skills, such as Claude Code 2.1.331 or later, discover and load them automatically once connected, and self-hosted deployments serve the skills matching their Langfuse version. If your client does not support MCP skills, [install the skill from GitHub](/docs/api-and-data-platform/features/agent-skill#install) instead.
+
+## Create and maintain dashboards [#dashboards]
+
+Use MCP to turn an investigation into a saved dashboard — with multi-query formulas like cost per trace or error rate and Markdown notes — or to keep an existing dashboard up to date when observation names, metadata, or tracing change. For fields that cannot be a breakdown, ask your agent to add and maintain one filtered series per value.
+
+The agent should start with `getDashboardWidgetGuide`. It returns the current definition schema, executable examples, and limits, including how to compare a small set of populations [when a breakdown is unsupported](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown). The authoring flow is:
+
+1. Discover the project's fields and actual values, then validate queries over the intended date range.
+2. Save each chart or Markdown widget with `saveDashboardWidget`, then place it with `addDashboardPlacement`.
+3. Read back the dashboard and widgets to verify what was saved. For edits, fetch the current widget and pass its `revision` as `expectedRevision` with the complete definition.
+
+All MCP widget writes use the current definition format. `renderWidget` can preview an unsaved definition or an existing widget; clients supporting [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) display the chart inline, while other clients receive a text result. Existing tabbed Home cards can be converted with `convertDashboardPlacement`; the guide explains the required selections and read path.
+
+External MCP tools use the project key's permissions and your client's approval controls. [Halo](/docs/api-and-data-platform/features/halo#approvals) adds approval inside Langfuse. See [Dashboard tools and APIs](/docs/metrics/features/custom-dashboards#manage-dashboards-via-api) for the distinction between MCP widget authoring and classic REST writes.
 
 ## Filter logical root observations [#logical-root-observations]
 

@@ -40,7 +40,7 @@ Sign up for [Langfuse Cloud](https://cloud.langfuse.com/) or [self-host Langfuse
 
 ```properties
 quarkus.langfuse.base-url=https://cloud.langfuse.com
-quarkus.langfuse.username=<your public key>
+quarkus.langfuse.username=<your-project-id>
 quarkus.langfuse.password=<your secret key>
 ```
 
@@ -62,8 +62,7 @@ That’s it. The `quarkus-langfuse` extension automatically configures:
 </Callout>
 
 <Callout type="info">
-  Learn more about [authentication via Basic
-  Auth](/docs/opentelemetry/get-started).
+  Learn more about [authentication](/docs/opentelemetry/get-started).
 </Callout>
 
 ## Step 3: Run a Test AI Operation
@@ -115,7 +114,7 @@ If you prefer not to use the `quarkus-langfuse` extension, you can configure the
 ```properties
 quarkus.otel.exporter.otlp.traces.protocol=http/protobuf
 quarkus.otel.exporter.otlp.endpoint=https://cloud.langfuse.com/api/public/otel
-quarkus.otel.exporter.otlp.headers=Authorization=Basic <base64 of public_key:secret_key>,x-langfuse-ingestion-version=4
+quarkus.otel.exporter.otlp.headers=Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4
 ```
 
 The [ingestion version header enables real-time ingestion](/integrations/native/opentelemetry#real-time-ingestion) in Langfuse v4.

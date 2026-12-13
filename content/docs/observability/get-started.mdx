@@ -342,7 +342,7 @@ Send OTLP spans straight to the Langfuse API from an OTEL SDK, a collector,
 or plain `curl`:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_HOST="https://cloud.langfuse.com" # EU region
 
@@ -351,7 +351,8 @@ SPAN_ID=$(openssl rand -hex 8)
 START=$(($(date +%s) * 1000000000))
 
 curl -X POST "$LANGFUSE_HOST/api/public/otel/v1/traces" \
-  -u "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  -H "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  -H "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   -H "Content-Type: application/json" \
   -H "x-langfuse-ingestion-version: 4" \
   --data-binary @- <<JSON

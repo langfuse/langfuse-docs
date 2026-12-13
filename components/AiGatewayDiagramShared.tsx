@@ -99,27 +99,6 @@ function ProviderCard() {
   );
 }
 
-export function AiGatewayOverviewMobile() {
-  return (
-    <>
-      <div className={styles.clients}>
-        <Card title="Coding agent" />
-        <Card title="AI application" />
-      </div>
-      <Connector label="Request / response" />
-      <LangfuseBoundary>
-        <Card title="AI gateway" highlight raised>
-          {gatewayBullets}
-        </Card>
-        <Connector label="Capture request data" dashed />
-        <TracingCard />
-      </LangfuseBoundary>
-      <Connector label="Request / response" />
-      <ProviderCard />
-    </>
-  );
-}
-
 export function AiGatewayArchitectureMobile() {
   return (
     <>

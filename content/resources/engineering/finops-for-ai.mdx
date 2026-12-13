@@ -1,6 +1,7 @@
 ---
 title: "FinOps for AI: attribute LLM spend to teams, cost centers, and features"
-description: "FinOps for AI in practice: measure LLM and coding agent spend, attribute it to teams, cost centers, and features, alert on spikes, and export it to your warehouse."
+seoTitle: "FinOps for AI: attribute LLM spend to teams and features"
+description: "FinOps for AI: measure LLM and coding agent spend, attribute it to teams, cost centers, and features, alert on spikes, and export it."
 tags: [guide]
 ---
 
@@ -78,7 +79,7 @@ Finance and data teams usually want AI spend next to revenue and headcount data.
 
 ## Reconciling with provider invoices [#reconcile]
 
-Langfuse cost is computed from tokens and prices, so small differences from your invoice are expected: negotiated discounts, credits, and pricing changes all live on the provider side. Treat the provider invoice as the total and Langfuse as the breakdown. If the two drift apart, check for models without a price definition, which show tokens but no cost, and for the [known gateway cost bugs](/faq/all/ai-gateway-known-limitations) during the beta.
+Langfuse cost is computed from tokens and prices, so small differences from your invoice are expected: negotiated discounts, credits, and pricing changes all live on the provider side. Treat the provider invoice as the total and Langfuse as the breakdown. If the two drift apart, check for models without a price definition, which show tokens but no cost, and for the [known gateway cost bugs](/faq/all/ai-gateway-known-limitations).
 
 For coding agents specifically, see [coding agent cost tracking](/resources/engineering/coding-agent-cost-tracking). For general cost reduction techniques, see [LLM cost management](/resources/engineering/llm-cost-management).
 
@@ -103,7 +104,7 @@ Issue gateway keys per team or service with a cost-center metadata field, and re
 <Details id="can-i-set-budgets">
 <Summary>Can I set a budget that stops spending?</Summary>
 
-Yes. The Langfuse AI Gateway rejects requests once a [budget](/docs/gateway/features/budgets) is reached. You can set them per gateway key, per user, and for the whole organization.
+Yes. The Langfuse AI Gateway rejects requests once a [budget](/docs/gateway/features/budgets) is reached. You can set them per gateway key, per user, per organization group, and for the whole organization.
 
 </Details>
 

@@ -3,7 +3,7 @@ source: ⚠️ Jupyter Notebook
 title: Observability for Pydantic AI with Langfuse Integration
 sidebarTitle: Pydantic AI
 logo: /images/integrations/pydantic_ai_icon.svg
-description: Discover how to integrate Langfuse with Pydantic AI for enhanced LLM application monitoring, debugging, and tracing. Improve your AI development workflow today.
+description: Open source tracing and observability for Pydantic AI agents with Langfuse. Trace agent runs, LLM calls and tool calls.
 category: Integrations
 ---
 
@@ -34,7 +34,7 @@ Next, set up your Langfuse API keys. You can get these keys by signing up for a 
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -73,8 +73,6 @@ Agent.instrument_all()
 
 Finally, run your Pydantic AI agent and generate trace data that will be sent to Langfuse. In the example below, the agent is executed with a dependency value (the winning square) and natural language input. The output from the tool function is then printed.
 
-Make sure to pass `instrument=True` while configuring the `Agent`.
-
 ```python
 from pydantic_ai import Agent, RunContext
 
@@ -85,7 +83,6 @@ roulette_agent = Agent(
         'Use the `roulette_wheel` function to see if the '
         'customer has won based on the number they provide.'
     ),
-    instrument=True
 )
 
 @roulette_agent.tool
@@ -107,7 +104,7 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 
 ![Example Trace in Langfuse](https://langfuse.com/images/cookbook/otel-integration-pydantic-ai/pydanticai-openai-trace-tree.png)
 
-[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/25f4bdeebaab60e6e1bee7e8469554bc?display=details%3Ftimestamp%3D2025-06-06T14%3A39%3A55.786Z%3Ftimestamp%3D2025-06-06T14%3A37%3A30.656Z%3Ftimestamp%3D2025-06-06T14%3A39%3A55.786Z?timestamp=2025-06-06T14%3A40%3A28.562Z)
+[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/87d2c5153a22a2d366a6db4ce5bd3714?observation=b32adf1a9a68463c)
 
 </Steps>
 

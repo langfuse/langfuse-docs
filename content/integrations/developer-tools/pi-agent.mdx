@@ -102,7 +102,7 @@ Create a credentials file at `~/.pi/agent/langfuse.json`:
 
 ```json
 {
-  "publicKey": "pk-lf-...",
+  "publicKey": "<your-project-id>",
   "secretKey": "sk-lf-...",
   "baseUrl": "https://cloud.langfuse.com",
   "userId": "your-user-id",
@@ -115,7 +115,7 @@ Only `publicKey` and `secretKey` are required. If `baseUrl` is omitted, the plug
 Alternatively, set your credentials with environment variables:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 export LANGFUSE_TRACING_ENVIRONMENT="development"
@@ -149,7 +149,7 @@ Open your Langfuse project to see the captured traces. The structure mirrors how
 
 | Variable                       | Description                                                                                                                                                             | Required            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `LANGFUSE_PUBLIC_KEY`          | Your Langfuse public key (`pk-lf-...`)                                                                                                                                  | Yes                 |
+| `LANGFUSE_PUBLIC_KEY`          | Your Langfuse project ID                                                                                                                                                | Yes                 |
 | `LANGFUSE_SECRET_KEY`          | Your Langfuse secret key (`sk-lf-...`)                                                                                                                                  | Yes                 |
 | `LANGFUSE_BASE_URL`            | Langfuse host. EU: `https://cloud.langfuse.com`, US: `https://us.cloud.langfuse.com`, Japan: `https://jp.cloud.langfuse.com`, HIPAA: `https://hipaa.cloud.langfuse.com` | No (defaults to EU) |
 | `LANGFUSE_TRACING_ENVIRONMENT` | Environment label for the traces (e.g. `production`)                                                                                                                    | No                  |

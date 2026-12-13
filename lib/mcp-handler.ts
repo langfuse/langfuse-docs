@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createMcpHandler } from "mcp-handler";
-import type { McpServerOptions } from "@modelcontextprotocol/sdk/server/mcp.js";
-import * as z from "zod/v3";
+import type { McpServerOptions } from "@modelcontextprotocol/server";
+import * as z from "zod";
 import { PostHog } from "posthog-node";
 import { waitUntil } from "@vercel/functions";
 import { searchLangfuseDocsWithInkeep } from "@/lib/inkeep-search-backend";
@@ -124,37 +124,38 @@ const mcpServerOptions: McpServerOptions = {
 
 export const mcpHandler = createMcpHandler(
   (server) => {
-    (server as any).tool(
+    server.registerTool(
       "submitFeedback",
-      [
-        "Submit explicit user-approved feedback to the Langfuse team.",
-        "Before calling, ask permission and show the exact payload.",
-        "If the user wants a reply, ask them to include their email address in the feedback text; only use an address they explicitly provide and show it in the exact payload preview.",
-        "Do not include secrets, credentials, customer/project data, trace payloads, or unrelated context; the only contact detail to include is an explicitly provided reply email.",
-      ].join("\n"),
       {
-        targetType: z
-          .enum(["skill", "mcp-tool", "cli", "docs", "public-api", "other"])
-          .describe("Category of the thing the feedback is about."),
-        target: z
-          .string()
-          .trim()
-          .min(1)
-          .max(200)
-          .describe(
-            "The specific instance within targetType: the skill name, MCP tool name, CLI command, API endpoint path, or docs page path (e.g. 'queryMetrics', '/docs/mcp'). An identifier, not a sentence.",
-          ),
-        feedback: z.string().trim().min(1).max(3000),
-        goal: z.string().trim().min(1).max(1500).optional(),
-        referenceUrl: z
-          .string()
-          .url()
-          .max(2048)
-          .refine(
-            (url) => ["http:", "https:"].includes(new URL(url).protocol),
-            "referenceUrl must use http or https",
-          )
-          .optional(),
+        description: [
+          "Submit explicit user-approved feedback to the Langfuse team.",
+          "Before calling, ask permission and show the exact payload.",
+          "If the user wants a reply, ask them to include their email address in the feedback text; only use an address they explicitly provide and show it in the exact payload preview.",
+          "Do not include secrets, credentials, customer/project data, trace payloads, or unrelated context; the only contact detail to include is an explicitly provided reply email.",
+        ].join("\n"),
+        inputSchema: z.object({
+          targetType: z
+            .enum(["skill", "mcp-tool", "cli", "docs", "public-api", "other"])
+            .describe("Category of the thing the feedback is about."),
+          target: z
+            .string()
+            .trim()
+            .min(1)
+            .max(200)
+            .describe(
+              "The specific instance within targetType: the skill name, MCP tool name, CLI command, API endpoint path, or docs page path (e.g. 'queryMetrics', '/docs/mcp'). An identifier, not a sentence.",
+            ),
+          feedback: z.string().trim().min(1).max(3000),
+          goal: z.string().trim().min(1).max(1500).optional(),
+          referenceUrl: z
+            .url()
+            .max(2048)
+            .refine(
+              (url) => ["http:", "https:"].includes(new URL(url).protocol),
+              "referenceUrl must use http or https",
+            )
+            .optional(),
+        }),
       },
       async (input) => {
         try {
@@ -192,13 +193,15 @@ export const mcpHandler = createMcpHandler(
       },
     );
 
-    (server as any).tool(
+    server.registerTool(
       "searchLangfuseDocs",
-      `${SEARCH_LANGFUSE_DOCS_DESCRIPTION} The raw provider response is included in _meta.`,
       {
-        query: z.string().describe(SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION),
+        description: `${SEARCH_LANGFUSE_DOCS_DESCRIPTION} The raw provider response is included in _meta.`,
+        inputSchema: z.object({
+          query: z.string().describe(SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION),
+        }),
+        annotations: { readOnlyHint: true },
       },
-      { readOnlyHint: true },
       async ({ query }) => {
         try {
           const inkeepResult = await searchLangfuseDocsWithInkeep(query);
@@ -229,14 +232,18 @@ export const mcpHandler = createMcpHandler(
       },
     );
 
-    (server as any).tool(
+    server.registerTool(
       "getLangfuseDocsPage",
-      GET_LANGFUSE_DOCS_PAGE_DESCRIPTION,
       {
-        pathOrUrl: z.string().describe(GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION),
+        description: GET_LANGFUSE_DOCS_PAGE_DESCRIPTION,
+        inputSchema: z.object({
+          pathOrUrl: z
+            .string()
+            .describe(GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION),
+        }),
+        annotations: { readOnlyHint: true },
       },
-      { readOnlyHint: true },
-      async ({ pathOrUrl }: { pathOrUrl: string }) => {
+      async ({ pathOrUrl }) => {
         try {
           const pathname = normalizeDocsPath(pathOrUrl);
           const mdUrl = docsMarkdownUrl(pathname, "https://langfuse.com");
@@ -282,11 +289,13 @@ export const mcpHandler = createMcpHandler(
       },
     );
 
-    (server as any).tool(
+    server.registerTool(
       "getLangfuseOverview",
-      GET_LANGFUSE_OVERVIEW_DESCRIPTION,
-      {},
-      { readOnlyHint: true },
+      {
+        description: GET_LANGFUSE_OVERVIEW_DESCRIPTION,
+        inputSchema: z.object({}),
+        annotations: { readOnlyHint: true },
+      },
       async () => {
         try {
           const llmsTxtRes = await fetch("https://langfuse.com/llms.txt", {
@@ -320,6 +329,5 @@ export const mcpHandler = createMcpHandler(
       },
     );
   },
-  mcpServerOptions,
-  { basePath: "/api", maxDuration: 60, verboseLogs: true },
+  { ...mcpServerOptions, verboseLogs: true },
 );
