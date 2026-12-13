@@ -1,15 +1,15 @@
 ---
-title: Trace AISIX AI Gateway requests
+title: Tracing and observability for AISIX AI Gateway
 sidebarTitle: AISIX
 logo: /images/integrations/aisix_icon.svg
 logoAppearance: dark
-description: Send OpenTelemetry traces from AISIX AI Gateway to Langfuse and inspect the model, token usage, and latency for each chat request.
+description: Set up tracing and observability for AISIX AI Gateway with Langfuse and OpenTelemetry. Inspect the model, token usage, and latency for each chat request.
 category: Integrations
 ---
 
 import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
 
-# Trace AISIX AI Gateway requests
+# Tracing and observability for AISIX AI Gateway
 
 AISIX sends [OpenTelemetry](/integrations/native/opentelemetry) traces to Langfuse over HTTP. You can inspect model usage and latency without adding a tracing SDK to your application.
 
@@ -66,7 +66,7 @@ observability_exporters:
     # US: https://us.cloud.langfuse.com/api/public/otel/v1/traces
     # Japan: https://jp.cloud.langfuse.com/api/public/otel/v1/traces
     # HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel/v1/traces
-    # For self-hosted Langfuse, use your own host with the same path.
+    # For self-hosted Langfuse, keep the path and use a host the AISIX container can reach.
     headers:
       Authorization: Bearer ${LANGFUSE_SECRET_KEY}
       langfuse-project-id: ${LANGFUSE_PROJECT_ID}
@@ -99,7 +99,7 @@ docker run -d --name aisix \
   -v "$(pwd)/resources.yaml:/etc/aisix/resources.yaml:ro" \
   -e OPENAI_API_KEY -e CALLER_API_KEY_SHA256 \
   -e LANGFUSE_PROJECT_ID -e LANGFUSE_SECRET_KEY \
-  -p 127.0.0.1:3000:3000 \
+  -p 127.0.0.1:13000:3000 \
   ghcr.io/api7/aisix:1.13.0
 ```
 
@@ -108,7 +108,7 @@ docker run -d --name aisix \
 Run this in the same shell. The request uses your OpenAI account and may incur charges.
 
 ```bash
-curl -X POST "http://127.0.0.1:3000/v1/chat/completions" \
+curl -X POST "http://127.0.0.1:13000/v1/chat/completions" \
   -H "Authorization: Bearer ${CALLER_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
