@@ -1,107 +1,110 @@
 ---
-title: AISIX AI Gateway Integration
+title: Trace AISIX AI Gateway requests
 sidebarTitle: AISIX
 logo: /images/integrations/aisix_icon.svg
-description: Route LLM traffic through AISIX AI Gateway and export OpenTelemetry GenAI traces to Langfuse for tracing, token usage, and cost monitoring.
+description: Send OpenTelemetry traces from AISIX AI Gateway to Langfuse and inspect the model, token usage, and latency for each chat request.
 category: Integrations
 ---
 
-# AISIX AI Gateway Integration
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
 
-AISIX ships a built-in OTLP/HTTP trace exporter: point it at Langfuse's OpenTelemetry endpoint and the LLM traffic routed through the gateway is exported to Langfuse as OpenTelemetry GenAI spans — no SDK and no application changes required.
+# Trace AISIX AI Gateway requests
 
-> **What is AISIX?** [AISIX](https://github.com/api7/aisix) is an open-source [AI gateway](/resources/engineering/llm-gateway) for LLMs and AI agents, written in Rust and licensed under Apache-2.0. It exposes one OpenAI-compatible API plus a native Anthropic `/v1/messages` endpoint in front of providers such as OpenAI, Anthropic, Amazon Bedrock, Google Vertex AI, Azure OpenAI, and any OpenAI-compatible endpoint, and adds caller API keys, rate limits, guardrails, and caching. The same gateway can also proxy MCP servers and A2A agents under the same keys, limits, and logs.
+AISIX sends [OpenTelemetry](/integrations/native/opentelemetry) traces to Langfuse over HTTP. You can inspect model usage and latency without adding a tracing SDK to your application.
 
-> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM observability platform that helps you trace, monitor, and debug your LLM applications.
+> **What is AISIX?** [AISIX](https://github.com/api7/aisix) is an open-source [AI gateway](/resources/engineering/llm-gateway) that routes requests to model providers and exports telemetry separately.
 
-## How it works
+> **What is Langfuse?** [Langfuse](/) is an open-source AI engineering platform for tracing, debugging, and evaluating LLM applications.
 
-1. **AISIX exports OTLP spans.** You declare an `observability_exporters` entry on the gateway. AISIX then emits spans for proxied LLM requests, encoded per the [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) (`gen_ai.*` attributes), and sends them to the configured endpoint as OTLP/HTTP JSON, which Langfuse accepts.
-2. **Langfuse ingests them.** Langfuse accepts OTLP over HTTP at `/api/public/otel`, authenticated with Basic Auth built from your project API keys. Spans carrying `gen_ai.*` attributes render as generations with model, token usage, and cost.
+<AiGatewayCallout />
 
-Langfuse is not in the request path: AISIX batches and sends telemetry off the request hot path, so your LLM traffic does not flow through Langfuse.
+## Set up tracing
 
 <Steps>
 
 ### Get Langfuse credentials
 
-Sign up for [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting), create a project, and copy the API keys from the project settings. Build the Basic Auth string from them:
+Create a project in [Langfuse Cloud](/cloud) or [self-hosted Langfuse](/self-hosting). Set the project ID and secret key from your project settings.
 
 ```bash
-export LANGFUSE_BASIC_AUTH="$(printf '%s' 'pk-lf-...:sk-lf-...' | base64 | tr -d '\n')"
+export LANGFUSE_PROJECT_ID="<your-project-id>"
+export LANGFUSE_SECRET_KEY="sk-lf-..."
 ```
 
 ### Declare the exporter on the gateway
 
-The example below uses AISIX's standalone declarative mode, where the whole gateway configuration lives in one `resources.yaml` file. Add an `observability_exporters` entry pointing at the Langfuse OTLP traces endpoint:
+Save this configuration as `resources.yaml`. Set `endpoint` to the URL for your Langfuse region. The example uses the EU region.
 
 ```yaml resources.yaml
-_format_version: "1"
+_format_version: "2"
 
 provider_keys:
-  - display_name: openai-main
+  - id: 0b6f3c1e-2f0a-4c5e-9d55-7d1a8b0c2e11
+    display_name: openai-main
     provider: openai
-    adapter: openai
     api_key: ${OPENAI_API_KEY}
-    api_base: https://api.openai.com/v1
 
 models:
-  - display_name: gpt-4o-mini
+  - id: 6efd592d-a73b-573d-8e2c-e9e103692f92
+    display_name: gpt-4o-mini
     provider: openai
     model_name: gpt-4o-mini
-    provider_key: openai-main
+    provider_key_id: 0b6f3c1e-2f0a-4c5e-9d55-7d1a8b0c2e11
 
 api_keys:
-  - display_name: demo-caller
-    key_env: CALLER_API_KEY
-    allowed_models:
-      - gpt-4o-mini
+  - id: 4a1c9e2b-7d3f-4b6a-8c5e-1f2a3b4c5d6e
+    display_name: demo-caller
+    key_hash: ${CALLER_API_KEY_SHA256}
+    allowed_model_ids: ["6efd592d-a73b-573d-8e2c-e9e103692f92"]
 
 observability_exporters:
-  - name: langfuse
+  - id: b9e50432-01ee-42bb-882c-3fbd2ac29a18
+    name: langfuse
     kind: otlp_http
-    # EU data region. Use https://us.cloud.langfuse.com/api/public/otel/v1/traces
-    # for the US region, or your own domain for self-hosted Langfuse.
-    endpoint: https://cloud.langfuse.com/api/public/otel/v1/traces
+    endpoint: https://cloud.langfuse.com/api/public/otel/v1/traces # EU
+    # US: https://us.cloud.langfuse.com/api/public/otel/v1/traces
+    # Japan: https://jp.cloud.langfuse.com/api/public/otel/v1/traces
+    # HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel/v1/traces
+    # For self-hosted Langfuse, use your own host with the same path.
     headers:
-      Authorization: Basic ${LANGFUSE_BASIC_AUTH}
+      Authorization: Bearer ${LANGFUSE_SECRET_KEY}
+      langfuse-project-id: ${LANGFUSE_PROJECT_ID}
       x-langfuse-ingestion-version: "4"
 ```
 
-`${VAR}` references are resolved from the gateway's environment when the file loads, so the file itself never contains credentials. The `x-langfuse-ingestion-version: "4"` header makes spans appear in real time in Langfuse Cloud Fast Preview.
-
-The same exporter, with the same fields, can also be created through the AISIX dashboard or Admin API when the gateway runs with a control plane — see the [AISIX observability exporter docs](https://docs.api7.ai/ai-gateway/observability/exporters).
+AISIX resolves `${VAR}` references from its environment when it loads the file.
 
 ### Start the gateway
 
-Create a minimal `config.yaml` pointing at the resources file:
+Save `config.yaml` in the same directory as `resources.yaml`.
 
 ```yaml config.yaml
 resources_file: /etc/aisix/resources.yaml
 proxy:
   addr: "0.0.0.0:3000"
 admin:
-  addr: "0.0.0.0:3001"
-  admin_keys:
-    # Replace with a strong admin key.
-    - "YOUR_ADMIN_KEY"
+  enabled: false
 ```
 
-Then run the container, passing the environment variables the resources file references:
+Set your OpenAI API key and generate a caller key. The container configuration uses the SHA-256 hash of the caller key.
 
 ```bash
-export OPENAI_API_KEY="sk-..."       # upstream provider key
-export CALLER_API_KEY="choose-a-key" # key your clients send to the gateway
+export OPENAI_API_KEY="sk-..."
+export CALLER_API_KEY="$(openssl rand -hex 32)"
+export CALLER_API_KEY_SHA256="$(printf '%s' "$CALLER_API_KEY" | openssl dgst -sha256 -r | cut -d' ' -f1)"
 
 docker run -d --name aisix \
   -v "$(pwd)/config.yaml:/etc/aisix/config.yaml:ro" \
   -v "$(pwd)/resources.yaml:/etc/aisix/resources.yaml:ro" \
-  -e OPENAI_API_KEY -e CALLER_API_KEY -e LANGFUSE_BASIC_AUTH \
-  -p 3000:3000 \
-  ghcr.io/api7/aisix:latest
+  -e OPENAI_API_KEY -e CALLER_API_KEY_SHA256 \
+  -e LANGFUSE_PROJECT_ID -e LANGFUSE_SECRET_KEY \
+  -p 127.0.0.1:3000:3000 \
+  ghcr.io/api7/aisix:1.13.0
 ```
 
 ### Send a request through the gateway
+
+Run this in the same shell. The request uses your OpenAI account and may incur charges.
 
 ```bash
 curl -X POST "http://127.0.0.1:3000/v1/chat/completions" \
@@ -115,22 +118,14 @@ curl -X POST "http://127.0.0.1:3000/v1/chat/completions" \
 
 ### View the trace in Langfuse
 
-Open the [Traces view](https://cloud.langfuse.com/project/~/traces) in your Langfuse project. Exported spans carry:
-
-- `gen_ai.request.model` and `gen_ai.response.model`
-- `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens`
-- `gen_ai.response.id` and `gen_ai.response.finish_reasons`
-- request status and timing
-
-Langfuse renders these as generations with model, token usage, and cost.
+Open the [Traces view](https://cloud.langfuse.com/project/~/traces) and find the request you just sent. Check the model and duration. When the provider returns usage, look for `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` on the model span.
 
 </Steps>
 
 ## Configuration notes
 
-- **Content capture is off by default.** With the default `content_mode: metadata_only`, spans carry usage metadata but no prompt or response text. Set `content_mode: full` on the exporter to include `gen_ai.prompt` and `gen_ai.completion`, truncated at `content_max_bytes` (default 131072 bytes). Enable this only when your Langfuse project is approved to receive end-user prompt and response text.
-- **Sampling.** `sample_rate` (`0.0` to `1.0`) controls the fraction of requests exported; when omitted, every request is exported. The decision is made per request, so a request's spans are exported whole or not at all.
-- **Data regions.** Langfuse Cloud offers EU (`https://cloud.langfuse.com`), US (`https://us.cloud.langfuse.com`), Japan (`https://jp.cloud.langfuse.com`), and HIPAA (`https://hipaa.cloud.langfuse.com`) data regions; the `/api/public/otel/v1/traces` path is the same everywhere, including on self-hosted Langfuse.
+- **Content capture.** AISIX exports metadata by default. Set `content_mode: full` on the exporter only if your project can store prompts and responses.
+- **Sampling.** AISIX exports every request by default. Set `sample_rate` to a value between `0` and `1` to reduce trace volume.
 
 ## Learn more
 
