@@ -3,6 +3,7 @@ import {
   Shield,
   Network,
   Users,
+  Bot,
   Brush,
   Workflow,
   UserCog,
@@ -14,9 +15,16 @@ import {
   Eye,
   Zap,
   ShieldCheck,
+  Waypoints,
 } from "lucide-react";
 
 <Cards num={3}>
+  <Cards.Card
+    icon={<Waypoints size="24" />}
+    title="AI Gateway"
+    href="/self-hosting/configuration/ai-gateway"
+    arrow
+  />
   <Cards.Card
     icon={<Lock size="24" />}
     title="Authentication & SSO"
@@ -39,6 +47,12 @@ import {
     icon={<Code size="24" />}
     title="Code evaluators"
     href="/self-hosting/configuration/code-evaluators"
+    arrow
+  />
+  <Cards.Card
+    icon={<Bot size="24" />}
+    title="Halo"
+    href="/self-hosting/configuration/halo"
     arrow
   />
   <Cards.Card

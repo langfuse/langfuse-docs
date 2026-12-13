@@ -21,8 +21,18 @@ You can now set threshold-based monitors on your LLM application metrics and cat
 When a threshold is breached, the monitor fires through your linked automations — post a formatted message to **Slack**, HTTP POST to a **webhook**, or trigger a **GitHub Actions** workflow so your team and your pipelines can respond automatically.
 
 <Callout type="info">
-  Monitors are available on [Langfuse Cloud](/pricing) only.
+  Alerts are available on [Langfuse Cloud](/pricing) and on self-hosted
+  [Langfuse v4](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4).
+  Self-hosted deployments have no alert limit.
 </Callout>
+
+<Video
+  src="https://static.langfuse.com/docs-videos/monitors.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Create a latency monitor"
+  description="Alerts page. Click “Create Alert”, set Measure to Latency and Aggregation to p95, enter 8000 as the ALERT threshold (milliseconds) and choose “1 hour” for Over the past. The live preview marks the threshold. The project's webhook automation is ticked under Automations; click “Create Alert” to add the monitor to the alerts list."
+/>
 
 ## Get started
 

@@ -46,6 +46,10 @@ The [Langfuse Helm chart](/self-hosting/deployment/kubernetes-helm) is versioned
 
 </Callout>
 
+### SDK compatibility
+
+Python SDK v5 and JS/TS SDK v6 require Langfuse v4.59.0 or later. Upgrade your deployment before you upgrade the SDKs, then follow the [Python v4 → v5](/docs/observability/sdk/upgrade-path/python-v4-to-v5) and [JS/TS v5 → v6](/docs/observability/sdk/upgrade-path/js-v5-to-v6) migration guides. See the [feature availability matrix](/self-hosting/upgrade/versioning#sdk-server) for which SDK versions work with which server versions.
+
 ## Release Notes
 
 import SelfHostUpdateSignup from "@/components-mdx/self-host-update-signup.mdx";
@@ -54,10 +58,12 @@ import SelfHostUpdateSignup from "@/components-mdx/self-host-update-signup.mdx";
 
 You can also watch the [GitHub releases](https://github.com/langfuse/langfuse/releases) for information about the changes in each version.
 
-<Frame className="max-w-md block">
-  ![Langfuse
-  releases](https://static.langfuse.com/docs-legacy-gifs/github-watch-changelog.gif)
-</Frame>
+<Video
+  src="https://static.langfuse.com/docs-videos/github-subscribe-releases.mp4"
+  aspectRatio={923 / 516}
+  gifStyle
+  className="max-w-md block"
+/>
 
 <span>_Watch the repository on GitHub to get notified about new releases_</span>
 
@@ -65,4 +71,4 @@ You can also watch the [GitHub releases](https://github.com/langfuse/langfuse/re
 
 If you experience any issues, please create an [issue on GitHub](/issues) or consider other [support options](/support) as part of our Enterprise offering.
 
-Alternatively, you may consider using [Langfuse Cloud](/docs/deployment/cloud), which is a fully managed version of Langfuse. If you have questions, learn more about its security and privacy [here](/security).
+Alternatively, you may consider using [Langfuse Cloud](/docs/deployment/cloud), which is a fully managed version of Langfuse. Learn more about its [security and privacy](/security).

@@ -1,13 +1,13 @@
 ---
-title: "Amazon Bedrock Integration"
+title: Observability for Amazon Bedrock with Langfuse
 sidebarTitle: Amazon Bedrock
 category: Integrations
 seoTitle: Open Source Observability and Metrics for Amazon Bedrock
-description: Open source observability for Amazon Bedrock applications and the Bedrock SDK.
-logo: /images/integrations/bedrock_icon.png
+description: Open source tracing and observability for Amazon Bedrock applications and the Bedrock SDK.
+logo: /images/integrations/bedrock_icon.svg
 ---
 
-# Amazon Bedrock Integration
+# Observability for Amazon Bedrock with Langfuse
 
 [**Amazon Bedrock**](https://aws.amazon.com/bedrock/) is a fully managed AWS service that lets you use foundation models and custom models to generate text, images, and audio.
 

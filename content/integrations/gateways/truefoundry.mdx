@@ -1,15 +1,19 @@
 ---
 source: ⚠️ Jupyter Notebook
-title: TrueFoundry AI Gateway Integration
+title: TrueFoundry AI Gateway tracing with Langfuse
 sidebarTitle: Truefoundry
 logo: /images/integrations/truefoundry-logo.png
-description: Learn how to integrate Truefoundry with Langfuse using the OpenAI drop-in replacement.
+description: Trace LLM calls through the TrueFoundry AI Gateway with Langfuse, using the OpenAI SDK as a drop-in replacement.
 category: Integrations
 ---
 
-# TrueFoundry AI Gateway Integration
+# TrueFoundry AI Gateway tracing with Langfuse
 
 > **What is Truefoundry?** [TrueFoundry](https://www.truefoundry.com/ai-gateway) is an enterprise-grade AI Gateway and control plane that lets you deploy, govern, and monitor any LLM or Gen-AI workload behind a single OpenAI-compatible API—bringing rate-limiting, cost controls, observability, and on-prem support to production AI applications.
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+<AiGatewayCallout />
 
 ## How Truefoundry Integrates with Langfuse
 
@@ -70,7 +74,7 @@ Next, set up your Langfuse API keys. You can get these keys by signing up for a 
 import os
 
 # Langfuse Configuration
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");  # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

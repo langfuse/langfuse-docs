@@ -11,7 +11,7 @@ Monitor agents and tools built with IBM watsonx Orchestrate ADK in Langfuse. Orc
 
 > **What is IBM watsonx Orchestrate?** [IBM watsonx Orchestrate ADK](https://developer.watson-orchestrate.ibm.com/) is a framework that lets developers build and publish custom skills (actions) that watsonx Orchestrate can execute within automated workflows.
 
-> **What is Langfuse?** [Langfuse](/) is a platform for monitoring, debugging, and analyzing your AI applications. It provides a set of tools and services to help you monitor, debug, and analyze your AI applications.
+> **What is Langfuse?** [Langfuse](/) is a platform for monitoring, debugging, and analyzing your AI applications. It provides a set of tools and services to help you monitor, debug, and analyze your AI applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ orchestrate settings observability langfuse configure \
   --url "https://cloud.langfuse.com/api/public/otel" \
   --api-key "sk-lf-0000-0000-0000-0000-0000" \
   --health-uri "https://cloud.langfuse.com" \
-  --config-json '{"public_key": "pk-lf-0000-0000-0000-0000-0000"}'
+  --config-json '{"public_key": "<your-project-id>"}'
 ```
 
 <Callout type="info">
@@ -47,7 +47,7 @@ api_key: sk-lf-00000-00000-00000-00000-00000
 url: https://cloud.langfuse.com/api/public/otel
 host_health_uri: https://cloud.langfuse.com
 config_json:
-  public_key: pk-lf-00000-00000-00000-00000-00000
+  public_key: "<your-project-id>"
   mask_pii: true
 ```
 

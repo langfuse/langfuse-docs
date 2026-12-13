@@ -21,24 +21,30 @@ import { FloatingAskAIButton } from "./ask-ai-button";
 const ASK_AI_BAR_HIDDEN_PATHS: ReadonlyArray<RegExp> = [
   // Inline AI chat already on the page
   /^\/docs\/ask-ai(\/|$)/,
+  /^\/docs\/demo\/?$/,
   /^\/faq(\/|$)/,
   // Conversion-focused
   /^\/talk-to-us(\/|$)/,
+  /^\/watch-demo(\/|$)/,
+  /^\/financial-services(\/|$)/,
+  /^\/healthcare(\/|$)/,
   /^\/pricing(\/|$)/,
   /^\/pricing-self-host(\/|$)/,
   /^\/careers(\/|$)/,
   // Legal
-  /^\/imprint(\/|$)/,
   /^\/privacy(\/|$)/,
   /^\/terms(\/|$)/,
   /^\/cookie-policy(\/|$)/,
   // App proxy
   /^\/cloud(\/|$)/,
   // Custom-designed regional / annual landing pages
+  /^\/india(\/|$)/,
   /^\/japan(\/|$)/,
   /^\/cn(\/|$)/,
   /^\/kr(\/|$)/,
+  /^\/reinvent(\/|$)/,
   /^\/wrapped(\/|$)/,
+  /^\/advent(\/|$)/,
 ];
 
 function isBarHidden(pathname: string): boolean {

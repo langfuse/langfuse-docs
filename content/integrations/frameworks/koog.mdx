@@ -12,21 +12,21 @@ Koog provides built-in support for exporting agent traces to Langfuse. With Lang
 
 > **What is Koog?** [Koog](https://docs.koog.ai/) is a Kotlin-based framework designed to build and run AI agents entirely in idiomatic Kotlin. It lets you create agents that can interact with tools, handle complex workflows, and communicate with users. For background on Koog’s OpenTelemetry support, see the [OpenTelemetry support](https://docs.koog.ai/opentelemetry-support/).
 
-> **What is Langfuse?** [Langfuse](/) is an open-source AI engineering platform. It offers tracing and monitoring capabilities for LLM applications. Langfuse helps developers debug, analyze, and optimize their AI systems by providing detailed insights and integrating with a wide array of tools and frameworks through native integrations, OpenTelemetry, and dedicated SDKs.
+> **What is Langfuse?** [Langfuse](/) is an open-source AI engineering platform. It offers tracing and monitoring capabilities for LLM applications. Langfuse helps developers debug, analyze, and optimize their AI systems by providing detailed insights and integrating with a wide array of tools and frameworks through native integrations, OpenTelemetry, and dedicated SDKs. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
 
 <Steps>
 ## Setup Langfuse
 
 1. Sign up for [Langfuse Cloud](/) or [self-host Langfuse](/self-hosting).
 2. Create a Langfuse project. Follow the setup guide at [Create new project in Langfuse](/docs/get-started#create-new-project-in-langfuse)
-3. Obtain API credentials. Retrieve your Langfuse `public key` and `secret key` as described in [Where are Langfuse API keys?](/faq/all/where-are-langfuse-api-keys)
+3. Obtain API credentials. Retrieve your Langfuse project ID and `secret key` as described in [Where are Langfuse API keys?](/faq/all/where-are-langfuse-api-keys)
 4. Set environment variables. Add the following variables to your environment:
 
 ```bash
    export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
    # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
-   export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+   export LANGFUSE_PUBLIC_KEY="<your-project-id>"
    export LANGFUSE_SECRET_KEY="sk-lf-..."
 ```
 
@@ -83,4 +83,4 @@ For more details on Langfuse OTLP tracing, see the [Langfuse OpenTelemetry Docs]
 - **No traces appear in Langfuse**
   - Double-check that `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, and `LANGFUSE_SECRET_KEY` are set in your environment.
   - If running on self-hosted Langfuse, confirm that the `LANGFUSE_BASE_URL` is reachable from your application environment.
-  - Verify that the public/secret key pair belongs to the correct project.
+  - Verify that the secret key belongs to the project in `LANGFUSE_PUBLIC_KEY`.

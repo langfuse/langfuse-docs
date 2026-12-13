@@ -20,6 +20,8 @@ export type TabDisplayMode =
 export interface FeatureTabData {
   id: string;
   icon: LucideIcon;
+  /** Product-area name shown on the homepage screenshot switcher. */
+  name: string;
   title: string;
   subtitle: string;
   body: string;
@@ -28,6 +30,8 @@ export interface FeatureTabData {
     light: StaticImageData;
     dark: StaticImageData;
     alt: string;
+    /** Marks a stand-in screenshot so the homepage shows a "needs update" overlay. */
+    placeholder?: boolean;
   };
   code?: {
     snippets: CodeSnippets;

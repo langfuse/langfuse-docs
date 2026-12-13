@@ -5,6 +5,11 @@ import { loadPage, buildSectionMetadata } from "@/lib/mdx-page";
 import { getMDXComponents } from "@/mdx-components";
 import { DocBodyChrome } from "@/components/DocBodyChrome";
 import { MainContentWrapper } from "@/components/MainContentWrapper";
+import {
+  BlogArticleSignupCta,
+  BlogCloudCta,
+} from "@/components/blog/BlogCloudCta";
+import { HomeAside } from "@/components/home/layout/HomeAside";
 import { ContentColumns } from "@/components/layout";
 
 type PageProps = {
@@ -18,13 +23,22 @@ export default async function UserStoryPage(props: PageProps) {
   const { MDX } = result;
 
   return (
-    <ContentColumns footerClassName="xl:max-w-[680px]">
+    <ContentColumns
+      rightSidebar={
+        <HomeAside cta={<BlogCloudCta surface="customer_story" />} />
+      }
+      footerClassName="xl:max-w-[680px]"
+    >
       <div className="mx-auto w-full max-w-[680px] px-4 py-6 md:px-0">
         <MainContentWrapper>
-          <DocBodyChrome withProse>
+          <DocBodyChrome>
             <MDX components={getMDXComponents()} />
           </DocBodyChrome>
         </MainContentWrapper>
+        <BlogArticleSignupCta
+          surface="customer_story"
+          className="my-10 wide:hidden"
+        />
       </div>
     </ContentColumns>
   );
@@ -34,7 +48,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { slug } = await props.params;
   const page = usersSource.getPage(slug);
   if (!page) return { title: "Not Found" };
-  return buildSectionMetadata(page, "users", "User stories", slug);
+  return buildSectionMetadata(page, "users", "Customers", slug);
 }
 
 export function generateStaticParams() {

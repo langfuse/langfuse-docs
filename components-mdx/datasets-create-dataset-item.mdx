@@ -37,7 +37,7 @@ langfuse.create_dataset_item(
 )
 ```
 
-_See [Python SDK](/docs/sdk/python/sdk-v3) docs for details on how to initialize the Python client._
+_See [Python SDK](/docs/observability/sdk/overview) docs for details on how to initialize the Python client._
 
 </Tab>
 <Tab>
@@ -86,7 +86,7 @@ await langfuse.dataset.createItem({
 });
 ```
 
-_See [JS/TS SDK](/docs/sdk/typescript/guide) docs for details on how to initialize the JS/TS client._
+_See [JS/TS SDK](/docs/observability/sdk/overview) docs for details on how to initialize the JS/TS client._
 
 </Tab>
 
@@ -98,6 +98,8 @@ _See [JS/TS SDK](/docs/sdk/typescript/guide) docs for details on how to initiali
     src="https://static.langfuse.com/docs-videos/dataset-item-create.mp4"
     aspectRatio={16 / 9}
     gifStyle
+    title="Add a dataset item manually"
+    description="Datasets > san-francisco-sites. Click “New item”, enter the question “Which Art Deco tower stands on Telegraph Hill?” as Input and “Coit Tower” as Expected output, then click “Add to dataset”. The item appears at the top of the Items table."
   />
 </Tab>
 
@@ -106,6 +108,8 @@ _See [JS/TS SDK](/docs/sdk/typescript/guide) docs for details on how to initiali
     src="https://static.langfuse.com/docs-videos/dataset-item-upload.mp4"
     aspectRatio={16 / 9}
     gifStyle
+    title="Import dataset items from CSV"
+    description="An empty dataset > “Upload CSV”: choose a CSV file, then drag the CSV columns input, expected_output and metadata onto the Input, Expected Output and Metadata fields under “Map to Dataset Items” and click “Import”. The rows appear as dataset items."
   />
   _Dataset uploads are meant to upload the input and expected output. If you already have generated outputs, please use the [Experiments SDK](/docs/evaluation/experiments/experiments-via-sdk)._
 
@@ -116,11 +120,13 @@ _See [JS/TS SDK](/docs/sdk/typescript/guide) docs for details on how to initiali
     src="https://static.langfuse.com/docs-videos/datasets-add-from-trace.mp4"
     aspectRatio={16 / 9}
     gifStyle
+    title="Add a generation to a dataset"
+    description="Trace detail with the generate-reply generation selected. Click “Add to” in the observation header > “Dataset” > support-replies. The “Add item to datasets” dialog opens prefilled with the generation's input and output as expected output; click “Add to dataset”."
   />
 </Tab>
 
 <Tab>
-  Select multiple observations from the **Observations** table, then click **Actions** → **Add to dataset**. You can create a new dataset or add to an existing one, with flexible field mapping options to control how observation data maps to dataset items. See [Batch add observations to datasets](/docs/datasets#batch-add-observations-to-datasets) for details.
+  Select multiple observations from the **Observations** table, then click **Actions** → **Add to dataset**. You can create a new dataset or add to an existing one, with flexible field mapping options to control how observation data maps to dataset items. See [Batch add observations to datasets](/docs/evaluation/experiments/datasets#batch-add-observations-to-datasets) for details.
 </Tab>
 
 </Tabs>

@@ -1,8 +1,10 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "@vercel/og";
 import { NextRequest } from "next/server";
 import { SITE_DEFAULT_OG_DESCRIPTION } from "@/lib/og-url";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
 function wrapWords(text: string, maxChars: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -792,7 +794,7 @@ function fitDescLayout(
 function toDataUrl(buffer: ArrayBuffer, mime: string): string {
   const bytes = new Uint8Array(buffer);
   let binary = "";
-  // `fromCharCode(...subarray)` can exceed the engine's max call/spread size on Edge; use `apply` with bounded chunks.
+  // `fromCharCode(...subarray)` can exceed the engine's max call/spread size; use `apply` with bounded chunks.
   const chunk = 0x2000; // 8192, safe for apply
   for (let i = 0; i < bytes.length; i += chunk) {
     const sub = bytes.subarray(i, i + chunk);
@@ -802,9 +804,51 @@ function toDataUrl(buffer: ArrayBuffer, mime: string): string {
 }
 
 /**
- * Background image with decorators (light beige, geometric corner elements)..
+ * Background image with decorators (light beige, geometric corner elements)
+ * and the two fonts. Read from disk, never fetched from the request's host:
+ * the host is caller-controlled on deployments that forward `Host`.
+ *
+ * Each path below is a string literal on purpose. The build traces the files a
+ * route reads, and a path assembled from a variable makes it trace all of
+ * `public/` into this function, which exceeds the function size limit.
  */
-const OG_BG_PATH = "/og-bg.png";
+const toArrayBuffer = (file: Buffer): ArrayBuffer =>
+  file.buffer.slice(
+    file.byteOffset,
+    file.byteOffset + file.byteLength,
+  ) as ArrayBuffer;
+
+type OgAssets = {
+  ogBgData: ArrayBuffer | null;
+  fontAnalog: ArrayBuffer;
+  fontInter: ArrayBuffer;
+};
+
+let ogAssets: Promise<OgAssets> | undefined;
+
+function loadOgAssets(): Promise<OgAssets> {
+  ogAssets ??= Promise.all([
+    // Fall back gracefully if the background is not present.
+    readFile(join(process.cwd(), "public/og-bg.png"))
+      .then(toArrayBuffer)
+      .catch(() => null),
+    readFile(join(process.cwd(), "public/fonts/F37Analog-Medium.ttf")).then(
+      toArrayBuffer,
+    ),
+    readFile(join(process.cwd(), "public/fonts/Inter-Regular.ttf")).then(
+      toArrayBuffer,
+    ),
+  ]).then(([ogBgData, fontAnalog, fontInter]) => ({
+    ogBgData,
+    fontAnalog,
+    fontInter,
+  }));
+  // Do not cache a failed load; the next request retries.
+  ogAssets.catch(() => {
+    ogAssets = undefined;
+  });
+  return ogAssets;
+}
 
 const CANVAS_W = 1200;
 const CANVAS_H = 630;
@@ -819,8 +863,11 @@ const CONTENT_TOP = 172;
 /** Vertical band where the baked logo + right-side tagline sit; section label aligns to this. */
 const HEADER_TOP = 102;
 const HEADER_HEIGHT = 40;
-/** Left offset of the section label relative to `CONTENT_INSET_X` (sits right of the logo). */
-const SECTION_LABEL_LEFT_OFFSET = 215;
+/**
+ * Left offset of the section label relative to `CONTENT_INSET_X`.
+ * Sized for the current Langfuse wordmark (ink ~x 113–277, 164×37).
+ */
+const SECTION_LABEL_LEFT_OFFSET = 220;
 const TITLE_BAND_H = 238;
 const DESC_BAND_H = 138;
 /** Spacer so the middle divider in the PNG stays visible between title and description. */
@@ -832,18 +879,7 @@ const TITLE_PAD_Y = 24;
 const BG_COLOR = "#f6f6f3";
 
 export async function GET(request: NextRequest) {
-  const base = new URL("/", request.url).toString();
-  // Try to load the background image (decorators); fall back gracefully if not present.
-  const bgUrl = new URL(OG_BG_PATH, base);
-  const [ogBgData, fontAnalog, fontInter] = await Promise.all([
-    fetch(bgUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.resolve(null))),
-    fetch(new URL("/fonts/F37Analog-Medium.ttf", base)).then((r) =>
-      r.arrayBuffer(),
-    ),
-    fetch(new URL("/fonts/Inter-Regular.ttf", base)).then((r) =>
-      r.arrayBuffer(),
-    ),
-  ]);
+  const { ogBgData, fontAnalog, fontInter } = await loadOgAssets();
 
   const { searchParams } = new URL(request.url);
   const title = searchParams.get("title")?.trim() || "Langfuse";

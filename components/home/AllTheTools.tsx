@@ -4,6 +4,7 @@ import Image, { type StaticImageData } from "next/image";
 import { HomeSection } from "./HomeSection";
 import { Heading, TextHighlight, ChipCard } from "@/components/ui";
 import { Text } from "@/components/ui/text";
+import { AiGatewayVisual } from "./AiGatewayVisual";
 import { FeaturedCustomers } from "./FeaturedCustomers";
 import observabilityVisual from "./img/tools/observability.png";
 import promptManagementVisual from "./img/tools/prompt.png";
@@ -30,7 +31,7 @@ const tools: ToolEntry[] = [
     title: "Observability",
     description:
       "Hierarchical traces capture every LLM call, tool invocation, and retrieval step. Filter by user, session, cost, latency, or custom metadata.",
-    href: "/docs/tracing",
+    href: "/docs/observability/overview",
     tooltip: "Read more",
     span: "col-span-1",
     visual: observabilityVisual as StaticImageData,
@@ -39,7 +40,7 @@ const tools: ToolEntry[] = [
     title: "Evaluation",
     description:
       "LLM-as-a-judge, heuristic functions, or human review. Run evaluators on production data or during experiments.",
-    href: "/docs/scores",
+    href: "/docs/evaluation/overview",
     tooltip: "Read more",
     span: "col-span-1",
     visual: evaluationVisual,
@@ -48,7 +49,7 @@ const tools: ToolEntry[] = [
     title: "Prompt Management",
     description:
       "Separate prompts from code with one-click deployments and rollbacks. Turn improving your production prompts a team sport.",
-    href: "/docs/prompts",
+    href: "/docs/prompt-management/get-started",
     tooltip: "Read more",
     span: "col-span-1",
     visual: promptManagementVisual as StaticImageData,
@@ -57,7 +58,7 @@ const tools: ToolEntry[] = [
     title: "Playground",
     description:
       "Test prompts on real production inputs and compare models side-by-side.",
-    href: "/docs/playground",
+    href: "/docs/prompt-management/features/playground",
     tooltip: "Read more",
     span: "col-span-1",
     visual: playgroundVisual as StaticImageData,
@@ -66,7 +67,7 @@ const tools: ToolEntry[] = [
     title: "Experiments",
     description:
       "Define test cases and run experiments. Compare results side by side.",
-    href: "/docs/experimentation",
+    href: "/docs/evaluation/experiments/datasets",
     tooltip: "Read more",
     span: "col-span-1",
     visual: experimentsVisual as StaticImageData,
@@ -84,12 +85,46 @@ const tools: ToolEntry[] = [
     title: "Cost & Latency",
     description:
       "Monitor cost, latency, and quality with dashboards and automated alerts.",
-    href: "/docs/analytics",
+    href: "/docs/metrics/overview",
     tooltip: "Read more",
     span: "col-span-1",
     visual: metricsAlertsVisual as StaticImageData,
   },
 ];
+
+function AiGatewayCard() {
+  return (
+    <ChipCard
+      href="/docs/gateway/overview"
+      tooltip="Read more"
+      className="flex flex-col items-stretch p-0 w-full min-w-0"
+    >
+      <div className="grid w-full min-w-0 grid-cols-1 items-start gap-2 xl:items-center p-4 pb-0 sm:pb-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <Text
+              size="m"
+              className="font-medium text-left text-text-secondary"
+            >
+              AI Gateway
+            </Text>
+            <span className="bg-surface-cta-primary px-1.5 py-0.5 font-mono text-[10px] leading-none uppercase tracking-wide text-text-primary">
+              New
+            </span>
+          </div>
+          <Text size="s" className={toolDescriptionClassName}>
+            Swap the base URL and API key to route your OpenAI and Anthropic
+            calls through Langfuse. Gateway keys show cost per user and key, and
+            every call is traced automatically.
+          </Text>
+        </div>
+        <div className="pointer-events-none relative -mx-4 h-[180px] overflow-hidden sm:mx-0 sm:-my-4 sm:h-[200px] lg:h-[220px]">
+          <AiGatewayVisual className="absolute inset-0 w-full h-full" />
+        </div>
+      </div>
+    </ChipCard>
+  );
+}
 
 export function AllTheTools() {
   return (
@@ -107,6 +142,7 @@ export function AllTheTools() {
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-2">
+          <AiGatewayCard />
           <div className="grid grid-cols-1 gap-2 xl:grid-cols-3">
             {tools.slice(0, 3).map((tool) => (
               <ChipCard

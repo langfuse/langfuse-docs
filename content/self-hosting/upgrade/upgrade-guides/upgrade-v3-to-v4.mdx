@@ -15,7 +15,7 @@ Langfuse v4 moves to an observations-first data model built on a new, wide, and 
 This eliminates joins and deduplication at read time and optimizes for the most performant ClickHouse access patterns.
 Initial table loads for large amounts of data go from seconds to milliseconds, and dashboard load times for large projects improve by 10x or more over longer time ranges.
 
-The new data model also unlocks a set of new features for self-hosted deployments: [full-text search](/docs/observability/features/full-text-search) across inputs, outputs, and metadata, the [filter search bar](/docs/observability/features/filter-search-bar), [alerts](/docs/observability/features/alerts), and the significantly faster [Observations API v2](/docs/api-and-data-platform/features/observations-api#v2) and [Metrics API v2](/docs/metrics/features/metrics-api#v2).
+The new data model also unlocks a set of new features for self-hosted deployments: [full-text search](/docs/observability/features/full-text-search) across inputs, outputs, and metadata, the [filter search bar](/docs/observability/features/filter-search-bar), [alerts](/docs/observability/features/alerts), and the significantly faster [Observations API v2](/docs/api-and-data-platform/features/public-api#v2) and [Metrics API v2](/docs/metrics/features/metrics-api#v2).
 
 Langfuse Cloud has been running on this data model since early 2026. Read the [technical deep dive](/blog/2026-03-10-simplify-langfuse-for-scale) and the [overview of the new experience](/docs/v4) for more background.
 
@@ -48,7 +48,7 @@ In summary, once your deployment runs the v4 defaults (write mode `events_only`)
 - **SDKs**: Python SDK v2 and older and JS/TS SDK v3 and older are rejected at ingestion; see [SDK upgrade](#sdk-upgrade).
 - **Ingestion APIs**: the legacy batch ingestion endpoints are replaced by OpenTelemetry-based ingestion; see [API changes](#api-changes).
 - **Read APIs**: the deprecated read endpoints for traces, observations, sessions, scores, metrics, and dataset runs are replaced by newer APIs; see [API changes](#api-changes).
-- **Evaluators**: trace-level and legacy-dataset LLM-as-a-Judge evaluators stop running; see [evaluations](#evaluations).
+- **Evaluators**: legacy trace and legacy-dataset LLM-as-a-Judge evaluators stop running; see [evaluations](#evaluations).
 - **Exports**: the "Traces and observations (legacy)" export source stops producing data; see [batch exports and integrations](#exports).
 
 All of these keep working while you run the `legacy` or `dual` write mode, so you decide when the breaking changes take effect during your migration.
@@ -84,6 +84,8 @@ See [working with observations](/faq/all/explore-observations-in-v4) for common 
   src="https://static.langfuse.com/docs-videos/2026-03-10-demo-saved-views.mp4"
   aspectRatio={16 / 9}
   className="mt-3"
+  title="Save a table view"
+  description="Tracing table. Search name:draft-reply latency:>2 to filter to slow replies, then open “My Views” > “Create Custom View”, name it “Slow support replies” and click “Save View”. Clear the search, and opening the saved view from “My Views” brings the filters back."
 />
 
 Scores and comments that were previously attached to a trace are shown on the corresponding root observation.
@@ -96,15 +98,17 @@ The following legacy endpoints are unavailable on deployments that run the defau
 
 Ingestion, replaced by [OpenTelemetry-based ingestion](/integrations/native/opentelemetry):
 
-| Endpoint                       | Behavior on v4                                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `POST /api/public/ingestion`   | Keeps the `207` status code, but returns `400` for every event type except `score-create` or `sdk-log` |
-| `POST /api/public/traces`      | Returns `404`                                                                                          |
-| `POST /api/public/spans`       | Returns `404`                                                                                          |
-| `POST /api/public/generations` | Returns `404`                                                                                          |
-| `POST /api/public/events`      | Returns `404`                                                                                          |
+| Endpoint                        | Behavior on v4                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `POST /api/public/ingestion`    | Keeps the `207` status code, but returns `400` for every event type except `score-create`, including `sdk-log` |
+| `POST /api/public/traces`       | Returns `404`                                                                                                  |
+| `POST /api/public/spans`        | Returns `404`                                                                                                  |
+| `PATCH /api/public/spans`       | Returns `404`                                                                                                  |
+| `POST /api/public/generations`  | Returns `404`                                                                                                  |
+| `PATCH /api/public/generations` | Returns `404`                                                                                                  |
+| `POST /api/public/events`       | Returns `404`                                                                                                  |
 
-Reads, replaced by the [Observations API v2](/docs/api-and-data-platform/features/observations-api#v2):
+Reads, replaced by the [Observations API v2](/docs/api-and-data-platform/features/public-api#v2):
 
 | Endpoint                           | Behavior on v4 |
 | ---------------------------------- | -------------- |
@@ -114,10 +118,8 @@ Reads, replaced by the [Observations API v2](/docs/api-and-data-platform/feature
 | `GET /api/public/observations/:id` | Returns `404`  |
 | `GET /api/public/sessions`         | Returns `404`  |
 | `GET /api/public/sessions/:id`     | Returns `404`  |
-| `GET /api/public/spans`            | Returns `404`  |
-| `GET /api/public/generations`      | Returns `404`  |
 
-Scores, replaced by the [Scores API v3](https://api.reference.langfuse.com/#tag/scoresv3):
+Scores, replaced by the [Scores API v3](https://api.reference.langfuse.com/#tag/scores):
 
 | Endpoint                        | Behavior on v4 |
 | ------------------------------- | -------------- |
@@ -154,7 +156,19 @@ Do not create new experiment data through `POST /api/public/dataset-run-items`; 
 
 ### Evaluations [#evaluations]
 
-Trace-based and legacy-dataset-based LLM-as-a-Judge evaluators perform lookups on the old tables. They are marked as `Legacy` in the UI, keep working during the `legacy` and `dual` write phases, and stop running after the [cutover](#cutover) to `events_only`. Migrate them to observation-level evaluators before the cutover; see the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration).
+Legacy trace evaluators (v3) and legacy-dataset LLM-as-a-Judge evaluators perform lookups on the old tables. They are marked as `Legacy` in the UI, keep working during the `legacy` and `dual` write phases, and stop running after the [cutover](#cutover) to `events_only`. Before the cutover, migrate them to observation-level evaluators (see the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration)), or recreate legacy trace evaluators as [trace evaluations](/docs/evaluation/core-concepts#evaluation-targets).
+
+Trace evaluations read the new tables and only score traces that are written to them directly:
+
+| Write mode    | Legacy trace evaluators | Trace evaluations              |
+| ------------- | ----------------------- | ------------------------------ |
+| `legacy`      | Run on all traces       | Not available                  |
+| `dual`        | Run on all traces       | Run on directly written traces |
+| `events_only` | Stop running            | Run on all traces              |
+
+In `dual`, trace evaluations skip traces that reach the new tables through the [dual-write pipeline](#dual-write); with `LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR=direct`, every OpenTelemetry trace is written directly. Users create trace evaluations in the new experience, so set `LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN=true` to let them switch to it.
+
+Legacy trace evaluators also score every trace in `dual`. Once a trace evaluation produces the scores you expect, deactivate the legacy trace evaluator it replaces; otherwise, each trace is scored twice.
 
 ### Batch exports and integrations [#exports]
 
@@ -164,13 +178,13 @@ The blob storage, PostHog, and Mixpanel integrations read their data through an 
 
 Langfuse v4 raises the minimum infrastructure versions:
 
-| Component  | Requirement                                                                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------------- |
-| ClickHouse | **25.12 minimum, 26.4 recommended.** Required for lightweight updates, the JSON type, and full-text search. |
-| PostgreSQL | 15 minimum, 16 recommended                                                                                  |
-| Redis      | 7.0 minimum, 7.2 recommended                                                                                |
+| Component  | Requirement                                                                                                                                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ClickHouse | **25.12 minimum**, required for lightweight updates, the JSON type, and full-text search. Run a version that still receives [security patches](/self-hosting/deployment/infrastructure/clickhouse#supported-versions). |
+| PostgreSQL | 15 minimum, 16 recommended                                                                                                                                                                                             |
+| Redis      | 7.0 minimum, 7.2 recommended                                                                                                                                                                                           |
 
-Upgrade ClickHouse **before** the server upgrade. Langfuse v3 releases are fully compatible with current ClickHouse versions, so you can perform the ClickHouse upgrade on your existing v3 deployment and operate it as long as you like before continuing. See the [ClickHouse deployment guide](/self-hosting/deployment/infrastructure/clickhouse) for version and operations guidance.
+Upgrade ClickHouse **before** the server upgrade. Langfuse v3 releases are fully compatible with current ClickHouse versions, so you can perform the ClickHouse upgrade on your existing v3 deployment and operate it as long as you like before continuing. See [supported ClickHouse versions](/self-hosting/deployment/infrastructure/clickhouse#supported-versions) for how long each minimum version applies and which version to pick.
 
 <Callout type="warning">
 
@@ -190,10 +204,14 @@ Langfuse v4 requires more ClickHouse grants than v3. Apply them to the `CLICKHOU
 
 ```sql
 -- Schema migrations: the v4 migrations add columns and indexes, replace views,
--- and change materialized view queries
+-- change materialized view queries and table settings, and materialize columns
 GRANT DROP VIEW ON default.* TO 'user';
 GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+
+-- Schema rewind for a rollback to v3 (see rollback and safety)
+GRANT ALTER DROP COLUMN ON default.* TO 'user';
 
 -- System table reads for event propagation, the historic backfill, and the
 -- v4 transition usage detection
@@ -203,13 +221,23 @@ GRANT SELECT(database, name, engine) ON system.tables TO 'user';
 GRANT SELECT ON system.processes TO 'user';
 GRANT SELECT ON system.query_log* TO 'user';
 
--- Merge control on the intermediate table used by the historic backfill
+-- Merge control on the intermediate table used by the historic backfill.
+-- On ClickHouse Cloud and BYOC, grant only ALTER SETTINGS (see below).
 GRANT SYSTEM SYNC REPLICA, SYSTEM MERGES, ALTER SETTINGS ON default.observations_pid_tid_sorting TO 'user';
 
 -- Clustered deployments (CLICKHOUSE_CLUSTER_ENABLED=true) only
 GRANT READ ON REMOTE TO 'user';
 GRANT CLUSTER ON *.* TO 'user';
 ```
+
+On ClickHouse Cloud and BYOC, ClickHouse does not support `SYSTEM MERGES`, and granting it fails with `Not enough privileges`.
+The historic backfill does not need it there: on SharedMergeTree, it freezes merges with `ALTER SETTINGS` and skips `SYSTEM SYNC REPLICA`. Grant only:
+
+```sql
+GRANT ALTER SETTINGS ON default.observations_pid_tid_sorting TO 'user';
+```
+
+See [historic backfill scratch table](/self-hosting/deployment/infrastructure/clickhouse#user-permissions-backfill) for which grants each table engine uses.
 
 If you enable [lightweight updates](/self-hosting/configuration/scaling#clickhouse-deletion-timeouts) via `CLICKHOUSE_USE_LIGHTWEIGHT_UPDATE=true`, the user also needs the `enable_lightweight_update` setting.
 See [user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions) for the complete list, including the grants that already applied on v3.
@@ -231,12 +259,14 @@ WHERE finished_at IS NULL;
 ```
 
 **Take a database backup.**
-Snapshot or back up both PostgreSQL and ClickHouse immediately before the server upgrade. There is no automatic downgrade path back to v3 once the v4 schema migrations have been applied — going back requires a [manual schema rewind](#rollback-without-restore) or restoring this backup (see [rollback and safety](#rollback)).
+Snapshot or back up both PostgreSQL and ClickHouse immediately before the server upgrade. There is no automatic downgrade path back to v3 once the v4 schema migrations have been applied — going back requires a [manual schema rewind](#rollback-without-restore) (on v4.82.0 or earlier) or restoring this backup (see [rollback and safety](#rollback)).
 
 ### Perform the upgrade
 
 Perform a regular [server upgrade](/self-hosting/upgrade) to the latest Langfuse v4 release.
 All ClickHouse schema migrations (the new `events` tables) are applied automatically on startup. Deployments that ran the Langfuse v4 preview (v3-tagged images with the preview environment variables) are handled as well: existing tables are detected and skipped.
+
+**Upgrade to v4.82.0 first if you want to keep a PostgreSQL rollback option.** PostgreSQL schemas up to and including v4.82.0 are compatible with v3 for rollbacks. Beyond v4.82.0, we recommend restoring a backup and then rolling back (see [rollback and safety](#rollback)). Stay on v4.82.0 until you no longer need to roll back, for example until you complete the [cutover](#cutover), and take a new PostgreSQL backup before you upgrade past it.
 
 The only decision to make is the **write mode** you start with. It controls which tables ingestion writes to, and thereby how much of the v3 behavior you retain. The `legacy` and `dual` modes are migration utilities, not permanent operating modes: they will be removed in an upcoming major version, so plan to complete the [cutover](#cutover) to `events_only` as part of your migration.
 
@@ -244,7 +274,7 @@ The only decision to make is the **write mode** you start with. It controls whic
 
 <Tab>
 
-**Choose this if** all producers already use compatible SDKs ([see below](#sdk-upgrade)) and you do not depend on [deprecated endpoints](#api-changes) or [trace-level evaluators](#evaluations). Typical for small setups that can coordinate an SDK upgrade ahead of the server upgrade.
+**Choose this if** all producers already use compatible SDKs ([see below](#sdk-upgrade)) and you do not depend on [deprecated endpoints](#api-changes) or [legacy trace evaluators](#evaluations). Typical for small setups that can coordinate an SDK upgrade ahead of the server upgrade.
 
 No configuration is needed; this is the v4 default. Writes go exclusively to the new `events` tables, and the [historic backfill](#historic-backfill) starts automatically after the upgrade. Data from incompatible SDKs is rejected.
 
@@ -315,13 +345,14 @@ Langfuse v4 expects instrumentation that propagates shared attributes (like `use
 - any native [OpenTelemetry integration](/integrations/native/opentelemetry)
 
 These SDK versions are fully compatible with Langfuse v3 servers, so this step can start before, during, or after the server upgrade.
+Python SDK v5 and JS/TS SDK v6 require Langfuse v4. Upgrade to them only after the server upgrade ([Python v4 → v5](/docs/observability/sdk/upgrade-path/python-v4-to-v5), [JS/TS v5 → v6](/docs/observability/sdk/upgrade-path/js-v5-to-v6)).
 For real-time visibility on the v4 data model, use Python SDK ≥ 4.7.0, JS/TS SDK ≥ 5.4.0, or send `x-langfuse-ingestion-version: 4` on direct OpenTelemetry exporters. Older patch versions of Python v4 / JS v5 still ingest, but can appear with a ~15 minute delay until you reach those minimums.
 Every migrated producer that meets the real-time thresholds writes into the new tables directly (no delay) and reduces the load of the dual-write phase.
 
 Producers are only one side; everything that reads from Langfuse needs to move to the new data model as well before the cutover:
 
 - **API consumers** that call the [deprecated endpoints](#api-changes): move them to the Observations API v2, Metrics API v2, Scores API v3, and experiments API. See the [API migration guide](/faq/all/deprecated-api-migration).
-- **[Trace-level evaluators](#evaluations)**: recreate them as observation-level evaluators. See the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration).
+- **[Legacy trace evaluators](#evaluations)**: recreate them as observation-level evaluators ([evaluator upgrade guide](/faq/all/llm-as-a-judge-migration)) or as trace evaluations.
 - **[Export configurations](#exports)**: switch blob storage, PostHog, and Mixpanel integrations to the enriched observations source.
 
 The [general v4 upgrade guide](/faq/all/upgrade-to-langfuse-v4) walks through the same checklist with per-feature instructions.
@@ -371,7 +402,7 @@ Once all producers run compatible SDKs **and** historic data is covered (backfil
 # LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN=true
 ```
 
-This stops all writes into the old `traces`/`observations` tables and reduces load, storage, and S3 costs. From this point, the [deprecated endpoints](#api-changes) return `404`, incompatible SDKs are rejected, and [trace-level evaluators](#evaluations) stop running. This is the point of commitment.
+This stops all writes into the old `traces`/`observations` tables and reduces load, storage, and S3 costs. From this point, the [deprecated endpoints](#api-changes) return `404`, incompatible SDKs are rejected, and [legacy trace evaluators](#evaluations) stop running. This is the point of commitment.
 
 ### Clean up storage (optional) [#cleanup]
 
@@ -464,7 +495,7 @@ Track progress on the background migrations page in the UI; see [background migr
 
 ### Rolling back without a restore [#rollback-without-restore]
 
-While you run the `legacy` or `dual` write mode, a rollback to v3 loses no data: the tables that the v4 migrations dropped are not used by the latest v3 releases at runtime (they were superseded during v3, which is why v4 drops them), and everything written to the new `events` tables is also present in the old tables. The only blocker is the ClickHouse schema version, and you can rewind it with the `migrate` binary and migration files that ship in the v4 web image:
+While you run the `legacy` or `dual` write mode on v4.82.0 or earlier, a rollback to v3 loses no data: the tables that the v4 migrations dropped are not used by the latest v3 releases at runtime (they were superseded during v3, which is why v4 drops them), and everything written to the new `events` tables is also present in the old tables. The only blocker is the ClickHouse schema version, and you can rewind it with the `migrate` binary and migration files that ship in the v4 web image:
 
 ```bash
 # Run inside a v4 web container of the SAME version that is deployed,
@@ -482,7 +513,9 @@ migrate -source file://clickhouse/migrations/clustered \
   goto 37
 ```
 
-Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICKHOUSE_MIGRATION_SSL=true`. Version `37` is the schema version of the latest v3 releases. The rewind removes the `events` tables and recreates the tables that v4 dropped. PostgreSQL needs no changes: the latest v3 releases run against the v4 Postgres schema, and the v4 backfill entries stay dormant on v3 as long as `LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL` is not set to `true`. Afterwards, deploy the **latest** v3 images.
+Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICKHOUSE_MIGRATION_SSL=true`. Version `37` is the schema version of the latest v3 releases. The rewind runs the down migrations, which need the `ALTER DROP COLUMN` and `ALTER SETTINGS` grants from [ClickHouse user permissions](#clickhouse-permissions). If the rewind stops with a dirty version, follow [handling failed ClickHouse migrations](/faq/all/self-hosting-clickhouse-handling-failed-migrations#recover-dirty-version). The rewind removes the `events` tables and recreates the tables that v4 dropped. PostgreSQL needs no changes: PostgreSQL schemas up to and including v4.82.0 are compatible with the latest v3 releases, and the v4 backfill entries stay dormant on v3 as long as `LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL` is not set to `true`. Afterwards, deploy the **latest** v3 images.
+
+**Beyond v4.82.0, restore PostgreSQL from a backup before you roll back.** Later releases change the PostgreSQL schema in ways v3 does not support: from v4.83.0, v3 can no longer create models, and from v4.84.0, it can no longer add, remove, or change organization and project memberships. Restore PostgreSQL from a backup taken on v4.82.0 or earlier, for example the [backup taken before the upgrade](#step-2-prerequisites), then rewind ClickHouse as described above and deploy the latest v3 images. PostgreSQL changes made after that backup are lost.
 
 **The cutover is the point of commitment.** Once you complete the [cutover](#cutover) to `events_only`, new data lands only in the new tables. Rolling back to a v3 read path from that point would miss the data written since the switch.
 
@@ -490,32 +523,79 @@ Append `&secure=true&skip_verify=true` to the URL if your deployment sets `CLICK
 
 {/* Seeded from https://github.com/orgs/langfuse/discussions/12518 and https://github.com/orgs/langfuse/discussions/14157 */}
 
-**Do I need to do anything special if I ran the Langfuse v4 preview on a v3-tagged image?**
+<FaqDetails>
+
+<Details>
+<Summary>Do I need to do anything special if I ran the Langfuse v4 preview on a v3-tagged image?</Summary>
+
 No. If you adopted the `events` tables early by running the Langfuse v4 preview (a v3-tagged image with the preview environment variables), the v4 migrations detect the existing tables and skip their creation. Your deployment upgrades like any other; keep the environment variables you set for the preview until you complete the [cutover](#cutover).
 
-**Is it safe to upgrade the SDKs before the server?**
-Yes. Python SDK v4 and JS/TS SDK v5 are fully compatible with Langfuse v3 servers. Two caveats: `client.api.observations.*` and `client.api.metrics.*` point to the new v2 endpoints which are not available on v3 servers (use `client.api.legacy.*` in the meantime), and trace input/output must be set explicitly if you depart from the default root-span behavior.
+</Details>
 
-**Can I stay on the `legacy` or `dual` write mode long-term?**
+<Details>
+<Summary>Is it safe to upgrade the SDKs before the server?</Summary>
+
+Yes. Python SDK v4 and JS/TS SDK v5 are fully compatible with Langfuse v3 servers. Two caveats: `client.api.observations.*` and `client.api.metrics.*` point to the new v2 endpoints which are not available on v3 servers (use `client.api.legacy.*` in the meantime), and trace input/output must be set explicitly if you depart from the default root-span behavior. Python SDK v5 and JS/TS SDK v6 require Langfuse v4, so upgrade to them only after the server.
+
+</Details>
+
+<Details>
+<Summary>Can I stay on the `legacy` or `dual` write mode long-term?</Summary>
+
 No. They are transition modes that will be removed in an upcoming major version: `legacy` forgoes all v4 performance improvements, and `dual` doubles the write load and storage costs. Complete the [cutover](#cutover) once your producers are migrated.
 
-**Do I need new infrastructure components?**
+</Details>
+
+<Details>
+<Summary>Do I need new infrastructure components?</Summary>
+
 No. The infrastructure is identical to v3 (web/worker, PostgreSQL, ClickHouse, Redis, S3); only the minimum/recommended versions changed, see [step 1](#step-1).
 
-**How do I fetch a trace by ID now?**
-Use the [Observations API v2](/docs/api-and-data-platform/features/observations-api#v2) with a `traceId` filter. Providing a time range in addition is recommended for performance, but not required.
+</Details>
 
-**What happens to trace-level scores and comments?**
+<Details>
+<Summary>How do I fetch a trace by ID now?</Summary>
+
+Use the [Observations API v2](/docs/api-and-data-platform/features/public-api#v2) with a `traceId` filter. Providing a time range in addition is recommended for performance, but not required.
+
+</Details>
+
+<Details>
+<Summary>What happens to trace-level scores and comments?</Summary>
+
 They are attached to the root observation of the trace and remain visible in the UI and APIs.
 
-**Why is historic data missing right after enabling the backfill?**
+</Details>
+
+<Details>
+<Summary>Why do my traces seem to have disappeared after the upgrade?</Summary>
+
+Two things look like missing data but usually are not. First, the traces table is now an observations table that opens filtered to `Is Root Observation = true`, which shows one row per trace; if you cleared or changed that filter, you see every observation instead, and a trace can appear to be gone when its root observation does not match your filters. Second, data ingested before the upgrade only exists in the old tables until the [historic backfill](#historic-backfill) has rewritten it into the new `events` tables. On the default `events_only` write mode the backfill starts automatically, newest first, and can take from minutes to days depending on volume. Track its progress on the background migrations page.
+
+</Details>
+
+<Details>
+<Summary>Why is historic data missing right after enabling the backfill?</Summary>
+
 The [historic backfill](#historic-backfill) rewrites data gradually, newest first. Depending on your data volume, it can take from minutes to days until all historic data is visible.
 
-**Why does data from some SDKs appear with a ~15 minute delay?**
+</Details>
+
+<Details>
+<Summary>Why does data from some SDKs appear with a ~15 minute delay?</Summary>
+
 Data from SDKs older than Python 4.7.0 / JS/TS 5.4.0 (and OTel exporters without `x-langfuse-ingestion-version: 4`) flows through the [dual-write pipeline](#dual-write), which processes micro-batches with a delay. Upgrading to those minimums (or setting the header) removes the delay.
 
-**Langfuse does not start after I set the migration variables.**
+</Details>
+
+<Details>
+<Summary>Langfuse does not start after I set the migration variables.</Summary>
+
 Langfuse validates the migration configuration on startup and exits on invalid combinations (for example, `events_only` write mode together with `dual_write` OTel behavior or with `LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN=false`). Double-check values and exact variable names, including the uppercase `V4`.
+
+</Details>
+
+</FaqDetails>
 
 ## Support
 

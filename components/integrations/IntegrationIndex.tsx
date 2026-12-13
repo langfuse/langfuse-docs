@@ -1,9 +1,6 @@
 import { integrationsSource } from "@/lib/source";
 import { Cards } from "@/components/docs";
-import {
-  nativeIntegrationsMeta,
-  dataPlatformIntegrationsMeta,
-} from "@/lib/integrations-meta";
+import { nativeIntegrationsMeta } from "@/lib/integrations-meta";
 import { cn } from "@/lib/utils";
 
 function additionalLinksFromMeta(metaConfig: Record<string, any>) {
@@ -22,6 +19,8 @@ const categoryConfig: Record<
     description: string;
     additionalLinks?: { route: string; frontMatter: any }[];
     featuredLinks?: ProcessedIntegrationPage[];
+    // Shown first in the regular grid, ahead of the alphabetical list.
+    pinnedLinks?: ProcessedIntegrationPage[];
   }
 > = {
   native: {
@@ -35,12 +34,12 @@ const categoryConfig: Record<
         title: "API",
       },
       {
-        route: "/docs/sdk/python/sdk-v3",
+        route: "/docs/observability/sdk/overview",
         frontMatter: { title: "Python SDK" },
         title: "Python SDK",
       },
       {
-        route: "/docs/sdk/typescript/guide",
+        route: "/docs/observability/sdk/overview",
         frontMatter: { title: "JS/TS SDK" },
         title: "JS/TS SDK",
       },
@@ -54,7 +53,7 @@ const categoryConfig: Record<
         route: "/integrations/frameworks/langchain",
         frontMatter: {
           title: "LangChain & LangGraph",
-          logo: "/images/integrations/langchain_icon.png",
+          logo: "/images/integrations/langchain_icon.svg",
         },
         title: "LangChain & LangGraph",
       },
@@ -71,7 +70,7 @@ const categoryConfig: Record<
         route: "/integrations/frameworks/vercel-ai-sdk",
         frontMatter: {
           title: "Vercel AI SDK",
-          logo: "/images/integrations/vercel_ai_sdk_icon.png",
+          logo: "/images/integrations/vercel_ai_sdk_icon.svg",
           logoAppearance: "multicolor",
         },
         title: "Vercel AI SDK",
@@ -107,29 +106,42 @@ const categoryConfig: Record<
     title: "Model Providers",
     description: "Direct integrations with AI model providers",
   },
+  "developer-tools": {
+    title: "Developer Tools",
+    description:
+      "Trace AI coding assistants, editors, and CLIs, or use Langfuse directly from your editor",
+  },
   gateways: {
     title: "Gateways",
     description: "Connect through API gateways and proxies",
+    pinnedLinks: [
+      {
+        route: "/docs/gateway/overview",
+        frontMatter: {
+          title: "Langfuse AI Gateway",
+          logo: "/langfuse-icon.svg",
+        },
+        title: "Langfuse AI Gateway",
+      },
+    ],
   },
   "no-code": {
-    title: "No-Code",
+    title: "No-Code Agent Builders",
     description: "No-code agent builders and tools",
+  },
+  memory: {
+    title: "Memory",
+    description: "Trace agent memory operations in Langfuse",
   },
   analytics: {
     title: "Analytics",
     description:
       "Analytics tools that can visualize Langfuse traces and metrics",
   },
-  data: {
-    title: "Data Platform",
+  clickhouse: {
+    title: "ClickHouse Products",
     description:
-      "Use Langfuse data and metrics in your own application and data platform",
-    additionalLinks: additionalLinksFromMeta(dataPlatformIntegrationsMeta),
-  },
-  "developer-tools": {
-    title: "Developer Tools",
-    description:
-      "Trace AI coding assistants, editors, and CLIs, or use Langfuse directly from your editor",
+      "Use Langfuse with ClickStack, warehouse exports, and the Agentic Data Stack",
   },
   other: {
     title: "Other",
@@ -203,7 +215,7 @@ function getCategory(category: string) {
 
   return {
     config,
-    pages: processPages(mergedPages),
+    pages: [...(config.pinnedLinks ?? []), ...processPages(mergedPages)],
     featured: config.featuredLinks,
   };
 }
@@ -218,7 +230,7 @@ function IntegrationCards({
   return (
     <>
       {featured && featured.length > 0 && (
-        <Cards num={3}>
+        <Cards num={3} className="auto-rows-fr">
           {featured.slice(0, 6).map((page) => (
             <Cards.Card
               href={page.route}
@@ -238,7 +250,7 @@ function IntegrationCards({
         </Cards>
       )}
       <div className={featured && featured.length > 0 ? "mt-4" : ""}>
-        <Cards num={3}>
+        <Cards num={3} className="auto-rows-fr">
           {pages
             .filter((p) => !(featured || []).some((f) => f.route === p.route))
             .map((page) => (

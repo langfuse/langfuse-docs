@@ -1,0 +1,119 @@
+---
+title: "How to version agent skills and share them across your team"
+seoTitle: "Version Agent Skills and Share Them Across Your Team"
+description: "Version agent skills in one registry, share them with your team through a CLI, promote and roll back with labels, and see which version each agent run loaded."
+tags: [guide, agents]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# How to version agent skills and share them across your team
+
+An agent skill is a folder: a `SKILL.md` with instructions, plus optional reference files and scripts. That makes skills easy to write and hard to manage. They get copied between repositories and home directories, each copy drifts, and when an agent misbehaves nobody can say which version of the skill it read.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** Treat skills like prompts or packages: publish them to one registry, give every change a version, and let people and agents install by label instead of by copy. With [Langfuse Skill Management](/docs/skill-management/overview), `langfuse skills push` publishes a folder as a new version, `langfuse skills install` puts it on a teammate's machine or into a deployment, the `production` label decides which version everyone gets, and [traces show which version each agent run loaded](/resources/engineering/agent-skill-tracing). Skills use the open [Agent Skills format](https://agentskills.io/specification), so they stay portable.
+
+<Frame fullWidth>
+  ![Skills list in Langfuse with four support skills, their descriptions, and version labels](/images/changelog/2026-11-03-skill-management-list.png)
+</Frame>
+
+## Ways to share skills [#options]
+
+| Approach                          | Versioning                           | How teammates get updates       | Which version did a run load?   |
+| --------------------------------- | ------------------------------------ | ------------------------------- | ------------------------------- |
+| Copy folders between machines     | None                                 | Manually                        | Unknown                         |
+| A Git repository of skills        | Commits and tags                     | Pull, then copy or symlink      | Not recorded with the agent run |
+| A skill registry such as Langfuse | Numbered versions and movable labels | `install` and `update` by label | Recorded on the trace           |
+
+Git works well for authoring and review. A registry adds the parts Git doesn't cover: a deployment pointer that is separate from the latest commit, installs that don't depend on repository access, and a link between a skill version and the agent runs that used it. The two combine well: keep the source in Git and publish from CI.
+
+## Publish a skill as a version [#publish]
+
+Install the CLI, set your project credentials, and push the folder:
+
+```bash
+npm install -g @langfuse/cli
+
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+langfuse skills push ./refund-policy --label staging
+```
+
+The folder needs a root `SKILL.md` with `name` and `description` frontmatter. Every push that changes a file creates a new version of the whole skill, so a version always describes one complete set of files. You can also create and edit skills in the UI, where you review the file diff before publishing, or through the [API](/docs/skill-management/version-control#versions--labels).
+
+<Frame fullWidth>
+  ![Saved refund-policy skill with its file tree, version history, labels, and the Files and Usage tabs](/images/changelog/2026-11-03-skill-management-editor.png)
+</Frame>
+
+## Share skills with your team [#share]
+
+Teammates install by name, by tag, or all at once. The CLI writes to `.agents/skills/` by default:
+
+```bash
+langfuse skills install refund-policy --label production
+langfuse skills install --tag support
+```
+
+The CLI records what it resolved in `langfuse-skills.lock`. Commit that file to the repository, and everyone restores the same versions:
+
+```bash
+langfuse skills install   # restore the locked versions
+langfuse skills update    # move to the versions the labels point to now
+```
+
+Point each coding agent or framework at the installation directory. Agents that don't read skills from disk, such as a backend service, can [fetch a skill by label at runtime](/docs/skill-management/get-started#load-your-skill) with the Python or JS/TS SDK instead.
+
+## Promote and roll back with labels [#labels]
+
+Labels are pointers to versions. Publishing never changes what `production` points to, so a new version reaches the team only when you move the label:
+
+1. Push a change with `--label staging` and test it.
+2. Move `production` to that version in the UI or through the API.
+3. To roll back, move `production` to the earlier version.
+
+Installs pick up the change on the next `langfuse skills update`, and runtime fetches on their next request. A request for a label that no version carries fails with `404` instead of falling back to another version, so a typo doesn't serve the wrong skill. See [skill version control](/docs/skill-management/version-control).
+
+## Know which version each run used [#tracing]
+
+Sharing solves distribution. To debug an agent, you also need to know which version it had and whether it read the skill at all. Report the available skills on your traces, and Langfuse shows per generation which skill versions were available, which files a tool call loaded, and per skill version how often it was used. See [how to see which skills your agent loaded](/resources/engineering/agent-skill-tracing).
+
+Once versions are on traces, you can also compare them: see [how to tell whether a new skill version made your agent better or worse](/resources/engineering/agent-skill-evaluation).
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="git-or-registry">
+<Summary>Should I keep agent skills in Git or in a registry?</Summary>
+
+Both. Git is the right place to write and review skills. A registry adds numbered versions, labels for environments, installs without repository access, and usage on traces. A common setup is to run `langfuse skills push` from CI when the skill folder changes on the main branch.
+
+</Details>
+
+<Details id="which-agents">
+<Summary>Which agents can use skills managed in Langfuse?</Summary>
+
+Any agent or framework that reads skills in the [Agent Skills format](https://agentskills.io/specification) from a directory, and any application that can call the SDK or REST API. Langfuse stores and versions the files; your agent framework decides when to load them and whether to run scripts.
+
+</Details>
+
+<Details id="prompts-vs-skills">
+<Summary>What is the difference between a prompt and a skill?</Summary>
+
+A prompt is a single text that is put into the context in full. A skill is a set of files that an agent loads in stages: first the name and description, then `SKILL.md`, then supporting files when it needs them. See [prompts and skills at a glance](/docs/prompt-and-skill-management/concepts#prompts-and-skills-at-a-glance).
+
+</Details>
+
+<Details id="limits">
+<Summary>What can a skill contain?</Summary>
+
+Up to 200 text files and 1,000,000 bytes per version, including Markdown, JSON, YAML, and scripts. Binary files aren't supported. See the [current limits](/docs/skill-management/overview#limits).
+
+</Details>
+
+</FaqDetails>
