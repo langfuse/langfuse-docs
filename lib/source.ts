@@ -9,7 +9,6 @@ import {
   faq,
   integrations,
   security,
-  library,
   customers,
   handbook,
   marketing,
@@ -17,6 +16,7 @@ import {
   academyJa,
   workshop,
   resources,
+  compare,
 } from "fumadocs-mdx:collections/server";
 import { CONTENT_DIR_TO_URL_PREFIX } from "./content-dir-map.js";
 
@@ -127,12 +127,6 @@ export const securitySource = loader({
   pageTree: { transformers: [shortTitleTransformer] },
 });
 
-export const librarySource = loader({
-  baseUrl: baseUrl("library"),
-  source: library.toFumadocsSource(),
-  pageTree: { idPrefix: "library", transformers: [shortTitleTransformer] },
-});
-
 export const usersSource = loader({
   baseUrl: baseUrl("customers"),
   source: customers.toFumadocsSource(),
@@ -172,6 +166,11 @@ export const resourcesSource = loader({
   baseUrl: baseUrl("resources"),
   source: resources.toFumadocsSource(),
   pageTree: { idPrefix: "resources", transformers: [shortTitleTransformer] },
+});
+
+export const compareSource = loader({
+  baseUrl: baseUrl("compare"),
+  source: compare.toFumadocsSource(),
 });
 
 export const marketingSource = loader({

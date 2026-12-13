@@ -2,9 +2,12 @@
 title: LiteLLM Proxy Integration
 seoTitle: Open Source Observability for LiteLLM Proxy
 sidebarTitle: LiteLLM Proxy
-logo: /images/integrations/litellm_icon.png
+logo: /images/integrations/litellm_icon.svg
 description: Open source observability and tracing for LiteLLM Proxy. Log every LLM call routed through LiteLLM to Langfuse for tracing, cost tracking, and debugging.
 ---
+
+import { SignupCTA } from "@/components/SignupCTA";
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
 
 # LiteLLM Proxy Integration
 
@@ -12,7 +15,11 @@ Langfuse provides observability for LiteLLM: every LLM call routed through the L
 
 > **What is LiteLLM?** [LiteLLM](https://github.com/BerriAI/litellm) is an open-source [LLM gateway](/resources/engineering/llm-gateway): a proxy and SDK that provides a single unified API to call and manage hundreds of different LLM providers and models with OpenAI-compatible endpoints.
 
-> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM observability platform that helps you trace, monitor, and debug your LLM applications.
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM observability platform that helps you trace, monitor, and debug your LLM applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+<SignupCTA className="my-6" />
 
 ---
 
@@ -20,7 +27,7 @@ There are three ways to integrate LiteLLM with Langfuse:
 
 1. Sending logs via the LiteLLM Proxy to capture all LLM calls going through the proxy.
 2. Using the LiteLLM SDK to capture LLM calls directly.
-3. Using any compatible framework (such as the OpenAI or LangChain SDK) to capture LLM calls.
+3. Using a compatible client SDK (such as the Langfuse OpenAI SDK wrapper) to capture LLM calls in your application code — see [below](#openai-sdk-wrapper).
 
 <Callout type="info">
   This integration is for the LiteLLM Proxy. If you are looking for the LiteLLM
@@ -39,7 +46,7 @@ Add the integration to your proxy configuration:
 **1. Add the credentials to your environment variables**
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_OTEL_HOST="https://us.cloud.langfuse.com"  # Default US region
 # Other Langfuse data regions: https://cloud.langfuse.com (EU), https://jp.cloud.langfuse.com (Japan), https://hipaa.cloud.langfuse.com (HIPAA)
@@ -56,6 +63,18 @@ model_list:
 litellm_settings:
   callbacks: ["langfuse_otel"]
 ```
+
+<Callout type="warning">
+  If you run LiteLLM's [OpenTelemetry
+  v2](https://docs.litellm.ai/docs/observability/opentelemetry_v2)
+  (`LITELLM_OTEL_V2=true`), also set
+  `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only`. Without it, the `langfuse_otel`
+  callback sends every proxy span to Langfuse (HTTP, auth, Postgres, Redis,
+  spend writes, health checks), not just the LLM calls. This can increase the
+  number of observations, and with it your Langfuse Cloud bill, by an order of
+  magnitude or more. LiteLLM's Terraform modules enable `LITELLM_OTEL_V2`
+  automatically when an OTel collector endpoint is configured.
+</Callout>
 
 **3. Start the proxy**
 
@@ -107,6 +126,146 @@ You can add additional Langfuse attributes to the requests in order to group req
   ![Set Langfuse as callback in Proxy
   UI](https://langfuse.com/images/docs/litellm-ui.png)
 </Frame>
+
+</Tab>
+</Tabs>
+
+## Trace calls client-side with the OpenAI SDK wrapper [#openai-sdk-wrapper]
+
+Instead of (or in addition to) logging from the proxy, you can trace calls in your application code with the Langfuse OpenAI SDK wrapper ([Python](/integrations/model-providers/openai-py), [JS/TS](/integrations/model-providers/openai-js)). Since the proxy exposes an OpenAI-compatible API, the wrapper captures every call routed through it as a generation in Langfuse, and you can group multiple calls into a single trace.
+
+<Tabs items={["Python", "JS/TS"]}>
+<Tab>
+
+Install the dependencies and set your Langfuse credentials:
+
+```bash
+pip install langfuse openai
+```
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://cloud.langfuse.com
+os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
+os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"  # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+```
+
+Point the wrapped OpenAI client at the proxy to log a single call:
+
+```python
+from langfuse.openai import openai
+
+# LiteLLM Proxy runs on http://0.0.0.0:4000 by default
+client = openai.OpenAI(base_url="http://0.0.0.0:4000")
+
+completion = client.chat.completions.create(
+    model="gpt-5.1",
+    name="calculator",  # optional name of the generation in Langfuse
+    messages=[
+        {"role": "system", "content": "You are a very accurate calculator."},
+        {"role": "user", "content": "1 + 1 = "},
+    ],
+)
+print(completion.choices[0].message.content)
+```
+
+Use the `@observe()` decorator to group multiple proxy calls into a single trace, for example when your application mixes LLM calls with retrieval or API calls:
+
+```python
+from langfuse import observe
+from langfuse.openai import openai
+
+client = openai.OpenAI(base_url="http://0.0.0.0:4000")
+
+@observe()
+def calculate():
+    results = []
+    for task in ["1 + 1 = ", "2 + 3 = "]:
+        completion = client.chat.completions.create(
+            model="gpt-5.1",
+            messages=[
+                {"role": "system", "content": "You are a very accurate calculator."},
+                {"role": "user", "content": task},
+            ],
+        )
+        results.append(completion.choices[0].message.content)
+    return results
+
+calculate()
+```
+
+</Tab>
+<Tab>
+
+Install the dependencies and set your Langfuse credentials:
+
+```bash
+npm install openai @langfuse/openai @langfuse/tracing @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
+```
+
+```bash filename=".env"
+LANGFUSE_SECRET_KEY = "sk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
+LANGFUSE_BASE_URL = "https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+```
+
+Initialize the OpenTelemetry SDK with the Langfuse span processor:
+
+```typescript
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+
+const sdk = new NodeSDK({
+  spanProcessors: [new LangfuseSpanProcessor()],
+});
+
+sdk.start();
+```
+
+Wrap the OpenAI client with `observeOpenAI` and point it at the proxy to log a single call:
+
+```typescript
+import { OpenAI } from "openai";
+import { observeOpenAI } from "@langfuse/openai";
+
+// LiteLLM Proxy runs on http://0.0.0.0:4000 by default
+const client = observeOpenAI(new OpenAI({ baseURL: "http://0.0.0.0:4000" }));
+
+const completion = await client.chat.completions.create({
+  model: "gpt-5.1",
+  messages: [
+    { role: "system", content: "You are a very accurate calculator." },
+    { role: "user", content: "1 + 1 = " },
+  ],
+});
+console.log(completion.choices[0].message.content);
+```
+
+Use `startActiveObservation` to group multiple proxy calls into a single trace:
+
+```typescript
+import { OpenAI } from "openai";
+import { observeOpenAI } from "@langfuse/openai";
+import { startActiveObservation } from "@langfuse/tracing";
+
+const client = observeOpenAI(new OpenAI({ baseURL: "http://0.0.0.0:4000" }));
+
+await startActiveObservation("user-request", async () => {
+  for (const task of ["1 + 1 = ", "2 + 3 = "]) {
+    await client.chat.completions.create({
+      model: "gpt-5.1",
+      messages: [
+        { role: "system", content: "You are a very accurate calculator." },
+        { role: "user", content: task },
+      ],
+    });
+  }
+});
+```
 
 </Tab>
 </Tabs>

@@ -1,9 +1,11 @@
+import { Link } from "@/components/ui/link";
 import { getGitHubStars } from "@/lib/github-stars";
 import {
   DOCKER_PULLS,
   FORTUNE_50_COMPANIES,
   FORTUNE_500_COMPANIES,
-  SDK_INSTALLS_PER_MONTH,
+  formatCompanyCount,
+  formatSdkInstallsPerMonth,
 } from "./home/Usage";
 
 export const CredibilitySentence = ({
@@ -17,12 +19,25 @@ export const CredibilitySentence = ({
 }) => {
   const Metric = bold ? "strong" : "span";
   const metricClassName = bold ? "font-semibold" : "";
+  const claim = (
+    <>
+      Langfuse is the{" "}
+      <Link href="/adoption" variant="underline">
+        most widely adopted open-source LLM engineering platform
+      </Link>
+    </>
+  );
 
   if (style === "list") {
     return (
       <div className={className}>
-        <p>Langfuse is the most widely adopted LLM Engineering platform:</p>
+        <p>{claim}:</p>
         <ul className="mt-2 list-disc list-inside space-y-1">
+          <li>
+            Used by{" "}
+            <Metric className={metricClassName}>{formatCompanyCount()}</Metric>{" "}
+            companies
+          </li>
           <li>
             <Metric className={metricClassName}>
               {getGitHubStars().toLocaleString()}
@@ -31,7 +46,7 @@ export const CredibilitySentence = ({
           </li>
           <li>
             <Metric className={metricClassName}>
-              {(SDK_INSTALLS_PER_MONTH / 1_000_000).toFixed(0)}M+
+              {formatSdkInstallsPerMonth()}
             </Metric>{" "}
             SDK installs per month
           </li>
@@ -52,14 +67,17 @@ export const CredibilitySentence = ({
 
   return (
     <p className={className}>
-      Langfuse is the most widely adopted LLM Engineering platform with{" "}
+      {claim}, used by{" "}
+      <Metric className={metricClassName}>
+        {formatCompanyCount()} companies
+      </Metric>
+      , with{" "}
       <Metric className={metricClassName}>
         {getGitHubStars().toLocaleString()} GitHub stars
       </Metric>
       ,{" "}
       <Metric className={metricClassName}>
-        {(SDK_INSTALLS_PER_MONTH / 1_000_000).toFixed(0)}M+ SDK installs per
-        month
+        {formatSdkInstallsPerMonth()} SDK installs per month
       </Metric>
       , and{" "}
       <Metric className={metricClassName}>

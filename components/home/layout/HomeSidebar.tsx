@@ -1,4 +1,9 @@
 import { changelogSource } from "@/lib/source";
+import { getBlogIndexPages } from "@/lib/blog-index";
+import {
+  formatShortRelativeDate,
+  parseCalendarDate,
+} from "@/components/blog/utils";
 import { getGitHubStars } from "@/lib/github-stars";
 import { getLatestGitHubReleaseDate } from "@/lib/github-releases";
 import { LinkBox } from "@/components/ui/link-box";
@@ -9,20 +14,6 @@ import { Link } from "@/components/ui/link";
 function formatCount(n: number): string {
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
   return n.toString();
-}
-
-function formatRelativeDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  const dayDiff = (Date.now() - date.getTime()) / (1000 * 60 * 60 * 24);
-  if (dayDiff < 1) return "today";
-  if (dayDiff < 14) return `${Math.round(dayDiff)} days ago`;
-  if (dayDiff < 30) return `${Math.round(dayDiff / 7)} weeks ago`;
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 // ── Static data ───────────────────────────────────────────────────────────────
@@ -49,31 +40,21 @@ const communityStats: Array<{
   label: string;
   value: string;
   href: string;
-  tooltip: string;
 }> = [
   {
     label: "GitHub Stars",
     value: formatCount(githubStars),
     href: "https://github.com/langfuse/langfuse",
-    tooltip: "Leave a Star ⭐",
-  },
-  {
-    label: "Contributors",
-    value: "300+",
-    href: "https://github.com/langfuse/langfuse/graphs/contributors",
-    tooltip: "View contributors",
   },
   {
     label: "Community Q&A threads",
     value: formatCount(qaCount),
     href: "https://github.com/orgs/langfuse/discussions/categories/support",
-    tooltip: "Browse Q&A",
   },
   {
     label: "Roadmap threads",
     value: formatCount(ideasCount),
     href: "https://github.com/orgs/langfuse/discussions/categories/ideas",
-    tooltip: "Browse ideas",
   },
 ];
 
@@ -83,28 +64,84 @@ const selfHostingLinks = [
     label: "Kubernetes (Helm)",
     href: "/self-hosting/deployment/kubernetes-helm",
   },
-  { label: "AWS (Terraform)", href: "/self-hosting/deployment/aws" },
-  { label: "GCP (Terraform)", href: "/self-hosting/deployment/gcp" },
-  { label: "Azure (Terraform)", href: "/self-hosting/deployment/azure" },
 ];
+
+const terraformLinks = [
+  { label: "AWS", href: "/self-hosting/deployment/aws" },
+  { label: "GCP", href: "/self-hosting/deployment/gcp" },
+  { label: "Azure", href: "/self-hosting/deployment/azure" },
+];
+
+type RecentArticle = {
+  route: string;
+  title: string;
+  date: string;
+};
+
+function RecentArticleList({ items }: { items: RecentArticle[] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {items.map((item) => (
+        <LinkBox
+          key={item.route}
+          href={item.route}
+          className="block px-2 w-full hover:bg-surface-bg"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Text
+              size="s"
+              className="leading-snug text-left text-[13px] group-hover:text-text-primary"
+            >
+              {item.title}
+            </Text>
+            <Text
+              size="xs"
+              className="text-left no-underline group-hover:text-text-primary"
+            >
+              {formatShortRelativeDate(item.date)}
+            </Text>
+          </div>
+        </LinkBox>
+      ))}
+    </div>
+  );
+}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export async function HomeSidebar() {
-  const changelogItems = changelogSource
+  const changelogItems: RecentArticle[] = changelogSource
     .getPages()
-    .filter((p) => p.data.title && p.data.date)
-    .sort(
-      (a, b) =>
-        new Date(b.data.date as string).getTime() -
-        new Date(a.data.date as string).getTime(),
-    )
+    .flatMap((p) => {
+      const date = p.data.date as string | undefined;
+      const parsed = parseCalendarDate(date);
+      if (!p.data.title || !date || !parsed) return [];
+      return [
+        {
+          route: p.url,
+          title: p.data.title as string,
+          date,
+          time: parsed.getTime(),
+        },
+      ];
+    })
+    .sort((a, b) => b.time - a.time)
     .slice(0, 3)
-    .map((p) => ({
-      route: p.url,
-      title: p.data.title as string,
-      date: new Date(p.data.date as string).toISOString(),
-    }));
+    .map(({ route, title, date }) => ({ route, title, date }));
+
+  const blogItems: RecentArticle[] = getBlogIndexPages()
+    .flatMap((p) => {
+      const date = p.frontMatter?.date;
+      if (!p.title || !date || !parseCalendarDate(date)) return [];
+      return [
+        {
+          route: p.route,
+          title: p.title,
+          date,
+        },
+      ];
+    })
+    .slice(0, 3);
 
   const latestReleaseDate =
     (await getLatestGitHubReleaseDate()) ?? changelogItems[0]?.date;
@@ -132,7 +169,6 @@ export async function HomeSidebar() {
                 <LinkBox
                   key={stat.label}
                   href={stat.href}
-                  tooltip={stat.tooltip}
                   className="block px-2 w-full hover:bg-surface-bg"
                 >
                   <div className="flex gap-2 justify-between items-center w-full">
@@ -156,7 +192,6 @@ export async function HomeSidebar() {
             {latestReleaseDate && (
               <LinkBox
                 href="https://github.com/langfuse/langfuse/releases"
-                tooltip="View releases"
                 className="block px-2 w-full hover:bg-surface-bg"
               >
                 <div className="flex gap-2 justify-between items-center w-full">
@@ -170,7 +205,7 @@ export async function HomeSidebar() {
                     size="s"
                     className="text-right text-[13px] shrink-0 group-hover:text-text-primary"
                   >
-                    {formatRelativeDate(latestReleaseDate)}
+                    {formatShortRelativeDate(latestReleaseDate)}
                   </Text>
                 </div>
               </LinkBox>
@@ -197,32 +232,7 @@ export async function HomeSidebar() {
                 </Text>
               </Link>
             </div>
-            <div className="flex flex-col gap-2">
-              {changelogItems.map((item) => (
-                <LinkBox
-                  key={item.route}
-                  href={item.route}
-                  tooltip="Read article"
-                  tooltipPlacement="bottom-right"
-                  className="block px-2 w-full hover:bg-surface-bg"
-                >
-                  <div className="flex flex-col gap-1.5">
-                    <Text
-                      size="s"
-                      className="leading-snug text-left text-[13px] group-hover:text-text-primary"
-                    >
-                      {item.title}
-                    </Text>
-                    <Text
-                      size="xs"
-                      className="text-left no-underline group-hover:text-text-primary"
-                    >
-                      {formatRelativeDate(item.date)}
-                    </Text>
-                  </div>
-                </LinkBox>
-              ))}
-            </div>
+            <RecentArticleList items={changelogItems} />
           </div>
         </div>
 
@@ -250,7 +260,51 @@ export async function HomeSidebar() {
                   </Text>
                 </LinkBox>
               ))}
+              <div className="px-2 py-1.25">
+                <Text
+                  size="s"
+                  className="text-left whitespace-nowrap text-text-tertiary text-[13px]"
+                >
+                  {"Terraform ("}
+                  {terraformLinks.map((link, index) => (
+                    <span key={link.href}>
+                      {index > 0 && ", "}
+                      <Link
+                        href={link.href}
+                        variant="text"
+                        className="text-[13px]"
+                      >
+                        {link.label}
+                      </Link>
+                    </span>
+                  ))}
+                  {")"}
+                </Text>
+              </div>
             </div>
+          </div>
+        </div>
+
+        {/* ── Blog Posts ────────────────────────────────────────────────── */}
+        <div className="pb-px bg-line-structure">
+          <div className="px-2 py-4 rounded-sm bg-surface-1">
+            <div className="flex justify-between items-center px-2 mb-3">
+              <Text
+                size="s"
+                className="font-[430] text-[13px] text-left text-text-primary"
+              >
+                Blog Posts
+              </Text>
+              <Link href="/blog">
+                <Text
+                  size="xs"
+                  className="transition-colors hover:text-text-primary"
+                >
+                  View All
+                </Text>
+              </Link>
+            </div>
+            <RecentArticleList items={blogItems} />
           </div>
         </div>
 

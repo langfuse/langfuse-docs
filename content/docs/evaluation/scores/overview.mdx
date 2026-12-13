@@ -1,5 +1,6 @@
 ---
 title: Overview
+seoTitle: LLM Evaluation Scores
 description: Scores are Langfuse's universal data object for storing evaluation results. Learn about score types, how to create scores, and when to use them.
 sidebarTitle: Overview
 ---
@@ -19,9 +20,9 @@ Once you have scores, they show up in [score analytics](/docs/evaluation/scores/
 Scores become useful when you want to go beyond observing what your application does and start measuring how well it does it. Common use cases:
 
 - **Collecting user feedback**: Capture thumbs up/down or star ratings from your users and attach them to traces. See the [user feedback guide](/docs/observability/features/user-feedback).
-- **Monitoring production quality**: Set up automated evaluators (like [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)) to continuously score live traces for things like hallucination, relevance, or tone.
+- **Evaluating production traffic**: Set up automated evaluators (like [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)) to continuously score production traces for things like hallucination, relevance, or tone.
 - **Running guardrails**: Score whether outputs pass safety checks like PII detection, format validation, or content policy compliance.
-- **Comparing changes with experiments**: When you change a prompt, model, or pipeline, run an [experiment](/docs/evaluation/experiments) to score the new version against a dataset.
+- **Evaluating experiments**: When you change a prompt, model, or pipeline, run an [experiment](/docs/evaluation/experiments) to score the new version against a dataset.
 
 ## Score Types [#score-types]
 
@@ -38,11 +39,19 @@ Langfuse supports four score data types:
 Text scores are designed for qualitative, open-ended scoring. Because free-form text cannot be meaningfully aggregated or compared, text scores are not supported in [experiments](/docs/evaluation/core-concepts#experiments), [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), or [score analytics](/docs/evaluation/scores/score-analytics).
 </Callout>
 
+<Video
+  src="https://static.langfuse.com/docs-videos/score-types.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Add boolean and text scores"
+  description="Observation of a support reply. Click “Annotate”, then “Add score” and pick Cites Help Article (Boolean); click False. Add Reviewer Notes (Text) and type a note. Both scores are listed on the observation's Scores tab."
+/>
+
 ## How to Create Scores [#how-to-create-scores]
 
 There are five ways to add scores:
 
-- **LLM-as-a-Judge**: Set up [automated evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge) that score traces based on custom criteria (e.g. hallucination, tone, relevance). These can return numeric or categorical scores plus reasoning, and can run on live production traces or on experiment results.
+- **LLM-as-a-Judge**: Set up [automated evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge) that score traces based on custom criteria (e.g. hallucination, tone, relevance). These can return numeric or categorical scores plus reasoning, and can evaluate production traffic or experiments.
 - **Code evaluators**: Run [custom Python or TypeScript evaluators](/docs/evaluation/evaluation-methods/code-evaluators) in Langfuse for deterministic checks such as exact match, JSON validation, or custom business rules.
 - **Scores via UI**: Team members [manually score](/docs/evaluation/evaluation-methods/scores-via-ui) traces, observations, or sessions directly in the Langfuse UI. Requires a [score config](/faq/all/manage-score-configs) to be set up first.
 - **Annotation Queues**: Set up [structured review workflows](/docs/evaluation/evaluation-methods/annotation-queues) where reviewers work through batches of traces.

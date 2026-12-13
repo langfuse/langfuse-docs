@@ -1,12 +1,13 @@
 ---
-title: "Amazon Bedrock Integration"
+title: Observability for Amazon Bedrock with Langfuse
 sidebarTitle: Amazon Bedrock
+category: Integrations
 seoTitle: Open Source Observability and Metrics for Amazon Bedrock
-description: Open source observability for Amazon Bedrock applications and the Bedrock SDK.
-logo: /images/integrations/bedrock_icon.png
+description: Open source tracing and observability for Amazon Bedrock applications and the Bedrock SDK.
+logo: /images/integrations/bedrock_icon.svg
 ---
 
-# Amazon Bedrock Integration
+# Observability for Amazon Bedrock with Langfuse
 
 [**Amazon Bedrock**](https://aws.amazon.com/bedrock/) is a fully managed AWS service that lets you use foundation models and custom models to generate text, images, and audio.
 
@@ -84,13 +85,13 @@ import os
 
 # Get keys for your project from the project settings page
 # https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "")
-os.environ.setdefault("LANGFUSE_SECRET_KEY", "")
-os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com") # 🇪🇺 EU region
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "");
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
 # Your openai key
-os.environ.setdefault("OPENAI_API_KEY", "")
+os.environ.setdefault("OPENAI_API_KEY", "");
 ```
 
 With the environment variables set, we can now initialize the Langfuse client. `get_client()` initializes the Langfuse client using the credentials provided in the environment variables.

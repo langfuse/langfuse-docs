@@ -11,13 +11,14 @@ import {
   FloatingAskAI,
 } from "@/components/inkeep/search";
 import { SidebarFolderItem } from "@/components/docs-sidebar/SidebarFolderItem";
+import { SidebarFolderDeepLinkHandler } from "@/components/docs-sidebar/SidebarFolderDeepLinkHandler";
 import { SidebarItem } from "@/components/docs-sidebar/SidebarItem";
 import { SidebarSeparatorItem } from "@/components/docs-sidebar/SidebarSeparatorItem";
 import { Banner } from "./Banner";
 
 /**
  * Shared wrapper used by all sidebar-based section layouts
- * (docs, guides, integrations, self-hosting, library, handbook, security).
+ * (docs, guides, integrations, self-hosting, academy, handbook, security).
  * Each layout only needs to pass the correct page tree.
  *
  * Renders two sticky headers by default:
@@ -57,6 +58,7 @@ export function SharedDocsLayout({
             : undefined
         }
       >
+        <SidebarFolderDeepLinkHandler />
         <DocsPatternTracker />
         <Banner />
         <NavbarDocs sectionLabel={sectionLabel} />

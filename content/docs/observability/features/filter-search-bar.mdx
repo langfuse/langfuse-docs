@@ -1,16 +1,18 @@
 ---
-title: Filter Search Bar
+title: Filter search bar
 description: Filter and search traces and observations by typing — fields, operators, wildcards, aliases, and full-text search in one query bar with autocomplete.
 sidebarTitle: Filter Search Bar
 ---
 
-# Filter Search Bar
+# Filter search bar
 
-The Filter Search Bar lets you filter and search the Observations and Traces tables by typing a single line of text instead of assembling filters in the sidebar. It parses your query into the same filters the sidebar produces, autocompletes fields and values as you type, and serializes the full query into the URL so you can share an exact view with a link.
+The filter search bar lets you filter and search the Observations and Traces tables by typing a single line of text instead of assembling filters in the sidebar. It parses your query into the same filters the sidebar produces, autocompletes fields and values as you type, and serializes the full query into the URL so you can share an exact view with a link.
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-06-19-filter-search-bar.mp4"
   aspectRatio={16 / 9}
+  title="Filter with the search bar"
+  description="Tracing page, search bar above the table. Type “level:” and pick WARNING from the observed values, add “metadata.scenario” with the value refund-request from the suggestions, then run a full-text search for “Happy to help” scoped to output. Each filter shows as a chip and narrows the table; clearing the bar restores the unfiltered table."
 />
 
 ```
@@ -18,9 +20,9 @@ level:ERROR type:TOOL environment:production latency:>2 name:*checkout*
 ```
 
 <Callout type="info">
-  The Filter Search Bar runs on the [Langfuse v4](/docs/v4) data model. On
-  Langfuse Cloud, turn on **Fast** on the Observations or Traces table to use
-  it. On self-hosted deployments, it is available after [upgrading to Langfuse
+  The filter search bar runs on the [Langfuse v4](/docs/v4) data model. On
+  Langfuse Cloud, turn on the **Langfuse v4 preview** to use it. On
+  self-hosted deployments, it is available after [upgrading to Langfuse
   v4](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4).
 </Callout>
 
@@ -64,6 +66,7 @@ Prefix a filter with `-` to exclude: `-environment:production`.
 Use dot paths for nested fields:
 
 - `metadata.region:eu`
+- `metadata.latency_ms:>200` — in the Observations table, `>`, `>=`, `<`, and `<=` compare a metadata value as a number; values that don't parse as numbers don't match
 - `scores.accuracy:>0.8`
 - `scores.is_hallucination:false`
 - `scores.helpfulness:positive`
@@ -111,10 +114,10 @@ Most fields accept a short alias so you can type less. The canonical field name 
 If you don't know a project's field names yet, click **Ask AI**, describe the filter you want in plain language, and the bar builds the query for you as editable pills.
 
 <Callout type="info">
-  Ask AI is in beta and available on **Langfuse Cloud only**. It is **off by
-  default**; an organization owner or admin enables it in **Organization
-  Settings → General → AI Features**. It runs on models hosted on AWS Bedrock
-  with zero data retention. See [data privacy and security](/security/ai-features).
+  Ask AI is in beta and **off by default**, until an organization owner or admin
+  [enables it](/security/ai-features). On self-hosted deployments it uses the
+  same instance Langfuse AI model as [Halo](/docs/api-and-data-platform/features/halo), see [self-hosted Halo
+  setup](/self-hosting/configuration/halo).
 </Callout>
 
 Ask AI is **project-aware**: the request carries a compact, client-side snapshot of the columns, values, and metadata keys already loaded in the table, so natural language maps to your project's real schema rather than a generic guess. "enterprise customers in the membership-support queue", for example, resolves to the actual `metadata.*` keys your traces use.

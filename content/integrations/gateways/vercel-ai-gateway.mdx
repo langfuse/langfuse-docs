@@ -1,16 +1,20 @@
 ---
-title: "Vercel AI Gateway Integration"
+title: Vercel AI Gateway tracing with Langfuse
 sidebarTitle: Vercel AI Gateway
 logo: /images/integrations/vercel_ai_gateway_icon.svg
 logoAppearance: dark
-description: "Learn how to integrate Langfuse with the Vercel AI Gateway using the OpenAI SDK."
+description: Trace LLM calls through the Vercel AI Gateway with Langfuse, using the OpenAI SDK.
 ---
 
-# Vercel AI Gateway Integration
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+# Vercel AI Gateway tracing with Langfuse
 
 In this guide, we'll show you how to integrate [Langfuse](/) with the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway).
 
 The [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) is a proxy service from Vercel that routes model requests to various AI providers. It offers a unified API to multiple providers and gives you the ability to set budgets, monitor usage, load-balance requests, and manage fallbacks, the core capabilities of an [LLM gateway](/resources/engineering/llm-gateway).
+
+<AiGatewayCallout />
 
 Since the Vercel AI Gateway uses the OpenAI API schema, we can utilize Langfuse's native integration with the OpenAI SDK, available in both [Python](/integrations/model-providers/openai-py) and [TypeScript](/integrations/model-providers/openai-js).
 
@@ -29,7 +33,7 @@ import os
 
 # Set your Langfuse API keys
 LANGFUSE_SECRET_KEY="sk-lf-..."
-LANGFUSE_PUBLIC_KEY="pk-lf-..."
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 # 🇪🇺 EU region
 LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -42,13 +46,13 @@ os.environ["OPENAI_API_KEY"] = "<YOUR_VERCEL_AI_GATEWAY_API_KEY_OR_OIDC_TOKEN>"
 <Tab>
 
 ```bash
-npm install @langfuse/openai @langfuse/otel @opentelemetry/sdk-node openai
+npm install @langfuse/openai @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" openai
 ```
 
 ```typescript
 // Set your Langfuse API keys
 process.env.LANGFUSE_SECRET_KEY = "sk-lf-...";
-process.env.LANGFUSE_PUBLIC_KEY = "pk-lf-...";
+process.env.LANGFUSE_PUBLIC_KEY = "<your-project-id>";
 // 🇪🇺 EU region
 process.env.LANGFUSE_BASE_URL = "https://cloud.langfuse.com";
 // Other Langfuse data regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com

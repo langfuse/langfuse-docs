@@ -3,13 +3,17 @@ title: Guides
 description: End-to-end examples and resources to get started with Langfuse for LLM Tracing, Monitoring, Prompt Management, and more.
 ---
 
+import { SignupCTA } from "@/components/SignupCTA";
+
 # Guides
 
-The guides section is work-in-progress. We want to collect all end-to-end examples of how to use Langfuse here including cookbooks, videos and other external resources.
+End-to-end examples of how to use Langfuse: tutorials, runnable cookbooks, and video walkthroughs.
+
+<SignupCTA className="my-6" />
 
 ## Introduction to Langfuse
 
-If you are new to Langfuse, watch these walkthroughs to get a thorough introduction to the Langfuse platform.
+If you are new to Langfuse, watch this walkthrough to get a thorough introduction to the Langfuse platform.
 
 import { WatchWalkthroughs } from "@/components/watchOrBookDemo/WatchWalkthroughs";
 
@@ -33,6 +37,7 @@ import {
   Wand,
   Users,
   ThumbsUp,
+  ScrollText,
 } from "lucide-react";
 
 <TutorialCards>
@@ -73,6 +78,12 @@ import {
     icon={<Sparkles />}
   />
   <TutorialCard
+    title="Evaluate and Improve Structured Extraction"
+    description="Score document extraction per field with a labeled dataset, catch regressions that pooled accuracy hides, and iterate with experiments."
+    href="/guides/cookbook/example_structured_output_extraction"
+    icon={<FileCode />}
+  />
+  <TutorialCard
     title="Experiment Interpretation"
     description="Run experiments to compare prompts, models, or pipelines. Measure metrics like accuracy and speed to quantify progress."
     href="/blog/2025-11-06-experiment-interpretation"
@@ -102,6 +113,12 @@ Extend your evaluation approach for complex, multi-step applications.
     description="Generate and test user-AI exchanges safely before production. Build realistic dialogue scenarios for robust evaluation."
     href="/guides/cookbook/example_simulated_multi_turn_conversations"
     icon={<Play />}
+  />
+  <TutorialCard
+    title="How to evaluate agent traces"
+    description="Learn when to use trace-level evals, split checks into generic and agent-specific failures, and turn failing traces into datasets."
+    href="/blog/2026-12-08-how-to-evaluate-agent-traces"
+    icon={<Bot />}
   />
   <TutorialCard
     title="Agent Evaluation"
@@ -135,9 +152,33 @@ Extend your evaluation approach for complex, multi-step applications.
   />
 </TutorialCards>
 
+## Administration
+
+Run Langfuse across multiple application teams with shared access controls, defaults, and onboarding.
+
+<TutorialCards>
+  <TutorialCard
+    title="Run Langfuse as an internal platform"
+    description="Decide how to structure projects, set up SSO and RBAC, standardize shared defaults, automate onboarding, and manage upgrades and costs."
+    href="/guides/run-langfuse-as-a-platform"
+    icon={<Users />}
+  />
+</TutorialCards>
+
+## Self-hosting
+
+<TutorialCards>
+  <TutorialCard
+    title="Export self-hosted Langfuse logs to ClickStack"
+    description="Collect JSON stdout from langfuse-web and langfuse-worker and search it in ClickStack."
+    href="/guides/export-self-hosted-langfuse-logs-to-clickstack"
+    icon={<ScrollText />}
+  />
+</TutorialCards>
+
 ## Cookbooks
 
-You can find the `ipynb` files in the [`cookbook`](https://github.com/langfuse/langfuse-docs/tree/main/cookbook) directory of the repository.
+Runnable cookbooks, sorted by topic. The notebook sources (`ipynb`) live in the [`cookbook`](https://github.com/langfuse/langfuse-docs/tree/main/cookbook) directory of the repository.
 
 import { CookbookIndex } from "@/components/CookbookIndex";
 

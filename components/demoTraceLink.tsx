@@ -2,12 +2,16 @@
 
 import Image from "next/image";
 
+import type { DemoTraceSource } from "@/lib/demo-trace";
 import { cn } from "@/lib/utils";
 import { usePostHogClientCapture } from "@/src/usePostHogClientCapture";
 
+/** Analytics sources for the Open-trace CTA, including blog compare widgets. */
+export type DemoTraceLinkSource = DemoTraceSource | "jev_evals_blog";
+
 type DemoTraceLinkProps = {
   traceUrl?: string | null;
-  source: "qa_chatbot" | "image_generator" | "sentiment_classifier";
+  source: DemoTraceLinkSource;
   className?: string;
 };
 
@@ -31,20 +35,23 @@ export const DemoTraceLink = ({
           trace_url: traceUrl,
         });
       }}
+      // Inline styles defeat any leftover prose/CTA chip rules that paint
+      // links with the yellow surface-cta-primary background.
+      style={{ background: "transparent", border: "none", boxShadow: "none" }}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg px-2 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-line-cta hover:text-text-primary",
+        "not-prose inline-flex items-center gap-1.5 !border-0 !bg-transparent p-0 text-sm font-medium text-text-primary !no-underline !shadow-none transition-colors hover:!bg-transparent hover:text-text-secondary",
         className,
       )}
     >
       <Image
         src="/langfuse-icon.svg"
         alt=""
-        width={14}
-        height={14}
+        width={16}
+        height={16}
         aria-hidden="true"
-        className="size-3.5 shrink-0"
+        className="size-4 shrink-0"
       />
-      View trace in Langfuse
+      View your trace ↗
     </a>
   );
 };

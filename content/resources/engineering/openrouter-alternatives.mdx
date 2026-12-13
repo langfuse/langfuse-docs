@@ -1,0 +1,102 @@
+---
+title: "OpenRouter alternatives for a company-wide LLM gateway"
+seoTitle: "OpenRouter Alternatives for a Company-Wide LLM Gateway"
+description: "What OpenRouter covers for company-wide use, where teams outgrow it, and the alternatives: self-hosted and hosted gateways with governance and tracing."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# OpenRouter alternatives for a company-wide LLM gateway
+
+OpenRouter is a hosted API that gives one key access to hundreds of models and fails over between the providers of a model. It is the quickest way to try many models. Rolling it out to a whole company raises different questions: who is calling which model, where prompts are stored, whether the gateway can run in your network, and whether you can use the contracts and credits you already have with providers.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** If the requirement is governance, such as a key per developer, budgets per team, approved models, guardrails, failover across your own provider accounts, and an audit trail of every call, use a gateway built around your own connections. The open source [Langfuse AI Gateway](/docs/gateway/overview) does this on Langfuse Cloud or self-hosted and records every call as a trace. If the requirement is instant access to hundreds of models behind one key with zero provider setup, OpenRouter remains a good fit, and you can put it behind the Langfuse AI Gateway as a provider connection to get both.
+
+## Where OpenRouter fits and where teams outgrow it [#fit]
+
+| Requirement                                   | OpenRouter                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Many models behind one key, no provider setup | Yes, its core use                                                                    |
+| Provider failover for a model                 | Yes                                                                                  |
+| Per-key spend limits and model allowlists     | Yes                                                                                  |
+| Run the gateway in your own network           | No, hosted only                                                                      |
+| Bill through your own provider contracts      | Bring-your-own-key is supported, with a fee above a monthly allowance                |
+| Full application traces, evaluations          | No, it exports traces to tools such as [Langfuse](/integrations/gateways/openrouter) |
+
+OpenRouter details are from its public docs, checked December 2026.
+
+## Alternatives [#alternatives]
+
+| Gateway                                                                | Type                              | Fits when                                                                                                                       |
+| ---------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [Langfuse AI Gateway](/docs/gateway/overview)                          | Open source, Cloud or self-hosted | You want keys, budgets, policies, guardrails, [virtual models](/docs/gateway/features/virtual-models), and tracing in one place |
+| [LiteLLM](https://github.com/BerriAI/litellm)                          | Open source, self-hosted          | You want an OpenAI-format API translated across 100+ providers, with caching and fallbacks                                      |
+| [Portkey](https://portkey.ai/)                                         | Hosted, open source gateway       | You want routing, caching, and guardrails as a managed service                                                                  |
+| [Bifrost](https://github.com/maximhq/bifrost)                          | Open source, self-hosted          | You want a self-hosted router with virtual keys and budgets                                                                     |
+| [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/) | Hosted                            | Your traffic already runs through Cloudflare                                                                                    |
+| [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)                | Hosted                            | You want a hosted multi-model API with budgets per team, project, and key                                                       |
+
+For the self-hostable ones in detail, see [open source LLM gateways compared](/resources/engineering/open-source-llm-gateways).
+
+## What a company-wide gateway needs [#requirements]
+
+These are the requirements that come up once more than one team uses the gateway, with how the Langfuse AI Gateway covers each:
+
+- **A key per person and per service.** [User keys](/docs/gateway/features/api-keys) belong to a developer and service account keys to an application, so usage is attributed without shared secrets.
+- **Spend limits that match the org chart.** [Budgets](/docs/gateway/features/budgets) per key, user, group, and organization, with email alerts before the limit.
+- **Approved models only.** [Model access policies](/docs/gateway/features/models#model-access-policies) decide who can call which model.
+- **Data controls.** [Guardrails](/docs/gateway/features/guardrails) block or redact PII and secrets, and the [ingestion mode](/docs/gateway/features/tracing#ingestion-modes) decides whether prompts are stored or only usage. Self-hosting keeps all of it in your network.
+- **Your own provider accounts.** Connections use your keys for the [supported providers](/docs/gateway/features/models#supported-providers), so negotiated pricing, committed spend, and data processing agreements stay in place.
+- **Load balancing and failover across your connections.** [Virtual models](/docs/gateway/features/virtual-models) (`route:<slug>`) split traffic by weight per session and fall back across connections and providers on retryable errors.
+- **An answer to "what was this spent on".** Every call is a trace with user, model, tokens, and cost, in the [AI spend dashboard](/docs/gateway/features/analytics).
+
+<Frame fullWidth>
+  ![Langfuse AI Gateway budgets page showing organization, per-user, and per-key spend limits](/images/docs/ai-gateway/budgets.png)
+</Frame>
+
+<Frame fullWidth>
+  ![Model access policies in the Langfuse AI Gateway restricting available models per group](/images/docs/ai-gateway/access-policies.png)
+</Frame>
+
+## Use OpenRouter behind the Langfuse AI Gateway [#openrouter-connection]
+
+The two are not exclusive. Add OpenRouter as a provider connection and developers call its models with a Langfuse gateway key and a model ID such as `openrouter:openai/<model>`. Langfuse handles keys, budgets, policies, and tracing; OpenRouter supplies the model catalog and provider failover.
+
+<Callout type="info">
+  The Langfuse AI Gateway handles weighted load balancing and ordered fallbacks
+  across connections that share an API format via [virtual
+  models](/docs/gateway/features/virtual-models), but it doesn't cache responses
+  or translate between API formats, and direct `<connection>:<model>` calls
+  aren't retried. See the [known
+  limitations](/faq/all/ai-gateway-known-limitations).
+</Callout>
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="self-hosted">
+<Summary>Is there a self-hosted alternative to OpenRouter?</Summary>
+
+Yes. The Langfuse AI Gateway, LiteLLM, Portkey's open source gateway, and Bifrost run in your infrastructure with your own provider keys. None of them resell model access, so you need an account with each provider you use.
+
+</Details>
+
+<Details id="already-on-openrouter">
+<Summary>We already use OpenRouter. Do we need to migrate?</Summary>
+
+No. You can trace OpenRouter traffic in Langfuse with [Broadcast](/integrations/gateways/openrouter) without code changes, or put OpenRouter behind the Langfuse AI Gateway as a connection when you need per-user keys and budgets.
+
+</Details>
+
+<Details id="one-bill">
+<Summary>Which alternative gives one bill for all models?</Summary>
+
+Hosted aggregators do: OpenRouter and Vercel AI Gateway bill model usage through credits. Gateways that use your own provider keys leave billing with each provider and report the combined cost.
+
+</Details>
+
+</FaqDetails>

@@ -1,0 +1,35 @@
+---
+date: 2026-12-01
+title: Connect Microsoft Azure to the AI Gateway with Microsoft Entra ID
+description: Authenticate Microsoft Azure connections in the Langfuse AI Gateway with a Microsoft Entra ID service principal or self-hosted managed identity instead of an API key.
+author: Tobias Wochinger
+ogImage: /images/changelog/2026-12-01-ai-gateway-azure-entra-id.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now authenticate [Microsoft Azure](/docs/gateway/features/models#azure-entra-id) connections in the [Langfuse AI Gateway](/docs/gateway/overview) with Microsoft Entra ID instead of an API key. Use a service principal on Langfuse Cloud or self-hosted deployments, or enable [managed identity](/self-hosting/configuration/ai-gateway#configuration) on self-hosted Azure deployments so no secret is stored.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Models and providers"
+    href="/docs/gateway/features/models#azure-entra-id"
+    icon={<Book />}
+    arrow
+  />
+</Cards>

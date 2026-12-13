@@ -16,7 +16,7 @@ Error analysis is a structured way to do that reading. The mechanic is borrowed 
 
 The process is five steps:
 
-1. **Gather traces.** Pull a representative sample from production traffic, a dataset, or experiment outputs.
+1. **Gather traces.** Pull a representative sample from production traffic, a dataset, or experiment outputs. Traces with negative [user signals](/academy/monitoring/capturing-signals) are a good place to start.
 2. **Open coding.** Read each trace and write a free-text note about the first thing that went wrong. No predefined categories yet — let the failures define themselves.
 3. **Cluster.** Group similar observations into named failure categories. An LLM can draft a taxonomy from your notes; you refine the names and split anything that conflates two root causes.
 4. **Label and measure.** Tag every trace in the sample against the taxonomy and compute failure rates per category — qualitative reading turns into a chart.
@@ -24,7 +24,7 @@ The process is five steps:
 
 You walk away with a prioritized list of decisions tied to your actual data: what to change today, what to measure going forward, and what to keep watching.
 
-## When to run it
+## When to run it [#when-to-run-it]
 
 - **Before designing evaluators** - so your traces define what's worth measuring, not generic criteria like "helpfulness."
 - **After a prompt rewrite, model swap, or new feature** - failure distributions shift, and new categories show up.
@@ -56,4 +56,4 @@ Please install the Langfuse skill (https://github.com/langfuse/skills/tree/main/
 
 ## What comes next
 
-Categories you can fix directly become prompt updates or bug fixes. The rest become evaluators: [datasets](/academy/datasets) hold the inputs you test against, and [evaluation](/academy/evaluate) is where you pick the method - code evaluators, LLM-as-a-judge, or human review - for each category.
+Categories you can fix directly become prompt updates or bug fixes. For the rest, [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) covers which categories deserve a standing metric and how to structure the set. [Datasets](/academy/datasets) hold the inputs you test against, and [evaluation](/academy/evaluate) is where you pick the method - code evaluators, decision models, LLM-as-a-judge, or human review - for each category.
