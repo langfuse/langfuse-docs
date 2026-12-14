@@ -40,6 +40,20 @@ There are two main approaches to handle HTTPS for Langfuse:
 
 Once HTTPS is enabled, you can configure add `LANGFUSE_CSP_ENFORCE_HTTPS=true` to ensure browser only allow HTTPS connections when using Langfuse.
 
+### Post-quantum key exchange [#post-quantum-tls]
+
+In releases after `v4.98.0`, the web and worker containers offer hybrid post-quantum key exchange (`X25519MLKEM768`) on the TLS connections they open, for example to Postgres, ClickHouse, Redis, blob storage, LLM providers, and webhooks.
+This protects recorded traffic against later decryption by a quantum computer.
+Servers without post-quantum support negotiate classical key exchange instead, so no configuration is needed.
+
+<Callout type="warning">
+
+Some TLS-inspecting firewalls and proxies reject the larger handshake that post-quantum key exchange needs, and outbound connections then fail during the TLS handshake.
+To use classical key exchange only, set `OPENSSL_CONF=/etc/pki/tls/openssl-classic.cnf` on the web and worker containers.
+In [FIPS mode](/self-hosting/configuration/fips-mode), use `/etc/pki/tls/openssl-fips-classic.cnf` instead.
+
+</Callout>
+
 ## Encryption at rest (database) [#encryption-at-rest]
 
 All Langfuse data is stored in your Postgres database, Clickhouse, Redis, or S3/Blob Store.
