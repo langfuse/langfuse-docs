@@ -1,0 +1,238 @@
+---
+title: Langfuse vs. Amazon CloudWatch Omni
+shortTitle: CloudWatch Omni
+seoTitle: "Amazon CloudWatch Omni Alternative: Langfuse vs. CloudWatch Omni"
+description: Langfuse is the open-source alternative to Amazon CloudWatch Omni. December 2026 comparison of self-hosting, unit vs. byte-and-evaluator pricing, prompt management, and evals on AWS.
+tags: [comparison]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+import { Cloud, MessageSquare } from "lucide-react";
+import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-datastore.mdx";
+
+# Langfuse vs. Amazon CloudWatch Omni
+
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide outlines how it differs from **[Amazon CloudWatch Omni](https://aws.amazon.com/cloudwatch/omni/)** to help engineering teams choose the right AI engineering platform. All CloudWatch Omni facts were checked against public AWS sources in December 2026.
+
+## TL;DR
+
+- **Open source, yours to run.** Langfuse is [MIT-licensed](#open-source-and-distribution), identical on Cloud, self-hosted, and air-gapped, including inside your own AWS account. CloudWatch Omni is an AWS-managed service with no self-hosted option.
+- **Agnostic to model, runtime, and framework.** Langfuse traces any stack over OpenTelemetry or 100+ integrations, [runs judges on the model connection you choose](#evaluation-and-experiments), and attributes cost to any model with your own prices. CloudWatch Omni ingests OTLP from anywhere, but evaluators run only through Amazon Bedrock AgentCore Evaluations, hosted experiments only for agents on AgentCore Runtime, and cost estimates only for Bedrock model IDs.
+- **Rollback without a deploy.** Applications [fetch a labeled prompt version](#prompt-management) at runtime, the SDK caches it, and every generation links to the version it used. Omni versions prompts as Git commits from its IDE extension, so a revert ships with the next deploy.
+- **One count, not bytes plus evaluator runs.** Langfuse Pro bills [units with 3 years of history and no seats](#pricing). Omni bills GB ingested, stored, and scanned, plus $0.50 per 1,000 evaluator runs. On the shared 5 KB-span example Omni is $260 against $621; on [AWS's own 200 KB agent spans with three judges per trace](#worked-example), $1,154 against $691.
+- **Many teams run both.** AWS documents [AgentCore agents exporting traces to Langfuse](#coexistence): CloudWatch keeps operations, Langfuse the quality workflow, from the same OpenTelemetry instrumentation.
+
+**Choose Langfuse** if you want a platform built for AI engineering rather than the agent view of an observability suite: one MIT-licensed product on Cloud, self-hosted, and air-gapped, proven at [21 of the Fortune 50](/enterprise), with prompts served to the application, judges and cost on any provider, and 3 years of raw traces in ClickHouse to build datasets from. You accept that correlation with service metrics, logs, and infrastructure stays in CloudWatch.
+
+**Choose CloudWatch Omni** if your telemetry already lands in CloudWatch and an investigation must follow an agent's wrong answer into the service it called, or if you need session-scoped judges now: Omni ships them today while Langfuse is building [session evaluations](/docs/roadmap#roadmap). You accept an AWS-managed workspace with no self-hosted option, evaluators and cost estimates tied to Bedrock, prompt versions that ship with your code, and a bill that grows with span size, retention, and query volume.
+
+---
+
+## Open source and distribution [#open-source-and-distribution]
+
+Langfuse is open source (MIT). [Self-hosting](/self-hosting) is a first-class deployment mode that uses the same codebase as Langfuse Cloud, with a [Terraform module for AWS](/self-hosting/deployment/aws) and procurement through an [AWS Marketplace private offer](/enterprise). Enterprise SSO and organization-level RBAC ship in the [free distribution](/pricing-self-host).
+
+CloudWatch Omni is a proprietary AWS service. You create a space in a central account and work on the telemetry CloudWatch stores in your account and Region; there is no self-hosted deployment. The free IDE extension has a local mode that keeps test traces on your machine, for development only.
+
+|                            | Langfuse                                                                                                                                                                            | CloudWatch Omni                                                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| License                    | **[MIT](https://github.com/langfuse/langfuse)**                                                                                                                                     | Proprietary AWS service                                                                                                                                                                              |
+| GitHub stars               | [![Langfuse GitHub stars](https://img.shields.io/github/stars/langfuse/langfuse?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/langfuse/langfuse) | N/A (platform not on GitHub)                                                                                                                                                                         |
+| Self-hosting               | **[Every tier, including free](/pricing-self-host)**                                                                                                                                | Not offered. AWS operates the space; telemetry stays in your CloudWatch account                                                                                                                      |
+| Air-gapped operation       | Supported                                                                                                                                                                           | Not offered                                                                                                                                                                                          |
+| Data residency             | Cloud EU, US, Japan; [HIPAA region](/security/hipaa); any region via self-hosting                                                                                                   | Space Region, in supported AWS Regions; AI features use [cross-Region inference](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-cross-region-inference-in-cloudwatch-omni.html) |
+| Published Cloud Enterprise | **[$2,499/month](/pricing)**                                                                                                                                                        | Custom, through your AWS account team                                                                                                                                                                |
+
+---
+
+## History and data plane [#history-and-data-plane]
+
+<CompareClickhouseDatastore />
+
+Langfuse works directly with ClickHouse's core team as [part of ClickHouse](/blog/joining-clickhouse). Every LLM call, tool execution, and agent step is written once to a wide, immutable observations table ([v4 GA](/docs/v4)) built for high-throughput ingestion and fast analytical reads, which is how Pro keeps 3 years of raw traces queryable at no extra charge. High-volume reads use the [Observations](/docs/api-and-data-platform/features/public-api#v2) and [Metrics](/docs/metrics/features/metrics-api) APIs, [scheduled exports](/docs/api-and-data-platform/features/export-to-blob-storage) land Parquet in your own bucket, and self-hosters query ClickHouse in SQL.
+
+CloudWatch Omni adds no store of its own. It works on the logs and spans CloudWatch already holds in your account, with [retention you set per log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-understand-pricing.html) and billed per GB-month. You query them in SQL from the console, dashboards, alerts, the AI assistant, and the API; every query counts against a monthly allowance of five times your log and span ingestion, then costs $0.005 per GB scanned. Centralizing several accounts or Regions into one space stores a copy per destination, each with its own storage bill.
+
+|                   | Langfuse                                                                                                  | CloudWatch Omni                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Data store        | **ClickHouse**, [launched 2016 (OSS)](https://clickhouse.com/blog/open-source-10), Apache 2.0             | CloudWatch logs and spans in your AWS account; closed engine                   |
+| Maturity          | ~10 years open source; [2,000+ contributors](https://clickhouse.com/blog/open-source-10); SQL hiring pool | Closed; internals not published                                                |
+| Cloud / self-host | Same ClickHouse engine on Cloud and self-hosted                                                           | No self-hosted option                                                          |
+| Getting data out  | SQL on ClickHouse when self-hosting; Observations and Metrics APIs; scheduled export to your bucket       | SQL in Omni and the API; 5x monthly ingestion free, then $0.005/GB scanned     |
+| Trace retention   | 30 days Hobby, **90 days Core**, **3 years** [Pro and Enterprise](/pricing), included                     | Set per log group; $0.03/GB-month on compressed bytes                          |
+| Multi-account     | Organizations and [projects](/docs/administration/rbac) in one workspace                                  | Centralization rules; first copy free, each further copy $0.05/GB plus storage |
+
+---
+
+## Pricing [#pricing]
+
+Langfuse has one meter: each trace, observation, score, and facet result is one [unit](/docs/administration/billable-units). Pro is $199/month with 100,000 units included, then $8 per 100,000 falling to $6 at volume; 3 years of history and unlimited users are included. CloudWatch Omni has no subscription and four meters: [standard CloudWatch rates](https://aws.amazon.com/cloudwatch/omni/pricing/) of $0.35/GB for spans ingested and $0.03/GB-month stored, $0.005/GB scanned above five times your monthly ingestion, and [AgentCore Evaluations](https://aws.amazon.com/bedrock/agentcore/pricing/) at $0.50 per 1,000 evaluator runs, plus judge tokens when AWS runs the model.
+
+Omni's bill grows with what each span carries, how many evaluators run per trace, and how long you keep traces. Langfuse's grows only with how many traces, spans, and scores you record. Lean spans with one judge and short retention are cheaper on Omni; full prompts and completions in spans, several judges per trace, or years of history are cheaper on Langfuse.
+
+### Worked example [#worked-example]
+
+500,000 traces/month, 10 spans per trace, 1 score per trace, 12-month retention, US East (N. Virginia) list prices. The first pair uses the shared 5 KB per span; the second uses the 200 KB per span of AWS's own agent pricing example and three evaluators per trace.
+
+|                                                 | Base    | Usage   | Retention | Evaluations | **Total/month** |
+| ----------------------------------------------- | ------- | ------- | --------- | ----------- | --------------- |
+| **Langfuse Pro**, 1 score per trace             | $199.00 | $422.00 | $0.00     | in units    | **$621.00**     |
+| **CloudWatch Omni**, 5 KB spans, 1 evaluator    | $0.00   | $8.75   | $1.35     | $250.00     | **$260.10**     |
+| **Langfuse Pro**, 3 scores per trace            | $199.00 | $492.00 | $0.00     | in units    | **$691.00**     |
+| **CloudWatch Omni**, 200 KB spans, 3 evaluators | $0.00   | $350.00 | $54.00    | $750.00     | **$1,154.00**   |
+
+Omni storage uses AWS's 0.15 compression factor. Excluded on both sides: judge model inference, application logs and metrics, and add-ons (Langfuse's $300 Teams add-on; Omni's centralized copies and scans above the allowance).
+
+See [Langfuse pricing](/pricing) for current rates, [start free](https://cloud.langfuse.com), or [talk to us](/talk-to-us) about Enterprise volumes.
+
+---
+
+## Tracing and stack context [#tracing]
+
+Both platforms capture hierarchical traces of agents over OpenTelemetry, with token usage, latency, errors, and cost.
+
+CloudWatch Omni puts agent spans beside the application and infrastructure telemetry CloudWatch already holds, so an investigation can move from a low evaluation score through the tool call into the downstream service. Those signals come from the rest of CloudWatch.
+
+Langfuse records a [trace](/docs/observability/data-model) per request, with typed [observations](/docs/observability/features/observation-types) for LLM calls, tools, and retrieval. Multi-turn chats group into [sessions](/docs/observability/features/sessions). Agent runs render as [agent graphs](/docs/observability/features/agent-graphs). [Cost](/docs/observability/features/token-and-cost-tracking) is attributed on each generation from the provider's usage, with [your own prices](/docs/observability/features/token-and-cost-tracking#custom-model-definitions) for any model.
+
+| Feature              | Langfuse                                                                                                                                                                                                                                                                         | CloudWatch Omni                                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SDKs                 | [Python and JS/TS](/docs/observability/sdk/overview) on OpenTelemetry; other languages via the [OTLP endpoint](/integrations/native/opentelemetry)                                                                                                                               | Python and TypeScript natively; any runtime via OTLP                                                                                                                  |
+| Auto-instrumentation | [100+ integrations](/integrations), including OpenAI, LangChain, LlamaIndex, Vercel AI SDK, CrewAI, Strands                                                                                                                                                                      | Agent frameworks over OTLP, including LangChain, CrewAI, Strands, and the OpenAI SDK                                                                                  |
+| Platform context     | Sessions, users, environments, releases                                                                                                                                                                                                                                          | Agents beside services, APIs, and infrastructure across AWS, Azure, and GCP                                                                                           |
+| Agent view           | [Aggregated or expanded graph](/docs/observability/features/agent-graphs) per trace; a cross-trace agent view is on the [roadmap](/docs/roadmap#roadmap)                                                                                                                         | [Agent topology](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agent-topology.html) aggregated across runs (preview)                            |
+| Cost                 | **Any model**, provider-reported or inferred from usage, with custom prices                                                                                                                                                                                                      | [Spans with a Bedrock model ID](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agent-cost.html) at list price (preview); others show no estimate |
+| Production insights  | [Dashboards](/docs/metrics/features/custom-dashboards), [Pulse](/docs/observability/features/pulse) outliers, [alerts](/docs/observability/features/alerts), [Topics](/docs/observability/features/topics), [Halo](/docs/api-and-data-platform/features/halo) on all Cloud plans | Dashboards, SLOs, alerts to Amazon SNS and Slack, anomaly grouping, AI-assisted investigations                                                                        |
+
+---
+
+## Evaluation and experiments [#evaluation-and-experiments]
+
+[Langfuse evaluations](/docs/evaluation/overview) include [LLM-as-a-judge evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge), [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) that run inside Langfuse on live observations and experiments, [decision models](/docs/evaluation/evaluation-methods/decision-models), custom scores via SDK/API, [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), and dataset experiments on Cloud and self-hosted. Judges call an [LLM connection](/docs/administration/llm-connection) you configure, Amazon Bedrock through an IAM role among them. [CI/CD gates](/docs/evaluation/experiments/experiments-ci-cd) fail a pipeline on experiment results.
+
+CloudWatch Omni runs [online evaluations](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-online-evaluations.html) at trace, session, or tool-call level with a sampling rate, builds [datasets](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-datasets.html) from traces as immutable published versions, and runs [experiments](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-experiments.html) that end in a pass or fail verdict; `experiments run` exits with that verdict for CI, and hosted runs cover agents on AgentCore Runtime. Reviewers correct judge scores through IAM Identity Center, and Omni shows how often they agree with each judge. Every evaluator runs through [AgentCore Evaluations](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-evaluators.html): built-in checks, DeepEval and Ragas metrics, custom judges on Bedrock models, and code evaluators as Lambda functions you deploy.
+
+| Feature                         | Langfuse                                                                                                                                                                                                                                              | CloudWatch Omni                                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| LLM-as-a-judge                  | [Yes](/docs/evaluation/evaluation-methods/llm-as-a-judge) on observations, traces, and experiments, on **any connected provider**                                                                                                                     | Built-in and custom judges on Bedrock models; trace, session, or tool-call scope                                |
+| Session-level evaluation        | [Score the session](/resources/engineering/evaluating-sessions-conversations) via SDK or annotation; run a judge on the observation that carries the full conversation; session-scoped judges on the [roadmap](/docs/roadmap#roadmap)                 | Managed judge after a session idle timeout                                                                      |
+| Deterministic online code evals | **[Python or TypeScript, run inside Langfuse](/docs/evaluation/evaluation-methods/code-evaluators)**                                                                                                                                                  | Lambda functions you deploy                                                                                     |
+| Experiments                     | [UI](/docs/evaluation/experiments/experiments-via-ui) for prompt and model changes on a dataset; [SDK](/docs/evaluation/experiments/experiments-via-sdk) in Python and JS/TS; [baseline comparison](/docs/evaluation/experiments/compare-experiments) | SDK against any HTTPS endpoint; hosted runs for agents on AgentCore Runtime; compared with the last passing run |
+| CI/CD gates                     | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd) with thresholds or an [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline)                                                                           | `experiments run` exits with the rule's verdict                                                                 |
+| Human review                    | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) and [agreement metrics](/docs/evaluation/scores/score-analytics)                                                                                                           | Reviewer queue via IAM Identity Center, with per-judge agreement                                                |
+| Where evals run                 | Cloud or self-hosted, including air-gapped                                                                                                                                                                                                            | AgentCore Evaluations, in AWS                                                                                   |
+
+---
+
+## Prompt management [#prompt-management]
+
+Edit the prompt in the UI. The running app fetches it. In Langfuse, pass the fetched prompt into the generation to [link it](/docs/prompt-management/features/link-to-traces), so each version gets cost, latency, and scores, and a promotion or rollback is a label move. CloudWatch Omni's [prompt management](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-manage-prompts.html) lives in the IDE extension: a coding agent extracts prompts from your code into a prompt store in the project, each version records messages and model configuration as a Git commit, and a revert is a new version that ships with the next deploy. Nothing is served at runtime.
+
+|                       | Langfuse                                                                                                         | CloudWatch Omni                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Who fetches           | [Python and JS/TS](/docs/prompt-management/get-started), then [cached](/docs/prompt-management/features/caching) | Nobody; versions are files in your repository |
+| How you aim a version | [Labels](/docs/prompt-management/features/prompt-version-control) (`production`, `staging`, custom)              | The commit you deploy                         |
+| Rollback              | **Move the label; no deploy**                                                                                    | Revert creates a new version; redeploy        |
+| Playground            | [Any connected provider](/docs/prompt-management/features/playground), with datasets and evaluators              | Bedrock models in your Region, with datasets  |
+| Where it runs         | Cloud or self-host                                                                                               | IDE extension (VS Code, Cursor, Kiro)         |
+
+---
+
+## Using Langfuse and CloudWatch Omni together [#coexistence]
+
+Keep CloudWatch for operations and add Langfuse for the quality workflow.
+
+- **AgentCore:** AWS publishes a [walkthrough](https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-agentcore-observability-with-langfuse/) that exports a Strands agent on AgentCore Runtime to Langfuse over OTLP; it sets `disable_otel=True`, which turns off the runtime's default export to CloudWatch. The Langfuse [AgentCore guide](/integrations/frameworks/amazon-agentcore) covers the same setup, and [Strands Box](/integrations/frameworks/strands-box) forwards traces with your project keys.
+- **Both destinations:** an OpenTelemetry collector fans one export out to the [Langfuse OTLP endpoint](/integrations/native/opentelemetry) and CloudWatch. In Python, an [isolated TracerProvider](/docs/observability/sdk/advanced-features#isolated-tracer-provider) keeps Langfuse spans out of your CloudWatch export.
+- **Division of work:** Omni alerts, SLOs, and the investigation agent on service health; Langfuse judges, datasets, experiments, annotation queues, and prompt labels on agent quality.
+
+---
+
+## Which should you choose [#which-should-you-choose]
+
+**Langfuse** when you want a platform built for AI engineering: MIT self-hosting on an open ClickHouse store, prompts and judges that do not depend on one cloud, and the [AI engineering loop](/academy/ai-engineering-loop) in the UI for Python and JS/TS. **CloudWatch Omni** when telemetry already lands in CloudWatch and incident investigation must cross from the agent into the services it calls. **Both** when operations keeps CloudWatch and the AI team evaluates in Langfuse. See [Using Langfuse and CloudWatch Omni together](#coexistence).
+
+---
+
+## Why teams choose Langfuse [#customers]
+
+A pattern repeats across production adopters: start where governance requires, often self-hosted, then grow into the platform.
+
+- **[Trade Republic](/users/trade-republic)**, a bank with **10M+** customers, runs self-hosted Langfuse and migrates production LLM workflows to agents through an evaluation flywheel of traces, scores, and datasets, with held-out test sets confirming each fix.
+- **[Canva](/users/canva)** built a multi-agent support system for a product with **250 million** monthly active users. The Java assistant reports through OpenTelemetry, the Python agent through the SDK, and LLM-as-a-judge evaluators score both across **15–20** metrics. They self-hosted first, then moved to Cloud.
+- **[SumUp](/users/sumup)** rolled AI support to **35+** markets, deflected almost **50%** of conversations, and cut external BPO cost by **30%**, starting self-hosted for the proof of concept.
+
+---
+
+## Start free: Cloud or self-host [#get-started]
+
+[Langfuse Cloud](https://cloud.langfuse.com) Hobby includes 50k units/month, no credit card. Or [self-host](/self-hosting) the MIT stack in your own AWS account. Explore the [example project](/docs/demo) first. Already on CloudWatch Omni? See [Using Langfuse and CloudWatch Omni together](#coexistence).
+
+<Cards num={2}>
+  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
+
+---
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="langfuse-cloudwatch-omni-alternative">
+<Summary>Is Langfuse an alternative to Amazon CloudWatch Omni?</Summary>
+
+Yes, for agent tracing, evaluation, experiments, and prompt management. Application and infrastructure monitoring stays in CloudWatch, and many teams run both. See [Which should you choose](#which-should-you-choose).
+
+</Details>
+
+<Details id="langfuse-and-cloudwatch-omni-together">
+<Summary>Can I use Langfuse and CloudWatch Omni at the same time?</Summary>
+
+Yes. Keep CloudWatch for operations and add Langfuse for the quality workflow; AWS documents exporting AgentCore agents to Langfuse over OTLP. See [Using Langfuse and CloudWatch Omni together](#coexistence).
+
+</Details>
+
+<Details id="is-cloudwatch-omni-open-source">
+<Summary>Is CloudWatch Omni open source?</Summary>
+
+No. CloudWatch Omni is a proprietary AWS service built on OpenTelemetry ingestion. Langfuse is MIT-licensed. See [Open source and distribution](#open-source-and-distribution).
+
+</Details>
+
+<Details id="self-host-cloudwatch-omni">
+<Summary>Can I self-host CloudWatch Omni?</Summary>
+
+No. AWS operates the Omni space; the IDE extension's local mode only keeps test traces on your machine. Langfuse [self-hosts](/self-hosting) on every tier, including in your own AWS account. See [Open source and distribution](#open-source-and-distribution).
+
+</Details>
+
+<Details id="cloudwatch-omni-pricing">
+<Summary>How does CloudWatch Omni pricing compare to Langfuse?</Summary>
+
+CloudWatch Omni bills GB ingested, stored, and scanned above a 5x allowance, plus **$0.50 per 1,000** evaluator runs through AgentCore Evaluations (December 2026). Langfuse bills units from **$29/month**, retention and users included. On 500k traces with 10 spans of 5 KB and one evaluator each, Omni is **$260** against **$621** for Langfuse Pro; on AWS's own 200 KB agent spans with three evaluators, **$1,154** against **$691**. Details in the [worked example](#worked-example).
+
+</Details>
+
+<Details id="langfuse-bedrock-agentcore">
+<Summary>Does Langfuse work with Amazon Bedrock AgentCore?</Summary>
+
+Yes. AWS documents exporting AgentCore Runtime traces to Langfuse over OTLP, and Langfuse connects to Bedrock as a judge and playground model through an IAM role. See [Using Langfuse and CloudWatch Omni together](#coexistence).
+
+</Details>
+
+<Details id="migrate-from-cloudwatch-omni">
+<Summary>How do I migrate from CloudWatch Omni to Langfuse?</Summary>
+
+Repoint the OpenTelemetry exporter at the [Langfuse OTLP endpoint](/integrations/native/opentelemetry) or initialize the [Langfuse SDK](/docs/observability/sdk/overview), import datasets via [CSV, SDK, or API](/docs/evaluation/experiments/datasets), and recreate prompts and judges in Langfuse. Trace history stays in CloudWatch for the retention you set; most teams see first traces in Langfuse the **same day**. If operations keeps CloudWatch, see [Using Langfuse and CloudWatch Omni together](#coexistence).
+
+</Details>
+
+</FaqDetails>
+
+<Callout type="info">
+  This comparison is out of date? Please [raise a pull request](https://github.com/langfuse/langfuse-docs/blob/main/content/compare/cloudwatch-omni.mdx) with up-to-date information.
+</Callout>
+
+<SignupCTA className="my-6" />

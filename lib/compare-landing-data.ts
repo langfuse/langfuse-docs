@@ -132,6 +132,10 @@ The comparisons below show how Langfuse differs from LangSmith, Braintrust, Ariz
           linkLabel: "Langfuse vs. LiteLLM Lens",
           link: "/compare/litellm-lens",
         },
+        {
+          linkLabel: "Langfuse vs. Amazon CloudWatch Omni",
+          link: "/compare/cloudwatch-omni",
+        },
       ],
     },
     {
