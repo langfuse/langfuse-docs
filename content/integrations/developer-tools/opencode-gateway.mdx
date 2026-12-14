@@ -115,6 +115,16 @@ To keep your existing OpenCode account connections, configure the gateway as a s
 
 Add every model you want to use to `models`, then select it as `langfuse/<model-id>`.
 
+### Restart the OpenCode service [#restart-service]
+
+OpenCode's background service keeps the environment variables from when it started. After adding the gateway key and config, restart it so they take effect:
+
+```sh
+opencode service restart
+```
+
+Without a restart, the models show up in the model picker, but every request fails with `Invalid gateway credential`.
+
 ### Verify [#verify]
 
 Run a prompt:
@@ -183,9 +193,9 @@ Stored OpenCode account connections take precedence when you override the built-
 </Details>
 
 <Details id="service-restart">
-<Summary>OpenCode still uses an old key</Summary>
+<Summary>OpenCode fails with Error: Invalid gateway credential</Summary>
 
-OpenCode's background service keeps the environment variables from when it started. After exporting or changing `LANGFUSE_GATEWAY_KEY`, run `opencode service restart` before retrying.
+OpenCode's background service keeps the environment variables from when it started, so it still uses an old or missing key. After exporting or changing `LANGFUSE_GATEWAY_KEY` or the config, run `opencode service restart` before retrying. If the error persists, check that `LANGFUSE_GATEWAY_KEY` holds an active gateway key.
 
 </Details>
 
