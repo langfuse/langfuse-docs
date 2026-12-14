@@ -103,7 +103,7 @@ Pick the gateway when spend control and enforcement matter: one place holds the 
 
 Once traces arrive, the questions teams usually answer first:
 
-1. **Which developers and repositories drive cost?** Group cost by user and by a `repo` tag set through [request headers](/docs/gateway/features/tracing#request-headers).
+1. **Which developers and repositories drive cost?** Group cost by user. Compare repositories from a `repo` metadata value, set through [request headers](/docs/gateway/features/tracing#request-headers), with one filtered series per value ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). Metadata charts fine with few distinct values. **Group by** on metadata is not available yet.
 2. **Which sessions are outliers?** Sort sessions by cost and open the most expensive ones. Repeated file reads and failing test loops are common causes.
 3. **How much does prompt caching save?** Generations record cached tokens separately, so you can compare cached and uncached input across sessions.
 4. **Is a cheaper model good enough?** Compare cost per session across models for the same kind of task before changing the default.
