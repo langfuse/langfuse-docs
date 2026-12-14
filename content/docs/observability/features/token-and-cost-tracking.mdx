@@ -38,7 +38,7 @@ For every LLM generation, Langfuse records two things, each broken down by **usa
   UI](/images/docs/costs-and-usage-example.png)
 </Frame>
 
-Both are captured on observations of [type](/docs/observability/features/observation-types) `generation` and `embedding`. Usage must be ingested, while cost can be either:
+Both are captured on observations of [type](/docs/observability/features/observation-types) `generation` and `embedding`. Ingested cost can also be attached to other observation types ([details](#cost-on-non-generation-observations)). Usage must be ingested, while cost can be either:
 
 - [**Ingested**](#ingest): you send the usage and cost from the LLM response, via the API, SDKs, or an integration.
 - [**Inferred**](#infer): Langfuse calculates cost from submitted usage and the generation's `model` parameter, using a model definition that stores prices per usage type. Langfuse ships with definitions for popular OpenAI, Anthropic, and Google models, and you can [add your own](#custom-model-definitions).
@@ -298,7 +298,7 @@ with langfuse.start_as_current_observation(
             "input": 1,
             "cache_read_input_tokens": 0.5,
             "output": 1,
-            # "total": float, # if not set, it is derived as the sum of all usage types
+            "total": 2.5,  # required: custom keys are not summed into total
         }
     )
 ```
@@ -386,6 +386,7 @@ def anthropic_completion(**kwargs):
           "input": 1,
           "cache_read_input_tokens": 0.5,
           "output": 1,
+          "total": 2.5,
       }
   )
 
@@ -469,6 +470,35 @@ const result = await tracedFetchData("API");
 </LangTabs>
 
 You can also update usage and cost later via `generation.update()`.
+
+</Details>
+
+<Details id="cost-on-non-generation-observations">
+<Summary>Cost for work that is not an LLM call</Summary>
+
+Langfuse stores ingested cost on any observation type, not just generations. Cost on a span for a paid API call, a tool, or a sandbox run is stored on that observation and counts toward the trace's total cost. Langfuse has no model definition for this work, so you compute the cost yourself.
+
+Use your own key name and always include `total`. Langfuse derives the total only when the keys are `input` and/or `output`; with any other key and no `total`, the observation's total cost stays empty and adds nothing to the trace total.
+
+The Python SDK currently drops `cost_details` on span-like observations, whether passed at creation or to `update()` (checked in 5.3.0; see [#22099](https://github.com/langfuse/langfuse/issues/22099) and [langfuse-python#2233](https://github.com/langfuse/langfuse-python/pull/2233)). Until that is fixed, set the OpenTelemetry attribute `langfuse.observation.cost_details` directly:
+
+```python
+import json
+from langfuse import get_client
+from opentelemetry import trace
+
+langfuse = get_client()
+
+with langfuse.start_as_current_observation(as_type="span", name="sandbox.execute"):
+    seconds = run_in_sandbox()  # your code; returns the run time
+    cost = seconds * 0.000014  # your provider's price per second
+    trace.get_current_span().set_attribute(
+        "langfuse.observation.cost_details",
+        json.dumps({"sandbox_runtime": cost, "total": cost}),
+    )
+```
+
+In the JS/TS SDK, set the same attribute with `span.otelSpan.setAttribute(...)`. The attribute works on spans from any OpenTelemetry instrumentation; you can also set the total alone as `gen_ai.usage.cost` (see the [attribute mapping](/integrations/native/opentelemetry#cost)).
 
 </Details>
 
@@ -603,7 +633,8 @@ If you don't see cost on your generations, check the following:
 - **Usage or cost must be present.** Langfuse can only infer cost if usage is ingested. If neither cost nor usage is ingested, no cost is calculated. Check that your integration captures provider usage, or [ingest usage or cost manually](#ingest).
 - **The model must match a definition.** Inferred cost requires a model definition whose `match_pattern` matches the generation's `model` value. If no model matches, add a [custom model definition](#custom-model-definitions).
 - **Model definition changes only apply to new generations.** If you change or add a model definition, the updated costs are applied only to generations logged afterward.
-- **Only `generation` and `embedding` observations track cost.** Other observation types do not carry usage or cost.
+- **Inferred cost needs a model.** Langfuse infers cost from a model definition, so it applies to observations that carry a `model`, usually `generation` and `embedding`. Cost you ingest yourself is stored on any observation type ([details](#cost-on-non-generation-observations)).
+- **Custom cost keys need a `total`.** Without it, the observation's total cost stays empty ([details](#cost-on-non-generation-observations)).
 - **Gateways:** If you use [OpenRouter](/integrations/gateways/openrouter#cost-tracking), Langfuse can directly capture the OpenRouter cost information. If you use LiteLLM, Langfuse directly captures the cost information returned in each LiteLLM response.
 
 ## GitHub Discussions
