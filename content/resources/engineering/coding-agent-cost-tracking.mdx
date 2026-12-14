@@ -62,14 +62,14 @@ Each of these is visible per session in Langfuse, which is why per-session data 
 
 With every agent in one project, the gateway [analytics page](/docs/gateway/features/analytics) and a [custom dashboard](/docs/metrics/features/custom-dashboards) answer the questions platform teams get asked:
 
-| Chart                   | Configuration                                  |
-| ----------------------- | ---------------------------------------------- |
-| Cost per agent per week | Total cost, grouped by trace name              |
-| Cost per developer      | Total cost, grouped by user                    |
-| Cost per team           | Total cost, grouped on the `team` key metadata |
-| Most expensive sessions | Sessions table sorted by cost                  |
+| Chart                   | Configuration                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Cost per agent per week | Total cost, grouped by trace name                                                                                       |
+| Cost per developer      | Total cost, grouped by user                                                                                             |
+| Cost per team           | Total cost, one [filtered series](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown) per `team` value |
+| Most expensive sessions | Sessions table sorted by cost                                                                                           |
 
-Attach `team` and `cost_center` as [key metadata](/docs/gateway/features/api-keys#key-metadata) when a developer's key is created; request headers can't override it. For cost attribution beyond coding agents, see [FinOps for AI](/resources/engineering/finops-for-ai).
+A cost-per-team chart holds five series. More teams go on another widget, or ask [Halo or your agent](/docs/metrics/features/custom-dashboards#ai) to maintain it. Attach `team` and `cost_center` as [key metadata](/docs/gateway/features/api-keys#key-metadata) when a developer's key is created; request headers can't override it. For cost attribution beyond coding agents, see [FinOps for AI](/resources/engineering/finops-for-ai).
 
 ## FAQ
 

@@ -13,7 +13,7 @@ AI spend arrives as a few large invoices from model providers, while the decisio
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** Record every model call with its cost, then attribute it along the dimensions finance cares about. Put cost centers and teams on [gateway keys](/docs/gateway/features/api-keys#key-metadata) so every call carries them, tag application traces with the feature that made them, chart spend per team and feature in dashboards, alert on spikes, and export the raw records to your data warehouse. Provider invoices stay the source of truth for what you paid. Langfuse explains where it went.
+**TL;DR:** Record every model call with its cost, then attribute it along the dimensions finance cares about. Put cost centers and teams on [gateway keys](/docs/gateway/features/api-keys#key-metadata) so every call carries them, record the feature as [metadata](/docs/observability/features/metadata) on application traces, chart spend per team and feature in dashboards, alert on spikes, and export the raw records to your data warehouse. Provider invoices stay the source of truth for what you paid. Langfuse explains where it went.
 
 <Frame fullWidth>
   ![Langfuse AI Gateway analytics with total cost, cost over time, and cost per user, API key, and model](/images/docs/ai-gateway/analytics.png)
@@ -42,24 +42,24 @@ In both cases, Langfuse stores token usage by type (input, output, cached, reaso
 
 Pick the dimensions your finance team reports on, then make sure every call carries them:
 
-| Dimension         | Through the gateway                                                                      | In application traces                                           |
-| ----------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Person            | Automatic: a user key records its owner                                                  | [User ID](/docs/observability/features/users) on the trace      |
-| Team, cost center | [Key metadata](/docs/gateway/features/api-keys#key-metadata) such as `cost_center: 4711` | Trace [metadata](/docs/observability/features/metadata) or tags |
-| Service           | One service account key per service                                                      | Trace name or tag                                               |
-| Feature           | `langfuse-tags` or `langfuse-metadata` request header                                    | Trace name or tag per feature                                   |
-| Customer          | `langfuse-user-id` header with a service account key                                     | User ID set to the customer, or customer metadata               |
+| Dimension         | Through the gateway                                                                      | In application traces                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Person            | Automatic: a user key records its owner                                                  | [User ID](/docs/observability/features/users) on the trace                 |
+| Team, cost center | [Key metadata](/docs/gateway/features/api-keys#key-metadata) such as `cost_center: 4711` | Trace [metadata](/docs/observability/features/metadata)                    |
+| Service           | One service account key per service                                                      | Trace name or [metadata](/docs/observability/features/metadata)            |
+| Feature           | `langfuse-metadata` request header                                                       | Trace [metadata](/docs/observability/features/metadata), such as `feature` |
+| Customer          | `langfuse-user-id` header with a service account key                                     | User ID set to the customer, or customer metadata                          |
 
-Key metadata is the strongest option for cost centers: it is stored on the key, so request headers can't override it. Whoever manages a key can edit its metadata, so put admin-approved cost centers on service account keys, which only admins and owners create, and review the metadata developers set on their own user keys. Request headers and SDK tags are set by the client, so they suit feature-level detail that engineers own.
+Key metadata is the strongest option for cost centers: it is stored on the key, so request headers can't override it. Whoever manages a key can edit its metadata, so put admin-approved cost centers on service account keys, which only admins and owners create, and review the metadata developers set on their own user keys. Request headers and SDK metadata are set by the client, so they suit feature-level detail that engineers own.
 
 ## Step 3: report spend [#report]
 
 Gateway admins get an [analytics page](/docs/gateway/features/analytics) with total cost, requests, and tokens, cost over time, and the top users, keys, and models. For finance reporting, build [custom dashboards](/docs/metrics/features/custom-dashboards) on the dimensions from step 2:
 
-1. **Spend per cost center per month**, grouped on `langfuse.gateway.api_key.metadata.cost_center`.
-2. **Spend per feature**, grouped on trace name or tag.
-3. **Spend per model**, to see where switching models would save the most.
-4. **Unit cost**, such as cost per conversation or per resolved ticket, by dividing cost by a count of sessions or traces.
+1. **Spend per cost center per month**, one filtered series per value of `langfuse.gateway.api_key.metadata.cost_center`.
+2. **Spend per feature**, one filtered series per metadata value on the same chart. Metadata charts fine with few distinct values. **Group by** on metadata is not available yet.
+
+A widget holds five series. Put more cost centers or features on another widget, or ask [Halo or your agent](/docs/metrics/features/custom-dashboards#ai) to maintain the chart ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). 3. **Spend per model**, to see where switching models would save the most. 4. **Unit cost**, such as cost per conversation or per resolved ticket, by dividing cost by a count of sessions or traces.
 
 Unit cost is the number that turns AI spend into a business conversation. A feature whose total cost doubled may be fine if its cost per resolved ticket fell.
 
@@ -97,7 +97,7 @@ FinOps for AI applies cloud financial management to AI spend: measuring the cost
 <Details id="chargeback">
 <Summary>How do I charge AI spend back to teams?</Summary>
 
-Issue gateway keys per team or service with a cost-center metadata field, and report spend grouped on that field. For application traffic, tag traces with the owning team. Export the monthly totals per cost center to your finance system.
+Issue gateway keys per team or service with a cost-center metadata field, and compare spend with one filtered series per value of that field. For application traffic, store the owning team in metadata and compare teams the same way. **Group by** on metadata is not available yet. A widget holds five series; more cost centers go on another widget, or ask [Halo or your agent](/docs/metrics/features/custom-dashboards#ai) to maintain the chart ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). Export the monthly totals per cost center to your finance system.
 
 </Details>
 
