@@ -32,7 +32,7 @@ Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/
 
 ### Point OpenCode at Langfuse [#point-opencode-at-langfuse]
 
-Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root):
+Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root). Include only the providers you connect in the next step:
 
 ```json filename="~/.config/opencode/opencode.json"
 {
@@ -61,7 +61,7 @@ Keep `/v1` in the Anthropic `baseURL`, because OpenCode appends only `/messages`
 
 ### Add your gateway key [#add-your-gateway-key]
 
-Start `opencode`, type `/connect`, pick **Anthropic**, choose **API key**, and paste your Langfuse gateway key. Repeat for **OpenAI** if you use OpenAI models. If you already have an account connected for that provider, select **Add account** first.
+Start `opencode`, type `/connect`, pick **Anthropic**, choose **API key**, and paste your Langfuse gateway key. Repeat for **OpenAI** if you included the `openai` provider above. If you already have an account connected for that provider, select **Add account** first.
 
 Or store the key from your terminal:
 
@@ -80,30 +80,21 @@ Run `/models` in OpenCode, pick an Anthropic or OpenAI model, and send a prompt.
 
 ### Model selection [#model-selection]
 
-Set `model` and `small_model` at the top level of `opencode.json` to pick default models from [`/models`](/docs/gateway/get-started/first-request#list-models). OpenCode uses `small_model` for titles, so a small, fast model works best.
+Add `model` and `small_model` at the top level of your existing `opencode.json` to pick default models from [`/models`](/docs/gateway/get-started/first-request#list-models). OpenCode uses `small_model` for titles, so a small, fast model works best.
 
-```json filename="~/.config/opencode/opencode.json"
+```json
 {
-  "$schema": "https://opencode.ai/config.json",
   "model": "anthropic/<model-id>",
-  "small_model": "anthropic/<small-model-id>",
-  "providers": {
-    "anthropic": {
-      "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
-      }
-    }
-  }
+  "small_model": "anthropic/<small-model-id>"
 }
 ```
 
 ### Metadata and trace headers [#metadata-and-trace-headers]
 
-Add `headers` to a provider to attach tags, environment, metadata, or a per-run session ID to every call from that provider, including title generation and subagents. See [request headers](/docs/gateway/features/tracing#request-headers).
+Add `headers` alongside `settings` for a provider in your existing `opencode.json` (keeping any other configured providers) to attach tags, environment, metadata, or a per-run session ID to every call from that provider, including title generation and subagents. See [request headers](/docs/gateway/features/tracing#request-headers).
 
-```json filename="~/.config/opencode/opencode.json"
+```json
 {
-  "$schema": "https://opencode.ai/config.json",
   "providers": {
     "anthropic": {
       "settings": {
