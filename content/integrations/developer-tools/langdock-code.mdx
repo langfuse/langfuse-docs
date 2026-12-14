@@ -43,9 +43,9 @@ Start a session with the same environment selected under **Runs on**. Look for t
 
 > Run `git status --short` and summarize the result without changing any files.
 
-Open [Traces](https://cloud.langfuse.com/project/~/traces) and find the latest `code-turn` trace. Inspect the command and its output alongside the model's token usage.
+Open [Traces](https://cloud.langfuse.com/project/~/traces) and find the latest `code-turn` trace. Expand `langdock-code-turn` in the trace tree. Select `exec_command` to see the command and its output, or select a `model-request` to inspect token usage.
 
-![Example code-turn trace in Langfuse showing two model generations, an exec_command tool call, and a summary of the git status output](/images/docs/langdock-code/trace.png)
+![Example code-turn trace with two model-request generations and an exec_command tool call under the langdock-code-turn agent](/images/docs/langdock-code/trace.png)
 
 Ask a follow-up question, then open **Sessions** to see both turns grouped together.
 
