@@ -1,6 +1,6 @@
 ---
 title: "Tracing coding agents: Claude Code, Codex, Copilot & more"
-description: "How to trace AI coding agents with Langfuse: Claude Code, OpenAI Codex, GitHub Copilot, Cursor, and five more. Setup patterns, cost tracking, and team governance."
+description: "How to trace AI coding agents with Langfuse: Claude Code, OpenAI Codex, GitHub Copilot, Cursor, Langdock Code, and more. Setup patterns, cost tracking, and team governance."
 tags: [guide, agents]
 ---
 
@@ -20,8 +20,7 @@ For the product overview, including gateway vs hook paths, see [Track and optimi
 **TL;DR:** Langfuse traces all major coding agents today. GitHub Copilot exports
 OpenTelemetry natively: point it at Langfuse's OTLP endpoint and you're done. Claude Code
 and OpenAI Codex use lifecycle hooks that ship each session to Langfuse. Cursor, Kiro,
-OpenCode, and Augment Code have dedicated integrations as well. Setup is per-developer,
-minutes each, and no proxy or gateway is required.
+OpenCode, and Augment Code have dedicated integrations as well. [Langdock Code](/integrations/developer-tools/langdock-code) exports turns natively from a shared cloud environment, so each developer can use the same setup.
 
 ## Three reasons teams trace coding agents
 
@@ -42,7 +41,7 @@ Three drivers show up consistently:
 
 ## Supported coding agents
 
-All nine developer-tool integrations, as of July 2026:
+Choose the setup that matches your coding agent:
 
 | Agent                                                          | Mechanism                                          | Setup shape                                              |
 | -------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------- |
@@ -52,6 +51,7 @@ All nine developer-tool integrations, as of July 2026:
 | [Cursor](/integrations/developer-tools/cursor)                 | Agent-session tracing                              | See integration page                                     |
 | [Kiro IDE](/integrations/developer-tools/kiro)                 | Agent activity tracing                             | See integration page                                     |
 | [Kiro CLI](/integrations/developer-tools/kiro-cli)             | Terminal session tracing                           | See integration page                                     |
+| [Langdock Code](/integrations/developer-tools/langdock-code)   | Native OpenTelemetry export                        | Set the host and keys per cloud environment              |
 | [OpenCode](/integrations/developer-tools/opencode)             | Session tracing (turns, tools, retries, reasoning) | See integration page                                     |
 | [Augment Code](/integrations/developer-tools/augment-code)     | Conversation + tool execution tracing              | See integration page                                     |
 | [VS Code (MCP)](/integrations/developer-tools/vscode)          | Langfuse MCP server in Copilot agent mode          | Query prompts/traces/datasets from the editor            |
@@ -82,7 +82,7 @@ without leaving the editor.
 - **Hooks are per-machine and user-serviceable.** A developer can disable a hook in their
   local config. If you need guaranteed capture for compliance, treat hook-based tracing as
   telemetry, not enforcement. Enforcement belongs at a gateway or provider level.
-- **Web-based agents are out of scope.** Tools without hooks or telemetry export (e.g.,
+- **Web-based agents need an export mechanism.** Tools without hooks or telemetry export (e.g.,
   purely web-hosted assistants) can't be traced this way.
 
 ## FAQ
@@ -121,7 +121,7 @@ surprise.
 <Details id="can-developers-opt-out">
 <Summary>Can developers opt out?</Summary>
 
-Yes, hooks live in the developer's local config. For team rollouts, make tracing part of the
+It depends on the integration. In Langdock Code, tracing applies to everyone using the environment. Local hooks live in the developer's own config. For team rollouts, make tracing part of the
 standard dotfiles/setup and be explicit about what is captured. The Copilot integration's
 metadata-only default is a good template for a privacy-conservative baseline.
 

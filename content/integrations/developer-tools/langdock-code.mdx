@@ -1,0 +1,57 @@
+---
+title: Trace Langdock Code with Langfuse
+sidebarTitle: Langdock Code
+logo: /images/integrations/langdock_icon.svg
+description: Connect a Langdock Code cloud environment to Langfuse and inspect each turn, tool call, and model generation in a coding session.
+category: Integrations
+---
+
+# Trace Langdock Code with Langfuse
+
+[Langdock Code](https://docs.langdock.com/en/using-langdock/code/environments#trace-sessions-in-langfuse) runs coding tasks in cloud environments. Connect an environment to Langfuse once to trace every session that runs there. You don't need a plugin, a gateway, or changes to your repository.
+
+<Callout type="warning">
+  In a shared environment, this applies to everyone. People with access to the Langfuse project can see messages, answers, model reasoning, tool calls, token usage, and the Langdock user ID of the person who ran each session.
+</Callout>
+
+## Set up tracing [#setup]
+
+<Steps>
+
+### Choose a Langfuse project
+
+[Create a Langfuse Cloud account](https://cloud.langfuse.com) or use an existing Langfuse project. Open [Settings → API keys](https://cloud.langfuse.com/project/~/settings/api-keys) and create a project key.
+
+### Open your cloud environment
+
+You need to be a Langdock workspace admin with edit access to the environment. In Langdock Code, select **Runs on → Manage environments** above the message box. Open the environment and select **Turn on tracing**.
+
+![The Tracing section of a Langdock Code environment with the Turn on tracing button](/images/docs/langdock-code/tracing.png)
+
+### Connect the project
+
+Choose the **Langfuse host** that matches your project. Only hosts configured for your Langdock deployment appear in the list.
+
+Enter your project ID in **Public key** and the project's secret key in **Secret key**, then select **Save**. If your Langfuse version provides a public key starting with `pk-lf-`, use that in **Public key** instead.
+
+![Langdock Code tracing form with the Langfuse host selector and empty public and secret key fields](/images/docs/langdock-code/connect.png)
+
+### Verify a turn in Langfuse
+
+Start a session with the same environment selected under **Runs on**. Look for the **Logged** badge and try this prompt:
+
+> Run `git status --short` and summarize the result without changing any files.
+
+Open [Traces](https://cloud.langfuse.com/project/~/traces) and find the latest `code-turn` trace. Inspect the command and its output alongside the model's token usage. Ask a follow-up question, then open **Sessions** to see both turns grouped together.
+
+</Steps>
+
+## If no trace appears
+
+Check **Tracing** on the environment page. If it says **No session exported yet**, confirm the session uses that environment and finish a turn. If authentication failed, choose **Replace keys** and check that the host and keys belong to the same project.
+
+## Stop tracing
+
+In **Tracing**, open the menu next to the host and select **Turn off tracing**. Langdock deletes the saved keys and stops exporting from the next turn. Existing traces stay in Langfuse.
+
+For agents built in Langdock rather than coding sessions, see [Langdock Agents](/integrations/no-code/langdock).
