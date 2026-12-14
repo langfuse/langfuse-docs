@@ -156,7 +156,7 @@ Do not create new experiment data through `POST /api/public/dataset-run-items`; 
 
 ### Evaluations [#evaluations]
 
-Legacy trace evaluators (v3) and legacy-dataset LLM-as-a-Judge evaluators perform lookups on the old tables. They are marked as `Legacy` in the UI, keep working during the `legacy` and `dual` write phases, and stop running after the [cutover](#cutover) to `events_only`. Before the cutover, migrate them to observation-level evaluators (see the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration)), or recreate legacy trace evaluators as [trace evaluations](/docs/evaluation/core-concepts#evaluation-targets).
+Legacy trace evaluators (v3) and legacy-dataset LLM-as-a-Judge evaluators perform lookups on the old tables. They are marked as `Legacy` in the UI, keep working during the `legacy` and `dual` write phases, and stop running after the [cutover](#cutover) to `events_only`. Before the cutover, migrate them to observation-level evaluators (see the [evaluator upgrade guide](/faq/all/llm-as-a-judge-migration)), or recreate legacy trace evaluators as [trace evaluations](/docs/evaluation/core-concepts#evaluators-and-rules).
 
 Trace evaluations read the new tables and only score traces that are written to them directly:
 
