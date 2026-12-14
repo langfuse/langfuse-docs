@@ -5,6 +5,8 @@ description: "Learn how LLM-as-a-Judge evaluation works — use large language m
 ---
 
 import { Details, Summary } from "@/components/Details";
+import EvaluationChooseScope from "@/components-mdx/evaluation-choose-scope.mdx";
+import EvaluationMultiThreadedIntro from "@/components-mdx/evaluation-multi-threaded-intro.mdx";
 
 # LLM-as-a-Judge
 
@@ -12,7 +14,7 @@ LLM-as-a-Judge is an evaluation methodology where an LLM is used to assess the q
 
 This approach has become one of the most popular methods for evaluating LLM applications because it combines the nuance of human judgment with the scalability of automated evaluation.
 
-To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online).
+To evaluate production traffic with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-llmaaj-setup.mp4"
@@ -42,14 +44,6 @@ The judge model then returns a structured score and reasoning that can be tracke
 - **Repeatable:** With a fixed rubric, you can rerun the same prompts to get consistent scores.
 
 A judge is a prompt you wrote, so check that it scores cases the way your reviewers would before you rely on it: [calibrate it against labeled examples](/guides/llm-as-a-judge-calibration-skill), or compare its scores with human annotation scores on the same data in [Score Analytics](/docs/evaluation/scores/score-analytics#human-vs-ai-annotation-agreement).
-
-## Evaluation targets [#evaluation-targets]
-
-<span id="understanding-each-evaluation-target" />
-
-<EvaluationTargetsTree />
-
-See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
 
 ## Set up step-by-step [#set-up-step-by-step]
 
@@ -81,22 +75,7 @@ An evaluator defines how data is scored: its [judge prompt](/academy/evaluate/wr
 
 <span id="observation-evaluator-context" />
 
-On the right, under **Evaluate**, choose whether the evaluator scores single observations or whole traces, then filter to representative samples.
-
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
-<Tab>
-
-Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole trace, choose **Traces**, or filter on **Is Root Observation** and record the trace's overall input and output on the root observation.
-
-</Tab>
-<Tab>
-
-Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
-
-A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
-
-</Tab>
-</Tabs>
+<EvaluationChooseScope />
 
 ### Map variables
 
@@ -147,7 +126,7 @@ After saving, you can:
 
 </Steps>
 
-✨ Done! You have created an evaluator, tested it on sample data, and can run it online with a rule.
+✨ Done! You have created an evaluator, tested it on sample data, and can run it on production traffic with a rule.
 
 <Callout type="info">
   Need deterministic custom logic? Use [code
@@ -188,7 +167,7 @@ The selected LLM-as-a-Judge model and provider must support the media type. Lang
 
 ### Multi-threaded agents [#multi-threaded-agents]
 
-Observation evaluators work the same in single-threaded and multi-threaded applications. Each one scores a single step within the trace, such as one sub-agent's LLM call, so you set it up the same way however complex the agent is. Trace evaluators read every thread in the trace, in the order the threads started, so the first thread can be a guardrail or sub-agent rather than the main agent's thread.
+<EvaluationMultiThreadedIntro />
 
 A trace variable reads the first thread by default. To evaluate another thread, open the variable's mapping and choose an entry under **Threads**:
 
@@ -349,7 +328,7 @@ Langfuse does not provide a requests-per-minute limit or a time-of-day execution
 1. On the **Evaluators** page, open the evaluator's actions menu and choose **View executions**. You can also filter the Traces table to the environment `langfuse-llm-as-a-judge`. Adjust the time range to include the failed attempts.
 2. Inspect executions with errors and open their traces to read the provider error and rendered prompt. A failed attempt may still have a scheduled retry; check whether the evaluation is **Delayed** or has reached terminal **Error** before rerunning it.
 3. Identify the original application data from the execution trace's `target_trace_id` and, for observation-level evaluation, `target_observation_id` metadata. Resolve the provider quota or configuration problem first.
-4. Open the evaluator and check for a blocked status or banner. After fixing the provider problem, **reactivate** the evaluator if it was paused so it can resume scoring live traffic. See [LLM connection troubleshooting](/faq/all/observation-eval-not-executing#llm-connection).
+4. Open the evaluator and check for a blocked status or banner. After fixing the provider problem, **reactivate** the evaluator if it was paused so it can resume evaluating production traffic. See [LLM connection troubleshooting](/faq/all/observation-eval-not-executing#llm-connection).
 5. Return to the original application traces in the Traces table, select the affected rows, and choose **Actions → Evaluate**. Select the evaluator to run a new [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) on those observations. For a broader historical backfill, use [Also run on past observations](/docs/evaluation/core-concepts#backfill-evaluator-scores).
 
 <Callout type="info">

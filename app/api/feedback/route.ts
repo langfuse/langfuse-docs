@@ -13,6 +13,11 @@ const parseDistinctId = (value: unknown): string | undefined =>
     ? value
     : undefined;
 
+// The widget sends the current pathname. Anything else is rejected so the
+// Slack message cannot carry arbitrary text, links, or mentions.
+const PAGE_PATTERN = /^\/[^\s<>&]{0,499}$/;
+const MAX_COMMENT_LENGTH = 5_000;
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as {
@@ -22,11 +27,14 @@ export async function POST(request: NextRequest) {
       distinctId?: unknown;
     };
 
-    const page = typeof body.page === "string" ? body.page : "";
+    const page =
+      typeof body.page === "string" && PAGE_PATTERN.test(body.page)
+        ? body.page
+        : "";
     const rating = typeof body.feedback === "string" ? body.feedback : "";
     const comment =
       typeof body.comment === "string" && body.comment.trim().length > 0
-        ? body.comment
+        ? body.comment.slice(0, MAX_COMMENT_LENGTH)
         : undefined;
     const distinctId = parseDistinctId(body.distinctId);
 

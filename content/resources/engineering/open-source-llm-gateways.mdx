@@ -13,30 +13,30 @@ An open source LLM gateway is a proxy you can run yourself between your applicat
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** Pick by the job. For key management, budgets, guardrails, and a full trace of every call in one open source product, use the [Langfuse AI Gateway](/docs/gateway/overview). For translating one API format to many providers with fallbacks and load balancing, LiteLLM, Portkey, and Bifrost are the common choices. If you already run Kong, Envoy, or APISIX, their AI plugins add LLM routing to the gateway you have. All of them can send traces to Langfuse.
+**TL;DR:** Pick by the job. For key management, budgets, guardrails, weighted load balancing, fallbacks, and a full trace of every call in one open source product, use the [Langfuse AI Gateway](/docs/gateway/overview). For translating one API format across 100+ providers with response caching, LiteLLM, Portkey, and Bifrost are the common choices. If you already run Kong, Envoy, or APISIX, their AI plugins add LLM routing to the gateway you have. All of them can send traces to Langfuse.
 
 ## Comparison [#comparison]
 
 Details were checked against each project's repository and docs in December 2026. They change quickly, so follow the links before you decide.
 
-| Gateway                                                              | License                                            | Client API formats                                               | Routing and reliability                     | Paid tier adds                                           |
-| -------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------- |
-| [Langfuse AI Gateway](/docs/gateway/overview)                        | Open source                                        | Native OpenAI and Anthropic APIs, not translated                 | None yet, fallbacks are on the roadmap      | Group-based budgets, guardrails, and access policies     |
-| [LiteLLM](https://github.com/BerriAI/litellm)                        | MIT, enterprise directory under a separate license | OpenAI format, plus an Anthropic Messages endpoint, translated   | Retries, fallbacks, load balancing, caching | SSO beyond 5 users, SCIM, audit logs, several guardrails |
-| [Portkey Gateway](https://github.com/Portkey-AI/gateway)             | MIT                                                | OpenAI format, plus an Anthropic Messages endpoint, translated   | Retries, fallbacks, load balancing, caching | Hosted control plane, hybrid deployment                  |
-| [Bifrost](https://github.com/maximhq/bifrost)                        | Apache-2.0                                         | OpenAI format, plus drop-in Anthropic and Google GenAI endpoints | Retries, fallbacks, load balancing, caching | Guardrails, clustering, RBAC, audit logs                 |
-| [Kong AI Gateway](https://github.com/Kong/kong)                      | Apache-2.0                                         | OpenAI format through the `ai-proxy` plugin                      | Load balancing in the enterprise plugin     | Advanced proxy, semantic cache, advanced rate limiting   |
-| [Helicone AI Gateway](https://github.com/Helicone/ai-gateway)        | Open source                                        | OpenAI format, translated                                        | Fallbacks, load balancing, caching          | Hosted service                                           |
-| [Envoy AI Gateway](https://github.com/envoyproxy/ai-gateway)         | Apache-2.0                                         | OpenAI format                                                    | Routing on Envoy Gateway                    | None, community project                                  |
-| [agentgateway](https://github.com/agentgateway/agentgateway)         | Apache-2.0                                         | LLM, MCP, and A2A traffic                                        | Budgets and guardrails                      | None, Linux Foundation project                           |
-| [Apache APISIX](https://github.com/apache/apisix) (`ai-proxy-multi`) | Apache-2.0                                         | OpenAI format                                                    | Load balancing across providers             | None, Apache project                                     |
+| Gateway                                                              | License                                            | Client API formats                                               | Routing and reliability                                                                                             | Paid tier adds                                           |
+| -------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Langfuse AI Gateway](/docs/gateway/overview)                        | Open source                                        | Native OpenAI and Anthropic APIs, not translated                 | [Weighted load balancing and ordered fallbacks](/docs/gateway/features/virtual-models) (virtual models); no caching | Group-based budgets, guardrails, and access policies     |
+| [LiteLLM](https://github.com/BerriAI/litellm)                        | MIT, enterprise directory under a separate license | OpenAI format, plus an Anthropic Messages endpoint, translated   | Retries, fallbacks, load balancing, caching                                                                         | SSO beyond 5 users, SCIM, audit logs, several guardrails |
+| [Portkey Gateway](https://github.com/Portkey-AI/gateway)             | MIT                                                | OpenAI format, plus an Anthropic Messages endpoint, translated   | Retries, fallbacks, load balancing, caching                                                                         | Hosted control plane, hybrid deployment                  |
+| [Bifrost](https://github.com/maximhq/bifrost)                        | Apache-2.0                                         | OpenAI format, plus drop-in Anthropic and Google GenAI endpoints | Retries, fallbacks, load balancing, caching                                                                         | Guardrails, clustering, RBAC, audit logs                 |
+| [Kong AI Gateway](https://github.com/Kong/kong)                      | Apache-2.0                                         | OpenAI format through the `ai-proxy` plugin                      | Load balancing in the enterprise plugin                                                                             | Advanced proxy, semantic cache, advanced rate limiting   |
+| [Helicone AI Gateway](https://github.com/Helicone/ai-gateway)        | Open source                                        | OpenAI format, translated                                        | Fallbacks, load balancing, caching                                                                                  | Hosted service                                           |
+| [Envoy AI Gateway](https://github.com/envoyproxy/ai-gateway)         | Apache-2.0                                         | OpenAI format                                                    | Routing on Envoy Gateway                                                                                            | None, community project                                  |
+| [agentgateway](https://github.com/agentgateway/agentgateway)         | Apache-2.0                                         | LLM, MCP, and A2A traffic                                        | Budgets and guardrails                                                                                              | None, Linux Foundation project                           |
+| [Apache APISIX](https://github.com/apache/apisix) (`ai-proxy-multi`) | Apache-2.0                                         | OpenAI format                                                    | Load balancing across providers                                                                                     | None, Apache project                                     |
 
 ## How to choose [#choose]
 
 Four questions separate these projects:
 
 - **What do your clients speak?** Translating gateways let every client use the OpenAI format for every model. The Langfuse AI Gateway serves the providers' native OpenAI and Anthropic APIs unchanged, so coding agents such as Claude Code and Codex and the official SDKs work by changing the base URL and key, with provider features such as prompt caching intact. It doesn't convert a Chat Completions request into an Anthropic one.
-- **Do you need failover in the gateway?** If one model must be served by several providers with automatic fallback, choose a gateway with a router today. See [how to fall back to another LLM provider](/resources/engineering/llm-provider-fallback).
+- **What routing features do you need?** Most gateways on this page support fallbacks and load balancing — the Langfuse AI Gateway handles both through [virtual models](/docs/gateway/features/virtual-models) across targets that share an API format, while translating gateways also add response caching and cross-format failover. See [how to fall back to another LLM provider](/resources/engineering/llm-provider-fallback).
 - **What is paid?** "Open source" often covers the proxy while SSO, audit logs, or guardrails need a license. Check the feature you need against the license column before a pilot.
 - **Where do the logs go?** A gateway's own logs stop at the request. To see why an application made a call, you need traces, either from a separate observability tool or from a gateway that writes them. See [gateways and observability](/resources/engineering/llm-gateway#gateway-vs-observability).
 
@@ -46,6 +46,7 @@ The Langfuse AI Gateway is part of open source Langfuse. It runs on Langfuse Clo
 
 - Every request becomes a Langfuse trace with tokens, cost, and latency, attributed to the key and the user who owns it.
 - [User and service account keys](/docs/gateway/features/api-keys), [model access policies](/docs/gateway/features/models#model-access-policies), [budgets](/docs/gateway/features/budgets) per key, user, group, and organization, and [guardrails](/docs/gateway/features/guardrails).
+- [Virtual models](/docs/gateway/features/virtual-models) (`route:<slug>`) for session-pinned weighted load balancing and ordered fallbacks across models, connections, and providers.
 - Connections to the [supported providers](/docs/gateway/features/models#supported-providers), including OpenRouter and Vercel AI Gateway as upstreams.
 
 <Frame fullWidth>
@@ -57,8 +58,10 @@ The Langfuse AI Gateway is part of open source Langfuse. It runs on Langfuse Clo
 </Frame>
 
 <Callout type="info">
-  The gateway doesn't retry, fall back, cache, or translate between API formats.
-  See the [known limitations](/faq/all/ai-gateway-known-limitations).
+  The gateway doesn't cache responses or translate between API formats, and
+  direct `<connection>:<model>` calls aren't retried (use a [virtual
+  model](/docs/gateway/features/virtual-models) for load balancing and
+  fallbacks). See the [known limitations](/faq/all/ai-gateway-known-limitations).
 </Callout>
 
 ## Using another gateway with Langfuse [#with-langfuse]
@@ -72,7 +75,7 @@ Tracing happens in your application or through the gateway's own export, so any 
 <Details id="best">
 <Summary>What is the best open source LLM gateway?</Summary>
 
-It depends on the job. For governance with tracing included, the Langfuse AI Gateway. For a translation layer with fallbacks across 100+ providers, LiteLLM. For teams on Kubernetes that already run Envoy or Kong, the AI extensions of those gateways.
+It depends on the job. For governance, virtual-model routing, and tracing in one product, the Langfuse AI Gateway. For an OpenAI-format translation layer with caching across 100+ providers, LiteLLM. For teams on Kubernetes that already run Envoy or Kong, the AI extensions of those gateways.
 
 </Details>
 

@@ -25,6 +25,10 @@ interface Window {
   };
 }
 
+interface Navigator {
+  globalPrivacyControl?: boolean;
+}
+
 // TypeScript 7 no longer treats included `.mdx` files as typed modules.
 // Keep a default-export shape for direct MDX imports (e.g. page footers).
 declare module "*.mdx" {
