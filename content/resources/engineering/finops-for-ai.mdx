@@ -57,9 +57,9 @@ Key metadata is the strongest option for cost centers: it is stored on the key, 
 Gateway admins get an [analytics page](/docs/gateway/features/analytics) with total cost, requests, and tokens, cost over time, and the top users, keys, and models. For finance reporting, build [custom dashboards](/docs/metrics/features/custom-dashboards) on the dimensions from step 2:
 
 1. **Spend per cost center per month**, one filtered series per value of `langfuse.gateway.api_key.metadata.cost_center`.
-2. **Spend per feature**, one filtered series per metadata value on the same chart ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). Metadata charts fine with few distinct values. **Group by** on metadata is not available yet.
-3. **Spend per model**, to see where switching models would save the most.
-4. **Unit cost**, such as cost per conversation or per resolved ticket, by dividing cost by a count of sessions or traces.
+2. **Spend per feature**, one filtered series per metadata value on the same chart. Metadata charts fine with few distinct values. **Group by** on metadata is not available yet.
+
+A widget holds five series. Put more cost centers or features on another widget, or ask [Halo or your agent](/docs/metrics/features/custom-dashboards#ai) to maintain the chart ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). 3. **Spend per model**, to see where switching models would save the most. 4. **Unit cost**, such as cost per conversation or per resolved ticket, by dividing cost by a count of sessions or traces.
 
 Unit cost is the number that turns AI spend into a business conversation. A feature whose total cost doubled may be fine if its cost per resolved ticket fell.
 
@@ -97,7 +97,7 @@ FinOps for AI applies cloud financial management to AI spend: measuring the cost
 <Details id="chargeback">
 <Summary>How do I charge AI spend back to teams?</Summary>
 
-Issue gateway keys per team or service with a cost-center metadata field, and compare spend with one filtered series per value of that field ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). For application traffic, store the owning team in metadata and compare teams the same way. **Group by** on metadata is not available yet. Export the monthly totals per cost center to your finance system.
+Issue gateway keys per team or service with a cost-center metadata field, and compare spend with one filtered series per value of that field. For application traffic, store the owning team in metadata and compare teams the same way. **Group by** on metadata is not available yet. A widget holds five series; more cost centers go on another widget, or ask [Halo or your agent](/docs/metrics/features/custom-dashboards#ai) to maintain the chart ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)). Export the monthly totals per cost center to your finance system.
 
 </Details>
 
