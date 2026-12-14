@@ -3,8 +3,8 @@
 // Downloads the Langfuse Agent Skills (github.com/langfuse/skills) and writes
 // their files to data/generated/langfuse-skills.json, which the Docs MCP
 // server (lib/mcp-handler.ts) serves through the MCP Skills extension. Runs
-// before `pnpm dev` and `pnpm build`, so each deployment serves the skills
-// as of its build.
+// before `pnpm build`, so each deployment serves the skills as of its build,
+// and with --optional after `pnpm install`.
 
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
@@ -101,8 +101,8 @@ try {
     `Synced ${Object.keys(files).length} Langfuse skill files from ${REPO_SLUG}.`,
   );
 } catch (error) {
-  // --optional (used by `pnpm dev`) keeps local development working offline:
-  // it keeps the last synced skills, or serves none.
+  // --optional (used by postinstall) keeps installs working offline: it keeps
+  // the last synced skills, or serves none.
   if (!process.argv.includes("--optional")) throw error;
   console.warn(`Skipping Langfuse skills sync: ${error.message}`);
   await fs.access(OUTPUT_PATH).catch(() => writeOutput({}));
