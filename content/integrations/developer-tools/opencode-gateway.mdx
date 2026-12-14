@@ -30,112 +30,88 @@ import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-i
 
 Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/docs/gateway/features/api-keys#create-a-key).
 
-Export it in the shell you start OpenCode from:
+### Point OpenCode at Langfuse [#point-opencode-at-langfuse]
 
-```sh
-export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
-```
+Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root). Include only the providers you connect in the next step:
 
-To keep the setup across sessions, add the `export` lines to `~/.zshrc`.
-
-### Configure the providers [#configure-the-providers]
-
-Use `opencode.json` in the project root or `~/.config/opencode/opencode.json`:
-
-```json
+```json filename="~/.config/opencode/opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "anthropic/<model-id>",
-  "small_model": "anthropic/<small-model-id>",
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1",
-        "apiKey": "{env:LANGFUSE_GATEWAY_KEY}"
-      },
-      "headers": {
-        "langfuse-tags": "opencode,<team>",
-        "langfuse-environment": "local",
-        "langfuse-metadata": "repo:<repo>"
+        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
       }
     },
     "openai": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/openai/v1",
-        "apiKey": "{env:LANGFUSE_GATEWAY_KEY}"
-      },
-      "headers": {
-        "langfuse-tags": "opencode,<team>",
-        "langfuse-environment": "local"
+        "baseURL": "https://gateway.cloud.langfuse.com/openai/v1"
       }
     }
   }
 }
 ```
 
-- Replace `<model-id>` and `<small-model-id>` with model IDs from [`/models`](/docs/gateway/get-started/first-request#list-models). OpenCode uses `small_model` for titles, so a small, fast model works best.
-- The Anthropic `baseURL` **includes `/v1`**, because OpenCode appends only `/messages`. Claude Code and Pi are the opposite.
-- The built-in OpenAI provider uses the Responses API. OpenAI-compatible providers that use Chat Completions are supported by the gateway but have not been verified with OpenCode.
-- To set a session per run, add `"langfuse-session-id": "{env:LF_SESSION}"`. An unset variable sends an empty value, which is ignored.
-- Headers apply to every call from that provider, including title generation and subagents. See [request headers](/docs/gateway/features/tracing#request-headers).
+Keep `/v1` in the Anthropic `baseURL`, because OpenCode appends only `/messages`.
 
-<Callout type="warning">
-  OpenCode continues to use stored account connections when you override the
-  built-in `anthropic` or `openai` provider. Remove those connections before
-  using this configuration, or configure the gateway under a separate provider
-  ID as shown below.
+<Callout type="info">
+  While `baseURL` is overridden in `opencode.json`, stored Anthropic and OpenAI
+  credentials point at the Langfuse AI Gateway instead of the provider directly.
 </Callout>
 
-#### Keep existing account connections [#keep-existing-account-connections]
+### Add your gateway key [#add-your-gateway-key]
 
-To keep your existing OpenCode account connections, configure the gateway as a separate provider and declare each model manually. For example:
+Start `opencode`, type `/connect`, pick **Anthropic**, choose **API key**, and paste your Langfuse gateway key. Repeat for **OpenAI** if you included the `openai` provider above. If you already have an account connected for that provider, select **Add account** first.
+
+Or store the key from your terminal:
+
+```sh
+opencode auth login anthropic --method key
+opencode auth login openai --method key
+```
+
+### Pick a model and go [#pick-a-model]
+
+Run `/models` in OpenCode, pick an Anthropic or OpenAI model, and send a prompt. Your sessions appear in Langfuse under **Sessions**.
+
+</Steps>
+
+## Advanced usage [#advanced-usage]
+
+### Model selection [#model-selection]
+
+Add `model` and `small_model` at the top level of your existing `opencode.json` to pick default models from [`/models`](/docs/gateway/get-started/first-request#list-models). OpenCode uses `small_model` for titles, so a small, fast model works best.
 
 ```json
 {
-  "$schema": "https://opencode.ai/config.json",
-  "model": "langfuse/<model-id>",
+  "model": "anthropic/<model-id>",
+  "small_model": "anthropic/<small-model-id>"
+}
+```
+
+### Metadata and trace headers [#metadata-and-trace-headers]
+
+Add `headers` alongside `settings` for a provider in your existing `opencode.json` (keeping any other configured providers) to attach tags, environment, metadata, or a per-run session ID to every call from that provider, including title generation and subagents. See [request headers](/docs/gateway/features/tracing#request-headers).
+
+```json
+{
   "providers": {
-    "langfuse": {
-      "package": "@opencode/ai/providers/openai-compatible/responses",
+    "anthropic": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/openai/v1",
-        "apiKey": "{env:LANGFUSE_GATEWAY_KEY}"
+        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
       },
       "headers": {
         "langfuse-tags": "opencode,<team>",
-        "langfuse-environment": "local"
-      },
-      "models": {
-        "<model-id>": {}
+        "langfuse-environment": "local",
+        "langfuse-metadata": "repo:<repo>",
+        "langfuse-session-id": "{env:LF_SESSION}"
       }
     }
   }
 }
 ```
 
-Add every model you want to use to `models`, then select it as `langfuse/<model-id>`.
-
-### Restart the OpenCode service [#restart-service]
-
-OpenCode's background service keeps the environment variables from when it started. After adding the gateway key and config, restart it so they take effect:
-
-```sh
-opencode service restart
-```
-
-Without a restart, the models show up in the model picker, but every request fails with `Invalid gateway credential`.
-
-### Verify [#verify]
-
-Run a prompt:
-
-```sh
-opencode run "Reply with exactly: pong"
-```
-
-If OpenCode replies, it runs through the gateway.
-
-</Steps>
+An unset environment variable such as `LF_SESSION` sends an empty value, which the gateway ignores.
 
 ## Turn grouping (experimental, optional) [#turn-grouping]
 
@@ -185,17 +161,10 @@ The model is missing from OpenCode's catalog, so OpenCode fails locally and send
 
 </Details>
 
-<Details id="stored-connections">
-<Summary>OpenCode ignores the gateway provider</Summary>
-
-Stored OpenCode account connections take precedence when you override the built-in providers. Remove the existing `anthropic` and `openai` connections, or use a separate provider ID and declare its models explicitly.
-
-</Details>
-
-<Details id="service-restart">
+<Details id="invalid-credential">
 <Summary>OpenCode fails with Error: Invalid gateway credential</Summary>
 
-OpenCode's background service keeps the environment variables from when it started, so it still uses an old or missing key. After exporting or changing `LANGFUSE_GATEWAY_KEY` or the config, run `opencode service restart` before retrying. If the error persists, check that `LANGFUSE_GATEWAY_KEY` holds an active gateway key.
+While `baseURL` is overridden in `opencode.json`, OpenCode sends your active stored Anthropic or OpenAI credential to the Langfuse AI Gateway. Run `/connect`, select the provider, and make sure the active account uses an active Langfuse gateway key rather than a direct Anthropic or OpenAI key.
 
 </Details>
 

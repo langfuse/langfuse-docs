@@ -180,18 +180,15 @@ codex exec "Reply with exactly: PONG"
 
 _**Requires** OpenCode 2.0 or later and an `ANTHROPIC` provider connection._
 
-Point OpenCode's Anthropic provider at the gateway in `opencode.json` (project root or `~/.config/opencode/opencode.json`). Remove any stored OpenCode account connection first, otherwise OpenCode keeps using it.
+Point OpenCode's Anthropic provider at the gateway in `~/.config/opencode/opencode.json` (or `opencode.json` in your project root):
 
-```json filename="opencode.json"
+```json filename="~/.config/opencode/opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "anthropic/<model-id>",
-  "small_model": "anthropic/<small-model-id>",
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1",
-        "apiKey": "{env:LANGFUSE_GATEWAY_KEY}"
+        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
       }
     }
   }
@@ -200,11 +197,13 @@ Point OpenCode's Anthropic provider at the gateway in `opencode.json` (project r
 
 _This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
-Then run a prompt:
+Store your gateway key in OpenCode (or start `opencode`, type `/connect`, pick **Anthropic**, choose **API key**, and paste it):
 
 ```sh
-opencode run "Reply with exactly: pong"
+opencode auth login anthropic --method key
 ```
+
+Then start `opencode`, run `/models`, pick an Anthropic model, and send a prompt.
 
 <Cards num={1}>
   <Card
