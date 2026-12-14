@@ -6,7 +6,10 @@ description: Route one AI Gateway model ID across different models, connections,
 
 # Virtual models
 
-A virtual model gives you one model ID (`route:<slug>`) to split traffic by weight and fall back to a different model, connection, or provider. Any models that share an [API format](/docs/gateway/concepts#routing) work together: for example, `route:coding` can try GPT on OpenAI, then fall back to Claude on OpenRouter.
+A virtual model maps one model ID (`route:<slug>`) to multiple target models that share an [API format](/docs/gateway/concepts#routing):
+
+- **Fallbacks:** If a model, connection, or provider fails, the request moves on to the next one (for example, GPT on OpenAI, then Claude on OpenRouter).
+- **Load balancing:** Split traffic across targets by weight.
 
 <Frame fullWidth>
   ![Edit virtual model dialog for route:coding-v2 splitting gpt-5.4 70/30 across OpenAI and Amazon Bedrock, with anthropic/claude-sonnet-4-5 on OpenRouter as fallback](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
@@ -15,7 +18,7 @@ A virtual model gives you one model ID (`route:<slug>`) to split traffic by weig
 ## Create a virtual model [#create-a-virtual-model]
 
 1. Go to **AI Gateway → Connections & Models → Virtual models** and select **Add virtual model**.
-2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters). Clients pass `route:<slug>` as the model ID.
+2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters).
 3. Configure up to **5** ordered routing steps. Each step holds **1 to 5** models from any of your organization's connections, with integer weights totaling `100%` when a step has multiple models.
 
 The gateway does not translate between API formats. An organization can have up to **200** virtual models, and changes are recorded in the [audit log](/docs/administration/audit-logs).
@@ -26,11 +29,11 @@ The gateway does not translate between API formats. An organization can have up 
   API](/docs/gateway/features/rest-api#routes).
 </Callout>
 
-## Load balancing and fallbacks [#routing]
+## Fallbacks and load balancing [#routing]
 
-- **Weighted load balancing (within a step):** When a step has multiple targets, the gateway picks one by weight. Routing is pinned to the [session ID](/docs/gateway/features/tracing#request-headers), so the model does not switch within a session and prompt caching stays warm.
-- **Ordered fallbacks (across steps):** Steps run in order and can point to different models, connections, or providers. If a step's selected target fails with a retryable error, the gateway moves to the next step without retrying other targets in the same step.
+- **Ordered fallbacks (across steps):** If a step's selected target fails with a retryable error, the gateway moves directly to the next step without retrying other targets in the same step.
 - **Retryable failures:** HTTP `401`, `402`, `403`, `408`, `429`, `5xx`, and upstream transport or timeout errors before response headers arrive (while the request deadline remains and the client is still connected). Non-retryable responses such as `400`, `404`, and `422` are returned directly to the client.
+- **Weighted load balancing (within a step):** Routing is pinned to the [session ID](/docs/gateway/features/tracing#request-headers), so the target stays consistent within a session and prompt caching stays warm.
 
 <Callout type="info">
   Disabled connections, targets whose connection does not support the request's
