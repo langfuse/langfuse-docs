@@ -1,6 +1,6 @@
 ---
 title: Integrating Goose with Langfuse
-description: Trace Goose with Langfuse by sending its OpenTelemetry exporter to the Langfuse OTLP endpoint.
+description: Trace Goose with Langfuse for observability by sending its OpenTelemetry exporter to the Langfuse OTLP endpoint.
 category: Integrations
 sidebarTitle: Codename Goose
 logo: /images/integrations/goose_icon.png
@@ -100,7 +100,7 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="https://hipaa.cloud.langfuse.com/api/public/
 <Tab>
 
 ```bash
-export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:3000/api/public/otel"
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:3000/api/public/otel" # >= 3.22.0
 # Remote instance: https://your-langfuse-host/api/public/otel
 ```
 
@@ -115,7 +115,7 @@ Set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` to include model m
 </Callout>
 
 <Callout type="info">
-  Unset `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_INIT_PROJECT_PUBLIC_KEY`, and `LANGFUSE_INIT_PROJECT_SECRET_KEY`. They start Goose's built-in exporter, which posts `trace-create` events to `/api/public/ingestion`. That exporter works on Langfuse v2 and v3. [Langfuse Cloud](/docs/compatibility) is v4 only, and a new self-hosted v4 deployment defaults to [`events_only`](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4), which rejects those events.
+  Self-hosted Langfuse needs version 3.22.0 or later for `/api/public/otel`. On v2, and on v3 before 3.22.0, keep `LANGFUSE_PUBLIC_KEY` or `LANGFUSE_INIT_PROJECT_PUBLIC_KEY`, the matching secret, and `LANGFUSE_URL`. That built-in exporter posts to `/api/public/ingestion`. On [Langfuse Cloud](/docs/compatibility) and on self-hosted v4 in [`events_only`](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4), unset those variables. `events_only` rejects the exporter's `trace-create` events.
 </Callout>
 
 ### Run Goose
@@ -149,4 +149,4 @@ Alice (Goose) and Marc (Langfuse) demo how Langfuse enables observability into G
 ## References
 
 - [Goose environment variables](https://goose-docs.ai/docs/guides/environment-variables#observability): OpenTelemetry exporter settings Goose reads
-- [Langfuse OpenTelemetry endpoint](/integrations/native/opentelemetry): Base path, authentication, and the ingestion-version header
+- [Langfuse OpenTelemetry endpoint](/integrations/native/opentelemetry): Base path, protocols, and the ingestion-version header
