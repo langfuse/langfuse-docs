@@ -23,25 +23,15 @@ _**Requires** `@modelcontextprotocol/server` v2 or later._
 
 <Steps>
 
-<Step>
-
 ### Install packages
 
 ```bash
 npm install @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" @opentelemetry/api
 ```
 
-</Step>
-
-<Step>
-
 ### Configure credentials
 
 <EnvJS />
-
-</Step>
-
-<Step>
 
 ### Register the span processor and enable OpenTelemetry
 
@@ -77,8 +67,6 @@ server.registerTool(
 );
 ```
 
-</Step>
-
 </Steps>
 
 </Tab>
@@ -89,25 +77,15 @@ _**Requires** `mcp` Python SDK v2 or later (OpenTelemetry is enabled by default)
 
 <Steps>
 
-<Step>
-
 ### Install packages
 
 ```bash
 pip install langfuse
 ```
 
-</Step>
-
-<Step>
-
 ### Configure credentials
 
 <EnvPython />
-
-</Step>
-
-<Step>
 
 ### Initialize Langfuse before starting your server
 
@@ -128,8 +106,6 @@ def search_docs(query: str) -> str:
     return f"Found results for {query!r}."
 ```
 
-</Step>
-
 </Steps>
 
 </Tab>
@@ -141,7 +117,7 @@ def search_docs(query: str) -> str:
 Official MCP SDK v2 spans record the tool name, latency, protocol metadata, and error status, but omit tool arguments and results by default to avoid leaking sensitive payloads. Because the MCP server span stays active while your tool handler runs, you can attach `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` directly on the active span. Langfuse maps them to observation `input` and `output`.
 
 <Callout type="info">
-  Configure [masking](/docs/observability/features/masking) on `LangfuseSpanProcessor` (TypeScript) or `Langfuse(mask=...)` (Python) to redact PII and secrets before tool payloads leave your server.
+  To scrub PII and secrets before tool payloads leave your server, use `Langfuse(mask_otel_spans=...)` in Python (the legacy `mask` hook does not inspect raw OpenTelemetry attributes), or redact payloads before calling `span.setAttribute(...)` in TypeScript (`LangfuseSpanProcessor`'s `mask` option only runs on `langfuse.*` attributes). See [masking](/docs/observability/features/masking) for examples, including OpenTelemetry Collector redaction.
 </Callout>
 
 <Tabs items={["TypeScript", "Python"]}>
