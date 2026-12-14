@@ -28,7 +28,6 @@ Once observations have tags assigned, you can:
 
 - Filter the traces and observations tables by one or more tags, including from the [filter search bar](/docs/observability/features/filter-search-bar) (`tags:(billing AND urgent)`).
 - Filter [custom dashboards](/docs/metrics/features/custom-dashboards) and the [Metrics API](/docs/metrics/features/metrics-api) by tag. A dashboard breakdown on tags is keyed by the whole tag set (on the traces view, the merged tags of every observation in the trace), so it shows one series per combination, never one per tag.
-- Record feature, endpoint, or workflow in [metadata](/docs/observability/features/metadata). Metadata filters and charts fine with few distinct values. **Group by** is not available yet: add one filtered series per value on the same chart, or ask an agent to maintain it ([fields without a breakdown](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown)).
 
 <Frame>
   ![Traces table with a Trace Tags column](/images/docs/tags-traces-table.png)
@@ -286,7 +285,7 @@ await chain.invoke({ input: "<user_input>" }, { callbacks: [langfuseHandler], ta
 - [Filter search bar](/docs/observability/features/filter-search-bar) — filter observations and traces by tags with typed queries such as `tags:(billing AND urgent)`
 - [Metadata](/docs/observability/features/metadata#choosing-between-tags-and-metadata) — use named attributes for structured context
 - [Environments](/docs/observability/features/environments) — separate production, staging, and development data
-- [Custom dashboards](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown) — chart metadata with one filtered series per value; **Group by** is not available yet
+- [Custom dashboards](/docs/metrics/features/custom-dashboards) — filter dashboard queries by tag
 - [Metrics API](/docs/metrics/features/metrics-api) — query aggregated usage and cost filtered by tags
 - [Scores vs tags](/docs/evaluation/scores/overview#scores-vs-tags) — choose scores when you need to classify or evaluate after tracing
 - [What does a good trace look like?](/docs/observability/best-practices#use-tags-for-business-level-dimensions) — choose attributes for filtering and reporting
