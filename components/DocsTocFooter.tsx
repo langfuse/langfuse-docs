@@ -146,7 +146,7 @@ const processContributor = (username: string): ProcessedContributor => {
       username,
       name: author.name,
       title: author.title || "Team Member",
-      image: author.image,
+      image: author.image ?? `https://github.com/${username}.png?size=64`,
       profileUrl: `https://github.com/${author.github}`,
       author,
     };
