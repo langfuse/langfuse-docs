@@ -400,8 +400,7 @@ http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 
 </Steps>
 
-<Details id="toolsets">
-<Summary>Limit listed tools by toolset (`?toolsets=`, beta)</Summary>
+<CollapsibleSection id="toolsets" title="Limit listed tools by toolset">
 
 Append `?toolsets=` with a comma-separated list of toolsets to your MCP endpoint URL (for example, `/api/public/mcp?toolsets=prompts,datasets`) so clients that load all tool definitions up front only receive the tools they need.
 
@@ -409,7 +408,7 @@ Append `?toolsets=` with a comma-separated list of toolsets to your MCP endpoint
 
 `?toolsets=` is for context management, not security. It only filters `tools/list`; unlisted tools remain callable if the API key allows them. To restrict what a client can access or modify, scope the key with [project API key permissions](/docs/administration/rbac#api-key-permissions).
 
-Toolset names are in beta with no stability guarantees and may change.
+Toolset names have no stability guarantees and may change.
 
 </Callout>
 
@@ -436,7 +435,7 @@ Omitting `toolsets` lists all tools. Unknown names are ignored, and a `toolsets`
 | `skills`            | Skills, manifests, versions, and resources                               |
 | `topics`            | Live maps, snapshots, facets, topics, and topic assignments              |
 
-</Details>
+</CollapsibleSection>
 
 ## Bundled skills [#bundled-skills]
 
