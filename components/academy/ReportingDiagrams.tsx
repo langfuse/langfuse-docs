@@ -1844,14 +1844,14 @@ export function ReportingFlowchartDiagram() {
   );
 
   const renderLoopBack = (label: string) => (
-    <div className="flex items-center gap-2.5 sm:max-w-[230px]">
+    <div className="flex items-center gap-2.5 min-w-0 md:flex-1">
       <svg
         width="34"
         height="28"
         viewBox="0 0 34 28"
         fill="none"
         aria-hidden="true"
-        className="shrink-0 text-[var(--text-secondary)] hidden sm:block"
+        className="shrink-0 text-[var(--text-secondary)] hidden md:block"
       >
         <path
           d="M 2 22 C 26 22, 30 14, 30 14 C 30 14, 26 6, 4 6"
@@ -1880,7 +1880,7 @@ export function ReportingFlowchartDiagram() {
   );
 
   const boxClass =
-    "w-full sm:w-[420px] shrink-0 px-4 py-3 border border-[var(--line-structure)] bg-[var(--surface-bg)] text-[13.5px] text-[var(--text-primary)] leading-snug";
+    "w-full md:w-[410px] shrink-0 px-4 py-3 border border-[var(--line-structure)] bg-[var(--surface-bg)] text-[13.5px] text-[var(--text-primary)] leading-snug";
 
   return (
     <figure
@@ -1929,8 +1929,8 @@ export function ReportingFlowchartDiagram() {
 
         {renderConnector("I have my graphs")}
 
-        <div className="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
-          <CornerBox className="w-full sm:w-[420px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
+        <div className="w-full flex flex-col md:flex-row md:items-center gap-2 md:gap-2.5">
+          <CornerBox className="w-full md:w-[410px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
             <div className="font-medium">
               For each graph, is it clear to the reader whether the numbers
               shown are good/bad?
@@ -1941,8 +1941,8 @@ export function ReportingFlowchartDiagram() {
 
         {renderConnector("yes")}
 
-        <div className="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
-          <CornerBox className="w-full sm:w-[420px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
+        <div className="w-full flex flex-col md:flex-row md:items-center gap-2 md:gap-2.5">
+          <CornerBox className="w-full md:w-[410px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
             <div className="font-medium">
               Review as a whole: when a reader scans this report, are take-aways
               immediately clear?
