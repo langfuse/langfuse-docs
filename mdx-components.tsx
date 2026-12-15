@@ -63,7 +63,7 @@ import { DatasetBlock as DatasetBlockJa } from "@/components/academy/japan/Datas
 import { EvaluatorBlock as EvaluatorBlockJa } from "@/components/academy/japan/EvaluatorBlock";
 import { JudgePromptExample as JudgePromptExampleJa } from "@/components/academy/japan/JudgePromptExample";
 import { TraceViewDiagram as TraceViewDiagramJa } from "@/components/academy/japan/TraceViewDiagram";
-import { Details, Summary } from "@/components/Details";
+import { CollapsibleSection, Details, Summary } from "@/components/Details";
 import { FaqDetails } from "@/components/faq/FaqDetails";
 
 // Lazy-load Video so @vidstack/react (~800 KB) is NOT bundled on every MDX page.
@@ -181,6 +181,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     TraceViewDiagramJa,
     details: Details,
     summary: Summary,
+    CollapsibleSection,
     Details,
     Summary,
     FaqDetails,
