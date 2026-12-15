@@ -54,7 +54,7 @@ const gatewayFeature = {
   items: [
     "One endpoint to control all AI usage",
     "Cap spend, approve models, revoke keys",
-    "Guardrails, fallbacks, call routing",
+    "Set guardrails, fallbacks and routing across providers",
     "Natively traced in Langfuse",
   ],
 };
