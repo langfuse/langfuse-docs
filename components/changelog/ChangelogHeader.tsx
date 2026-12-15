@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Authors } from "../Authors";
 import { Video } from "../Video";
 import { cn } from "@/lib/utils";
+import { toIsoDate } from "@/lib/iso-date";
 import { useChangelogFrontMatter } from "./ChangelogFrontMatterContext";
 
 export const ChangelogHeader = () => {
@@ -47,13 +48,16 @@ export const ChangelogHeader = () => {
 
       <div>
         <div className="flex flex-wrap items-center gap-2 text-lg text-primary/60 mb-2 md:mb-3">
-          {date &&
-            new Date(date).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-              timeZone: "UTC",
-            })}
+          {date && (
+            <time dateTime={toIsoDate(date)}>
+              {new Date(date).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                timeZone: "UTC",
+              })}
+            </time>
+          )}
           {!!badge && (
             <span className="inline-block px-2 py-1 text-xs font-bold rounded-md bg-muted text-muted-foreground">
               {badge}
