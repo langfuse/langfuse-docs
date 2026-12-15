@@ -1683,6 +1683,63 @@ export function InternalReportTemplateChart() {
 }
 
 /**
+ * Example chart card showing a short, clear metric definition directly beneath the title.
+ */
+export function MetricDefinitionExampleDiagram() {
+  const rows = [
+    { label: "Password resets", count: "1,420", pct: 88 },
+    { label: "Order tracking", count: "1,180", pct: 73 },
+    { label: "Shipping updates", count: "890", pct: 55 },
+    { label: "Billing & refunds", count: "340", pct: 21 },
+  ];
+
+  return (
+    <figure
+      className="my-6 not-prose"
+      aria-label="Example chart titled Resolved support tickets with a concise one-line definition directly underneath the title"
+    >
+      <CornerBox className="p-5">
+        <div
+          className="text-[16px] font-medium text-[var(--text-primary)]"
+          style={{ fontFamily: "var(--font-sans)", letterSpacing: "-0.005em" }}
+        >
+          Resolved support tickets
+        </div>
+        <div className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-snug">
+          Tickets solved by the agent with no customer reopen within 7 days
+          (past 30 days)
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)] flex flex-col gap-2.5">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="grid grid-cols-[120px_1fr_44px] sm:grid-cols-[140px_1fr_48px] items-center gap-3 text-[12.5px]"
+            >
+              <span className="text-[var(--text-primary)] truncate">
+                {row.label}
+              </span>
+              <div className="h-5 bg-[var(--surface-1)] border border-[var(--line-structure)] relative overflow-hidden">
+                <div
+                  className="h-full bg-[var(--surface-2)] border-r border-[var(--text-secondary)]"
+                  style={{ width: `${row.pct}%` }}
+                />
+              </div>
+              <span
+                className="text-right text-[var(--text-secondary)] tabular-nums"
+                style={{ fontFamily: "var(--font-mono)", fontSize: 12 }}
+              >
+                {row.count}
+              </span>
+            </div>
+          ))}
+        </div>
+      </CornerBox>
+    </figure>
+  );
+}
+
+/**
  * End-to-end workflow flowchart for designing an agent report.
  */
 export function ReportingFlowchartDiagram() {

@@ -47,6 +47,7 @@ import {
   WeeklyReportTemplateChart,
   ExecReportTemplateChart,
   InternalReportTemplateChart,
+  MetricDefinitionExampleDiagram,
   ReportingFlowchartDiagram,
 } from "@/components/academy/ReportingDiagrams";
 import { AnnotatedLoop } from "@/components/academy/AnnotatedLoop";
@@ -177,6 +178,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     WeeklyReportTemplateChart,
     ExecReportTemplateChart,
     InternalReportTemplateChart,
+    MetricDefinitionExampleDiagram,
     ReportingFlowchartDiagram,
     AnnotatedLoop,
     DatasetBlock,
