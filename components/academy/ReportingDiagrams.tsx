@@ -4,6 +4,7 @@
 // Uses design tokens from `style.css` so all figures adapt to light and dark mode.
 
 import React from "react";
+import { CornerBox } from "@/components/ui/corner-box";
 
 /**
  * Two-column Tired vs. Wired comparison container used on Academy pages.
@@ -39,8 +40,8 @@ export function SideBySide({
         <div className="text-[13.5px] [&>ul]:my-1 [&>p]:my-1">{left}</div>
       </div>
 
-      <div
-        className="corner-box-corners p-4 bg-[var(--surface-bg)] flex flex-col"
+      <CornerBox
+        className="p-4 flex flex-col"
         style={{ border: "1.5px solid var(--text-primary)" }}
       >
         <div className="not-prose pb-2 mb-2 border-b border-dashed border-[var(--line-divider-dash)]">
@@ -52,7 +53,7 @@ export function SideBySide({
           </div>
         </div>
         <div className="text-[13.5px] [&>ul]:my-1 [&>p]:my-1">{right}</div>
-      </div>
+      </CornerBox>
     </div>
   );
 }
@@ -313,21 +314,9 @@ export function ReportingLevelsDiagram() {
       aria-label="Four levels a report can speak at: Activity, Output, Outcome, and Impact"
     >
       <div className="flex flex-col sm:flex-row items-stretch gap-1.5">
-        {levels.map((lv, idx) => (
-          <React.Fragment key={lv.title}>
-            <div
-              className={`flex-1 p-3.5 flex flex-col justify-start ${
-                lv.elevated ? "corner-box-corners" : ""
-              }`}
-              style={{
-                background: lv.elevated
-                  ? "var(--surface-bg)"
-                  : "color-mix(in oklab, var(--surface-1) 60%, var(--surface-bg))",
-                border: lv.elevated
-                  ? "1.5px solid var(--text-primary)"
-                  : "1px solid var(--line-structure)",
-              }}
-            >
+        {levels.map((lv, idx) => {
+          const cardContent = (
+            <>
               <div className="h-5 mb-1.5 flex items-center">
                 {lv.elevated && (
                   <span
@@ -357,42 +346,66 @@ export function ReportingLevelsDiagram() {
               <div className="mt-1.5 text-[12px] text-[var(--text-tertiary)] leading-snug">
                 {lv.examples}
               </div>
-            </div>
+            </>
+          );
 
-            {idx < levels.length - 1 && (
-              <>
-                <div
-                  aria-hidden="true"
-                  className="hidden sm:flex items-center justify-center px-0.5 text-[var(--text-secondary)] shrink-0"
+          return (
+            <React.Fragment key={lv.title}>
+              {lv.elevated ? (
+                <CornerBox
+                  className="flex-1 p-3.5 flex flex-col justify-start"
+                  style={{ border: "1.5px solid var(--text-primary)" }}
                 >
-                  <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
-                    <line
-                      x1="1"
-                      y1="7"
-                      x2="15"
-                      y2="7"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                    />
-                    <polyline
-                      points="11,3 16,7 11,11"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
+                  {cardContent}
+                </CornerBox>
+              ) : (
                 <div
-                  aria-hidden="true"
-                  className="sm:hidden flex justify-center py-0.5 text-[var(--text-tertiary)] text-[12px]"
+                  className="flex-1 p-3.5 flex flex-col justify-start"
+                  style={{
+                    background:
+                      "color-mix(in oklab, var(--surface-1) 60%, var(--surface-bg))",
+                    border: "1px solid var(--line-structure)",
+                  }}
                 >
-                  ↓
+                  {cardContent}
                 </div>
-              </>
-            )}
-          </React.Fragment>
-        ))}
+              )}
+
+              {idx < levels.length - 1 && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:flex items-center justify-center px-0.5 text-[var(--text-secondary)] shrink-0"
+                  >
+                    <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
+                      <line
+                        x1="1"
+                        y1="7"
+                        x2="15"
+                        y2="7"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                      <polyline
+                        points="11,3 16,7 11,11"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="sm:hidden flex justify-center py-0.5 text-[var(--text-tertiary)] text-[12px]"
+                  >
+                    ↓
+                  </div>
+                </>
+              )}
+            </React.Fragment>
+          );
+        })}
       </div>
     </figure>
   );
