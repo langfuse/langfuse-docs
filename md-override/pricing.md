@@ -33,7 +33,7 @@ For production projects. Longer data access and unlimited users.
 - Unlimited users
 - In-app support
 
-Discounts available for [startups](/startups) and [research/students](/research).
+Discounts available for [startups](/startups) and [research/students](/research) ([how to redeem a discount code](/faq/all/redeem-coupon-code)).
 
 Trusted by: [Magic Patterns](/users/magic-patterns-ai-design-tools), Draftbit
 
@@ -267,6 +267,8 @@ Enter your monthly billable units (the total number of traces, observations, sco
 | Early-stage startups | US$2,000 in credits, first year | [Learn more and apply](/startups) |
 | Research / Students  | US$2,000 in credits             | [Learn more and apply](/research) |
 
+Already have a discount code? There is no coupon-code field at checkout — upgrade to a paid plan first, then [redeem the discount code](/faq/all/redeem-coupon-code).
+
 ## Frequently Asked Questions
 
 **What is the easiest way to try Langfuse?**
@@ -301,7 +303,7 @@ A Langfuse Cloud Credit is a prepaid unit of credit, equal to one (1) US dollar,
 
 Langfuse Cloud Credits only apply to customers with a committed spend contract for Langfuse Cloud. If you have questions about your credit balance, drawdown schedule, or committed spend contract, please contact your account team.
 
-If you use Langfuse Cloud on a Pay-as-you-Go basis, Langfuse Cloud Credits do not apply to you. Credits from the [discount programs](/pricing#discounts) are separate and apply to any paid plan.
+If you use Langfuse Cloud on a Pay-as-you-Go basis, Langfuse Cloud Credits do not apply to you. Credits from the [discount programs](/pricing#discounts) are separate and apply to any paid plan; there is no coupon-code field at checkout, so upgrade first and then [redeem the discount code](/faq/all/redeem-coupon-code).
 
 **Can I set up alerts on usage fees?**
 Yes, you can configure [spend alerts](/docs/administration/spend-alerts) to receive email notifications when spending exceeds predefined thresholds.

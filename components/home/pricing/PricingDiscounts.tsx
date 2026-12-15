@@ -60,7 +60,12 @@ export const PricingDiscounts = () => (
         ))}
       </div>
       <Text size="s" className="mt-6 max-w-4xl text-left">
-        Reach out to{" "}
+        Already have a discount code? There is no coupon-code field at checkout
+        — upgrade to a paid plan first, then{" "}
+        <Link href="/faq/all/redeem-coupon-code" className="underline">
+          redeem the discount code
+        </Link>
+        . Reach out to{" "}
         <Link href="mailto:support@langfuse.com" className="underline">
           support@langfuse.com
         </Link>{" "}
