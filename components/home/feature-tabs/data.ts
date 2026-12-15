@@ -22,7 +22,7 @@ export const featureTabsData: FeatureTabData[] = [
   {
     id: "observability",
     icon: TextQuote,
-    name: "AI Observability",
+    name: "Observability",
     title: "Gain deep visibility into your traces",
     subtitle: "Trace every LLM call with cost and latency.",
     body: "Capture complete traces of your LLM applications/agents. Use traces to inspect failures and build eval datasets. Based on OpenTelemetry with support for all popular LLM/agent libraries.",

@@ -18,7 +18,7 @@ type Crumb = { name: ReactNode; url?: string };
  * - otherwise we fall back to the first linkable descendant page.
  *
  * The fallback is what makes section/folder crumbs clickable even when the
- * folder has no dedicated index page (e.g. "AI Observability", whose landing
+ * folder has no dedicated index page (e.g. "Observability", whose landing
  * page is `overview` rather than `index`).
  */
 function resolveFirstUrl(node: AnyNode): string | undefined {

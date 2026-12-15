@@ -28,7 +28,7 @@ type ToolEntry = {
 
 const tools: ToolEntry[] = [
   {
-    title: "AI Observability",
+    title: "Observability",
     description:
       "Hierarchical traces capture every LLM call, tool invocation, and retrieval step. Filter by user, session, cost, latency, or custom metadata.",
     href: "/docs/observability/overview",
