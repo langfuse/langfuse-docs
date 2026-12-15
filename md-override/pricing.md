@@ -33,7 +33,7 @@ For production projects. Longer data access and unlimited users.
 - Unlimited users
 - In-app support
 
-Discounts available for [startups](/startups) and [research/students](/research) ([how to redeem a discount code](/faq/all/redeem-coupon-code)).
+Discounts available for [startups](/startups) and [research/students](/research).
 
 Trusted by: [Magic Patterns](/users/magic-patterns-ai-design-tools), Draftbit
 
