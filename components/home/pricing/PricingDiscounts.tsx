@@ -60,7 +60,11 @@ export const PricingDiscounts = () => (
         ))}
       </div>
       <Text size="s" className="mt-6 max-w-4xl text-left">
-        Reach out to{" "}
+        See{" "}
+        <Link href="/faq/all/redeem-coupon-code" className="underline">
+          how to redeem a discount code
+        </Link>
+        , or reach out to{" "}
         <Link href="mailto:support@langfuse.com" className="underline">
           support@langfuse.com
         </Link>{" "}
