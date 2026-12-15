@@ -1793,7 +1793,7 @@ export function MetricDefinitionExampleDiagram() {
           </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)] text-[11.5px] text-[var(--text-secondary)] leading-snug">
+        <div className="mt-4 text-[11.5px] text-[var(--text-secondary)] leading-snug">
           Resolved = solved by the agent with no customer reopen within 7 days
           (past 30 days, n = 3,830)
         </div>
