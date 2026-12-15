@@ -71,9 +71,9 @@ export const references = [
 
 After implementing a good AI engineering process, your agent (hopefully) starts picking up traffic. Soon after, someone outside your immediate build loop (a product lead, executive sponsor, a risk officer, ..) asks a deceptively simple question: **"How is the agent doing, and is it worth it?"**
 
-## Monitoring vs. reporting [#monitoring-vs-reporting]
+### Monitoring vs. reporting [#monitoring-vs-reporting]
 
-Answering that question well is a separate skill from monitoring. Monitoring looks _inward_ so builders can find what broke and fix it. Reporting translates that same evidence _outward_ so someone else can make a decision: whether to ship a new version, widen scope, keep funding the work, sign off on risk, or trust a specific answer.
+Answering that question well is a separate skill from monitoring. Monitoring looks _inward_ so builders can find what broke and fix it. Reporting translates the evidence outward so someone else can make a decision.
 
 ## How to not report on your agent [#why-reporting-is-different]
 
@@ -273,13 +273,6 @@ When you sit down to build or overhaul a report for your agent, work from the da
 4. **Pick visuals for that story and order by importance.** Put your plain-language takeaway and recommended action at the top, choose only the charts that support it (with definitions and raw counts like `184 of 200`), and link your dashboard and [error analysis](/academy/monitoring/error-analysis) traces at the bottom.
 
 <ReportingFlowchartDiagram />
-
-<AgentPromptCallout
-  prompt={`Help me design a 1-page recurring update for my AI agent using Langfuse.
-1. Ask me who will read the report, how my agent runs (offline, human-reviewed copilot, live direct, or background async), and whether it serves customers or internal teammates.
-2. Inspect my existing Langfuse traces and scores, slice performance by category to find the main story, and draft a short update with the takeaway on top, charts that support that takeaway, and links to supporting traces.`}
-  lede="Paste this prompt into your coding agent alongside the Langfuse skill to turn your traces and scores into a clear report for your audience."
-/>
 
 ## References
 
