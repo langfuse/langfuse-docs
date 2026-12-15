@@ -21,16 +21,6 @@ export const references = [
     url: "https://cacm.acm.org/research/lessons-from-building-static-analysis-tools-at-google/",
   },
   {
-    id: "anthropic-infra-noise",
-    title: "Quantifying infrastructure noise in agentic coding evals (Anthropic)",
-    url: "https://www.anthropic.com/engineering/infrastructure-noise",
-  },
-  {
-    id: "van-der-bles-uncertainty",
-    title: "The effects of communicating uncertainty on public trust in facts and numbers (van der Bles et al., PNAS)",
-    url: "https://www.pnas.org/doi/10.1073/pnas.1913678117",
-  },
-  {
     id: "salesforce-handoff",
     title: "Salesforce used AI to cut support load by 5%, but the real win was teaching bots to say 'I'm sorry' (VentureBeat)",
     url: "https://venturebeat.com/infrastructure/salesforce-used-ai-to-cut-support-load-by-5-but-the-real-win-was-teaching-bots-to-say-im-sorry",
@@ -180,13 +170,6 @@ If we look at an example of what "resolved tickets" can mean, you can see that a
 | **Confirmed resolution**      | The user clicked that the answer helped                          |
 | **Model-verified resolution** | An LLM read the transcript and judged it solved                  |
 | **Resolved and not reopened** | Solved, with no repeat contact on the same issue within _N_ days |
-
-<Callout type="info">
-**FYI: Include raw counts next to percentages**
-
-Write `184 of 200 cases (92%)` rather than a bare `92%`, and label modeled estimates (such as assumed minutes saved) separately from measured outcomes. On small evaluation sets, single runs routinely swing by a few percentage points from sampling noise alone,<Ref refs={references} id="anthropic-infra-noise" /> and showing explicit counts and ranges builds more reader trust than vague qualifiers like _"around 90%"_.<Ref refs={references} id="van-der-bles-uncertainty" />
-
-</Callout>
 
 #### Beware of visual noise
 
