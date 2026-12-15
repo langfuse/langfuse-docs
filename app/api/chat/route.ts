@@ -45,10 +45,14 @@ function allowRequest(ip: string): boolean {
 // Sonnet model or back to inkeep-qa-expert.
 const INKEEP_QA_MODEL = "inkeep-qa-sonnet-5-5";
 
-const ANSWER_RULES = `Answer the question directly and completely. Do not ask a question back.
-If the sources describe what is supported and the thing asked about is not among it, say plainly that Langfuse does not support it, then give the closest supported alternative.
-Include what the user needs to act: required plan or add-on, SDK or server version, permission, limits, exact names of settings, environment variables and endpoints, and differences between Langfuse Cloud and self-hosted.
-If the question uses a removed or deprecated API, name its current replacement.`;
+// Keep this wording in sync with the version that was evaluated; small edits
+// changed how often the model hedges instead of answering.
+const ANSWER_RULES = `Rules for answering:
+- Answer the question directly and completely. Do not ask a question back and do not offer a "general answer".
+- If the sources describe what is supported and the thing asked about is not among it, say plainly that Langfuse does not support it, then give the closest supported alternative. Do not write "I can't confirm".
+- Include what the user needs to act on the answer: required plan or add-on, required SDK or server version, permission or role, limits and numbers, exact names of settings, environment variables, endpoints and methods, and whether the answer differs between Langfuse Cloud and self-hosted.
+- If the question uses a removed or deprecated API, name its current replacement with the import or call.
+- When you do arithmetic, compute each step and check the total.`;
 
 const inkeep = createOpenAICompatible({
   name: "inkeep",
