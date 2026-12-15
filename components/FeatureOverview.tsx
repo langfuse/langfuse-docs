@@ -11,7 +11,7 @@ import { Text } from "./ui/text";
 const features = [
   {
     icon: TextQuote,
-    title: "AI Observability",
+    title: "Observability",
     items: [
       "Log traces",
       "Lowest level transparency",
