@@ -34,17 +34,23 @@ Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/
 
 Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root). Include only the providers you connect in the next step:
 
-```json filename="~/.config/opencode/opencode.json"
+```jsonc filename="~/.config/opencode/opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
   "providers": {
     "anthropic": {
       "settings": {
+        // 🇪🇺 EU region
         "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
+        // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+        // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+        // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+        // Self-hosted: the gateway URL of your deployment
       }
     },
     "openai": {
       "settings": {
+        // 🇪🇺 EU region
         "baseURL": "https://gateway.cloud.langfuse.com/openai/v1"
       }
     }
@@ -93,12 +99,17 @@ Add `model` and `small_model` at the top level of your existing `opencode.json` 
 
 Add `headers` alongside `settings` for a provider in your existing `opencode.json` (keeping any other configured providers) to attach tags, environment, metadata, or a per-run session ID to every call from that provider, including title generation and subagents. See [request headers](/docs/gateway/features/tracing#request-headers).
 
-```json
+```jsonc
 {
   "providers": {
     "anthropic": {
       "settings": {
+        // 🇪🇺 EU region
         "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
+        // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+        // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+        // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+        // Self-hosted: the gateway URL of your deployment
       },
       "headers": {
         "langfuse-tags": "opencode,<team>",
