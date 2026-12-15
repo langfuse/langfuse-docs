@@ -1,13 +1,13 @@
 ---
 source: ⚠️ Jupyter Notebook
-title: Observability for EmpirioLabs AI with Langfuse
+title: Trace EmpirioLabs AI with Langfuse
 sidebarTitle: EmpirioLabs AI
 logo: /images/integrations/empiriolabs_icon.png
-description: Learn how to trace EmpirioLabs AI model calls with Langfuse using the OpenAI drop-in replacement.
+description: Add tracing and observability for EmpirioLabs AI model calls in Langfuse using the OpenAI drop-in replacement.
 category: Integrations
 ---
 
-# Observability for EmpirioLabs AI with Langfuse
+# Trace EmpirioLabs AI with Langfuse
 
 This guide shows you how to integrate EmpirioLabs AI with Langfuse. The EmpirioLabs AI API is compatible with the OpenAI SDK, so you can use the Langfuse OpenAI drop-in replacement to trace your EmpirioLabs AI model calls.
 
@@ -30,7 +30,7 @@ Get your Langfuse keys from the project settings in [Langfuse Cloud](https://lan
 import os
 
 # Get keys for your project from the project settings page: https://langfuse.com/cloud
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
