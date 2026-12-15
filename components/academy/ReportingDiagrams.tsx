@@ -40,10 +40,7 @@ export function SideBySide({
         <div className="text-[13.5px] [&>ul]:my-1 [&>p]:my-1">{left}</div>
       </div>
 
-      <CornerBox
-        className="p-4 flex flex-col"
-        style={{ border: "1.5px solid var(--text-primary)" }}
-      >
+      <CornerBox className="p-4 flex flex-col">
         <div className="not-prose pb-2 mb-2 border-b border-dashed border-[var(--line-divider-dash)]">
           <div
             className="inline-block px-1.5 text-[18px] text-[var(--text-primary)] bg-[var(--surface-cta-primary)] self-start"
@@ -563,7 +560,7 @@ export function SegmentationDrilldownDiagram() {
   const rightX = 540;
   const rightW = 620;
   const cardH = 72;
-  const cardYs = [58, 148, 238];
+  const cardYs = [86, 176, 266];
   const barX = 776;
   const barMaxW = 284;
 
@@ -573,7 +570,7 @@ export function SegmentationDrilldownDiagram() {
       aria-label="An 82% overall average hiding a 41% failure rate in billing and refunds until broken down by request type"
     >
       <svg
-        viewBox="0 0 1200 326"
+        viewBox="0 0 1200 356"
         role="img"
         style={{ display: "block", width: "100%", height: "auto" }}
       >
@@ -626,16 +623,16 @@ export function SegmentationDrilldownDiagram() {
 
         <rect
           x="40"
-          y="112"
+          y="158"
           width="360"
-          height="144"
+          height="108"
           fill="var(--surface-bg)"
           stroke="var(--text-secondary)"
           strokeWidth="1.2"
         />
         <text
           x="64"
-          y="150"
+          y="196"
           fill="var(--text-primary)"
           style={{
             fontFamily: "var(--font-sans)",
@@ -648,7 +645,7 @@ export function SegmentationDrilldownDiagram() {
         </text>
         <text
           x="376"
-          y="150"
+          y="196"
           textAnchor="end"
           fill="var(--text-primary)"
           style={{
@@ -661,7 +658,7 @@ export function SegmentationDrilldownDiagram() {
         </text>
         <rect
           x="64"
-          y="168"
+          y="214"
           width="312"
           height="22"
           fill="var(--surface-bg)"
@@ -670,31 +667,19 @@ export function SegmentationDrilldownDiagram() {
         />
         <rect
           x="64"
-          y="168"
+          y="214"
           width={Math.round(312 * 0.82)}
           height="22"
           fill="var(--surface-2)"
           stroke="var(--text-secondary)"
           strokeWidth="1"
         />
-        <text
-          x="64"
-          y="224"
-          fill="var(--text-tertiary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 18.5,
-            fontWeight: 400,
-          }}
-        >
-          looks fine, hides where to act
-        </text>
 
         {cardYs.map((cy, idx) => (
           <line
             key={idx}
             x1="412"
-            y1="184"
+            y1="212"
             x2={rightX - 12}
             y2={cy + cardH / 2}
             stroke="var(--text-secondary)"
