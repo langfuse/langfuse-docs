@@ -70,7 +70,7 @@ export const FeatureOverview = () => {
                 <Text
                   as="h3"
                   size="m"
-                  className="mt-1 text-left text-text-secondary"
+                  className="text-left text-text-secondary"
                 >
                   {feature.title}
                 </Text>
@@ -95,12 +95,8 @@ export const FeatureOverview = () => {
         <div className="md:col-span-3 -mt-px -ml-px -mr-px">
           <CornerBox className="flex relative z-0 flex-col p-0 min-h-0 h-full p-4">
             <div className="flex items-center gap-3 mb-4">
-              <platformFeature.icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <Text
-                as="h3"
-                size="m"
-                className="mt-1 text-left text-text-primary"
-              >
+              <platformFeature.icon className="h-3.5 w-3.5 shrink-0" />
+              <Text as="h3" size="m" className="text-left text-text-primary">
                 {platformFeature.title}
               </Text>
             </div>
@@ -123,11 +119,7 @@ export const FeatureOverview = () => {
         <CornerBox className="flex relative z-1 flex-col p-0 min-h-0 h-full p-4">
           <div className="flex items-center gap-3 mb-4">
             <gatewayFeature.icon className="h-3.5 w-3.5 shrink-0" />
-            <Text
-              as="h3"
-              size="m"
-              className="mt-1 text-left text-text-secondary"
-            >
+            <Text as="h3" size="m" className="text-left text-text-secondary">
               {gatewayFeature.title}
             </Text>
           </div>
