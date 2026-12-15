@@ -1,6 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createMcpHandler } from "mcp-handler";
 import type { McpServerOptions } from "@modelcontextprotocol/server";
+import {
+  memorySkillFiles,
+  SkillsExtension,
+} from "@modelcontextprotocol/server/ext/skills";
 import * as z from "zod";
 import { PostHog } from "posthog-node";
 import { waitUntil } from "@vercel/functions";
@@ -18,6 +22,7 @@ import {
   SEARCH_LANGFUSE_DOCS_DESCRIPTION,
   SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION,
 } from "@/lib/docs-mcp-tools";
+import langfuseSkillFiles from "@/data/generated/langfuse-skills.json";
 
 const posthog = process.env.NEXT_PUBLIC_POSTHOG_KEY
   ? new PostHog(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
@@ -122,8 +127,22 @@ const mcpServerOptions: McpServerOptions = {
   maxToolInputElements: 16,
 };
 
+// The Langfuse Agent Skills (github.com/langfuse/skills, synced at build time
+// by scripts/sync-langfuse-skills.mjs), served through the MCP Skills
+// extension at `skill://langfuse/<skill>/<path>` (skills/list, skills/get,
+// resources/read). Same URIs as the Langfuse app MCP server.
+const langfuseSkills = SkillsExtension.load(
+  memorySkillFiles(langfuseSkillFiles),
+  {
+    prefix: "langfuse",
+    cacheHint: { ttlMs: 60 * 60 * 1000, cacheScope: "public" },
+  },
+);
+
 export const mcpHandler = createMcpHandler(
-  (server) => {
+  async (server) => {
+    (await langfuseSkills).attach(server);
+
     server.registerTool(
       "submitFeedback",
       {

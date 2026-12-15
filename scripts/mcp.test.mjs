@@ -191,3 +191,45 @@ test("limits tool arguments to 16 elements before invoking a tool, while valid c
   assert.equal(result.result.content[0].text, "# Langfuse docs");
   assert.equal(fetches, 1);
 });
+
+test("serves the Langfuse skills through the MCP Skills extension", async () => {
+  const modernRequest = (method, params = {}) =>
+    request(
+      JSON.stringify(
+        message(method, {
+          ...params,
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+          },
+        }),
+      ),
+      {
+        headers: {
+          ...headers,
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": method,
+          ...(params.uri ? { "mcp-name": params.uri } : {}),
+        },
+      },
+    );
+
+  const discover = await rpcResponse(
+    await POST(modernRequest("server/discover")),
+  );
+  assert.ok(discover.result.capabilities.resources);
+  assert.ok(
+    discover.result.capabilities.extensions["io.modelcontextprotocol/skills"],
+  );
+
+  const list = await rpcResponse(await POST(modernRequest("skills/list")));
+  const uri = "skill://langfuse/langfuse/SKILL.md";
+  const skill = list.result.skills.find((entry) => entry.uri === uri);
+  assert.equal(skill.frontmatter.name, "langfuse");
+  assert.ok(skill.resources.some((file) => file.uri === uri));
+
+  const read = await rpcResponse(
+    await POST(modernRequest("resources/read", { uri })),
+  );
+  assert.match(read.result.contents[0].text, /^---\nname: langfuse\n/);
+});
