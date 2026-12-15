@@ -1684,41 +1684,33 @@ export function InternalReportTemplateChart() {
 
 /**
  * Example chart card applying the page's reporting best practices:
- * takeaway title, action threshold, concise inline definition + collapsible details,
- * paired counterweight metric, baseline comparison, and segmented breakdown with raw counts.
+ * takeaway title, action threshold, segmented breakdown with rate and total count,
+ * and a concise metric definition footnote at the bottom.
  */
 export function MetricDefinitionExampleDiagram() {
   const rows = [
     {
       label: "Password resets",
       pct: 94,
-      solved: "1,335",
       total: "1,420",
-      reopen: "2%",
       highlight: false,
     },
     {
       label: "Order tracking",
       pct: 88,
-      solved: "1,038",
       total: "1,180",
-      reopen: "4%",
       highlight: false,
     },
     {
       label: "Shipping updates",
       pct: 86,
-      solved: "765",
       total: "890",
-      reopen: "5%",
       highlight: false,
     },
     {
       label: "Billing & refunds",
       pct: 41,
-      solved: "139",
       total: "340",
-      reopen: "19%",
       highlight: true,
     },
   ];
@@ -1726,7 +1718,7 @@ export function MetricDefinitionExampleDiagram() {
   return (
     <figure
       className="my-6 not-prose"
-      aria-label="Example report chart titled Three topics clear the 85% rollout bar; billing and refunds trails at 41%, with an inline definition, 85% target threshold, raw counts, reopen rate counterweight, baseline comparison, and collapsible methodology details"
+      aria-label="Example report chart titled Three topics clear the 85% rollout bar; billing and refunds trails at 41%, with an 85% target threshold, total ticket counts, and a concise metric definition footnote at the bottom"
     >
       <CornerBox className="p-5">
         <div
@@ -1736,35 +1728,30 @@ export function MetricDefinitionExampleDiagram() {
           Three topics clear the 85% rollout bar; billing &amp; refunds trails
           at 41%
         </div>
-        <div className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-snug">
-          Resolved = solved by the agent with no customer reopen within 7 days
-          (past 30 days, n = 3,830)
-        </div>
 
         <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)]">
           <div
-            className="grid grid-cols-[120px_1fr_92px_52px] sm:grid-cols-[136px_1fr_118px_60px] items-end gap-2.5 sm:gap-3 pb-2 text-[11px] text-[var(--text-tertiary)]"
+            className="grid grid-cols-[120px_1fr_84px] sm:grid-cols-[140px_1fr_96px] items-center gap-2.5 sm:gap-3 pb-2.5 text-[11px] leading-none text-[var(--text-tertiary)]"
             style={{ fontFamily: "var(--font-mono)" }}
           >
             <span>topic</span>
-            <div className="relative h-4">
+            <div className="relative">
               <span>resolved rate</span>
               <span
-                className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap text-[10.5px] text-[var(--text-secondary)]"
+                className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[10.5px] text-[var(--text-secondary)]"
                 style={{ left: "85%" }}
               >
                 85% bar
               </span>
             </div>
             <span className="text-right">resolved (n)</span>
-            <span className="text-right">reopen</span>
           </div>
 
           <div className="flex flex-col gap-2.5">
             {rows.map((row) => (
               <div
                 key={row.label}
-                className="grid grid-cols-[120px_1fr_92px_52px] sm:grid-cols-[136px_1fr_118px_60px] items-center gap-2.5 sm:gap-3 text-[12.5px]"
+                className="grid grid-cols-[120px_1fr_84px] sm:grid-cols-[140px_1fr_96px] items-center gap-2.5 sm:gap-3 text-[12.5px]"
               >
                 <span
                   className={
@@ -1798,47 +1785,18 @@ export function MetricDefinitionExampleDiagram() {
                   style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}
                 >
                   {row.pct}%{" "}
-                  <span className="hidden sm:inline text-[var(--text-tertiary)]">
-                    ({row.solved}/{row.total})
+                  <span className="text-[var(--text-tertiary)]">
+                    ({row.total})
                   </span>
-                </span>
-
-                <span
-                  className={
-                    row.highlight
-                      ? "text-right font-medium text-[var(--text-primary)] tabular-nums"
-                      : "text-right text-[var(--text-secondary)] tabular-nums"
-                  }
-                  style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}
-                >
-                  {row.reopen}
                 </span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
-          <span>
-            Overall:{" "}
-            <strong className="font-medium text-[var(--text-primary)]">
-              85.6%
-            </strong>{" "}
-            resolved (3,277/3,830), up from 62% pre-launch baseline.
-          </span>
-
-          <details className="text-[11.5px] text-[var(--text-secondary)]">
-            <summary className="cursor-pointer select-none text-[var(--text-primary)] hover:underline">
-              Full definition
-            </summary>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)] sm:max-w-[360px]">
-              Denominator is all inbound support tickets assigned to the agent
-              in the last 30 days, excluding spam and duplicate merges. A ticket
-              counts as resolved when closed by the agent and not reopened by
-              the customer within 7 days (checked automatically from Zendesk
-              ticket events).
-            </p>
-          </details>
+        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)] text-[11.5px] text-[var(--text-secondary)] leading-snug">
+          Resolved = solved by the agent with no customer reopen within 7 days
+          (past 30 days, n = 3,830)
         </div>
       </CornerBox>
     </figure>
