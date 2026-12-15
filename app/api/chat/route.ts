@@ -39,10 +39,10 @@ function allowRequest(ip: string): boolean {
 }
 
 // Pinned because inkeep-qa-sonnet-5-5 answers Langfuse questions far more
-// accurately than the inkeep-qa-expert alias. Inkeep retires pinned models,
-// and the chat then silently returns no answer (this happened with
-// inkeep-qa-sonnet-4, see #3114). If that happens again, move to the current
-// Sonnet model or back to inkeep-qa-expert.
+// accurately than the inkeep-qa-expert alias. Inkeep retires pinned models;
+// when it retired inkeep-qa-sonnet-4 the chat silently returned no answer
+// (see #3114). Requests now fall back to inkeep-qa-expert in that case (see
+// inkeepFetch); move this to the current Sonnet model when that is logged.
 const INKEEP_QA_MODEL = "inkeep-qa-sonnet-5-5";
 
 // Keep this wording in sync with the version that was evaluated; small edits
@@ -54,10 +54,42 @@ const ANSWER_RULES = `Rules for answering:
 - If the question uses a removed or deprecated API, name its current replacement with the import or call.
 - When you do arithmetic, compute each step and check the total.`;
 
+// Inkeep's managed alias, which always routes to a supported model.
+const INKEEP_FALLBACK_MODEL = "inkeep-qa-expert";
+
+// Inkeep answers a retired model with 400 "Invalid model". Retry that request
+// with the managed alias so the chat keeps answering, and log it so the pinned
+// model gets updated.
+const inkeepFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (response.status !== 400 || typeof init?.body !== "string") {
+    return response;
+  }
+  const errorText = await response.clone().text();
+  if (!errorText.includes("Invalid model")) return response;
+
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(init.body);
+  } catch {
+    return response;
+  }
+  if (body.model === INKEEP_FALLBACK_MODEL) return response;
+
+  console.error(
+    `[ask-ai] Inkeep rejected model "${String(body.model)}". Falling back to "${INKEEP_FALLBACK_MODEL}"; update INKEEP_QA_MODEL.`,
+  );
+  return fetch(input, {
+    ...init,
+    body: JSON.stringify({ ...body, model: INKEEP_FALLBACK_MODEL }),
+  });
+};
+
 const inkeep = createOpenAICompatible({
   name: "inkeep",
   apiKey: process.env.INKEEP_BACKEND_API_KEY,
   baseURL: "https://api.inkeep.com/v1",
+  fetch: inkeepFetch,
 });
 
 export async function POST(req: Request) {
