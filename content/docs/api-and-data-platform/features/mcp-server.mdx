@@ -400,7 +400,7 @@ http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 
 </Steps>
 
-<CollapsibleSection id="toolsets" title="Limit listed tools by toolset">
+## Limit listed tools by toolset [#toolsets]
 
 Append `?toolsets=` with a comma-separated list of toolsets to your MCP endpoint URL (for example, `/api/public/mcp?toolsets=prompts,datasets`) so clients that load all tool definitions up front only receive the tools they need.
 
@@ -413,6 +413,9 @@ Toolset names have no stability guarantees and may change.
 </Callout>
 
 Omitting `toolsets` lists all tools. Unknown names are ignored, and a `toolsets` parameter with no matching names (including `?toolsets=`) lists no tools. Include `projects` when using an organization API key that needs `listProjects`.
+
+<Details>
+<Summary>Available toolsets</Summary>
 
 | Toolset             | Covers                                                                   |
 | ------------------- | ------------------------------------------------------------------------ |
@@ -435,7 +438,7 @@ Omitting `toolsets` lists all tools. Unknown names are ignored, and a `toolsets`
 | `skills`            | Skills, manifests, versions, and resources                               |
 | `topics`            | Live maps, snapshots, facets, topics, and topic assignments              |
 
-</CollapsibleSection>
+</Details>
 
 ## Bundled skills [#bundled-skills]
 
