@@ -1307,10 +1307,16 @@ inkeep-portal .inkeep-widget-vars {
  */
 .prose blockquote {
   quotes: none;
+}
+/*
+ * Markdown blockquotes render without a class. Components that style their own
+ * <blockquote> with utilities (customer quotes, GitHub READMEs) keep theirs.
+ */
+.prose blockquote:not([class]):not(.not-prose *) {
   font-style: normal;
   font-weight: 400;
 }
-.prose blockquote strong {
+.prose blockquote:not([class]):not(.not-prose *) strong {
   font-weight: 600;
 }
 .prose blockquote p:first-of-type::before,
