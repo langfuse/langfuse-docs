@@ -8,11 +8,10 @@ ogImage: /images/changelog/2026-02-13-observation-evals.jpg
 ---
 
 import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
-import { V4CutoverDate } from "@/components/V4CutoverDate";
 
 <ChangelogHeader />
 
-[LLM-as-a-Judge evaluations](/docs/evaluation/evaluation-methods/llm-as-a-judge) can now be run on individual observations—LLM calls, retrievals, tool executions, or any operation within your traces. Previously, evaluations could only be run on [entire traces](/docs/evaluation/evaluation-methods/llm-as-a-judge#understanding-each-evaluation-target). This architectural shift delivers dramatically faster execution and operation-level precision for production monitoring.
+[LLM-as-a-Judge evaluations](/docs/evaluation/evaluation-methods/llm-as-a-judge) can now be run on individual observations—LLM calls, retrievals, tool executions, or any operation within your traces. Previously, evaluations could only be run on [entire traces](/docs/evaluation/core-concepts#evaluation-targets). This architectural shift delivers dramatically faster execution and operation-level precision for production monitoring.
 
 **Example**: In a RAG pipeline with 10 operations (retrieval → reranking → generation → citation), evaluate only the final generation for helpfulness and the retrieval step for relevance—not the entire workflow. Each operation gets its own score.
 
@@ -25,7 +24,7 @@ Speed: Seconds per evaluation
 
 Scores attach to specific observations in the trace tree. Filter by observation type, name, metadata, or trace-level attributes to target exactly what matters. Run different evaluators on different operations simultaneously.
 
-<Frame fullWidth>
+<Frame fullWidth className="max-w-md">
   ![Observation-level evaluation in trace tree](/images/changelog/2026-02-13-observation-level-evals.png)
 </Frame>
 
@@ -61,7 +60,7 @@ Navigate to your project → Evaluation → LLM-as-a-Judge → Set up Evaluator
 - **Trace attribute filtering**: Use [`propagate_attributes()`](/docs/observability/sdk/instrumentation#add-attributes) in your instrumentation to filter observations by trace-level attributes (userId, sessionId, tags, metadata)
 
 <Callout type="info">
-Existing trace-level evaluators continue to work on Langfuse Cloud until <V4CutoverDate />; on self-hosted, they will stop producing results once you run the v4 server in `events_only` mode. For users with existing evaluations, see the [upgrade guide](/faq/all/llm-as-a-judge-migration) to transition to observation-level for faster execution.
+Update: [trace evaluations](/docs/evaluation/core-concepts#evaluation-targets) are available in open beta.
 </Callout>
 
 ## Learn More

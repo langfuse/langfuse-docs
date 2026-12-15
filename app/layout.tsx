@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { AppRootProvider } from "@/components/AppRootProvider";
-import { GoogleTagManager } from "@next/third-parties/google";
 import localFont from "next/font/local";
+import Script from "next/script";
 import { Inter } from "next/font/google";
 import { DevAriaHiddenConsoleFilter } from "@/components/DevAriaHiddenConsoleFilter";
 import {
@@ -10,8 +9,8 @@ import {
   SITE_DEFAULT_OG_DESCRIPTION,
 } from "@/lib/og-url";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
+import { WebMcpDocsTools } from "@/components/WebMcpDocsTools";
 import { AISearch } from "@/components/inkeep/search";
-import { Hubspot } from "@/components/analytics/hubspot";
 import { GoogleAds } from "@/components/analytics/google-ads";
 import { LinkedInInsightTag } from "@/components/analytics/linkedin-ads";
 import { RedditPixel } from "@/components/analytics/reddit-ads";
@@ -19,8 +18,10 @@ import { SpotifyPixel } from "@/components/analytics/spotify-ads";
 import { TwitterPixel } from "@/components/analytics/twitter-ads";
 import { ConversionTracker } from "@/components/analytics/ConversionTracker";
 import { AdConsentGate } from "@/components/analytics/AdConsentGate";
+import { AnalyticsConsentGate } from "@/components/analytics/AnalyticsConsentGate";
 import { ClickIdPersistence } from "@/components/analytics/ClickIdPersistence";
 import { CommonRoom } from "@/components/analytics/common-room";
+import { Reo } from "@/components/analytics/reo";
 import { AhrefsAnalytics } from "@/components/analytics/ahrefs";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../style.css";
@@ -82,22 +83,68 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${interVariable.variable} ${geistMono.variable} ${f37Analog.variable}`}
     >
+      <head>
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <script
+              id="consent-defaults"
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  functionality_storage: 'denied',
+  personalization_storage: 'denied',
+  security_storage: 'granted',
+  wait_for_update: 2000
+});
+gtag('set', 'url_passthrough', true);
+var ckyConsent = document.cookie.match(/(?:^|; )cookieyes-consent=([^;]*)/);
+if (ckyConsent) {
+  var ckyState = function (category) {
+    return ckyConsent[1].indexOf(category + ':yes') !== -1 ? 'granted' : 'denied';
+  };
+  gtag('consent', 'update', {
+    ad_storage: ckyState('advertisement'),
+    ad_user_data: ckyState('advertisement'),
+    ad_personalization: ckyState('advertisement'),
+    analytics_storage: ckyState('analytics'),
+    functionality_storage: ckyState('functional'),
+    personalization_storage: ckyState('functional'),
+    security_storage: 'granted'
+  });
+}`,
+              }}
+            />
+            <Script
+              id="cookieyes"
+              src="https://cdn-cookieyes.com/client_data/40247147630c6589ad01a874/script.js"
+              strategy="afterInteractive"
+            />
+          </>
+        )}
+      </head>
       <body className="font-sans antialiased">
         {process.env.NODE_ENV === "development" && (
           <DevAriaHiddenConsoleFilter />
         )}
         <PostHogProvider>
+          <WebMcpDocsTools />
           <AppRootProvider i18n={{ locale: "en" }}>
             <AISearch>{children}</AISearch>
           </AppRootProvider>
         </PostHogProvider>
         {process.env.NODE_ENV === "production" && (
           <>
-            <GoogleTagManager gtmId="GTM-NGLK4TZX" />
             {/* Ad pixels require prior consent (CookieYes "advertisement"
                 category). The gate keeps them from loading or setting cookies
-                until it is granted; every conversion helper already no-ops
-                when its tag is absent, so nothing else needs gating. */}
+                until it is granted; reportGoogleAdsConversion also checks ad
+                consent because consent-defaults defines window.gtag before
+                consent, and the other conversion helpers no-op when their tag
+                is absent. */}
             <AdConsentGate>
               <GoogleAds />
               <LinkedInInsightTag />
@@ -107,15 +154,13 @@ export default function RootLayout({
             </AdConsentGate>
             <ConversionTracker />
             <ClickIdPersistence />
-            <Hubspot />
-            <CommonRoom />
+            {/* Visitor identification scripts require prior consent (CookieYes
+                "analytics" category). */}
+            <AnalyticsConsentGate>
+              <CommonRoom />
+              <Reo />
+            </AnalyticsConsentGate>
             <AhrefsAnalytics />
-            <Script
-              id="cookieyes"
-              type="text/javascript"
-              src="https://cdn-cookieyes.com/client_data/40247147630c6589ad01a874/script.js"
-              strategy="beforeInteractive"
-            />
           </>
         )}
         <SpeedInsights sampleRate={0.1} />

@@ -1,0 +1,30 @@
+---
+title: Why does my trace have no messages?
+description: Causes and fixes for an empty or incomplete Messages tab, and for trace evaluations that skip a trace because of its messages.
+tags: [observability, evaluation, trace-evaluations]
+---
+
+# Why does my trace have no messages?
+
+A trace's [messages](/docs/observability/features/messages) come from its `generation` observations. If the **Messages** tab is empty or incomplete, or trace evaluations skip the trace, check these causes:
+
+| Cause                                            | Fix                                              |
+| ------------------------------------------------ | ------------------------------------------------ |
+| No `generation` observations                     | Log each LLM call as a generation                |
+| Generation input and output are empty            | Set them on the generation, not on a parent span |
+| More than 1,000 generation and tool observations | Split the work into smaller traces               |
+| Messages total more than 1 million characters    | Split the work into smaller traces               |
+
+If none of these causes applies, let us know in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21536).
+
+## Log LLM calls as generations
+
+Most [integrations](/integrations) log LLM calls as generations. With manual instrumentation, set the [observation type](/docs/observability/features/observation-types) to `generation` and record the model's input and output on it, in a [supported message format](/docs/observability/features/messages#supported-formats). Input and output on a parent span or an agent observation create no messages.
+
+## Stay within the size limits [#stay-within-the-size-limits]
+
+- If a trace has more than 1,000 generation and tool observations, the **Messages** tab shows messages from the first 1,000 only.
+- You can't test or preview an evaluator on a trace with more than 1,000 generation and tool observations. Scheduled trace evaluations read all observations and are limited only by message size.
+- If a trace's messages total more than 1 million characters, trace evaluations skip it.
+
+For long-running agents, create one trace per turn or task and group the traces in a [session](/docs/observability/features/sessions).

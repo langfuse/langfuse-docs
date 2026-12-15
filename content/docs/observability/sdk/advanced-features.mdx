@@ -421,7 +421,7 @@ Read more about [using Langfuse with an existing OpenTelemetry setup](/faq/all/e
 Multi-project setups are **experimental** in the Python SDK and have important limitations regarding third-party OpenTelemetry integrations.
 </Callout>
 
-The Langfuse Python SDK supports routing traces to different projects within the same application by using multiple public keys. This works because the Langfuse SDK adds a specific span attribute containing the public key to all spans it generates.
+The Langfuse Python SDK supports routing traces to different projects within the same application by using multiple project IDs. This works because the Langfuse SDK adds a specific span attribute containing the public key to all spans it generates.
 
 **How it works:**
 
@@ -449,13 +449,13 @@ from langfuse import Langfuse
 
 # Initialize clients for different projects
 project_a_client = Langfuse(
-    public_key="pk-lf-project-a-...",
+    public_key="<project-a-id>",
     secret_key="sk-lf-project-a-...",
     base_url="https://cloud.langfuse.com"
 )
 
 project_b_client = Langfuse(
-    public_key="pk-lf-project-b-...",
+    public_key="<project-b-id>",
     secret_key="sk-lf-project-b-...",
     base_url="https://cloud.langfuse.com"
 )
@@ -499,14 +499,14 @@ def process_data_for_project_b(data):
 # Top-most decorated function needs `langfuse_public_key` kwarg
 result_a = process_data_for_project_a(
     data="input data",
-    langfuse_public_key="pk-lf-project-a-..."
+    langfuse_public_key="<project-a-id>"
 )
 
 # Route to Project B
 # Top-most decorated function needs `langfuse_public_key` kwarg
 result_b = process_data_for_project_b(
     data="input data",
-    langfuse_public_key="pk-lf-project-b-..."
+    langfuse_public_key="<project-b-id>"
 )
 ```
 
@@ -523,14 +523,14 @@ client = openai.OpenAI()
 response_a = client.chat.completions.create(
     model="gpt-4o",
     messages=[{"role": "user", "content": "Hello from Project A"}],
-    langfuse_public_key="pk-lf-project-a-..."
+    langfuse_public_key="<project-a-id>"
 )
 
 # Route to Project B
 response_b = client.chat.completions.create(
     model="gpt-4o",
     messages=[{"role": "user", "content": "Hello from Project B"}],
-    langfuse_public_key="pk-lf-project-b-..."
+    langfuse_public_key="<project-b-id>"
 )
 ```
 
@@ -544,8 +544,8 @@ from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 
 # Create handlers for different projects
-handler_a = CallbackHandler(public_key="pk-lf-project-a-...")
-handler_b = CallbackHandler(public_key="pk-lf-project-b-...")
+handler_a = CallbackHandler(public_key="<project-a-id>")
+handler_b = CallbackHandler(public_key="<project-b-id>")
 
 llm = ChatOpenAI(model_name="gpt-4o")
 prompt = ChatPromptTemplate.from_template("Tell me about {topic}")
@@ -590,11 +590,11 @@ import { LangfuseSpanProcessor } from "@langfuse/otel";
 const sdk = new NodeSDK({
   spanProcessors: [
     new LangfuseSpanProcessor({
-      publicKey: "pk-lf-public-key-project-1",
+      publicKey: "<project-1-id>",
       secretKey: "sk-lf-secret-key-project-1",
     }),
     new LangfuseSpanProcessor({
-      publicKey: "pk-lf-public-key-project-2",
+      publicKey: "<project-2-id>",
       secretKey: "sk-lf-secret-key-project-2",
     }),
   ],

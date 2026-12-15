@@ -1,11 +1,17 @@
 interface Window {
-  _hsq?: any[];
   dataLayer?: any[];
   gtag?: (...args: any[]) => void;
   getCkyConsent?: () => {
     activeLaw: string;
     categories: Record<string, boolean>;
     isUserActionCompleted: boolean;
+  };
+  revisitCkyConsent?: () => void;
+  performBannerAction?: (
+    action: "accept_all" | "accept_partial" | "reject",
+  ) => void;
+  Reo?: {
+    init: (config: { clientID: string }) => void;
   };
   lintrk?: (...args: any[]) => void;
   _linkedin_data_partner_ids?: any[];
@@ -17,6 +23,10 @@ interface Window {
     identify: (...args: any[]) => void;
     form: (...args: any[]) => void;
   };
+}
+
+interface Navigator {
+  globalPrivacyControl?: boolean;
 }
 
 // TypeScript 7 no longer treats included `.mdx` files as typed modules.
@@ -76,10 +86,6 @@ declare module "*.mdx?collection=integrations" {
   const mod: _MDXCollectionModule;
   export = mod;
 }
-declare module "*.mdx?collection=library" {
-  const mod: _MDXCollectionModule;
-  export = mod;
-}
 declare module "*.mdx?collection=marketing" {
   const mod: _MDXCollectionModule;
   export = mod;
@@ -126,10 +132,6 @@ declare module "*.md?collection=handbook" {
   export = mod;
 }
 declare module "*.md?collection=integrations" {
-  const mod: _MDXCollectionModule;
-  export = mod;
-}
-declare module "*.md?collection=library" {
   const mod: _MDXCollectionModule;
   export = mod;
 }

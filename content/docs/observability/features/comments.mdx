@@ -22,7 +22,7 @@ Comments enable teams to add contextual notes and discussions directly to traces
 
 Comments can be added to the following Langfuse objects:
 
-- **Traces** - Comment on complete execution flows
+- **Traces** - Comment on whole traces
 - **[Observations](/docs/observability/data-model#observations-traces-and-sessions)** - Add notes to specific LLM calls, tool calls, or other steps
 - **Sessions** - Discuss user interaction patterns
 - **Prompts** - Collaborate on prompt versions and improvements
@@ -69,6 +69,10 @@ POST /api/public/comments
 </Tab>
 
 </LangTabs>
+
+<Callout type="info">
+  Comments are not included in [exports](/docs/api-and-data-platform/features/export-from-ui). To export reviewer notes, add them as a [score comment or `TEXT` score](/docs/evaluation/scores/overview#score-comments).
+</Callout>
 
 ## @Mentions
 
@@ -124,6 +128,14 @@ You can also add comments anchored to specific text within trace and observation
 2. Select the text you want to comment on
 3. Click the comment button that appears
 4. Your comment will be anchored to that exact selection and shown on hover
+
+<Video
+  src="https://static.langfuse.com/docs-videos/inline-comments.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Comment on selected output text"
+  description="Trace view with the Raw, Optimized JSON view of the output. Select the text “600 requests per minute” and click “Comment”. In the comment box, @-tag your colleague, write the question and click “Comment”. Then add a reaction to the comment."
+/>
 
 This makes it easier to discuss specific parts of LLM responses or flag exact issues with teammates.
 

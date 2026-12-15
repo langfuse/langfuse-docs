@@ -2,7 +2,6 @@ import { choice, TypeSafeClient } from "@typesafe-ai/sdk";
 import {
   observe,
   propagateAttributes,
-  setActiveTraceIO,
   getActiveTraceId,
   updateActiveObservation,
 } from "@langfuse/tracing";
@@ -15,7 +14,11 @@ import {
   computeCostUsd,
   type SentimentUsage,
 } from "./cost";
-import { parseClassifierIds, type ClassifierDefinition } from "./criteria";
+import {
+  parseClassifierIds,
+  validateClassifierText,
+  type ClassifierDefinition,
+} from "./criteria";
 import type { ClassifierAnswer, ClassifierRunResult } from "./types";
 
 export type { ClassifierRunResult as SentimentResult };
@@ -76,8 +79,9 @@ const handler = async (req: Request) => {
   const body = await req.json();
   const { text, userId }: { text: string; userId: string } = body;
 
-  if (!text || text.trim().length === 0) {
-    return new Response(JSON.stringify({ error: "Text is required." }), {
+  const textError = validateClassifierText(text);
+  if (textError) {
+    return new Response(JSON.stringify({ error: textError }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
     });
@@ -105,7 +109,6 @@ const handler = async (req: Request) => {
       const traceId = getActiveTraceId();
       const request = buildSystemOneRequest(text, selected);
 
-      setActiveTraceIO({ input: request });
       updateActiveObservation({ input: request }, { asType: "generation" });
 
       try {
@@ -149,7 +152,6 @@ const handler = async (req: Request) => {
           answers,
         };
 
-        setActiveTraceIO({ output: result });
         updateActiveObservation(
           {
             input: request,

@@ -2,7 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { usePostHogClientCapture } from "@/src/usePostHogClientCapture";
+import {
+  usePostHogClientCapture,
+  usePostHogDistinctId,
+} from "@/src/usePostHogClientCapture";
 import { Button } from "./ui/button";
 import { Link } from "./ui/link";
 import {
@@ -32,7 +35,6 @@ import { HoverCorners } from "./ui/corner-box";
 
 /** Paths where the page already shows feedback (DocBodyChrome); skip duplicate here. */
 const pathsWithoutFooterWidgets = [
-  "/imprint",
   "/blog",
   "/users",
   "/support",
@@ -47,6 +49,7 @@ const pathsWithoutFooterWidgets = [
   "/coding-agents",
   "/workflow-automation",
   "/financial-services",
+  "/healthcare",
   "/events",
   "/changelog",
   "/resources",
@@ -55,9 +58,12 @@ const pathsWithoutFooterWidgets = [
   "/community",
   "/cookie-policy",
   "/find-us",
+  "/india",
   "/japan",
+  "/advent",
   "/kr",
   "/oss-friends",
+  "/reinvent",
   "/privacy",
   "/research",
   "/terms",
@@ -71,12 +77,12 @@ const pathsWithCopyAsMarkdownButton = [
   "/integrations",
   "/handbook",
   "/security",
-  "/library",
   "/enterprise",
   "/chat-agents",
   "/coding-agents",
   "/workflow-automation",
   "/financial-services",
+  "/healthcare",
   "/resources",
   "/compare",
   "/academy",
@@ -409,6 +415,7 @@ export const DocsSupport = () => {
 export const DocsFeedback = ({ showLabel = true }: { showLabel?: boolean }) => {
   const pathname = usePathname();
   const capture = usePostHogClientCapture();
+  const getDistinctId = usePostHogDistinctId();
   const [selected, setSelected] = useState<
     "positive" | "negative" | "submitted" | null
   >(null);
@@ -436,6 +443,7 @@ export const DocsFeedback = ({ showLabel = true }: { showLabel?: boolean }) => {
       body: JSON.stringify({
         page: pathname ?? "",
         feedback: newSelection,
+        distinctId: getDistinctId(),
       }),
     })
       .then(() => {
@@ -462,6 +470,7 @@ export const DocsFeedback = ({ showLabel = true }: { showLabel?: boolean }) => {
         page: pathname ?? "",
         feedback: selected,
         comment: feedbackComment,
+        distinctId: getDistinctId(),
       }),
     })
       .then(() => {

@@ -1,10 +1,13 @@
 ---
-title: Kong API Gateway Integration
+title: Trace the Kong API Gateway with Langfuse
 sidebarTitle: Kong Gateway
 logo: /images/integrations/kong-icon.svg
+logoAppearance: dark
 description: Learn how to integrate Langfuse with Kong API Gateway for comprehensive AI observability and distributed tracing of LLM applications
 category: Integrations
 ---
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
 
 # Trace AI APIs through Kong API Gateway with Langfuse
 
@@ -13,6 +16,8 @@ This guide demonstrates how to **integrate Langfuse** into your **Kong API Gatew
 > **What is Kong API Gateway?**: [Kong Gateway](https://konghq.com/) is a cloud-native, platform-agnostic, scalable API Gateway that manages APIs and microservices. It acts as a central point of control for API traffic, providing features like authentication, rate limiting, and monitoring.
 
 > **What is Langfuse?**: [Langfuse](https://langfuse.com/) is an open-source observability platform for AI agents. It helps you visualize and monitor LLM calls, tool usage, cost, latency, and more. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
 
 ## How it works
 
@@ -69,16 +74,13 @@ The OpenTelemetry plugin ships with Kong Gateway, so there is nothing to install
 
 ## 2. Configure Langfuse credentials
 
-Get your API keys from your project settings page by signing up for a free [Langfuse Cloud](https://langfuse.com/cloud) account or by [self-hosting Langfuse](https://langfuse.com/self-hosting). Kong authenticates against Langfuse's OTLP endpoint with Basic Auth, so encode both keys into a single header value:
+Get your API keys from your project settings page by signing up for a free [Langfuse Cloud](https://langfuse.com/cloud) account or by [self-hosting Langfuse](https://langfuse.com/self-hosting). Kong authenticates against Langfuse's OTLP endpoint with your secret key and project ID, which you set as plugin headers in step 4:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
-
-# Print the Basic Auth value to paste into the plugin configuration below
-echo "$(printf "%s:%s" "$LANGFUSE_PUBLIC_KEY" "$LANGFUSE_SECRET_KEY" | base64 | tr -d '\n')"
 ```
 
 ## 3. Record model statistics and payloads
@@ -118,7 +120,7 @@ curl -X POST http://localhost:8001/plugins \
 
 ## 4. Export Kong spans to Langfuse
 
-Configure the OpenTelemetry plugin to send spans to Langfuse, substituting the Basic Auth value you printed in step 2:
+Configure the OpenTelemetry plugin to send spans to Langfuse, substituting your secret key and project ID from step 2:
 
 ```bash
 curl -X POST http://localhost:8001/plugins \
@@ -128,7 +130,8 @@ curl -X POST http://localhost:8001/plugins \
     "config": {
       "traces_endpoint": "https://cloud.langfuse.com/api/public/otel/v1/traces",
       "headers": {
-        "Authorization": "Basic <LANGFUSE_BASIC_AUTH>",
+        "Authorization": "Bearer sk-lf-...",
+        "langfuse-project-id": "<your-project-id>",
         "x-langfuse-ingestion-version": "4"
       },
       "sampling_rate": 1,
@@ -144,7 +147,8 @@ curl -X POST http://localhost:8001/plugins \
 | Parameter                              | Type   | Kong default | Description                                                                                                      |
 | -------------------------------------- | ------ | ------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `traces_endpoint`                      | string | -            | Langfuse OTLP/HTTP traces endpoint. Required.                                                                    |
-| `headers.Authorization`                | string | -            | `Basic <base64 of pk-lf-...:sk-lf-...>`. Required.                                                               |
+| `headers.Authorization`                | string | -            | `Bearer sk-lf-...` with your Langfuse secret key. Required.                                                      |
+| `headers.langfuse-project-id`          | string | -            | Your Langfuse project ID. Required.                                                                              |
 | `headers.x-langfuse-ingestion-version` | string | -            | Set to `4` for real-time ingestion on Langfuse v4. Without it, data can appear with a delay of up to 15 minutes. |
 | `sampling_rate`                        | number | -            | Fraction of requests to trace. Supersedes the global `tracing_sampling_rate` when set.                           |
 | `propagation.default_format`           | string | `w3c`        | Trace context format used when no tracing header is found on the incoming request.                               |
@@ -254,7 +258,8 @@ curl -X POST http://localhost:8001/services/ai-service-dev/plugins \
     "config": {
       "traces_endpoint": "https://cloud.langfuse.com/api/public/otel/v1/traces",
       "headers": {
-        "Authorization": "Basic <DEV_LANGFUSE_BASIC_AUTH>",
+        "Authorization": "Bearer <DEV_LANGFUSE_SECRET_KEY>",
+        "langfuse-project-id": "<DEV_LANGFUSE_PROJECT_ID>",
         "x-langfuse-ingestion-version": "4"
       },
       "sampling_rate": 1
@@ -269,7 +274,8 @@ curl -X POST http://localhost:8001/services/ai-service-prod/plugins \
     "config": {
       "traces_endpoint": "https://cloud.langfuse.com/api/public/otel/v1/traces",
       "headers": {
-        "Authorization": "Basic <PROD_LANGFUSE_BASIC_AUTH>",
+        "Authorization": "Bearer <PROD_LANGFUSE_SECRET_KEY>",
+        "langfuse-project-id": "<PROD_LANGFUSE_PROJECT_ID>",
         "x-langfuse-ingestion-version": "4"
       },
       "sampling_rate": 0.1
@@ -296,7 +302,7 @@ docker compose logs kong | grep -i opentelemetry
 curl -I https://cloud.langfuse.com/api/public/otel/v1/traces
 ```
 
-2. **Verify credentials.** A `401` in Kong's logs means the Basic Auth value is wrong; regenerate it from step 2.
+2. **Verify credentials.** A `401` in Kong's logs means the secret key in the plugin headers is wrong; check it against step 2.
 3. **Check the data region.** The `traces_endpoint` host must match the region your project lives in.
 
 ### Missing prompts and responses

@@ -1,0 +1,34 @@
+---
+date: 2026-11-30
+title: Track and alert on billable units
+description: Chart, alert on, and query your project's billable units in custom dashboards, alerts, the Metrics API, and the MCP server.
+author: Steffen
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Bell, Book } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now pick **Billable units** as a data source in [custom dashboards](/docs/metrics/features/custom-dashboards) and [alerts](/docs/observability/features/alerts), and query it as the `billable-units` view of the [Metrics API v2](/docs/metrics/features/metrics-api#v2) and the [MCP server](/docs/api-and-data-platform/features/mcp-server). One metric counts the traces, observations, scores, and Topics facet summaries that make up your [billable units](/docs/administration/billable-units), so you no longer add them up yourself.
+
+- **See what drives a project's usage** with a dashboard widget broken down by **Unit type** or **Environment**.
+- **Get notified when usage spikes**, for example after a release doubles the observations per trace: an alert on billable units notifies you in Slack, PagerDuty, or a webhook when a project's units in a window cross your threshold.
+- **Charge usage back to teams** by pulling each project's units from the Metrics API into your own reporting.
+
+Units are counted when Langfuse ingests them, so deleting data or data retention does not lower them. Billable units are available on [Langfuse v4](/docs/v4).
+
+<Cards num={2}>
+  <Card
+    title="Monitor billable units"
+    href="/docs/administration/billable-units#project-usage"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Alerts"
+    href="/docs/observability/features/alerts"
+    icon={<Bell />}
+    arrow
+  />
+</Cards>

@@ -9,6 +9,10 @@ category: Integrations
 
 # Trace GitHub Copilot with Langfuse
 
+<Callout type="info">
+  Want to route GitHub Copilot through the [Langfuse AI Gateway](/docs/gateway/overview) instead? See [GitHub Copilot with the AI Gateway](/integrations/developer-tools/github-copilot-gateway).
+</Callout>
+
 > **What is GitHub Copilot?** [GitHub Copilot](https://github.com/features/copilot) is GitHub's AI coding assistant. Its agent mode in [VS Code](https://code.visualstudio.com/docs/copilot/overview) and the [Copilot CLI](https://github.com/github/copilot-cli) can understand your codebase, edit files, run commands, and complete multi-step coding tasks autonomously.
 
 > **What is Langfuse?** [Langfuse](https://langfuse.com/) is an open-source AI engineering platform. It helps teams trace agentic applications, debug issues, evaluate quality, and monitor costs in production. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
@@ -38,20 +42,7 @@ All spans follow the [OpenTelemetry GenAI semantic conventions](https://opentele
 
 ### Set up Langfuse
 
-Sign up for [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting). Create a project and copy your public and secret API keys from the project settings.
-
-### Create your Basic Auth header
-
-Langfuse authenticates OTLP requests with [Basic Auth](https://en.wikipedia.org/wiki/Basic_access_authentication). Generate the header value by base64-encoding your keys as `public_key:secret_key`:
-
-```bash
-# macOS / BSD
-echo -n "pk-lf-1234567890:sk-lf-1234567890" | base64
-# Linux / GNU (disable line wrapping)
-echo -n "pk-lf-1234567890:sk-lf-1234567890" | base64 -w 0
-```
-
-The result is referred to as `<AUTH_STRING>` in the next steps.
+Sign up for [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting). Create a project and copy your project ID and secret key from the project settings.
 
 ### Configure VS Code
 
@@ -72,7 +63,7 @@ Add the OpenTelemetry settings to your VS Code `settings.json`:
 Authentication headers can only be configured through the `OTEL_EXPORTER_OTLP_HEADERS` environment variable — there is no VS Code setting for them. Add it to your shell profile (`~/.zshrc`, `~/.bashrc`, or `~/.bash_profile`):
 
 ```bash
-export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic <AUTH_STRING>,x-langfuse-ingestion-version=4"
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 The environment variable must be visible to the VS Code process. After setting it, fully restart VS Code from a terminal that has the variable set (`code .`), or set it system-wide and log out and back in.
@@ -84,7 +75,7 @@ The standalone [Copilot CLI](https://github.com/github/copilot-cli) is configure
 ```bash
 export COPILOT_OTEL_ENABLED=true
 export OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel" # 🇪🇺 EU data region
-export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic <AUTH_STRING>,x-langfuse-ingestion-version=4"
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true # opt-in: include prompts, responses, and tool arguments
 ```
 
@@ -122,7 +113,7 @@ Use Copilot chat or agent mode as usual. Open your Langfuse project to see the c
 
 ### Authentication errors
 
-Verify your API keys are correct, the base64 string was generated without line wrapping, and the endpoint matches the region your keys belong to:
+Verify your API keys are correct and the endpoint matches the region your keys belong to:
 
 - **EU region**: `https://cloud.langfuse.com/api/public/otel`
 - **US region**: `https://us.cloud.langfuse.com/api/public/otel`

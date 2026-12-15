@@ -4,7 +4,6 @@ import { z } from "zod";
 import {
   observe,
   propagateAttributes,
-  setActiveTraceIO,
   getActiveTraceId,
   updateActiveObservation,
 } from "@langfuse/tracing";
@@ -22,6 +21,7 @@ import {
 import {
   llmSystemPrompt,
   parseClassifierIds,
+  validateClassifierText,
   type ClassifierDefinition,
 } from "./criteria";
 import type { ClassifierAnswer, ClassifierRunResult } from "./types";
@@ -92,8 +92,9 @@ const handler = async (req: Request) => {
   const body = await req.json();
   const { text, userId }: { text: string; userId: string } = body;
 
-  if (!text || text.trim().length === 0) {
-    return new Response(JSON.stringify({ error: "Text is required." }), {
+  const textError = validateClassifierText(text);
+  if (textError) {
+    return new Response(JSON.stringify({ error: textError }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
     });
@@ -148,7 +149,6 @@ const handler = async (req: Request) => {
         text,
       };
 
-      setActiveTraceIO({ input });
       updateActiveObservation({ input }, { asType: "generation" });
 
       try {
@@ -168,7 +168,6 @@ const handler = async (req: Request) => {
           answers,
         };
 
-        setActiveTraceIO({ output: payload });
         updateActiveObservation(
           {
             input,

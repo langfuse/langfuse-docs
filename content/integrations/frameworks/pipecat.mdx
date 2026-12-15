@@ -18,6 +18,8 @@ _Example of a Pipecat agent conversation in Langfuse._
   src="https://static.langfuse.com/docs-videos/pipecat-trace-16-9.mp4"
   aspectRatio={16 / 9}
   gifStyle
+  title="Trace a Pipecat voice agent"
+  description="Trace of a Pipecat phone call: a conversation span with one turn per exchange, each with stt, llm and tts steps. Select the second turn's llm generation to see the call history and reply, then its tts step, then switch to “Timeline” to see the three turns in sequence."
 />
 
 ## Features
@@ -84,12 +86,6 @@ Create a project in [Langfuse Cloud](https://cloud.langfuse.com) or [self-host](
 
 ### Environment Configuration
 
-Base64 encode your Langfuse public and secret key:
-
-```bash filename="terminal"
-echo -n "pk-lf-1234567890:sk-lf-1234567890" | base64
-```
-
 Create a `.env` file with your API keys to enable tracing:
 
 ```bash filename=".env"
@@ -97,7 +93,7 @@ ENABLE_TRACING=true
 # OTLP endpoint (defaults to localhost:4317 if not set)
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel" # 🇪🇺 EU data region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel
-OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64_encoded_api_key>,x-langfuse-ingestion-version=4
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer%20sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 # Set to any value to enable console output for debugging
 # OTEL_CONSOLE_EXPORT=true
 ```

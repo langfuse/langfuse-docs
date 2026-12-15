@@ -1,8 +1,7 @@
 ---
 title: "Trace Claude Code with Langfuse"
 sidebarTitle: Claude Code
-logo: /images/integrations/anthropic_icon.png
-logoAppearance: dark
+logo: /images/integrations/claude_icon.png
 description: "Trace Claude Code AI coding assistant conversations, user inputs, and tool usage with Langfuse for comprehensive observability."
 category: Integrations
 ---
@@ -10,6 +9,10 @@ category: Integrations
 import { Details, Summary } from "@/components/Details";
 
 # Claude Code Tracing with Langfuse
+
+<Callout type="info">
+  Want to route Claude Code through the [Langfuse AI Gateway](/docs/gateway/overview) instead? See [Claude Code with the AI Gateway](/integrations/developer-tools/claude-code-gateway).
+</Callout>
 
 <iframe
   width="100%"
@@ -922,7 +925,7 @@ Add your Langfuse credentials to Claude Code's per-project settings file at `.cl
 {
   "env": {
     "TRACE_TO_LANGFUSE": "true",
-    "LANGFUSE_PUBLIC_KEY": "pk-lf-...",
+    "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
     "LANGFUSE_SECRET_KEY": "sk-lf-...",
     "LANGFUSE_BASE_URL": "https://cloud.langfuse.com"
   }
@@ -938,7 +941,7 @@ Tracing is opt-in per project. The hook runs globally but immediately exits if `
 | Variable              | Description                                                                                                                                                                 | Required            |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | `TRACE_TO_LANGFUSE`   | Set to `"true"` to enable tracing                                                                                                                                           | Yes                 |
-| `LANGFUSE_PUBLIC_KEY` | Your Langfuse public key                                                                                                                                                    | Yes                 |
+| `LANGFUSE_PUBLIC_KEY` | Your Langfuse project ID                                                                                                                                                    | Yes                 |
 | `LANGFUSE_SECRET_KEY` | Your Langfuse secret key                                                                                                                                                    | Yes                 |
 | `LANGFUSE_BASE_URL`   | Langfuse base URL. EU: `https://cloud.langfuse.com`, US: `https://us.cloud.langfuse.com`, Japan: `https://jp.cloud.langfuse.com`, HIPAA: `https://hipaa.cloud.langfuse.com` | No (defaults to EU) |
 | `CC_LANGFUSE_DEBUG`   | Set to `"true"` for verbose debug logging                                                                                                                                   | No                  |
@@ -985,7 +988,7 @@ tail -f ~/.claude/state/langfuse_hook.log
 
 If the file is empty after a Claude Code session, one possibility is that the hook isn't registered — re-check `~/.claude/settings.json` and make sure the Stop hook entry is present. With the default (non-debug) log level, an empty file is also consistent with the hook running but exiting early (e.g. `TRACE_TO_LANGFUSE` unset, missing keys, or Langfuse init failure), so if the Stop hook is present, jump to step 3 to enable debug logging.
 
-2. **`TRACE_TO_LANGFUSE` isn't the exact string `"true"`.** In `.claude/settings.json` it must be the JSON string `"true"` (lowercase, quoted), not a boolean and not `"True"`. The hook checks for this exact value and exits silently otherwise. Also verify the public key starts with `pk-lf-`.
+2. **`TRACE_TO_LANGFUSE` isn't the exact string `"true"`.** In `.claude/settings.json` it must be the JSON string `"true"` (lowercase, quoted), not a boolean and not `"True"`. The hook checks for this exact value and exits silently otherwise.
 
 3. **Enable debug mode for verbose logs.** This is usually the fastest way to find the actual cause:
 
@@ -1013,7 +1016,7 @@ Test the script manually to check for errors:
 
 ```bash
 TRACE_TO_LANGFUSE=true \
-LANGFUSE_PUBLIC_KEY="pk-lf-..." \
+LANGFUSE_PUBLIC_KEY="<your-project-id>" \
 LANGFUSE_SECRET_KEY="sk-lf-..." \
 python3 ~/.claude/hooks/langfuse_hook.py
 ```

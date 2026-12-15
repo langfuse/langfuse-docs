@@ -1,7 +1,7 @@
 ---
 title: Tracing using the OpenInference SDK
 sidebarTitle: OpenInference (Arize)
-logo: /images/integrations/opentelemetry_icon.svg
+logo: /images/integrations/openinference_icon.svg
 description: Example cookbook on using the OpenInference SDK by Arize to trace your application to Langfuse.
 ---
 
@@ -27,7 +27,7 @@ Also, add your `OPENAI_API_KEY` as an environment variable.
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -110,4 +110,4 @@ After running the above code, you can inspect the generated traces on your Langf
 
 ![Example trace in Langfuse](https://langfuse.com/images/cookbook/otel-integration-arize/arize-ai-instrumentation-example-trace.png)
 
-_[Public example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/76e520bd3ec1f70356cde4f6d369fd2e?timestamp=2025-02-28T12%3A57%3A01.513Z&observation=cc20bc20cebf9361)_
+_[Public example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/56150aa1d5d7e4f7f729790e3a942bab?observation=8b990b11f246aefc)_

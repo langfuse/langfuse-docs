@@ -39,9 +39,13 @@ Navigate to any trace or observation detail page:
 4. Toggle between **JSON validation mode** and **plain text mode** to match your data format
 5. View the **diff** to compare original vs corrected output
 
-<Frame fullWidth>
-  ![Adding a correction in the UI](/images/docs/corrections-add-ui.png)
-</Frame>
+<Video
+  src="https://static.langfuse.com/docs-videos/corrections.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Correct an output"
+  description="Trace view of a support reply that used the customer's old address. Click the pencil next to Output to open Corrected Output, prefilled with the original. Replace “your original address” with the new address; the correction saves as you type. Click the diff button to compare original and corrected output."
+/>
 
 The editor auto-saves as you type and provides real-time validation feedback in JSON mode.
 
@@ -111,7 +115,8 @@ langfuse.score.create({
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
   -H "Content-Type: application/json" \
-  -H "Authorization: Basic <base64_encoded_credentials>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -d '[
     {
       "traceId": "trace-123",
@@ -169,7 +174,8 @@ const corrections = await langfuse.api.scores.getMany({
 
 ```bash
 curl -X GET "https://cloud.langfuse.com/api/public/v3/scores?dataType=CORRECTION&fields=subject,details" \
-  -H "Authorization: Basic <base64_encoded_credentials>"
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>"
 ```
 
 </Tab>
