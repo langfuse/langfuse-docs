@@ -401,13 +401,15 @@ http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 </Steps>
 
 <Details id="toolsets">
-<Summary>Limit listed tools by toolset (`?toolsets=`)</Summary>
+<Summary>Limit listed tools by toolset (`?toolsets=`, beta)</Summary>
 
 Append `?toolsets=` with a comma-separated list of toolsets to your MCP endpoint URL (for example, `/api/public/mcp?toolsets=prompts,datasets`) so clients that load all tool definitions up front only receive the tools they need.
 
 <Callout type="warning">
 
 `?toolsets=` is for context management, not security. It only filters `tools/list`; unlisted tools remain callable if the API key allows them. To restrict what a client can access or modify, scope the key with [project API key permissions](/docs/administration/rbac#api-key-permissions).
+
+Toolset names are in beta with no stability guarantees and may change.
 
 </Callout>
 
