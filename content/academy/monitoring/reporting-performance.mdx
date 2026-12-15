@@ -35,26 +35,6 @@ export const references = [
     title: "Where AI agents pay off: a practical guide to the economics of agentic workflows (McKinsey QuantumBlack)",
     url: "https://www.mckinsey.com/capabilities/quantumblack/our-insights/where-ai-agents-pay-off-a-practical-guide-to-the-economics-of-agentic-workflows",
   },
-  {
-    id: "msft-copilot-scorecard",
-    title: "Communicate the agent business value story (Microsoft Copilot Studio)",
-    url: "https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/agent-business-value-tell-value-story",
-  },
-  {
-    id: "klarna-20f",
-    title: "Form 20-F Annual Report for 2025 (Klarna Group plc, SEC filing)",
-    url: "https://www.sec.gov/Archives/edgar/data/2003292/000200329226000007/klar-20251231.htm",
-  },
-  {
-    id: "metr-swebench-merge",
-    title: "Many SWE-bench-passing PRs would not be merged into main (METR, 2026)",
-    url: "https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/",
-  },
-  {
-    id: "anthropic-clio",
-    title: "Clio: privacy-preserving insights into real-world AI use (Anthropic)",
-    url: "https://www.anthropic.com/research/clio",
-  },
 ];
 
 # Reporting on your agent
@@ -140,7 +120,7 @@ This is because:
 
 Try to report on your internal agents in a way that's aligned with how much more productive it makes your colleagues instead of pure agent output.
 
-A durable pattern comes from Google's **Tricorder** static-analysis platform, which posted automated review findings to internal developers.<Ref refs={references} id="google-tricorder" /> Google never judged analyzer agents by how many warnings they posted. Every comment carried `Apply fix`, `Please fix`, and `Not useful` links, and any analyzer whose `Not useful` rate reached **10% or higher** was placed on probation and disabled until fixed. Employee attention was treated as the scarce budget.
+_A durable pattern comes from Google's **Tricorder** static-analysis platform, which posted automated review findings to internal developers.<Ref refs={references} id="google-tricorder" /> Google never judged analyzer agents by how many warnings they posted. Every comment carried `Apply fix`, `Please fix`, and `Not useful` links, and any analyzer whose `Not useful` rate reached **10% or higher** was placed on probation and disabled until fixed. Employee attention was treated as the scarce budget._
 
 ## Best practices for designing good reports [#five-rules]
 
@@ -184,16 +164,19 @@ While metric definitions are important, having a lot more text in your report co
 
 Any single metric can be pushed up by degrading something else. Some examples from the field:
 
-- **Automation rate \<-> user effort or reopen rate.** Salesforce's support team celebrated a `1%` human handoff rate until reading transcripts revealed frustrated customers trapped in bot loops; making escalation easier raised handoffs to `5%` and improved the experience.<Ref refs={references} id="salesforce-handoff" />
-- **Volume \<-> acceptance or rework.** When Cursor trained its Tab model with online RL, it reported **21% fewer suggestions** paired with a **28% higher accept rate** (fewer interruptions, higher value).<Ref refs={references} id="cursor-tab-rl" />
-- **Cost per run \<-> all-in cost per accepted outcome.** An agent that costs `$0.10` a run and succeeds half the time costs at least `$0.20` per success in tokens alone. And in regulated workflows, model tokens often represent only **20-25% of variable run cost**, while human review and exception handling account for **70-75%**.<Ref refs={references} id="mckinsey-agent-economics" /> Report cost per accepted outcome (`p50` and `p95`) so retry tails and human review time stay visible.
+| Metric pair                                            | Example                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Automation rate \<-> user effort or reopen rate**    | Salesforce's support team celebrated a `1%` human handoff rate until reading transcripts revealed frustrated customers trapped in bot loops; making escalation easier raised handoffs to `5%` and improved the experience.<Ref refs={references} id="salesforce-handoff" />                                                                                                                                                                    |
+| **Volume \<-> acceptance or rework**                   | When Cursor trained its Tab model with online RL, it reported **21% fewer suggestions** paired with a **28% higher accept rate** (fewer interruptions, higher value).<Ref refs={references} id="cursor-tab-rl" />                                                                                                                                                                                                                              |
+| **Cost per run \<-> all-in cost per accepted outcome** | An agent that costs `$0.10` a run and succeeds half the time costs at least `$0.20` per success in tokens alone. And in regulated workflows, model tokens often represent only **20-25% of variable run cost**, while human review and exception handling account for **70-75%**.<Ref refs={references} id="mckinsey-agent-economics" /> Report cost per accepted outcome (`p50` and `p95`) so retry tails and human review time stay visible. |
 
 ### 4. Compare against a baseline [#compare-against-baseline]
 
 A standalone data point leaves readers asking _"Is this actually good?"_ Put these numbers into context:
 
-- **Before launch** (even from a quick 50-case sample): record how long the task takes today, what one completed case costs, and how often mistakes happen.<Ref refs={references} id="msft-copilot-scorecard" />
-- **Against workload growth**: in Klarna's 2025 annual report, support and operations cost rose `2%` while transaction volume grew `32%`,<Ref refs={references} id="klarna-20f" /> showing valuable **capacity absorption** even without an absolute budget drop.
+- The agent resolves 78% of billing tickets, _compared to 62% before launch._
+- Each completed case costs $1.40 end to end, _down from $4.90 manually._
+- Support costs rose 2% this quarter, _while ticket volume grew 32%._
 
 ### 5. Drilling down by segment can reveal interesting takes [#drill-down-by-segment]
 
@@ -201,14 +184,7 @@ A **single blended average** might not tell you the full story. Drilling down by
 
 <SegmentationDrilldownDiagram />
 
-Look at the diagram above. The `82%` overall success rate looks steady but gives the team nothing to act on. The breakdown by segment however shows two decisions right away: password resets (`96%`) are ready for wider automation, while billing and refunds (`41%`) needs work.
-
-<Callout type="info">
-**Verify agent self-summaries and auto-clustered themes**
-
-Do not treat an agent's own _"task complete"_ message or an automated trace cluster as unverified fact. On coding benchmarks, roughly half of pull requests that pass tests would still be rejected by maintainers for scope or style issues,<Ref refs={references} id="metr-swebench-merge" /> and LLM-clustered failure topics<Ref refs={references} id="anthropic-clio" /> should always be spot-checked against a few real traces before going onto an executive slide.
-
-</Callout>
+_Look at the diagram above. The `82%` overall success rate looks steady but gives the team nothing to act on. The breakdown by segment however shows two decisions right away: password resets (`96%`) are ready for wider automation, while billing and refunds (`41%`) needs work._
 
 ## What good looks like: three report templates [#report-templates]
 
