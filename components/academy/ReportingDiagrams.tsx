@@ -310,23 +310,24 @@ export function ReportingLevelsDiagram() {
 
   return (
     <figure
-      className="my-6 not-prose"
+      className="my-7 not-prose"
       aria-label="Four levels a report can speak at: Activity, Output, Outcome, and Impact"
     >
-      <div className="flex flex-col sm:flex-row items-stretch gap-1.5">
+      <div className="flex flex-col sm:flex-row items-stretch gap-2">
         {levels.map((lv, idx) => {
           const cardContent = (
             <>
-              <div className="h-5 mb-1.5 flex items-center">
+              <div className="h-4 mb-2.5 flex items-center">
                 {lv.elevated && (
                   <span
-                    className="px-1 py-0.5 uppercase"
+                    className="px-0.5 leading-none"
                     style={{
                       fontFamily: "var(--font-mono)",
-                      fontSize: 9.5,
-                      letterSpacing: "0.04em",
+                      fontSize: 10.5,
+                      letterSpacing: "0.01em",
                       color: "var(--text-primary)",
-                      background: "var(--surface-cta-primary)",
+                      backgroundImage:
+                        "linear-gradient(transparent 55%, color-mix(in oklab, var(--surface-cta-primary) 85%, transparent) 55% 95%, transparent 95%)",
                     }}
                   >
                     Decision-grade
@@ -335,15 +336,17 @@ export function ReportingLevelsDiagram() {
               </div>
               <div
                 style={{
-                  fontFamily: "var(--font-analog)",
-                  fontSize: 21,
-                  lineHeight: 1.15,
+                  fontFamily: "var(--font-analog), serif",
+                  fontWeight: 500,
+                  fontSize: 16,
+                  lineHeight: 1.2,
+                  letterSpacing: "-0.005em",
                   color: "var(--text-primary)",
                 }}
               >
                 {lv.title}
               </div>
-              <div className="mt-1.5 text-[12px] text-[var(--text-tertiary)] leading-snug">
+              <div className="mt-2 text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
                 {lv.examples}
               </div>
             </>
@@ -352,19 +355,15 @@ export function ReportingLevelsDiagram() {
           return (
             <React.Fragment key={lv.title}>
               {lv.elevated ? (
-                <CornerBox
-                  className="flex-1 p-3.5 flex flex-col justify-start"
-                  style={{ border: "1.5px solid var(--text-primary)" }}
-                >
+                <CornerBox className="flex-1 p-4 flex flex-col justify-start">
                   {cardContent}
                 </CornerBox>
               ) : (
                 <div
-                  className="flex-1 p-3.5 flex flex-col justify-start"
+                  className="flex-1 p-4 flex flex-col justify-start border border-[var(--line-structure)]"
                   style={{
                     background:
-                      "color-mix(in oklab, var(--surface-1) 60%, var(--surface-bg))",
-                    border: "1px solid var(--line-structure)",
+                      "color-mix(in oklab, var(--surface-1) 55%, var(--surface-bg))",
                   }}
                 >
                   {cardContent}
@@ -375,29 +374,30 @@ export function ReportingLevelsDiagram() {
                 <>
                   <div
                     aria-hidden="true"
-                    className="hidden sm:flex items-center justify-center px-0.5 text-[var(--text-secondary)] shrink-0"
+                    className="hidden sm:flex items-center justify-center text-[var(--line-cta)] shrink-0"
                   >
-                    <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
+                    <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
                       <line
                         x1="1"
-                        y1="7"
-                        x2="15"
-                        y2="7"
+                        y1="6"
+                        x2="13"
+                        y2="6"
                         stroke="currentColor"
-                        strokeWidth="1.4"
+                        strokeWidth="1.2"
                       />
                       <polyline
-                        points="11,3 16,7 11,11"
+                        points="9,2.5 13.5,6 9,9.5"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.4"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
                         strokeLinejoin="round"
                       />
                     </svg>
                   </div>
                   <div
                     aria-hidden="true"
-                    className="sm:hidden flex justify-center py-0.5 text-[var(--text-tertiary)] text-[12px]"
+                    className="sm:hidden flex justify-center py-0.5 text-[var(--line-cta)] text-[12px]"
                   >
                     ↓
                   </div>
