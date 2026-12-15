@@ -267,6 +267,8 @@ Enter your monthly billable units (the total number of traces, observations, sco
 | Early-stage startups | US$2,000 in credits, first year | [Learn more and apply](/startups) |
 | Research / Students  | US$2,000 in credits             | [Learn more and apply](/research) |
 
+See [how to redeem a discount code](/faq/all/redeem-coupon-code).
+
 ## Frequently Asked Questions
 
 **What is the easiest way to try Langfuse?**
