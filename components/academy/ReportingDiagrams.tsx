@@ -1718,15 +1718,15 @@ export function MetricDefinitionExampleDiagram() {
   return (
     <figure
       className="my-6 not-prose"
-      aria-label="Example report chart titled Three topics clear the 85% rollout bar; billing and refunds trails at 41%, with an 85% target threshold, total ticket counts, and a concise metric definition footnote at the bottom"
+      aria-label="Example report chart titled Billing and refunds is the only topic below our 85% resolution target, with an 85% target threshold, total ticket counts, and a concise metric definition footnote at the bottom"
     >
       <CornerBox className="p-5">
         <div
           className="text-[15.5px] font-medium text-[var(--text-primary)] leading-snug"
           style={{ fontFamily: "var(--font-sans)", letterSpacing: "-0.005em" }}
         >
-          Three topics clear the 85% rollout bar; billing &amp; refunds trails
-          at 41%
+          Billing &amp; refunds is the only topic below our 85% resolution
+          target
         </div>
 
         <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)]">
