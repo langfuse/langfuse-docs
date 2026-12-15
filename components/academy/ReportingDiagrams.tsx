@@ -1806,39 +1806,31 @@ export function MetricDefinitionExampleDiagram() {
  * End-to-end workflow flowchart for designing an agent report.
  */
 export function ReportingFlowchartDiagram() {
-  const boxW = 340;
+  const boxW = 520;
   const boxH = 114;
-  const xs = [40, 430, 820];
+  const xs = [40, 640];
   const row1Y = 20;
   const row2Y = 208;
 
   const row1 = [
     {
-      title: "1. Pick reader & decision",
-      sub: "who reads it & what action follows",
+      title: "1. Pick the audience",
+      sub: "who reads it, expectations & decision",
     },
     {
-      title: "2. Match metrics to stage",
-      sub: "baseline + outcome + counterweight",
-    },
-    {
-      title: "3. Analyze & segment data",
-      sub: "drill down to see what changed",
+      title: "2. Analyze & decide the story",
+      sub: "drill down & find the main takeaway",
     },
   ];
 
   const row2 = [
     {
-      title: "4. Decide the story first",
-      sub: "write the main takeaway first",
+      title: "3. Put numbers into context",
+      sub: "baseline, target, or paired metric",
     },
     {
-      title: "5. Find visuals that show it",
-      sub: "add definitions & raw counts",
-    },
-    {
-      title: "6. Order by importance",
-      sub: "takeaway top, traces linked below",
+      title: "4. Pick visuals & order",
+      sub: "takeaway top, charts & traces below",
     },
   ];
 
@@ -1854,7 +1846,7 @@ export function ReportingFlowchartDiagram() {
         strokeWidth="1.2"
       />
       <text
-        x={x + 22}
+        x={x + 24}
         y={y + 46}
         fill="var(--text-primary)"
         style={{
@@ -1867,7 +1859,7 @@ export function ReportingFlowchartDiagram() {
         {title}
       </text>
       <text
-        x={x + 22}
+        x={x + 24}
         y={y + 80}
         fill="var(--text-tertiary)"
         style={{
@@ -1884,7 +1876,7 @@ export function ReportingFlowchartDiagram() {
   return (
     <figure
       className="my-6 not-prose"
-      aria-label="Six-step flowchart for building an agent report: pick reader and decision, match metrics to stage, analyze and segment data, decide the story first, find visuals that show it, and order by importance"
+      aria-label="Four-step flowchart for building an agent report: pick the audience, analyze and decide the story, put numbers into context, and pick visuals and order by importance"
     >
       <svg
         viewBox="0 0 1200 342"
@@ -1921,18 +1913,9 @@ export function ReportingFlowchartDiagram() {
           strokeWidth="1.2"
           markerEnd="url(#report-flow-arrow)"
         />
-        <line
-          x1={xs[1] + boxW + 8}
-          y1={row1Y + boxH / 2}
-          x2={xs[2] - 10}
-          y2={row1Y + boxH / 2}
-          stroke="var(--text-secondary)"
-          strokeWidth="1.2"
-          markerEnd="url(#report-flow-arrow)"
-        />
 
         <path
-          d={`M ${xs[2] + boxW / 2} ${row1Y + boxH + 6} V 171 H ${xs[0] + boxW / 2} V ${row2Y - 10}`}
+          d={`M ${xs[1] + boxW / 2} ${row1Y + boxH + 6} V 171 H ${xs[0] + boxW / 2} V ${row2Y - 10}`}
           fill="none"
           stroke="var(--text-secondary)"
           strokeWidth="1.2"
@@ -1945,15 +1928,6 @@ export function ReportingFlowchartDiagram() {
           x1={xs[0] + boxW + 8}
           y1={row2Y + boxH / 2}
           x2={xs[1] - 10}
-          y2={row2Y + boxH / 2}
-          stroke="var(--text-secondary)"
-          strokeWidth="1.2"
-          markerEnd="url(#report-flow-arrow)"
-        />
-        <line
-          x1={xs[1] + boxW + 8}
-          y1={row2Y + boxH / 2}
-          x2={xs[2] - 10}
           y2={row2Y + boxH / 2}
           stroke="var(--text-secondary)"
           strokeWidth="1.2"

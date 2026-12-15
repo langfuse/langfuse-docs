@@ -228,12 +228,12 @@ After muting style-only nits, the review bot posts roughly half as many comments
 
 ## Where to start [#where-to-start]
 
-When you sit down to build or overhaul a report for your agent, work from the data to the story, and from the story to the layout:
+When you sit down to build/overhaul a report about your agent, work in this order:
 
-1. **Pick one reader and agree on the bar upfront.** Start with the main person asking _"How is it going?"_, write down the decision they need to make, and agree beforehand on what numbers mean "expand", "hold", or "fix".
-2. **Write down how things work today.** Before changing anything else, record three baseline numbers (even from a quick sample of 50 cases): how long the task takes, what one finished case costs (including human review time), and how often mistakes happen.
-3. **Analyze the data, drill down, and decide the story.** Pair one outcome metric with one check against side effects, slice the results by category or user group to find what actually moved, and decide the single main takeaway your reader needs.
-4. **Pick visuals for that story and order by importance.** Put your plain-language takeaway and recommended action at the top, choose only the charts that support it (with definitions and raw counts like `184 of 200`), and link your dashboard and [error analysis](/academy/monitoring/error-analysis) traces at the bottom.
+1. **Pick the audience.** Start with the main person asking "How is it going?", write down the expectations they have and any decision they need to make. If possible, agree beforehand on what numbers mean good or bad.
+2. **Analyze the data, drill down, and decide the story.** Look at your traces and outcome metrics, slice them by category or user group to see what actually moved (instead of stopping at a single average), and decide the main takeaway your reader needs.
+3. **Put the numbers into context.** Make it immediately obvious whether a result is good or bad, and by how much: compare against a baseline or previous period, show the agreed target, or pair the headline metric with a counterweight that pulls against it.
+4. **Pick visuals for that story and order by importance.** Put your plain-language takeaway and recommended action at the top, choose the charts that support it (with definitions), and link your dashboard and [error analysis](/academy/monitoring/error-analysis) traces at the bottom.
 
 <ReportingFlowchartDiagram />
 
