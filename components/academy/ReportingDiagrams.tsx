@@ -46,7 +46,7 @@ export function SideBySide({
       >
         <div className="not-prose pb-2 mb-2 border-b border-dashed border-[var(--line-divider-dash)]">
           <div
-            className="inline-block px-1.5 text-[18px] text-[#222220] bg-[var(--surface-cta-primary)] self-start"
+            className="inline-block px-1.5 text-[18px] text-[var(--text-primary)] bg-[var(--surface-cta-primary)] self-start"
             style={{ fontFamily: "var(--font-analog)", lineHeight: 1.2 }}
           >
             {rightTitle}
@@ -325,7 +325,7 @@ export function ReportingLevelsDiagram() {
                       fontFamily: "var(--font-mono)",
                       fontSize: 9.5,
                       letterSpacing: "0.04em",
-                      color: "#222220",
+                      color: "var(--text-primary)",
                       background: "var(--surface-cta-primary)",
                     }}
                   >
