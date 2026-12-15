@@ -1,0 +1,115 @@
+---
+source: ⚠️ Jupyter Notebook
+title: TinyFish Tracing and Observability with Langfuse
+sidebarTitle: TinyFish
+logo: /images/integrations/tinyfish_icon.svg
+description: Open source tracing and observability for TinyFish search and fetch with Langfuse: see the queries, pages and latency behind your agent's answers.
+category: Integrations
+---
+
+# TinyFish Tracing and Observability with Langfuse
+
+In this guide, we'll show you how to integrate [Langfuse](https://langfuse.com) with [TinyFish](https://www.tinyfish.ai/) to trace the web search and page fetching your AI agents do. By leveraging Langfuse's tracing capabilities, you can automatically capture details such as the search query, the results and pages returned, and execution times of your TinyFish calls.
+
+> **What is TinyFish?** [TinyFish](https://www.tinyfish.ai/) is web infrastructure for AI agents. Its Search API returns ranked live web, news and research-paper results with domain, date and location filters, its Fetch API turns up to 10 URLs (including JavaScript-rendered pages) into clean Markdown, and its Agent API runs goal-driven automations in cloud browsers.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace API calls, monitor performance, and debug issues in their LLM applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+## Get Started
+
+First, install the necessary Python packages:
+
+```python
+%pip install langfuse tinyfish openai
+```
+
+Next, configure your environment with your TinyFish and Langfuse API keys. You can get these keys by signing up for a free [Langfuse Cloud](https://langfuse.com/cloud) account or by [self-hosting Langfuse](https://langfuse.com/self-hosting), and from the [TinyFish API keys page](https://agent.tinyfish.ai/api-keys).
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://cloud.langfuse.com
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+
+# Your TinyFish key
+os.environ.setdefault("TINYFISH_API_KEY", "sk-tinyfish-...");
+
+# Your openai key
+os.environ.setdefault("OPENAI_API_KEY", "sk-proj-...");
+```
+
+## Example 1: Tracing a TinyFish search
+
+To monitor search requests, we use the [Langfuse `@observe()` decorator](https://langfuse.com/docs/sdk/python/decorators). In this example, the `@observe()` decorator captures the inputs, outputs, and execution time of the `tinyfish_search()` function. Marking it `as_type="retriever"` shows it as a retrieval step in the trace. For more control over the data you are sending to Langfuse, you can use the [Context Manager or create manual observations](https://langfuse.com/docs/observability/sdk/python/instrumentation#custom-instrumentation) using the Python SDK.
+
+```python
+from tinyfish import TinyFish
+from langfuse import observe
+
+tinyfish = TinyFish()  # reads TINYFISH_API_KEY
+
+@observe(as_type="retriever")
+def tinyfish_search(query: str, **filters):
+    response = tinyfish.search.query(query, **filters)
+    return [
+        {"title": r.title, "url": r.url, "snippet": r.snippet}
+        for r in response.results
+    ]
+
+tinyfish_search("Langfuse LLM observability", exclude_domains="langfuse.com", recency_minutes=60 * 24 * 365)
+```
+
+## Example 2: Search, fetch and summarize in one trace
+
+Agents usually search, read the best pages and then answer. Here the [Langfuse `@observe()` decorator](https://langfuse.com/docs/sdk/python/decorators) groups the TinyFish search, the TinyFish fetch and the OpenAI generation (traced with the [Langfuse OpenAI wrapper](https://langfuse.com/integrations/model-providers/openai-py)) into one trace, so you can see which pages the answer was based on.
+
+```python
+from langfuse.openai import OpenAI
+from langfuse import observe
+
+openai_client = OpenAI()
+
+@observe(as_type="retriever")
+def tinyfish_fetch(urls: list[str]):
+    response = tinyfish.fetch.get_contents(urls, format="markdown")
+    pages = [{"url": r.url, "title": r.title, "text": r.text} for r in response.results]
+    # Fetch reports failed URLs per URL instead of failing the whole request
+    errors = [{"url": e.url, "error": e.error} for e in response.errors]
+    return {"pages": pages, "errors": errors}
+
+@observe()
+def research(question: str):
+    results = tinyfish_search(question)
+    fetched = tinyfish_fetch([r["url"] for r in results[:3]])
+    context = "\n\n".join(f"Source: {p['url']}\n{p['text'][:4000]}" for p in fetched["pages"])
+
+    completion = openai_client.chat.completions.create(
+        model="gpt-5-mini",
+        messages=[
+            {"role": "system", "content": "Answer the question using only the sources. Cite the source URLs."},
+            {"role": "user", "content": f"Question: {question}\n\n{context}"},
+        ],
+    )
+    return completion.choices[0].message.content
+
+print(research("What does Langfuse offer for evaluating LLM applications?"))
+```
+
+## See Traces in Langfuse
+
+After executing the traced functions, log in to your [Langfuse Dashboard](https://cloud.langfuse.com) to view detailed trace logs. You'll be able to see:
+
+- The search query, filters and ranked results returned by TinyFish
+- Which pages were fetched, their extracted Markdown, and any URLs that failed
+- The OpenAI generation with its token usage and cost
+- The latency of each step
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
