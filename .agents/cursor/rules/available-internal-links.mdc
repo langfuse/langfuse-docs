@@ -61,7 +61,7 @@ The Langfuse AI Gateway routes OpenAI and Anthropic API calls through Langfuse a
 - [Enterprise license keys](/self-hosting/license-key.md): Activation and licensing for self-hosted add-on features.
 - [Security](/security.md): Security controls, compliance, and supporting documentation.
 - [Data regions](/security/data-regions.md): Hosting locations and regional availability.
-- Comparisons: [Arize / Phoenix](/compare/arize-phoenix.md), [Braintrust](/compare/braintrust.md), [Datadog Agent Observability](/compare/datadog.md), [Galileo](/compare/galileo.md), [LangSmith](/compare/langsmith.md), [LiteLLM Lens](/compare/litellm-lens.md), [Logfire](/compare/logfire.md), [MLflow](/compare/mlflow.md), [Raindrop](/compare/raindrop.md), and [Sentry](/compare/sentry.md), with dated competitor sources.
+- Comparisons: [Arize / Phoenix](/compare/arize-phoenix.md), [Braintrust](/compare/braintrust.md), [CloudWatch Omni](/compare/cloudwatch-omni.md), [Datadog Agent Observability](/compare/datadog.md), [Galileo](/compare/galileo.md), [LangSmith](/compare/langsmith.md), [LiteLLM Lens](/compare/litellm-lens.md), [Logfire](/compare/logfire.md), [MLflow](/compare/mlflow.md), [Raindrop](/compare/raindrop.md), and [Sentry](/compare/sentry.md), with dated competitor sources.
 
 ## Markdown Access
 
@@ -179,7 +179,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Models and providers](/docs/gateway/features/models.md): See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
 - [REST API](/docs/gateway/features/rest-api.md): Base URLs, authentication, and endpoints of the Langfuse AI Gateway: models, Responses, Chat Completions, Decisions, Embeddings, and Anthropic Messages.
 - [Tracing](/docs/gateway/features/tracing.md): What the Langfuse AI Gateway records for each model call, the FULL and USAGE ingestion modes, where traces are stored, and headers that enrich them.
-- [Virtual models](/docs/gateway/features/virtual-models.md): Route one AI Gateway model name across multiple connections and providers with weighted load balancing and ordered fallback steps.
+- [Virtual models](/docs/gateway/features/virtual-models.md): Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing and ordered fallbacks.
 - [Set up Gateway as an admin](/docs/gateway/get-started/admin-setup.md): Set up the Langfuse AI Gateway for an organization: pick the ingestion project and mode, add provider connections and models, and give your team access.
 - [Send your first request](/docs/gateway/get-started/first-request.md): Create a personal gateway API key, connect your coding agent, SDK, or app to the Langfuse AI Gateway, and see your first trace.
 - [Langfuse AI Gateway overview](/docs/gateway/overview.md): Send OpenAI and Anthropic API calls through Langfuse to trace every model call, keep provider keys in one place, and track cost, with no SDK or code changes.
@@ -212,7 +212,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Releases & Versioning](/docs/observability/features/releases-and-versioning.md): Langfuse allows for rapid iteration on LLM applications by providing insights into the effect of experiments such as A/B tests on LLM costs, latencies and quality.
 - [Sampling](/docs/observability/features/sampling.md): Configure sampling to control the volume of traces collected by the Langfuse server.
 - [Sessions](/docs/observability/features/sessions.md): Track LLM chat conversations across multiple observations and traces into a single session. Replay the entire interaction to debug or analyze the conversation.
-- [Tags](/docs/observability/features/tags.md): Tags help to filter and organize traces and observations in Langfuse based on use case, functions/apis used, environment and other criteria.
+- [Tags](/docs/observability/features/tags.md): Label and filter traces and observations with a small set of independent labels.
 - [Token & Cost Tracking](/docs/observability/features/token-and-cost-tracking.md): Langfuse tracks usage and cost of LLM generations for various models (incl OpenAI, Anthropic, Google, and more). You can always add your own models.
 - [Topics](/docs/observability/features/topics.md): Continuously surface topics in your traces to understand which traces matter most.
 - [Trace IDs & Distributed Tracing](/docs/observability/features/trace-ids-and-distributed-tracing.md): Use custom trace IDs and tracer IDs for distributed tracing in Langfuse. Link traces across services, use deterministic IDs, and integrate with your existing tracing infrastructure.
