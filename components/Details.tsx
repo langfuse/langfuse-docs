@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Link } from "@/components/ui/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { FaqRow, faqRowClass } from "@/components/faq/FaqRow";
 
 import { cn } from "@/lib/utils";
@@ -19,10 +19,20 @@ type SummaryProps = React.DetailedHTMLProps<
 
 const DetailsContext = React.createContext<{ isOpen: boolean } | null>(null);
 
-function useOpenOnHash(
-  id: string | undefined,
-  setIsOpen: React.Dispatch<React.SetStateAction<boolean>>,
-) {
+export function Details({
+  children,
+  className,
+  id,
+  open,
+  onToggle,
+  ...props
+}: DetailsProps) {
+  const [isOpen, setIsOpen] = React.useState(Boolean(open));
+
+  React.useEffect(() => {
+    setIsOpen(Boolean(open));
+  }, [open]);
+
   React.useEffect(() => {
     if (!id) return;
 
@@ -67,24 +77,7 @@ function useOpenOnHash(
       window.removeEventListener("hashchange", onHashChange);
       document.removeEventListener("click", onLinkClick);
     };
-  }, [id, setIsOpen]);
-}
-
-export function Details({
-  children,
-  className,
-  id,
-  open,
-  onToggle,
-  ...props
-}: DetailsProps) {
-  const [isOpen, setIsOpen] = React.useState(Boolean(open));
-
-  React.useEffect(() => {
-    setIsOpen(Boolean(open));
-  }, [open]);
-
-  useOpenOnHash(id, setIsOpen);
+  }, [id]);
 
   return (
     <DetailsContext.Provider value={{ isOpen }}>
@@ -170,51 +163,5 @@ export function DetailsLink({
         />
       </Link>
     </FaqRow>
-  );
-}
-
-/** Heading-styled collapsible section without card chrome. */
-export function CollapsibleSection({
-  children,
-  className,
-  id,
-  open,
-  title,
-  onToggle,
-  ...props
-}: Omit<DetailsProps, "title"> & { title: React.ReactNode }) {
-  const [isOpen, setIsOpen] = React.useState(Boolean(open));
-
-  React.useEffect(() => {
-    setIsOpen(Boolean(open));
-  }, [open]);
-
-  useOpenOnHash(id, setIsOpen);
-
-  return (
-    <details
-      className={cn("scroll-m-28", className)}
-      id={id}
-      open={isOpen}
-      onToggle={(event) => {
-        setIsOpen(event.currentTarget.open);
-        onToggle?.(event);
-      }}
-      {...props}
-    >
-      <summary className="group/summary list-none cursor-pointer [&::-webkit-details-marker]:hidden">
-        <h2 className="flex flex-row items-center gap-2">
-          <span>{title}</span>
-          <ChevronRight
-            aria-hidden
-            className={cn(
-              "size-4 shrink-0 text-text-tertiary transition-transform duration-150 group-hover/summary:text-text-primary",
-              isOpen && "rotate-90",
-            )}
-          />
-        </h2>
-      </summary>
-      {children}
-    </details>
   );
 }
