@@ -1801,3 +1801,158 @@ export function MetricDefinitionExampleDiagram() {
     </figure>
   );
 }
+
+/**
+ * End-to-end vertical flowchart for building a report, from picking an audience
+ * through iterative context and scannability checks.
+ */
+export function ReportingFlowchartDiagram() {
+  const renderConnector = (label: string) => (
+    <div className="ml-6 flex items-center gap-3 py-0.5">
+      <svg
+        width="12"
+        height="36"
+        viewBox="0 0 12 36"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0 text-[var(--text-secondary)]"
+      >
+        <line
+          x1="6"
+          y1="0"
+          x2="6"
+          y2="32"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+        <polyline
+          points="2.5,27 6,33 9.5,27"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span
+        className="text-[11.5px] text-[var(--text-secondary)] leading-snug"
+        style={{ fontFamily: "var(--font-mono)" }}
+      >
+        {label}
+      </span>
+    </div>
+  );
+
+  const renderLoopBack = (label: string) => (
+    <div className="flex items-center gap-2.5 sm:max-w-[230px]">
+      <svg
+        width="34"
+        height="28"
+        viewBox="0 0 34 28"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0 text-[var(--text-secondary)] hidden sm:block"
+      >
+        <path
+          d="M 2 22 C 26 22, 30 14, 30 14 C 30 14, 26 6, 4 6"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeDasharray="3 3"
+          fill="none"
+        />
+        <polyline
+          points="9,2.5 3.5,6 9,9.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <div
+        className="text-[11.5px] text-[var(--text-secondary)] leading-snug px-2.5 py-1.5 border border-dashed border-[var(--line-divider-dash)] bg-[var(--surface-1)]/60"
+        style={{ fontFamily: "var(--font-mono)" }}
+      >
+        <span className="text-[var(--text-primary)] font-medium">if no:</span>{" "}
+        {label}
+      </div>
+    </div>
+  );
+
+  const boxClass =
+    "w-full sm:w-[420px] shrink-0 px-4 py-3 border border-[var(--line-structure)] bg-[var(--surface-bg)] text-[13.5px] text-[var(--text-primary)] leading-snug";
+
+  return (
+    <figure
+      className="my-7 not-prose"
+      aria-label="Flowchart for building an agent report: identify your audience, understand what they care about, analyze the data, shape the story, pick supporting graphs, check whether good and bad is clear with context, and review scannability as a whole"
+    >
+      <div className="flex flex-col items-start">
+        <div className={boxClass}>
+          <div className="font-medium">Who is your audience?</div>
+        </div>
+
+        {renderConnector("I know my audience")}
+
+        <div className={boxClass}>
+          <div className="font-medium">What do they care about?</div>
+          <ul className="mt-1.5 space-y-0.5 text-[12.5px] text-[var(--text-secondary)] list-none pl-0">
+            <li>– what questions might they have</li>
+            <li>– what decisions do they make where your agent is relevant</li>
+          </ul>
+        </div>
+
+        {renderConnector("analyze the data with this in mind")}
+
+        <div className={boxClass}>
+          <div className="font-medium">
+            What did you find in the data that&apos;s interesting for them?
+          </div>
+        </div>
+
+        {renderConnector("I found a couple of things they will care about")}
+
+        <div className={boxClass}>
+          <div className="font-medium">
+            If you need to convince them about your findings, what story would
+            you bring?
+          </div>
+        </div>
+
+        {renderConnector("I have the structure of my report")}
+
+        <div className={boxClass}>
+          <div className="font-medium">
+            For each claim, find an appropriate graph to support it
+          </div>
+        </div>
+
+        {renderConnector("I have my graphs")}
+
+        <div className="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
+          <CornerBox className="w-full sm:w-[420px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
+            <div className="font-medium">
+              For each graph, is it clear to the reader whether the numbers
+              shown are good/bad?
+            </div>
+          </CornerBox>
+          {renderLoopBack("add context")}
+        </div>
+
+        {renderConnector("yes")}
+
+        <div className="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
+          <CornerBox className="w-full sm:w-[420px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
+            <div className="font-medium">
+              Review as a whole: when a reader scans this report, are take-aways
+              immediately clear?
+            </div>
+          </CornerBox>
+          {renderLoopBack(
+            "fix titles, cut noise, highlight things, etc. until clear",
+          )}
+        </div>
+      </div>
+    </figure>
+  );
+}
