@@ -36,6 +36,18 @@ import { CostPerStepDiagram } from "@/components/academy/CostPerStepDiagram";
 import { CostOptimizationLoopDiagram } from "@/components/academy/CostOptimizationLoopDiagram";
 import { CostCachingVsPruningDiagram } from "@/components/academy/CostCachingVsPruningDiagram";
 import { CostSubAgentsDiagram } from "@/components/academy/CostSubAgentsDiagram";
+import {
+  Column,
+  SideBySide,
+  ReportStructureDiagram,
+  ReportingLevelsDiagram,
+  SharedEvidenceViewsDiagram,
+  SegmentationDrilldownDiagram,
+  WeeklyReportTemplateChart,
+  ExecReportTemplateChart,
+  InternalReportTemplateChart,
+  ReportingFlowchartDiagram,
+} from "@/components/academy/ReportingDiagrams";
 import { AnnotatedLoop } from "@/components/academy/AnnotatedLoop";
 import { DatasetBlock } from "@/components/academy/DatasetBlock";
 import { EvaluatorBlock } from "@/components/academy/EvaluatorBlock";
@@ -154,6 +166,16 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     CostOptimizationLoopDiagram,
     CostCachingVsPruningDiagram,
     CostSubAgentsDiagram,
+    Column,
+    SideBySide,
+    ReportStructureDiagram,
+    ReportingLevelsDiagram,
+    SharedEvidenceViewsDiagram,
+    SegmentationDrilldownDiagram,
+    WeeklyReportTemplateChart,
+    ExecReportTemplateChart,
+    InternalReportTemplateChart,
+    ReportingFlowchartDiagram,
     AnnotatedLoop,
     DatasetBlock,
     EvaluatorBlock,
