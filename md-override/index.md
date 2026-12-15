@@ -61,12 +61,12 @@ Langfuse is built on open standards and data portability, and will not lock in y
 
 ## Made for developers, loved by agents
 
-Work in the app or from your IDE. [Halo](/docs/api-and-data-platform/features/halo), the Langfuse assistant, investigates production and takes approved actions, and `SKILL.md`, the CLI, and MCP connect coding agents to Langfuse.
+Work in the app or from your IDE. [Halo](/docs/api-and-data-platform/features/halo), the Langfuse assistant, investigates production and takes approved actions, and `SKILL.md`, MCP, and the CLI connect coding agents to Langfuse.
 
 - **[Halo](/docs/api-and-data-platform/features/halo), the Langfuse Assistant** (in-app) — automate the AI engineering loop: investigate production data, understand what happened, and turn findings into approved actions without leaving Langfuse. Debug traces, optimize spend, and build evals.
 - **[SKILL.md](https://github.com/langfuse/skills)** (coding agents) — a ready-made skill for managing prompts, traces, and evals through natural language.
+- **[Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server)** (any MCP client) — structured access for coding agents to run evals, manage prompts, and query traces, scores, and metrics.
 - **[Langfuse CLI](/docs/api-and-data-platform/features/cli)** (terminal) — full API access for agent workflows, scripts, and CI/CD.
-- **[Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server)** (IDE agents) — structured access for IDE agents to run evals, manage prompts, and query traces, scores, and metrics.
 - **[Langfuse docs MCP server](/docs/docs-mcp)** — search the Langfuse documentation directly from your AI editor.
 
 Markdown versions of any page on this site are available by appending `.md` to the URL, or by requesting it with `Accept: text/markdown`. See [llms.txt](/llms.txt) for a machine-readable index.
@@ -92,7 +92,7 @@ Langfuse is the most widely adopted open-source LLM engineering platform. Develo
 - **100+ integrations** — works with any model, framework, and stack.
 - **Built for scale** — a ClickHouse backend queries millions of traces in milliseconds.
 - **Async by default** — tracing never blocks your application, with background processing and automatic batching.
-- **Loved by agents** — CLI, MCP, and accessible docs.
+- **Loved by agents** — MCP, CLI, and accessible docs.
 - **Production-proven** — 50,000+ companies, billions of events per month, Fortune 50 deployments.
 - **Shipping velocity** — the AI space changes fast, and Langfuse ships daily.
 

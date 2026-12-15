@@ -12,7 +12,7 @@ If you have feedback or ideas for new tools, please [share them on GitHub](https
 
 <Callout type="info">
 
-If your agent can install CLI tools and run bash commands, we recommend using the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli). For [dashboard creation and maintenance](#dashboards), prefer MCP: it supports multi-query formulas, Markdown widgets, and the current widget schema through `getDashboardWidgetGuide`. This server also [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills.
+The MCP server is the recommended way to connect a coding agent to Langfuse, and it [bundles the Langfuse skills](#bundled-skills) for clients that support MCP skills. For agents without MCP support, scripts, and CI/CD, use the [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) with the [Langfuse CLI](/docs/api-and-data-platform/features/cli).
 
 </Callout>
 
@@ -446,4 +446,4 @@ The `submitFeedback` tool is also available as [`POST /api/public/feedback`](htt
 - [Prompt Management Overview](/docs/prompt-management/overview) - Learn about Langfuse prompt management
 - [Public API](/docs/api-and-data-platform/features/public-api) - REST API for programmatic access
 - [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) - Use Langfuse features from your coding agent
-- [Langfuse for Agents](/agents) - Overview of the skill, CLI, and MCP server for coding agents
+- [Langfuse for Agents](/agents) - Overview of the skill, MCP server, and CLI for coding agents
