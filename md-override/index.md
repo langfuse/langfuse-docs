@@ -29,7 +29,7 @@ Langfuse is the platform. The [Langfuse Academy](/academy) is how you, and your 
 
 One integrated platform to trace, manage prompts, evaluate, and experiment from prototype to production scale. Every component works standalone, and they excel when used together.
 
-- **[Observability](/docs/observability/overview)** — hierarchical traces capture every LLM call, tool invocation, and retrieval step. Filter by user, session, cost, latency, or custom metadata.
+- **[AI Observability](/docs/observability/overview)** — hierarchical traces capture every LLM call, tool invocation, and retrieval step. Filter by user, session, cost, latency, or custom metadata.
 - **[AI Gateway](/docs/gateway/overview)** (new) — swap the base URL and API key to route your OpenAI and Anthropic calls through Langfuse. Gateway keys show cost per user and key, and every call is traced automatically.
 - **[Evaluation](/docs/evaluation/overview)** — LLM-as-a-judge, heuristic functions, or human review. Run evaluators on production data or during experiments.
 - **[Prompt management](/docs/prompt-management/overview)** — separate prompts from code with one-click deployments and rollbacks.

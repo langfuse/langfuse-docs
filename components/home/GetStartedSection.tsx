@@ -182,7 +182,7 @@ function NeedHelpFooter() {
 }
 
 const QUICKSTART_LINKS = [
-  { label: "Observability", href: "/docs/observability/get-started" },
+  { label: "AI Observability", href: "/docs/observability/get-started" },
   { label: "Prompt Management", href: "/docs/prompt-management/get-started" },
   {
     label: "Evals",
