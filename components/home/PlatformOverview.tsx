@@ -226,8 +226,8 @@ function GatewayNode({ className }: { className?: string }) {
         </div>
         <Title>AI Gateway</Title>
         <Detail>
-          Gateway keys, model access, and cost per user for OpenAI and Anthropic
-          calls, all traced automatically. Or bring your own gateway.
+          Gateway keys, model access, budgets, and cost per user across your
+          model providers, all traced automatically. Or bring your own gateway.
         </Detail>
       </CornerBox>
     </NextLink>
