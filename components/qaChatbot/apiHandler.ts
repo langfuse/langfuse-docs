@@ -21,7 +21,7 @@ import { parseChatRequest, type ChatRequest } from "./chatRequest";
 const MAX_OUTPUT_TOKENS = 16_000;
 
 // Overrides the managed prompt's `model` config key.
-const QA_CHATBOT_MODEL = "gpt-6.2-sol";
+const QA_CHATBOT_MODEL = "gpt-6.1-terra";
 
 // Read-only documentation tools. The MCP server's `submitFeedback` tool posts
 // to Slack and must not be reachable from this public endpoint.
