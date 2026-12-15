@@ -115,6 +115,19 @@ Instrument today and move cleanly into Mumbai when Langfuse Cloud India opens.
 - **[Portable data and exports](/docs/api-and-data-platform/features/export-to-blob-storage):** Move prompts and datasets with the Public API and SDKs, and schedule Parquet or JSON exports to your own S3, GCS, or Azure bucket.
 - **[Set up with your coding agent](/docs/api-and-data-platform/features/agent-skill):** Install the Langfuse Agent Skill so Claude Code, Cursor, or Codex instruments tracing, evals, and prompts following best practices.
 
+## Works with the stack you already use
+
+Trace the models, frameworks, and tools that teams in India build with, including Sarvam AI, Composio, and Smallest AI.
+
+- [OpenAI](/integrations/model-providers/openai-py)
+- [LangChain](/integrations/frameworks/langchain)
+- [Vercel AI SDK](/integrations/frameworks/vercel-ai-sdk)
+- [Sarvam AI](/integrations/model-providers/sarvam)
+- [Composio](/integrations/other/composio)
+- [Smallest AI](/integrations/model-providers/smallest-ai)
+
+Need another integration? [Browse all 80+ integrations →](/integrations)
+
 ## Talk to our India team [#talk-to-india-team]
 
 Planning for Indian data residency, running an enterprise security review, or deploying self-hosted Langfuse in AWS Mumbai ahead of the early 2027 cloud launch? Connect directly with our team using the contact form on `/india` or at [/talk-to-us](/talk-to-us?utm_source=india-landing&utm_campaign=india-cloud).
