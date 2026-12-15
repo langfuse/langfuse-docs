@@ -1,7 +1,7 @@
 ---
 date: 2026-12-09
-title: More flexible dashboards, built agentically
-description: Track cost per trace, error rate, and custom formulas over time, and ask Halo or your MCP agent to build and maintain dashboards.
+title: More powerful dashboards
+description: Combine cost, quality, and performance metrics—and ask Halo or your coding agent to build and maintain the dashboard.
 author: Nikita Kabardin
 ---
 
@@ -10,22 +10,28 @@ import { Book, Bot, Sparkles } from "lucide-react";
 
 <ChangelogHeader />
 
-You can now calculate metrics like cost per trace and error rate over time in custom dashboards, and have [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) build and maintain them for you.
+You can now combine model spend with your own resolution scores in Langfuse dashboards. Track what it costs your support agent to solve a customer's problem, then compare that across releases alongside response time and tool-call error rate.
 
-- **Track unit economics, rates, and net counts with formulas:** Combine up to five filtered queries per widget with `+`, `-`, `*`, and `/`, evaluated per time bucket, and hide input queries to plot only the result:
-  - **Cost per trace over time:** divide total cost (`sum(totalCost)`) by distinct traces (`uniq(traceId)`).
-  - **Error rate and successful observations:** divide observations with `level:ERROR` by all observations, or subtract them (`A - B`) for successful volume.
-  - **Cost per user or session:** divide total cost by distinct users (`uniq(uniqueUserIds)`) or sessions (`uniq(uniqueSessionIds)`), or divide total tokens (`sum(totalTokens)`) by observation count for tokens per observation.
-  - **Score pass rate:** average a boolean score's 0/1 value directly for its true rate, or divide passing numeric or categorical scores by total scores in a formula.
-- **Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) to build or update dashboards:** Describe what you want in Halo or directly inside **New dashboard** and **Add widget**, such as a seven-day production view of cost per trace, error rate, and p95 latency. Halo inspects your project's fields, drafts the charts and Markdown notes, and waits for your approval before saving.
-- **Author and maintain dashboards through [MCP](/docs/api-and-data-platform/features/mcp-server#dashboards):** Connect Cursor, Claude Code, or another MCP client to read `getDashboardWidgetGuide`, save and place multi-query and Markdown widgets, and update filters or per-value series as your observation names or metadata evolve.
-- **Add Markdown context and customize curated dashboards:** Add Markdown widgets for section headings and metric definitions, start from chart templates, or clone any Langfuse-managed dashboard (including Home) to make it your own.
+- **Measure cost per resolution.** Divide all support-agent model spend by resolved tickets. If you record one final resolution score per ticket, count the passing scores as your denominator. Include spend on unsuccessful attempts: a cheaper model can still cost more per resolution.
+- **Compare releases.** Watch cost per resolution, resolution rate, and p95 response time together when you change a model or prompt. Check whether a reduction in spend comes with more failures or slower answers.
+- **Follow new workflows.** Add a filtered series when your agent starts handling a new task, and compare its cost and errors with existing workflows.
 
-<Frame fullWidth>
-  ![Widget editor showing queries for all observations and errors, and an A - B formula for successful observations, using synthetic data.](/images/changelog/2026-12-09-dashboards-editor.png)
-</Frame>
+<Video
+  src="https://static.langfuse.com/changelog-videos/2026-12-10-dashboards.mp4"
+  aspectRatio={16 / 9}
+  title="Build and update a dashboard with Halo"
+  description="An illustrated demo using synthetic data: ask Halo how a legal assistant performed, build a dashboard with cost per answer, failures and latency, then add a series for a new workflow."
+/>
 
-Open [Dashboards](https://cloud.langfuse.com/project/~/dashboards), or start from a curated dashboard such as Cost or Usage. [Custom dashboards](/docs/metrics/features/custom-dashboards) covers formulas and how to compare fields that cannot be a breakdown.
+Ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) to build it in plain English:
+
+> Build a dashboard for my support agent over the last seven days. Show total model spend, cost per resolved ticket, resolution rate, p95 response time, and tool-call error rate. Check how we record resolution outcomes and explain each metric in a note.
+
+Halo inspects your project's fields and drafts the charts for your approval. As your application changes, ask it to update the same dashboard: "We launched a returns workflow on Tuesday. Add its cost and error rate."
+
+Each chart can combine independently filtered queries and calculate formulas over time. You can edit the charts yourself, add Markdown notes, start from a template, or ask your coding agent to build and maintain dashboards through [MCP](/docs/api-and-data-platform/features/mcp-server#dashboards).
+
+Open [Dashboards](https://cloud.langfuse.com/project/~/dashboards) to get started, or explore the [formula examples](/docs/metrics/features/custom-dashboards#example-widgets).
 
 <Cards num={3}>
   <Card

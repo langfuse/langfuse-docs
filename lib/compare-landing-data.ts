@@ -29,7 +29,7 @@ const vendors = [
     body: "LangChain's own suite vs. an open platform you control. Compare eval workflows, data ownership, and the full bill.",
     chips: [
       chip("$39 / seat / month", 6, 22),
-      chip("14-day retention", 50, 58, { faint: true }),
+      chip("180-day retention cap", 50, 58, { dot: R }),
       chip("SmithDB, closed, 2026", 8, 94),
       chip("self-host: Enterprise only", 46, 130, { dot: R }),
       chip("Langfuse Core $29, unlimited users", 10, 168, {
@@ -131,6 +131,10 @@ The comparisons below show how Langfuse differs from LangSmith, Braintrust, Ariz
         {
           linkLabel: "Langfuse vs. LiteLLM Lens",
           link: "/compare/litellm-lens",
+        },
+        {
+          linkLabel: "Langfuse vs. Amazon CloudWatch Omni",
+          link: "/compare/cloudwatch-omni",
         },
       ],
     },

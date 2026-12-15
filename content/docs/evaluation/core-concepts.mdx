@@ -1,239 +1,142 @@
 ---
 title: Concepts
 seoTitle: LLM Evaluation Concepts
-description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Datasets, and Experiments.
+description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Targets, Production Traffic, and Experiments.
 ---
 
-# Core Concepts
+# Core concepts
 
-This page digs into the different concepts of evaluations, and what's available in Langfuse.
+This page explains how evaluation works in Langfuse: [scores](#scores), [evaluation methods](#evaluation-methods), [evaluation targets](#evaluation-targets), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
 
 If you are still deciding _what_ to measure, [Choosing what to evaluate in the Langfuse Academy](/academy/evaluate/choosing-what-to-evaluate) works through how to turn observed failures into a small set of metrics, and [Writing good evaluators](/academy/evaluate/writing-evaluators) covers how to make those checks trustworthy.
 
-Ready to start?
+## The evaluation loop [#the-evaluation-loop]
 
-- [Score live production traces](/docs/evaluation/get-started/online) with an evaluator and a rule
-- [Create a dataset](/docs/evaluation/experiments/datasets) to measure your LLM application's performance consistently
-- [Run an experiment](/docs/evaluation/core-concepts#experiments) to get an overview of how your application is doing
-- [Set up LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) to evaluate your live traces
-- [Use a decision model](/docs/evaluation/evaluation-methods/decision-models) for typed verdicts
-- [Create a code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks
+LLM applications improve through a continuous [loop of testing and monitoring](/academy/ai-engineering-loop):
 
-## The Evaluation Loop
-
-LLM applications often have a constant [loop of testing and monitoring](/academy/ai-engineering-loop).
-
-**[Offline evaluation](/academy/evaluate)** lets you test your application against a fixed dataset before you deploy. You run your new prompt or model against test cases, review the [scores](#scores), iterate until the results look good, then deploy your changes. In Langfuse, you can do that by running [Experiments](/docs/evaluation/core-concepts#experiments).
-
-**[Online evaluation](/academy/monitoring)** scores live traces to catch issues in real traffic. When you find edge cases your dataset didn't cover, you add them back to your dataset so future experiments will catch them.
+- **[Evaluating experiments](/academy/evaluate)** (also called _offline evaluation_) tests your application against a fixed [dataset](/docs/evaluation/experiments/datasets) before you deploy. You run a change across test cases, inspect the [scores](#scores), and iterate until it is ready to ship.
+- **[Evaluating production traffic](/academy/monitoring)** (also called _online evaluation_) scores real requests in production. When live traffic surfaces failure modes your dataset missed, you add those examples to your dataset so future experiments catch them.
 
 <LoopDiagram />
 
-> **Here's an example workflow** for building a customer support chatbot
->
-> 1. You update your prompt to make responses less formal.
-> 2. Before deploying, you run an **experiment**: test the new prompt against your dataset of customer questions **(offline evaluation)**.
-> 3. You review the scores and outputs. The tone improved, but responses are longer and some miss important links.
-> 4. You refine the prompt and run the experiment again.
-> 5. The results look good now. You deploy the new prompt to production.
-> 6. You monitor with **online evaluation** to catch any new edge cases.
-> 7. You notice that a customer asked a question in French, but the bot responded in English.
-> 8. You add this French query to your dataset so future experiments will catch this issue.
-> 9. You update your prompt to support French responses and run another experiment.
->
-> Over time, your dataset grows from a couple of examples to a diverse, representative set of real-world test cases.
-
 ## Scores [#scores]
 
-[Scores](/docs/evaluation/scores/overview) are Langfuse's universal data object for storing evaluation results. Any time you want to assign a quality judgment to an LLM output, whether by a human annotation, an LLM judge, a programmatic check, or end-user feedback, the result is stored as a score.
+[Scores](/docs/evaluation/scores/overview) are Langfuse's universal data object for storing evaluation results, whether from a human reviewer, an LLM judge, a deterministic check, or end-user feedback.
 
-Scores can be attached to traces, observations, sessions, or dataset runs. Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGORICAL`, `BOOLEAN`, or `TEXT`). Learn more about [score types](/docs/evaluation/scores/overview#score-types), [how to create scores](/docs/evaluation/scores/overview#how-to-create-scores), and [score analytics](/docs/evaluation/scores/score-analytics) on the dedicated [Scores](/docs/evaluation/scores/overview) page.
+Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGORICAL`, `BOOLEAN`, or `TEXT`), and attaches to a trace, observation, session, or dataset run. See [score types](/docs/evaluation/scores/overview#score-types), [how to create scores](/docs/evaluation/scores/overview#how-to-create-scores), and [score analytics](/docs/evaluation/scores/score-analytics).
 
-## Evaluation Methods [#evaluation-methods]
+## Evaluation methods [#evaluation-methods]
 
-Evaluation methods are the functions that score traces, observations, sessions, or dataset runs. You can use a variety of evaluation methods to add [scores](#scores).
+Evaluation methods produce [scores](#scores) automatically with a managed evaluator in Langfuse, manually in the UI, or programmatically from your own code:
 
-| Method                                                                          | What                                                                                | Use when                                                                  |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)            | Use an LLM to evaluate outputs based on custom criteria                             | Subjective assessments at scale (tone, accuracy, helpfulness)             |
-| [Decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) | Ask typed questions and get structured answers                                      | Typed verdicts at volume (classification, rubric levels, yes/no flags)    |
-| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)          | Run custom Python or TypeScript logic to score observations, traces, or experiments | Deterministic checks, structured output validation, custom business rules |
-| [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)              | Manually add scores to traces directly in the Langfuse UI                           | Quick quality spot checks, reviewing individual traces                    |
-| [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues)      | Structured human review workflows with customizable queues                          | Building ground truth, systematic labeling, team collaboration            |
-| [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)        | Programmatically add scores using the Langfuse API or SDK                           | Custom evaluation pipelines, deterministic checks, automated workflows    |
-
-When setting up new evaluation methods, you can use [Score Analytics](/docs/evaluation/scores/score-analytics) to analyze or sense-check the scores you produce.
+| Method                                                                           | What it does                                                | Use when                                                                 |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)             | Prompts an LLM to score outputs and explain its reasoning   | Subjective assessments at scale (tone, faithfulness, helpfulness)        |
+| [Decision-model evaluators](/docs/evaluation/evaluation-methods/decision-models) | Asks typed questions and writes structured verdicts         | High-volume classification, rubric levels, or yes/no flags               |
+| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)           | Runs Python or TypeScript logic inside Langfuse             | Deterministic checks, schema validation, custom business rules           |
+| [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues)       | Routes batches of items to reviewers with a shared schema   | Building ground truth, systematic labeling, calibration                  |
+| [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)               | Lets reviewers add scores directly on an item or experiment | Spot checks while inspecting individual traces or runs                   |
+| [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)         | Ingests scores computed in your application or pipeline     | End-user feedback, inline guardrails, external or custom eval frameworks |
 
 ## Evaluation targets [#evaluation-targets]
 
-<EvaluationTargetsTree />
+Langfuse has two evaluation targets: **[production traffic](#evaluating-production-traffic)** and **[experiments](#experiments)**. For both targets, you choose which **scope** to evaluate: a **trace** or an **observation**.
 
-An evaluator scores live production data, or an experiment that runs your application on a [dataset](/docs/evaluation/experiments/datasets) before you ship a change. For either, the scope decides what one score covers:
+| Scope           | [Production traffic](#evaluating-production-traffic)                          | [Experiments](#experiments)                                                             |
+| --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Trace**       | Score a whole request or agent run in live traffic                            | Score the end-to-end run for each [dataset](/docs/evaluation/experiments/datasets) item |
+| **Observation** | Score one step (LLM call, retrieval, or tool call) in live or historical data | Score an individual step within an experiment run                                       |
 
-- **Trace** scores a whole trace, using its [trace messages](/docs/observability/features/messages).
-- **Observation** scores one operation, such as an LLM call or a retrieval, using its input, output, metadata, and tool calls.
+Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) read the trace's [messages](/docs/observability/features/messages) at trace scope, or one observation's input, output, metadata, and tool calls at observation scope. You pick the scope when testing an evaluator, and any [rule](#evaluators-and-rules) attached to it uses that scope.
 
-Most teams run experiments while developing and score live data in production. Choose **Observations** or **Traces** when you test the evaluator. The rule you attach uses the same scope.
+## Evaluators and rules [#evaluators-and-rules]
 
-## Online evaluation [#online-evaluation]
+Managed evaluators use the same evaluator-and-rule model for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model:
 
-For online evaluation, create a rule to match incoming production observations or traces. The rule triggers its attached evaluators, which score the matching data. This helps you catch issues in real traffic.
+| Concept       | Role                                                                                                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. Runs automatically via rules or on demand via [batch evaluation](#batch-evaluation). |
+| **Rule**      | Filters and sampling rate that match incoming observations or traces and trigger one or more evaluators.                                                                                              |
 
-Follow [Evaluate Production Traffic](/docs/evaluation/get-started/online) to create an evaluator and attach a rule in the UI.
+How rules target each workflow:
 
-### Evaluators and rules [#evaluators-and-rules]
+- **Production traffic:** Filter incoming observations or traces (for example by observation type, name, environment, tags, or metadata) and set a sampling rate to control volume and cost.
+- **Experiments:** Filter incoming observations from experiment runs (for example by dataset, experiment name, or an experiment item's root observation). Selecting managed evaluators on a dataset or experiment creates an observation rule scoped to that dataset at 100% sampling so new runs are scored automatically.
 
-Evaluators define how Langfuse scores data. Rules define which incoming observations or traces Langfuse scores.
+One rule can trigger multiple evaluators, and one evaluator can be reused across rules for both production traffic and experiments. When data shapes differ between rules, override the evaluator's default variable mapping on that rule assignment.
 
-<table>
-  <thead>
-    <tr>
-      <th>What</th>
-      <th>Used for</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Evaluator</td>
-      <td>
-        <ul>
-          <li>
-            [Batch evaluation](#batch-evaluation): score selected historical observations.
-          </li>
-          <li>
-            [Online evaluation](#online-evaluation): attach it to a rule to score incoming production observations or traces.
-          </li>
-          <li>
-            [Prompt experiments](/docs/evaluation/experiments/experiments-via-ui): score experiment runs.
-          </li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td>Rule</td>
-      <td>You want to select incoming observations or traces using filters and a sampling rate, then trigger one or more evaluators on them.</td>
-    </tr>
-  </tbody>
-</table>
+## Evaluating production traffic [#evaluating-production-traffic]
 
-You can reuse an evaluator across rules. For LLM-as-a-Judge, Langfuse validates the evaluator's default variable mapping against the data that matches the rule. Override the mapping for a specific evaluator-rule assignment when the data has a different shape.
+<span id="online-evaluation" />
 
-### Run an evaluator on historical observations [#backfill-evaluator-scores]
+To evaluate production traffic continuously, attach managed evaluators to a [rule](#evaluators-and-rules) that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI. You can also score live traffic manually in the UI, route items to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), or push [scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
-When you save an evaluator, enable **Also run on past observations** to score existing observations that match the rule. Choose a preset or custom range of up to six months and evaluate up to 25,000 observations. Check the estimated LLM cost before starting the evaluation.
+### Batch evaluation [#batch-evaluation]
 
-For a one-off evaluation of observations selected from the traces table, use [batch evaluation](#batch-evaluation) instead.
+<span id="backfill-evaluator-scores" />
 
-### Monitor evaluator results [#monitor-evaluator-results]
+Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
 
-Use [custom dashboards](/docs/metrics/features/custom-dashboards) to track scores and application performance over time. To get notified when an evaluator's score or cost crosses a threshold, open the evaluator and click **Add alert**.
-
-You can create these prefilled alerts:
-
-- **Score threshold:** Numeric and Boolean outputs use the average score over one day by default. Categorical outputs use the score count over one day. For code evaluators, Langfuse uses the first declared numeric, Boolean, or categorical score output. The shortcut is unavailable when the first output is a text score.
-- **Cost threshold:** Available for individual LLM-as-a-Judge evaluators. On the **Evaluators** page, click **Add alert** to create an alert for the combined cost of all evaluators.
-
-Langfuse prefills the metric, evaluator filters, and tags and excludes evaluator test runs. Review the threshold, time window, notifications, and other settings before saving.
-
-The **Add alert** menu also lists alerts connected to the evaluator with their current severity, trigger condition, and last-fired time. It shows up to 20 alerts. Select an alert to open it, or click **See all alerts** to open the alerts table filtered to that evaluator. See the [alerts guide](/docs/observability/features/alerts#alert-setup) for the full setup flow.
-
-## Batch evaluation [#batch-evaluation]
-
-Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data.
-
-To use an LLM-as-a-Judge evaluator for batch evaluation, enable the [Langfuse v4 preview](/docs/v4) toggle for the evaluator. To use the same evaluator on newly ingested data in real time, upgrade to Python SDK ≥ 4.7.0 or JS/TS SDK ≥ 5.4.0. If you ingest directly via OTEL, [set `x-langfuse-ingestion-version: 4` on your OTEL span exporter](/integrations/native/opentelemetry#real-time-ingestion).
-
-1. Open the Traces table.
-2. Filter to the timeframe and trace criteria you want to evaluate.
+1. Open the Tracing table.
+2. Filter to the timeframe and observation criteria you want to evaluate.
 3. Select the matching rows.
-4. Click Actions → Evaluate.
-5. Choose an evaluator and run it on the selected traces.
+4. Click **Actions → Evaluate**.
+5. Choose an evaluator and run it on the selected observations.
 
 <Frame fullWidth>
   ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
 </Frame>
 
-The resulting scores are attached to the matching observations in each selected trace.
+The resulting scores are attached to the selected observations.
 
-## Experiments [#experiments]
+## Evaluating experiments [#experiments]
 
-An experiment runs your application against a dataset and evaluates the outputs. This is how you test changes before deploying to production.
+<span id="evaluating-experiments" />
+
+An experiment runs your application against a [dataset](/docs/evaluation/experiments/datasets) and evaluates the outputs. This is how you test changes before deploying to production. Follow [Evaluate Experiments](/docs/evaluation/get-started/evaluate-experiments) to run your first experiment.
 
 ### Definitions
 
-Before diving into experiments, it's helpful to understand the building blocks in Langfuse: datasets, dataset items, tasks, scores, and experiments.
+Before diving into experiments, it helps to understand the building blocks in Langfuse:
 
-| Object                | Definition                                                                                                                                                                                                                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dataset**           | A collection of test cases (dataset items). You can run experiments on a dataset.                                                                                                                                                                                                                                                                        |
-| **Dataset item**      | One item in a dataset. Each dataset item contains an input (the scenario to test) and optionally an expected output.                                                                                                                                                                                                                                     |
-| **Task**              | The application code that you want to test in an experiment. This will be performed on each dataset item, and you will score the output.                                                                                                                                                                                                                 |
-| **Evaluation Method** | A function that scores experiment results. In the context of a Langfuse experiment, this can be a [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators), a score ingested from your own code via [API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk), or [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge). |
-| **Score**             | The output of an evaluation. See [Scores](#scores) for the available data types and details.                                                                                                                                                                                                                                                             |
-| **Experiment Run**    | A single execution of your task against all items in a dataset, producing outputs (and scores).                                                                                                                                                                                                                                                          |
+| Object                | Definition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dataset**           | A collection of test cases (dataset items). You can run experiments on a dataset.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Dataset item**      | One item in a dataset. Each dataset item contains an `input` (the scenario to test) and optionally an `expectedOutput`.                                                                                                                                                                                                                                                                                                                                                                        |
+| **Task**              | The application code or prompt that you want to test in an experiment. It runs on each dataset item to produce an output.                                                                                                                                                                                                                                                                                                                                                                      |
+| **Evaluation method** | A function that scores experiment results: a managed evaluator attached via a [rule](#evaluators-and-rules) ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision model](/docs/evaluation/evaluation-methods/decision-models), or [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators)), or a check run in your own code via [SDK](/docs/evaluation/experiments/experiments-via-sdk) or [API](/docs/evaluation/evaluation-methods/scores-via-sdk). |
+| **Score**             | The output of an evaluation. See [Scores](#scores) for the available data types and details.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Experiment run**    | A single execution of your task against all items in a dataset, producing traced outputs and scores.                                                                                                                                                                                                                                                                                                                                                                                           |
 
 See the [experiments data model](/docs/evaluation/experiments/data-model) for these objects.
 
 ### How these work together
 
-This is what happens conceptually:
+When you run an experiment on a **dataset**, each **dataset item** is passed to the **task** you defined (for example, an LLM call, agent workflow, or prompt in your application). The task produces an output for each dataset item. This execution is an **experiment run**, and the resulting collection of outputs linked to dataset items are the **experiment results**.
 
-When you run an experiment on a given **dataset**, each of the **dataset items** will be passed to the **task function** you defined. The task function is generally an LLM call that happens in your application, that you want to test. The task function produces an output for each dataset item. This process is called an **experiment run**. The resulting collection of outputs linked to the dataset items are the **experiment results**.
-
-Often, you want to score these experiment results. You can use various [evaluation methods](#evaluation-methods) that take in the dataset item and the output produced by the task function, and produce a score based on criteria you define. Based on these scores, you can then get a complete picture of how your application performs across all test cases.
+To score these experiment results, [evaluation methods](#evaluation-methods) take in the dataset item and the output produced by the task, and produce [scores](#scores) based on criteria you define, either in your experiment runner via the SDK or automatically in Langfuse via [evaluators and rules](#evaluators-and-rules). Together, those scores show how your application performs across all test cases.
 
 <Frame fullWidth>
   ![Experiments flow](/images/docs/evaluation/experiments-flow.jpg)
 </Frame>
 
-You can compare experiment runs to see if a new prompt version improves scores, or identify specific inputs where your application struggles. Based on these experiment results, you can decide whether the change is ready to be deployed to production.
+You can [compare experiment runs](/docs/evaluation/experiments/compare-experiments) to see whether a new prompt or application version improves scores, or identify specific inputs where your application struggles, before deploying to production. See the [experiments data model](/docs/evaluation/experiments/data-model) for how these objects link together under the hood.
 
-You can find more details on how these objects link together under the hood on the [data model page](/docs/evaluation/experiments/data-model).
+### Ways to run experiments [#ways-to-run-experiments]
 
-### Ways to run experiments
+| Path                                                                                        | Execution      | Data source                    | Use when                                                                                                                        |
+| ------------------------------------------------------------------------------------------- | -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk)                     | Local or CI/CD | Langfuse dataset or local data | Testing full application or agent code in Python or JS/TS, including [CI gates](/docs/evaluation/experiments/experiments-ci-cd) |
+| [Experiments via OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry) | Local or CI/CD | Langfuse dataset or local data | Grouping OpenTelemetry spans into experiments from other languages or custom pipelines                                          |
+| [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui)                       | Langfuse       | Langfuse dataset               | Iterating on [Prompt Management](/docs/prompt-management/overview) prompts and models without code                              |
 
-You can **run experiments programmatically using the Langfuse SDK**. This gives you full control over the task, evaluation logic, and more. [Learn more about running experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk).
+## Monitor evaluator results [#monitor-evaluator-results]
 
-You can **run experiments directly from the Langfuse interface** by selecting a dataset and prompt version. This is useful for quick iterations on prompts without writing code. [Learn more about running experiments via UI](/docs/evaluation/experiments/experiments-via-ui).
+Across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), track scores over time in [Score Analytics](/docs/evaluation/scores/score-analytics) or [custom dashboards](/docs/metrics/features/custom-dashboards), and compare runs in [Compare experiments](/docs/evaluation/experiments/compare-experiments).
 
-If you already emit traces through OpenTelemetry and are not using the Python or JS/TS SDK, **attach experiment attributes to those spans** so Langfuse groups them as an experiment run. [Learn more about experiments via OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry).
+To get notified when scores or evaluator spend cross a threshold, open an evaluator and click **Add alert** (or click **Add alert** on the **Evaluators** page to watch combined evaluator spend):
 
-<div className="my-6">
-  <div className="grid grid-cols-3 gap-2">
-    {/* Header row */}
-    <div></div>
-    <div className="text-center font-medium p-3 bg-gray-50 dark:bg-gray-800 rounded border dark:border-gray-700">
-      **Langfuse Execution**
-    </div>
-    <div className="text-center font-medium p-3 bg-gray-50 dark:bg-gray-800 rounded border dark:border-gray-700">
-      **Local/CI Execution**
-    </div>
+- **Score threshold:** Defaults to the 1-day average for numeric and boolean outputs, or 1-day count for categorical outputs (for code evaluators, uses the first non-text score output).
+- **Cost threshold:** Tracks spend for an individual LLM-as-a-Judge evaluator or across all evaluators.
 
-    {/* Langfuse Data row */}
-    <div className="font-medium p-3 bg-gray-50 dark:bg-gray-800 rounded border dark:border-gray-700 text-center">
-      **Langfuse Dataset**
-    </div>
-    <div className="p-3 border dark:border-gray-700 rounded text-center bg-green-50 dark:bg-green-900/30">
-      [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui)
-    </div>
-    <div className="p-3 border dark:border-gray-700 rounded text-center bg-blue-50 dark:bg-blue-900/30">
-      [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk) or
-      [OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry)
-    </div>
-
-    {/* Local Data row */}
-    <div className="font-medium p-3 bg-gray-50 dark:bg-gray-800 rounded border dark:border-gray-700 text-center">
-      **Local Dataset**
-    </div>
-    <div className="p-3 border dark:border-gray-700 rounded text-center bg-red-50 dark:bg-red-900/30">
-      Not supported
-    </div>
-    <div className="p-3 border dark:border-gray-700 rounded text-center bg-blue-50 dark:bg-blue-900/30">
-      [Experiments via SDK](/docs/evaluation/experiments/experiments-via-sdk) or
-      [OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry)
-    </div>
-
-  </div>
-</div>
-
-_While it's optional, we recommend managing the underlying [Datasets](/docs/evaluation/experiments/datasets) in Langfuse as it allows for [1] In-UI comparison tables of different experiments on the same data and [2] Iteratively improve dataset based on production/staging traces._
+Evaluator test runs are excluded automatically. See [Alerts](/docs/observability/features/alerts#alert-setup) for notification channels and configuration.

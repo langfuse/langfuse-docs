@@ -44,3 +44,16 @@ test("appends the distinct_id to bare ratings only when present", () => {
     /PostHog/,
   );
 });
+
+test("keeps Slack markup in a bare rating literal", () => {
+  const { text } = buildDocsWebsiteFeedbackMessage({
+    page: "/docs<!channel><https://example.com|Open>&",
+    rating: "positive",
+  });
+
+  assert.doesNotMatch(text, /[<>]/);
+  assert.match(
+    text,
+    /\/docs&lt;!channel&gt;&lt;https:\/\/example\.com\|Open&gt;&amp; /,
+  );
+});

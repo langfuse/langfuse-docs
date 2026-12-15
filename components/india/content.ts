@@ -174,12 +174,12 @@ export const indiaCapabilityColumns = [
       {
         title: "Offline experiments and CI gates",
         body: "Build datasets from production traces, compare prompt and model variants against baselines, and block regressions in CI.",
-        href: "/docs/evaluation/get-started/offline",
+        href: "/docs/evaluation/get-started/evaluate-experiments",
       },
       {
         title: "Online LLM-as-a-Judge & code evals",
         body: "Score production traffic continuously with managed evaluators, custom Python or TypeScript evaluators, and threshold alerts.",
-        href: "/docs/evaluation/get-started/online",
+        href: "/docs/evaluation/get-started/evaluate-production-traffic",
       },
       {
         title: "Prompt and skill management",

@@ -147,12 +147,12 @@ export const financialServicesEvalColumns = [
       {
         title: "Offline evaluation",
         body: "Golden datasets built from production traces, versioned experiments with baseline comparison, and a release gate that fails the pull request on regression.",
-        href: "/docs/evaluation/get-started/offline",
+        href: "/docs/evaluation/get-started/evaluate-experiments",
       },
       {
         title: "Online evaluation",
         body: "Deterministic sampling of live traffic, LLM-as-judge and code evaluators, and threshold alerts to Slack, webhooks, or GitHub Actions when quality drifts.",
-        href: "/docs/evaluation/get-started/online",
+        href: "/docs/evaluation/get-started/evaluate-production-traffic",
       },
       {
         title: "Human review",

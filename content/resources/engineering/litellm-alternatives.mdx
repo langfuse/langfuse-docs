@@ -13,18 +13,18 @@ The LiteLLM proxy is the most common self-hosted LLM gateway: one OpenAI-format 
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** If you use LiteLLM mainly to hand out keys, cap spend, and log usage for developers and services, the open source [Langfuse AI Gateway](/docs/gateway/overview) replaces it and adds a full trace of every call. Clients on the OpenAI or Anthropic SDKs and coding agents move by changing the base URL, key, and model ID. If you depend on LiteLLM translating one format to every provider, or on its fallbacks and load balancing, look at Portkey or Bifrost, or keep LiteLLM and [trace it with Langfuse](/integrations/gateways/litellm).
+**TL;DR:** If you use LiteLLM for keys, budgets, load balancing, fallbacks, and usage tracking for developers and services, the open source [Langfuse AI Gateway](/docs/gateway/overview) replaces it and adds a full trace of every call. Clients on the OpenAI or Anthropic SDKs and coding agents move by changing the base URL, key, and model ID. If you depend on LiteLLM translating one API format to every provider, or on response caching, look at Portkey or Bifrost, or keep LiteLLM and [trace it with Langfuse](/integrations/gateways/litellm).
 
 ## What you use LiteLLM for decides the alternative [#by-use-case]
 
-| You use LiteLLM for                                       | Alternatives                                                          |
-| --------------------------------------------------------- | --------------------------------------------------------------------- |
-| Keys, budgets, and usage per developer and team           | Langfuse AI Gateway, Portkey, Bifrost                                 |
-| Routing coding agents (Claude Code, Codex)                | Langfuse AI Gateway, which serves their native APIs                   |
-| One OpenAI-format API for every provider                  | Portkey, Bifrost, OpenRouter (hosted), Helicone AI Gateway            |
-| Fallbacks, retries, and load balancing                    | Portkey, Bifrost, OpenRouter (hosted), Cloudflare AI Gateway (hosted) |
-| LLM routing inside an existing API gateway                | Kong AI Gateway, Envoy AI Gateway, Apache APISIX                      |
-| The Python SDK (`litellm.completion`) in application code | Provider SDKs, or keep the LiteLLM SDK                                |
+| You use LiteLLM for                                       | Alternatives                                                                                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keys, budgets, and usage per developer and team           | Langfuse AI Gateway, Portkey, Bifrost                                                                                                                |
+| Routing coding agents (Claude Code, Codex)                | Langfuse AI Gateway, which serves their native APIs                                                                                                  |
+| One OpenAI-format API for every provider                  | Portkey, Bifrost, OpenRouter (hosted), Helicone AI Gateway                                                                                           |
+| Fallbacks, retries, and load balancing                    | Langfuse AI Gateway ([virtual models](/docs/gateway/features/virtual-models)), Portkey, Bifrost, OpenRouter (hosted), Cloudflare AI Gateway (hosted) |
+| LLM routing inside an existing API gateway                | Kong AI Gateway, Envoy AI Gateway, Apache APISIX                                                                                                     |
+| The Python SDK (`litellm.completion`) in application code | Provider SDKs, or keep the LiteLLM SDK                                                                                                               |
 
 For licenses and paid tiers of each, see [open source LLM gateways compared](/resources/engineering/open-source-llm-gateways).
 
@@ -40,7 +40,7 @@ For licenses and paid tiers of each, see [open source LLM gateways compared](/re
 | Budgets                     | Per key, user, and team                                                | [Per key, user, group, and organization](/docs/gateway/features/budgets)                                                          |
 | Model access                | Per key and team                                                       | [Access policies](/docs/gateway/features/models#model-access-policies) and per-key patterns                                       |
 | Guardrails                  | Custom and Presidio; several providers need Enterprise                 | [Block, redact, or log](/docs/gateway/features/guardrails) PII, secrets, prompt injection, and custom patterns                    |
-| Retries, fallbacks, caching | Yes                                                                    | No, fallbacks are on the roadmap                                                                                                  |
+| Routing, fallbacks, caching | Retries, fallbacks, load balancing, caching                            | [Weighted load balancing and ordered fallbacks](/docs/gateway/features/virtual-models) via virtual models; no response caching    |
 | Observability               | Logging callbacks to external tools, including Langfuse                | Every call is a Langfuse trace, with evaluations and dashboards in the same product                                               |
 
 LiteLLM details are from its repository and docs, checked December 2026.
@@ -82,20 +82,22 @@ export ANTHROPIC_API_KEY="$LANGFUSE_GATEWAY_KEY"
 
 Coding agents have their own variables, see the guides for [Claude Code](/integrations/developer-tools/claude-code-gateway) and [Codex](/integrations/developer-tools/codex-gateway).
 
-[Model IDs](/docs/gateway/features/models#model-ids) have the form `<connection>:<model>`, so a LiteLLM alias such as `gpt-team-a` becomes, for example, `openai-prod:<model>`.
+[Model IDs](/docs/gateway/features/models#model-ids) have the form `<connection>:<model>`, so a LiteLLM alias such as `gpt-team-a` becomes, for example, `openai-prod:<model>`, or `route:<slug>` if you replace a LiteLLM router group with a [virtual model](/docs/gateway/features/virtual-models).
 
 <Callout type="warning">
   Two LiteLLM behaviors don't carry over. The Langfuse AI Gateway doesn't
   translate between API formats, so a client that calls Claude through Chat
   Completions has to switch to the Anthropic SDK, or use an OpenRouter or Vercel
-  AI Gateway connection that serves Claude in the OpenAI format. And it doesn't
-  retry or fall back, see [provider
-  fallback](/resources/engineering/llm-provider-fallback).
+  AI Gateway connection that serves Claude in the OpenAI format. It also has no
+  response caching, and direct `<connection>:<model>` calls aren't retried — use
+  a [virtual model](/docs/gateway/features/virtual-models) for weighted load
+  balancing and ordered fallbacks across targets that share an API format (see
+  [provider fallback](/resources/engineering/llm-provider-fallback)).
 </Callout>
 
 ## Keep LiteLLM and add Langfuse [#keep-litellm]
 
-If the translation layer and router are what you need, the lowest-effort change is to keep LiteLLM and send its logs to Langfuse with the [LiteLLM integration](/integrations/gateways/litellm). You get traces, cost dashboards, and evaluations without moving traffic.
+If the translation layer or response caching is what you need, the lowest-effort change is to keep LiteLLM and send its logs to Langfuse with the [LiteLLM integration](/integrations/gateways/litellm). You get traces, cost dashboards, and evaluations without moving traffic.
 
 ## FAQ
 
@@ -111,7 +113,7 @@ For clients that use the OpenAI or Anthropic SDKs, the Langfuse AI Gateway: it i
 <Details id="together">
 <Summary>Can I run the Langfuse AI Gateway and LiteLLM together?</Summary>
 
-Yes. Move coding agents and services that speak native OpenAI or Anthropic APIs to the Langfuse AI Gateway, and keep LiteLLM for the traffic that needs translation or fallbacks, traced to the same Langfuse project.
+Yes. Move coding agents and services that speak native OpenAI or Anthropic APIs to the Langfuse AI Gateway, and keep LiteLLM for traffic that needs API format translation or response caching, traced to the same Langfuse project.
 
 </Details>
 
