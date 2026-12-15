@@ -1734,9 +1734,8 @@ export function MetricDefinitionExampleDiagram() {
             className="grid grid-cols-[120px_1fr_84px] sm:grid-cols-[140px_1fr_96px] items-center gap-2.5 sm:gap-3 pb-2.5 text-[11px] leading-none text-[var(--text-tertiary)]"
             style={{ fontFamily: "var(--font-mono)" }}
           >
-            <span>topic</span>
-            <div className="relative">
-              <span>resolved rate</span>
+            <span />
+            <div className="relative h-3">
               <span
                 className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[10.5px] text-[var(--text-secondary)]"
                 style={{ left: "85%" }}
