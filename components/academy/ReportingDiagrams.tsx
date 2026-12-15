@@ -56,6 +56,149 @@ export function SideBySide({
 }
 
 /**
+ * Monitoring (inward) vs. reporting (outward) visual.
+ */
+export function MonitoringVsReportingDiagram() {
+  const rows = [0, 1, 2, 3, 4];
+  const peopleXs = [1004, 1074, 1144];
+
+  return (
+    <figure
+      className="my-6 not-prose"
+      aria-label="Monitoring loops back inward into your traces so people can look inward, while reporting communicates outward to stakeholders"
+    >
+      <svg
+        viewBox="0 0 1200 330"
+        role="img"
+        style={{ display: "block", width: "100%", height: "auto" }}
+      >
+        <defs>
+          <marker
+            id="mvr-arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="11"
+            markerHeight="11"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+          >
+            <path
+              d="M1,1 L9,5 L1,9"
+              fill="none"
+              stroke="var(--text-secondary)"
+              strokeWidth="1.2"
+            />
+          </marker>
+        </defs>
+
+        <rect
+          x="32"
+          y="20"
+          width="330"
+          height="276"
+          fill="var(--surface-bg)"
+          stroke="var(--text-secondary)"
+          strokeWidth="1.2"
+        />
+        {rows.map((idx) => (
+          <rect
+            key={idx}
+            x="56"
+            y={44 + idx * 48}
+            width="282"
+            height="36"
+            fill="var(--surface-1)"
+            stroke="var(--text-tertiary)"
+            strokeWidth="1"
+          />
+        ))}
+
+        <path
+          d="M 380 60 Q 478 140 380 220"
+          fill="none"
+          stroke="var(--text-secondary)"
+          strokeWidth="1.3"
+          markerEnd="url(#mvr-arrow)"
+        />
+
+        <g stroke="var(--text-secondary)" strokeWidth="1.4" fill="none">
+          <circle cx="468" cy="134" r="9" fill="var(--surface-bg)" />
+          <line x1="474.5" y1="140.5" x2="482" y2="148" strokeLinecap="round" />
+        </g>
+
+        <text
+          x="500"
+          y="130"
+          fill="var(--text-primary)"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: 22,
+            fontWeight: 450,
+            letterSpacing: "-0.005em",
+          }}
+        >
+          monitoring is for people to
+        </text>
+        <text
+          x="500"
+          y="160"
+          fill="var(--text-primary)"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: 22,
+            fontWeight: 450,
+            letterSpacing: "-0.005em",
+          }}
+        >
+          (decide to) look inward
+        </text>
+
+        <line
+          x1="380"
+          y1="264"
+          x2="958"
+          y2="264"
+          stroke="var(--text-secondary)"
+          strokeWidth="1.3"
+          markerEnd="url(#mvr-arrow)"
+        />
+        <text
+          x="669"
+          y="306"
+          textAnchor="middle"
+          fill="var(--text-primary)"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: 22,
+            fontWeight: 450,
+            letterSpacing: "-0.005em",
+          }}
+        >
+          reporting is to communicate outward
+        </text>
+
+        {peopleXs.map((px) => (
+          <g
+            key={px}
+            stroke="var(--text-secondary)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            fill="none"
+          >
+            <circle cx={px} cy={196} r="18" fill="var(--surface-bg)" />
+            <line x1={px} y1={214} x2={px} y2={260} />
+            <line x1={px - 17} y1={234} x2={px + 17} y2={234} />
+            <line x1={px} y1={260} x2={px - 13} y2={292} />
+            <line x1={px} y1={260} x2={px + 13} y2={292} />
+          </g>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+/**
  * Alternating narrative interpretation + numbers on a report page.
  */
 export function ReportStructureDiagram() {

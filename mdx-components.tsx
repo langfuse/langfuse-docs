@@ -39,6 +39,7 @@ import { CostSubAgentsDiagram } from "@/components/academy/CostSubAgentsDiagram"
 import {
   Column,
   SideBySide,
+  MonitoringVsReportingDiagram,
   ReportStructureDiagram,
   ReportingLevelsDiagram,
   SharedEvidenceViewsDiagram,
@@ -168,6 +169,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     CostSubAgentsDiagram,
     Column,
     SideBySide,
+    MonitoringVsReportingDiagram,
     ReportStructureDiagram,
     ReportingLevelsDiagram,
     SharedEvidenceViewsDiagram,
