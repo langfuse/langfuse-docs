@@ -38,6 +38,18 @@ function allowRequest(ip: string): boolean {
   return true;
 }
 
+// Pinned because inkeep-qa-sonnet-5-5 answers Langfuse questions far more
+// accurately than the inkeep-qa-expert alias. Inkeep retires pinned models,
+// and the chat then silently returns no answer (this happened with
+// inkeep-qa-sonnet-4, see #3114). If that happens again, move to the current
+// Sonnet model or back to inkeep-qa-expert.
+const INKEEP_QA_MODEL = "inkeep-qa-sonnet-5-5";
+
+const ANSWER_RULES = `Answer the question directly and completely. Do not ask a question back.
+If the sources describe what is supported and the thing asked about is not among it, say plainly that Langfuse does not support it, then give the closest supported alternative.
+Include what the user needs to act: required plan or add-on, SDK or server version, permission, limits, exact names of settings, environment variables and endpoints, and differences between Langfuse Cloud and self-hosted.
+If the question uses a removed or deprecated API, name its current replacement.`;
+
 const inkeep = createOpenAICompatible({
   name: "inkeep",
   apiKey: process.env.INKEEP_BACKEND_API_KEY,
@@ -98,9 +110,10 @@ export async function POST(req: Request) {
 
   try {
     const result = streamText({
-      model: inkeep("inkeep-qa-expert") as unknown as Parameters<
+      model: inkeep(INKEEP_QA_MODEL) as unknown as Parameters<
         typeof streamText
       >[0]["model"],
+      system: ANSWER_RULES,
       tools: {
         provideLinks: {
           inputSchema: zodSchema(ProvideLinksToolSchema as any),
