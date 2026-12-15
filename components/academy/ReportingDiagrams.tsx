@@ -1683,56 +1683,162 @@ export function InternalReportTemplateChart() {
 }
 
 /**
- * Example chart card showing a short, clear metric definition directly beneath the title.
+ * Example chart card applying the page's reporting best practices:
+ * takeaway title, action threshold, concise inline definition + collapsible details,
+ * paired counterweight metric, baseline comparison, and segmented breakdown with raw counts.
  */
 export function MetricDefinitionExampleDiagram() {
   const rows = [
-    { label: "Password resets", count: "1,420", pct: 88 },
-    { label: "Order tracking", count: "1,180", pct: 73 },
-    { label: "Shipping updates", count: "890", pct: 55 },
-    { label: "Billing & refunds", count: "340", pct: 21 },
+    {
+      label: "Password resets",
+      pct: 94,
+      solved: "1,335",
+      total: "1,420",
+      reopen: "2%",
+      highlight: false,
+    },
+    {
+      label: "Order tracking",
+      pct: 88,
+      solved: "1,038",
+      total: "1,180",
+      reopen: "4%",
+      highlight: false,
+    },
+    {
+      label: "Shipping updates",
+      pct: 86,
+      solved: "765",
+      total: "890",
+      reopen: "5%",
+      highlight: false,
+    },
+    {
+      label: "Billing & refunds",
+      pct: 41,
+      solved: "139",
+      total: "340",
+      reopen: "19%",
+      highlight: true,
+    },
   ];
 
   return (
     <figure
       className="my-6 not-prose"
-      aria-label="Example chart titled Resolved support tickets with a concise one-line definition directly underneath the title"
+      aria-label="Example report chart titled Three topics clear the 85% rollout bar; billing and refunds trails at 41%, with an inline definition, 85% target threshold, raw counts, reopen rate counterweight, baseline comparison, and collapsible methodology details"
     >
       <CornerBox className="p-5">
         <div
-          className="text-[16px] font-medium text-[var(--text-primary)]"
+          className="text-[15.5px] font-medium text-[var(--text-primary)] leading-snug"
           style={{ fontFamily: "var(--font-sans)", letterSpacing: "-0.005em" }}
         >
-          Resolved support tickets
+          Three topics clear the 85% rollout bar; billing &amp; refunds trails
+          at 41%
         </div>
         <div className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-snug">
-          Tickets solved by the agent with no customer reopen within 7 days
-          (past 30 days)
+          Resolved = solved by the agent with no customer reopen within 7 days
+          (past 30 days, n = 3,830)
         </div>
 
-        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)] flex flex-col gap-2.5">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="grid grid-cols-[120px_1fr_44px] sm:grid-cols-[140px_1fr_48px] items-center gap-3 text-[12.5px]"
-            >
-              <span className="text-[var(--text-primary)] truncate">
-                {row.label}
-              </span>
-              <div className="h-5 bg-[var(--surface-1)] border border-[var(--line-structure)] relative overflow-hidden">
-                <div
-                  className="h-full bg-[var(--surface-2)] border-r border-[var(--text-secondary)]"
-                  style={{ width: `${row.pct}%` }}
-                />
-              </div>
+        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)]">
+          <div
+            className="grid grid-cols-[120px_1fr_92px_52px] sm:grid-cols-[136px_1fr_118px_60px] items-end gap-2.5 sm:gap-3 pb-2 text-[11px] text-[var(--text-tertiary)]"
+            style={{ fontFamily: "var(--font-mono)" }}
+          >
+            <span>topic</span>
+            <div className="relative h-4">
+              <span>resolved rate</span>
               <span
-                className="text-right text-[var(--text-secondary)] tabular-nums"
-                style={{ fontFamily: "var(--font-mono)", fontSize: 12 }}
+                className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap text-[10.5px] text-[var(--text-secondary)]"
+                style={{ left: "85%" }}
               >
-                {row.count}
+                85% bar
               </span>
             </div>
-          ))}
+            <span className="text-right">resolved (n)</span>
+            <span className="text-right">reopen</span>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            {rows.map((row) => (
+              <div
+                key={row.label}
+                className="grid grid-cols-[120px_1fr_92px_52px] sm:grid-cols-[136px_1fr_118px_60px] items-center gap-2.5 sm:gap-3 text-[12.5px]"
+              >
+                <span
+                  className={
+                    row.highlight
+                      ? "text-[var(--text-primary)] font-medium truncate"
+                      : "text-[var(--text-primary)] truncate"
+                  }
+                >
+                  {row.label}
+                </span>
+
+                <div className="h-5 bg-[var(--surface-bg)] border border-[var(--line-structure)] relative">
+                  <div
+                    className="h-full border-r border-[var(--text-secondary)]"
+                    style={{
+                      width: `${row.pct}%`,
+                      background: row.highlight
+                        ? "var(--surface-cta-primary)"
+                        : "var(--surface-2)",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-[-3px] bottom-[-3px] border-l border-dashed border-[var(--text-secondary)] pointer-events-none"
+                    style={{ left: "85%" }}
+                  />
+                </div>
+
+                <span
+                  className="text-right text-[var(--text-primary)] tabular-nums whitespace-nowrap"
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}
+                >
+                  {row.pct}%{" "}
+                  <span className="hidden sm:inline text-[var(--text-tertiary)]">
+                    ({row.solved}/{row.total})
+                  </span>
+                </span>
+
+                <span
+                  className={
+                    row.highlight
+                      ? "text-right font-medium text-[var(--text-primary)] tabular-nums"
+                      : "text-right text-[var(--text-secondary)] tabular-nums"
+                  }
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}
+                >
+                  {row.reopen}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-dashed border-[var(--line-divider-dash)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
+          <span>
+            Overall:{" "}
+            <strong className="font-medium text-[var(--text-primary)]">
+              85.6%
+            </strong>{" "}
+            resolved (3,277/3,830), up from 62% pre-launch baseline.
+          </span>
+
+          <details className="text-[11.5px] text-[var(--text-secondary)]">
+            <summary className="cursor-pointer select-none text-[var(--text-primary)] hover:underline">
+              Full definition
+            </summary>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)] sm:max-w-[360px]">
+              Denominator is all inbound support tickets assigned to the agent
+              in the last 30 days, excluding spam and duplicate merges. A ticket
+              counts as resolved when closed by the agent and not reopened by
+              the customer within 7 days (checked automatically from Zendesk
+              ticket events).
+            </p>
+          </details>
         </div>
       </CornerBox>
     </figure>
