@@ -101,4 +101,5 @@ If you turn FIPS mode off later, PBKDF2 passwords keep working: instances withou
 
 ## Known limitations [#fips-limitations]
 
+- **AI Gateway:** the [AI Gateway](/self-hosting/configuration/ai-gateway) makes its outbound TLS connections with a statically linked library that is not a validated module. FIPS mode covers the web and worker containers only.
 - **Legacy API keys:** API keys created by early Langfuse versions, before keys were hashed with SHA-256, are checked once with bcrypt on first use and then re-hashed with SHA-256. Rotate such keys to avoid bcrypt entirely.
