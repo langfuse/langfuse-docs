@@ -1,7 +1,7 @@
 ---
 title: Virtual models
 seoTitle: "AI Gateway virtual models: load balancing and fallbacks"
-description: Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing and ordered fallbacks.
+description: Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing, ordered fallbacks, and per-target overrides.
 ---
 
 # Virtual models
@@ -10,6 +10,7 @@ A virtual model maps one model ID (`route:<slug>`) to multiple target models tha
 
 - **Fallbacks:** If a model, connection, or provider fails, the request moves on to the next one (for example, GPT on OpenAI, then Claude on OpenRouter).
 - **Load balancing:** Split traffic across targets by weight.
+- **Target overrides:** Set or remove request parameters and headers, and tune retries and timeouts per target.
 
 <Frame fullWidth>
   ![Edit virtual model dialog for route:coding-v2 splitting gpt-5.4 70/30 across OpenAI and Amazon Bedrock, with anthropic/claude-sonnet-4-5 on OpenRouter as fallback](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
@@ -45,6 +46,10 @@ The gateway does not translate between API formats. An organization can have up 
 
 Select **Overrides** on any target to adjust its request body, headers, retries, and timeout. Each attempt starts from the original caller request, so overrides on one target never leak into later fallback steps.
 
+<Frame fullWidth>
+  ![Edit virtual model dialog for route:coding-agent with target overrides open on the Request body tab, setting reasoning and max_tokens and removing service_tier](/images/changelog/2026-12-16-ai-gateway-virtual-model-overrides.png)
+</Frame>
+
 - **Request body:** Set or remove top-level JSON parameters (for example, `reasoning`, `max_tokens`, or `service_tier`). `Set` runs before `Remove`. Reserved keys (`model`, `stream`, `stream_options`, `messages`, `input`, and `prompt`) cannot be changed.
 - **Headers:** Set or remove HTTP headers per target (for example, adding `anthropic-beta` on a primary target and removing it on a fallback). Target rules apply after connection extra headers and before provider authentication. Auth, framing, forwarding, cloud metadata, and `langfuse-*` headers are blocked. Mark sensitive headers as secret to encrypt them at rest; stored secrets are redacted after saving and kept on edit only when the target's connection and model stay the same.
 - **Retries and timeouts:** Configure up to **3** same-target retries and a per-attempt timeout (`1` to `600` seconds, clamped to the gateway's execution limit). Same-target retries run with exponential backoff on transient failures (`408`, `429`, `5xx`, timeouts, and transport errors), honoring `Retry-After` up to 5 seconds; `401`, `402`, and `403` skip retries and move directly to the next step.
@@ -66,4 +71,4 @@ Every call through a virtual model records the target that handled it (`langfuse
 | `langfuse.gateway.virtual_model`   | The virtual model ID (`route:<slug>`)                         |
 | `langfuse.gateway.routing.attempt` | The 1-based attempt number (`1`, `2`, …) that handled the run |
 
-When an earlier step fails before a fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
+When an earlier attempt fails before a retry or fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
