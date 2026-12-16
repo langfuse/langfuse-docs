@@ -115,7 +115,8 @@ langfuse.score.create({
 ```bash
 curl -X POST https://cloud.langfuse.com/api/public/scores \
   -H "Content-Type: application/json" \
-  -H "Authorization: Basic <base64_encoded_credentials>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -d '[
     {
       "traceId": "trace-123",
@@ -173,7 +174,8 @@ const corrections = await langfuse.api.scores.getMany({
 
 ```bash
 curl -X GET "https://cloud.langfuse.com/api/public/v3/scores?dataType=CORRECTION&fields=subject,details" \
-  -H "Authorization: Basic <base64_encoded_credentials>"
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>"
 ```
 
 </Tab>

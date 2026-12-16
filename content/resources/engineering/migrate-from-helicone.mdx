@@ -127,7 +127,7 @@ Point your OTLP exporter at [Langfuse's OTLP endpoint](/integrations/native/open
 
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
-export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic <base64(public_key:secret_key)>,x-langfuse-ingestion-version=4"
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 Langfuse accepts OTLP over HTTP in both JSON and protobuf encodings (gRPC is not supported), and the [`x-langfuse-ingestion-version=4` header](/integrations/native/opentelemetry#real-time-ingestion) enables real-time visibility in the tracing table.

@@ -20,9 +20,9 @@ Once you have scores, they show up in [score analytics](/docs/evaluation/scores/
 Scores become useful when you want to go beyond observing what your application does and start measuring how well it does it. Common use cases:
 
 - **Collecting user feedback**: Capture thumbs up/down or star ratings from your users and attach them to traces. See the [user feedback guide](/docs/observability/features/user-feedback).
-- **Monitoring production quality**: Set up automated evaluators (like [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)) to continuously score live traces for things like hallucination, relevance, or tone.
+- **Evaluating production traffic**: Set up automated evaluators (like [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)) to continuously score production traces for things like hallucination, relevance, or tone.
 - **Running guardrails**: Score whether outputs pass safety checks like PII detection, format validation, or content policy compliance.
-- **Comparing changes with experiments**: When you change a prompt, model, or pipeline, run an [experiment](/docs/evaluation/experiments) to score the new version against a dataset.
+- **Evaluating experiments**: When you change a prompt, model, or pipeline, run an [experiment](/docs/evaluation/experiments) to score the new version against a dataset.
 
 ## Score Types [#score-types]
 
@@ -51,7 +51,7 @@ Text scores are designed for qualitative, open-ended scoring. Because free-form 
 
 There are five ways to add scores:
 
-- **LLM-as-a-Judge**: Set up [automated evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge) that score traces based on custom criteria (e.g. hallucination, tone, relevance). These can return numeric or categorical scores plus reasoning, and can run on live production traces or on experiment results.
+- **LLM-as-a-Judge**: Set up [automated evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge) that score traces based on custom criteria (e.g. hallucination, tone, relevance). These can return numeric or categorical scores plus reasoning, and can evaluate production traffic or experiments.
 - **Code evaluators**: Run [custom Python or TypeScript evaluators](/docs/evaluation/evaluation-methods/code-evaluators) in Langfuse for deterministic checks such as exact match, JSON validation, or custom business rules.
 - **Scores via UI**: Team members [manually score](/docs/evaluation/evaluation-methods/scores-via-ui) traces, observations, or sessions directly in the Langfuse UI. Requires a [score config](/faq/all/manage-score-configs) to be set up first.
 - **Annotation Queues**: Set up [structured review workflows](/docs/evaluation/evaluation-methods/annotation-queues) where reviewers work through batches of traces.
@@ -64,9 +64,9 @@ There are five ways to add scores:
 | **Purpose**    | Measure _how good_ something is                                      | Describe _what_ something is                        |
 | **Data**       | Numeric, categorical, boolean, or text value                         | Simple string label                                 |
 | **When added** | Can be added at any time, including long after the trace was created | Set during tracing and cannot be changed afterwards |
-| **Used for**   | Quality measurement, analytics, experiments                          | Filtering, segmentation, organizing                 |
+| **Used for**   | Quality measurement, analytics, experiments                          | Filtering and organizing                            |
 
-As a rule of thumb: if you already know the category at tracing time (e.g. which feature or API endpoint triggered the trace), use a [tag](/docs/observability/features/tags). If you need to classify or evaluate traces later, use a score.
+As a rule of thumb: if you already know the category at tracing time (for example, which feature or API endpoint triggered the trace), use [metadata](/docs/observability/features/metadata), or a [tag](/docs/observability/features/tags) for a small set of independent labels. If you need to classify or evaluate traces later, use a score.
 
 ## Score Comments [#score-comments]
 

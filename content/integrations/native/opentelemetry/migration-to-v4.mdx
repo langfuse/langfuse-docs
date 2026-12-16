@@ -29,7 +29,7 @@ Adding the `x-langfuse-ingestion-version: 4` header selects the v4 ingestion pat
 Your integration is ready for the observations-first Langfuse v4 data model when it:
 
 - sends traces via OTLP over HTTP to `/api/public/otel/v1/traces`;
-- authenticates with Langfuse project keys via Basic Auth and sends `x-langfuse-ingestion-version: 4`;
+- authenticates with a Langfuse secret key and project ID and sends `x-langfuse-ingestion-version: 4`;
 - represents every operation as one complete OTEL span with valid trace ID, span ID, timing, and parent context;
 - puts each operation's input and output on its observation, including the overall request and response on the root observation;
 - copies trace-wide context needed for filtering or aggregation to every relevant span;
@@ -70,7 +70,7 @@ The exact setup depends on the OpenTelemetry SDK for your language. At minimum, 
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
 Use the host for your Langfuse region or self-hosted deployment. If your exporter uses signal-specific variables, configure `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` with `/api/public/otel/v1/traces` and set the same headers in `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. See [endpoint configuration and authentication](/integrations/native/opentelemetry#opentelemetry-endpoint) for all regions and protocols.

@@ -1,14 +1,14 @@
 ---
-title: What are the known limitations of the AI Gateway beta?
-description: Request, response, tracing, cost, API, and provider limitations that apply during the Langfuse AI Gateway beta.
+title: What are the known limitations of the AI Gateway?
+description: Request, response, tracing, cost, API, and provider limitations of the Langfuse AI Gateway.
 tags: [ai-gateway]
 ---
 
-# What are the known limitations of the AI Gateway beta?
+# What are the known limitations of the AI Gateway?
 
 <Callout type="warning">
-  These limits and known issues apply during the beta. Check them before you
-  rely on gateway traces for audits or cost reporting.
+  Check these limits and known issues before you rely on gateway traces for
+  audits or cost reporting.
 </Callout>
 
 - **Input over 5 MiB is not recorded.** When a request body exceeds 5 MiB, the generation has no input, and the metadata key `langfuse.gateway.request.input_omitted` says why (`size_limit`, with the limit in `langfuse.gateway.request.input_limit_bytes`). Output, usage, cost, and session are still recorded. Very long Codex and Claude Code sessions can hit this.
@@ -32,7 +32,7 @@ Failed or cancelled calls may not return provider usage. Without submitted usage
 
 ## Rate limits on Langfuse Cloud [#rate-limits-on-langfuse-cloud]
 
-During the beta, each organization has two per-minute limits on Langfuse Cloud: the number of requests, and the total size of request bodies. They apply across all keys and projects of the organization.
+Each organization has two per-minute limits on Langfuse Cloud: the number of requests, and the total size of request bodies. They apply across all keys and projects of the organization.
 
 | Plan                  | Requests per minute | Request bodies per minute |
 | --------------------- | ------------------- | ------------------------- |
@@ -42,4 +42,4 @@ During the beta, each organization has two per-minute limits on Langfuse Cloud: 
 
 Over a limit, the gateway returns `429` with a `Retry-After` header, in the provider's usual error format, so SDKs and coding agents back off as they do for provider rate limits. The error message says the limit comes from Langfuse.
 
-These limits are subject to change during the beta. If you need higher limits, [contact us](/support).
+These limits are subject to change. If you need higher limits, [contact us](/support).

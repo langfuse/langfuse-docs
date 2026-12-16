@@ -217,7 +217,7 @@ coding agents that can run CLI tools, the Langfuse agent skill is the recommende
 ```bash
 # Register the Langfuse MCP server in Claude Code (EU region)
 claude mcp add --transport http langfuse https://cloud.langfuse.com/api/public/mcp \
-    --header "Authorization: Basic {base64 of pk-lf-...:sk-lf-...}"
+    --header "Authorization: Bearer sk-lf-..."
 ```
 
 Prompts that work well against chatbot traces: "fetch the last 50 conversations flagged

@@ -8,12 +8,9 @@ logoAppearance: dark
 category: Integrations
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-intro.mdx";
 
 # Claude Desktop and Claude Code with the Langfuse AI Gateway
-
-<AiGatewayBetaCallout />
 
 <AiGatewayIntegrationIntro title="What are Claude Desktop and Claude Code?">
 [Claude Desktop](https://claude.com/download) is Anthropic's desktop app for chatting and working with Claude. [Claude Code](https://claude.com/product/claude-code) is Anthropic's agentic coding tool that lives in your terminal. It can understand your codebase, help you write and edit code, execute commands, create and run tests, and help you accomplish complex coding tasks with natural language.
@@ -42,6 +39,8 @@ Open **Developer → Configure Third-Party Inference**. If the **Developer** men
 - Set **Inference provider** to **Gateway**.
 - Set **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic`. Do not add `/v1`; Claude Desktop appends it.
 - Set **Credential kind** to **Static API key**, enter your Langfuse gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
+
+_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 ### Set capabilities [#desktop-capabilities]
 
@@ -105,6 +104,8 @@ export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1                          # opt
 export ANTHROPIC_CUSTOM_HEADERS=$'langfuse-tags: claude-code,<team>\nlangfuse-environment: local\nlangfuse-metadata: repo:<repo>'   # optional
 claude
 ```
+
+_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 To keep the setup across sessions, add the `export` lines to `~/.zshrc`. If `~/.zshrc` also sets `ANTHROPIC_API_KEY`, remove that line.
 

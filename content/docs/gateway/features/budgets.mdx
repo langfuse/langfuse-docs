@@ -4,11 +4,7 @@ seoTitle: "AI Gateway budgets: limits per key, user, group, and org"
 description: "Cap what each gateway key, user, group, and the whole organization can spend on the Langfuse AI Gateway. Requests are rejected once a budget is reached."
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
-
 # Budgets
-
-<AiGatewayBetaCallout />
 
 Budgets are spend limits: they cap what gateway traffic may cost in USD. Once a budget is reached, the gateway rejects new requests until the budget resets. Requests that are already in flight still complete.
 
@@ -40,10 +36,8 @@ A request counts against every budget that applies to it: its key's budget, its 
   Spend is calculated from model prices, so a key with a budget can only call
   models that Langfuse has a
   [price](/docs/observability/features/token-and-cost-tracking) for (or
-  providers that report billed cost). For [virtual
-  models](/docs/gateway/features/virtual-models#access-and-budgets), unpriced
-  targets are skipped and spend is charged using the target that served the
-  request.
+  providers that report billed cost). For routed traffic, see [virtual model
+  pricing and budgets](/docs/gateway/features/virtual-models#access-and-budgets).
 </Callout>
 
 ### Group budgets [#group-budgets]
@@ -106,11 +100,20 @@ The gateway responds with `429` and the error code `spend_limit_exceeded`, namin
 
 To unblock a user or key before its next scheduled reset, [reset its budget](#reset-a-budget) or raise its limit.
 
-## Cancelled and interrupted requests [#cancelled-requests]
+## FAQ [#faq]
 
-When a provider reports final usage, spend is counted from those token counts. When a client disconnects or a request is cut off before final usage arrives, how spend (and the recorded generation) is counted depends on whether the request is streaming:
+<FaqDetails>
 
-- **Non-streaming requests:** If a client disconnects, the gateway lets the request finish with the provider in the background and counts the provider-reported usage and cost toward budgets (marked as cancelled on the generation), because providers still bill non-streaming calls after a disconnect. Non-streaming usage is never estimated.
-- **Streaming requests:** If a client disconnects, the gateway stops the upstream request (which stops billing on providers that support stream cancellation, such as OpenAI and Anthropic) and marks the generation as cancelled. If a `2xx` stream ends without final usage (client disconnect, timeout, or upstream error) and the provider didn't report a failure, the gateway keeps any real counts already reported (such as Anthropic's initial input and cache counts) and estimates the rest from the request and streamed text at 4 bytes per token.
+<Details id="cancelled-requests">
+<Summary>Do cancelled or interrupted requests count toward budgets?</Summary>
 
-Estimated counts are charged to budgets and marked with `langfuse.gateway.usage.estimated = true` in generation metadata. Estimates skip non-text payloads (images, base64 audio, and encrypted or hidden reasoning), and input isn't estimated (recorded as `0`) for OpenAI Responses requests using stored context (`previous_response_id`, `conversation`, or `prompt`).
+Yes. Cancelled and interrupted requests still count toward your budgets and appear in traces and analytics:
+
+- **Non-streaming requests:** Your budget reflects the full provider-reported cost, because providers still bill non-streaming calls after a client disconnects.
+- **Streaming requests:** On disconnect, the gateway stops the upstream stream. If a stream ends before final usage arrives, your budget counts any reported tokens plus an estimate based on the text sent and streamed so far.
+
+Generations that use an estimate are marked with `langfuse.gateway.usage.estimated = true` in metadata. Estimates cover text only, so media or server-stored context may show lower spend than your provider invoice.
+
+</Details>
+
+</FaqDetails>

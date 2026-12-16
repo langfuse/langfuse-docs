@@ -88,8 +88,8 @@ Platform and risk teams in financial services are looking for a complete observa
 
 Test before release. Monitor production. Review with your experts.
 
-- **[Offline evaluation](/docs/evaluation/get-started/offline):** Golden datasets built from production traces, versioned experiments with baseline comparison, and a release gate that fails the pull request on regression.
-- **[Online evaluation](/docs/evaluation/get-started/online):** Deterministic sampling of live traffic, LLM-as-judge and code evaluators, and threshold alerts to Slack, webhooks, or GitHub Actions when quality drifts.
+- **[Offline evaluation](/docs/evaluation/get-started/evaluate-experiments):** Golden datasets built from production traces, versioned experiments with baseline comparison, and a release gate that fails the pull request on regression.
+- **[Online evaluation](/docs/evaluation/get-started/evaluate-production-traffic):** Deterministic sampling of live traffic, LLM-as-judge and code evaluators, and threshold alerts to Slack, webhooks, or GitHub Actions when quality drifts.
 - **[Human review](/docs/evaluation/evaluation-methods/annotation-queues):** Annotation queues for subject-matter experts, corrected outputs, and one-click promotion of failures into a permanent regression set.
 - **[Judge calibration](/docs/evaluation/scores/score-analytics):** Score Analytics measures agreement between human labels and model judges (Cohen's Kappa, F1, Pearson, Spearman) so you can defend the judge to model risk.
 
@@ -165,7 +165,7 @@ Langfuse's observability integrations collect and export traces in the backgroun
 
 Langfuse integrates with gateways such as Kong and LiteLLM to capture model calls, token usage, cost, and latency. Its OpenTelemetry support lets you add AI tracing and evaluation alongside your existing observability stack. [Gateway integrations](/integrations/gateways/kong-ai-plugin), [LiteLLM](/integrations/gateways/litellm), [existing OpenTelemetry setups](/faq/all/existing-otel-setup).
 
-The [Langfuse AI Gateway](/docs/gateway/overview) (beta) brings model access controls together with tracing and cost tracking for OpenAI and Anthropic.
+The [Langfuse AI Gateway](/docs/gateway/overview) brings model access controls together with tracing and cost tracking for OpenAI and Anthropic.
 
 ### How do retention and exports support our evidence requirements?
 

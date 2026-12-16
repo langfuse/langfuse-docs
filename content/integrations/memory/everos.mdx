@@ -76,7 +76,7 @@ The EverOS repo ships a recording of a real run under [`examples/langfuse/`](htt
 
 ```bash
 pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_HOST="https://cloud.langfuse.com"  # 🇺🇸 US: https://us.cloud.langfuse.com
 python replay.py
@@ -95,7 +95,7 @@ pip install "everos[otel]"
 ```toml filename="everos.toml"
 [observability]
 enabled             = true
-langfuse_public_key = "pk-lf-..."
+langfuse_public_key = "<your-project-id>"
 langfuse_secret_key = "sk-lf-..."
 langfuse_host       = "https://cloud.langfuse.com"  # 🇺🇸 US: https://us.cloud.langfuse.com
 # capture_content   = true   # opt-in: also record query and extracted memory text

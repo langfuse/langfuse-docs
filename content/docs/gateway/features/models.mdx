@@ -1,15 +1,12 @@
 ---
 title: Models and providers
-seoTitle: "Langfuse AI Gateway models and providers (beta)"
+seoTitle: "Langfuse AI Gateway models and providers"
 description: See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
 
 # Models and providers
-
-<AiGatewayBetaCallout />
 
 Organization owners and admins control which models people and API keys can call using model access policies. This page explains where the model list comes from, how access policies work, and which model ID to send.
 
@@ -114,14 +111,14 @@ Assigning a policy to an [organization group](/docs/administration/scim-and-org-
 
 Model IDs have the form `<connection>:<model>`, for example `openai-prod:<model>` or `openrouter:openai/<model>`. The prefix is the name of the provider connection that serves the request, and `<model>` uses that provider's own naming. This form works for every provider and is the only way to choose between connections that offer the same model. Renaming a connection changes its prefix, so update clients that use the old IDs.
 
-[Virtual models](/docs/gateway/features/virtual-models) use the `route:<slug>` prefix (for example `route:coding`) to load balance across connections and fall back across steps. `route` is reserved and cannot be used as a connection name.
+[Virtual models](/docs/gateway/features/virtual-models) use the `route:<slug>` prefix (for example `route:coding`) to load balance and fall back across different models, connections, and providers. `route` is reserved and cannot be used as a connection name.
 
 Coding agents that send plain model names also work for OpenAI (`gpt-`, `codex-`, `ft:`, and `text-embedding-` on `/openai/v1/embeddings`) and Anthropic (`claude-`) models. The gateway then uses the oldest OpenAI or Anthropic connection that supports the request's API format and allows the model under the caller's policies and key patterns. Connections to other providers, such as OpenRouter or Amazon Bedrock, are never used for plain model names.
 
 <Callout type="info">
   Direct `<connection>:<model>` requests go to one connection and are not
   retried elsewhere. For weighted load balancing and automatic fallbacks across
-  connections and providers, use a [virtual
+  different models, connections, and providers, use a [virtual
   model](/docs/gateway/features/virtual-models).
 </Callout>
 

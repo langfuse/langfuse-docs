@@ -32,14 +32,14 @@ We use `requests` for the API calls, `pandas` for tabular analysis, and `matplot
 
 ## Step 2: Configure credentials
 
-Get your API keys from your Langfuse project settings in [Langfuse Cloud](https://langfuse.com/cloud). The Metrics API v2 uses HTTP Basic Auth with your public key as the username and your secret key as the password.
+Get your API keys from your Langfuse project settings in [Langfuse Cloud](https://langfuse.com/cloud). The Metrics API v2 uses Bearer auth with your secret key and reads your project ID from the `langfuse-project-id` header.
 
 
 
 ```python
 import os
 
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");  # EU region
 # os.environ.setdefault("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com")  # US region
@@ -59,7 +59,6 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import requests
-from requests.auth import HTTPBasicAuth
 
 LANGFUSE_PUBLIC_KEY = os.environ["LANGFUSE_PUBLIC_KEY"]
 LANGFUSE_SECRET_KEY = os.environ["LANGFUSE_SECRET_KEY"]
@@ -70,7 +69,10 @@ def run_metrics_query(query: dict) -> pd.DataFrame:
     response = requests.get(
         f"{LANGFUSE_BASE_URL}/api/public/v2/metrics",
         params={"query": json.dumps(query)},
-        auth=HTTPBasicAuth(LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY),
+        headers={
+            "Authorization": f"Bearer {LANGFUSE_SECRET_KEY}",
+            "langfuse-project-id": LANGFUSE_PUBLIC_KEY,
+        },
         timeout=30,
     )
     response.raise_for_status()

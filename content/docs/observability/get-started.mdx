@@ -342,7 +342,7 @@ Send OTLP spans straight to the Langfuse API from an OTEL SDK, a collector,
 or plain `curl`:
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_HOST="https://cloud.langfuse.com" # EU region
 
@@ -351,7 +351,8 @@ SPAN_ID=$(openssl rand -hex 8)
 START=$(($(date +%s) * 1000000000))
 
 curl -X POST "$LANGFUSE_HOST/api/public/otel/v1/traces" \
-  -u "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  -H "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  -H "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   -H "Content-Type: application/json" \
   -H "x-langfuse-ingestion-version: 4" \
   --data-binary @- <<JSON
@@ -547,7 +548,7 @@ Or if you know exactly what you're looking for, here are the most common feature
 
 - [Group traces into sessions for multi-turn applications](/docs/observability/features/sessions)
 - [Attribute traces to individual users](/docs/observability/features/users)
-- [Add attributes to your traces so you can filter them later](/docs/observability/features/tags)
+- Add [metadata](/docs/observability/features/metadata) and [tags](/docs/observability/features/tags) to your traces so you can filter them later
 - [Track model usage and cost](/docs/observability/features/token-and-cost-tracking)
 - [Monitor application quality with scores](/docs/evaluation/scores/overview)
 - [Get notified when a metric crosses a threshold with alerts](/docs/observability/features/alerts)
