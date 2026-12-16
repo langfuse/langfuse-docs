@@ -52,9 +52,9 @@ const gatewayFeature = {
   icon: Network,
   title: "AI Gateway",
   items: [
-    "One endpoint to control all AI usage",
-    "Cap spend, approve models, revoke keys",
-    "Set guardrails, fallbacks and routing across providers",
+    "Central endpoint to control all AI usage",
+    "Cap spend, approve models",
+    "Set guardrails and fallbacks across providers",
     "Natively traced in Langfuse",
   ],
 };
