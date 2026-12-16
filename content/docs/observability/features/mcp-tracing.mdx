@@ -9,7 +9,7 @@ import EnvPython from "@/components-mdx/env-python.mdx";
 
 # MCP Tracing
 
-Trace [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers and client-to-server workflows in Langfuse using OpenTelemetry. Every `tools/call` request is recorded as a `TOOL` observation with latency, error status, and session grouping, even when external clients such as Claude, Cursor, or ChatGPT call your server.
+Trace [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers and client-to-server workflows in Langfuse using OpenTelemetry. Every `tools/call` request is recorded as a `TOOL` observation with latency and error status, even when external clients such as Claude, Cursor, or ChatGPT call your server.
 
 ## Trace an MCP server [#trace-an-mcp-server]
 
@@ -251,7 +251,6 @@ Once `tools/call` spans reach Langfuse, each call is ingested with standard attr
 
 - **Observation type and name:** `gen_ai.operation.name = "execute_tool"` maps to `TOOL`, named after `gen_ai.tool.name`.
 - **Error tracking:** JSON-RPC failures and tool results with `isError: true` (`error.type = "tool_error"`) are recorded with `level = ERROR`.
-- **Sessions:** Stateful Streamable HTTP servers emitting `mcp.session.id` group related tool calls into Langfuse [sessions](/docs/observability/features/sessions).
 - **Dashboards and evaluations:** Build [custom dashboards](/docs/metrics/features/custom-dashboards) for per-tool volume, error rate, and p50/p95 latency, or attach observation-level [evaluators](/docs/evaluation/overview) directly to `TOOL` observations.
 
 <Callout type="info">
