@@ -52,7 +52,7 @@ Select **Overrides** on any target to customize its request body, headers, retri
 
 - **Request body:** Set or remove top-level JSON parameters (for example, `reasoning`, `max_tokens`, or `service_tier`).
 - **Headers:** Set or remove HTTP headers per target (for example, adding `anthropic-beta` on a primary target and removing it on a fallback), with encrypted secret headers for sensitive values.
-- **Retries and timeouts:** Configure up to **3** same-target retries on transient errors and a per-attempt timeout (`1` to `600` seconds).
+- **Retries and timeouts:** Retry transient failures on the same target and cap per-attempt timeouts before falling back to the next step.
 
 ## Access policies, budgets, and pricing [#access-and-budgets]
 

@@ -1,7 +1,7 @@
 ---
 date: 2026-12-16
 title: Customize requests in AI Gateway virtual models
-description: Override or drop request parameters, set custom or secret headers, and tune retries and timeouts per target in Langfuse AI Gateway virtual models.
+description: Set or remove request parameters, add custom or secret headers, and tune retries and timeouts per target in Langfuse AI Gateway virtual models.
 author: Tobias Wochinger
 ogImage: /images/changelog/2026-12-16-ai-gateway-virtual-model-overrides.png
 ---
@@ -13,9 +13,9 @@ import { Book, KeyRound, Split } from "lucide-react";
 
 You can now configure request parameters, headers, retries, and timeouts per target on [virtual models](/docs/gateway/features/virtual-models#target-overrides) in the [Langfuse AI Gateway](/docs/gateway/overview).
 
-- **Send the right parameters to each target:** Set parameters like reasoning effort or `max_tokens` per target, and drop unsupported parameters when falling back across models or providers.
+- **Send the right parameters to each target:** Set parameters like reasoning effort or `max_tokens` per target, and remove unsupported parameters when falling back across models or providers.
 - **Add or remove custom headers:** Send provider-specific headers like `anthropic-beta` on one target, strip them on fallbacks, and encrypt sensitive values as secret headers.
-- **Tune retries and timeouts:** Retry transient failures (`429`, `5xx`, timeouts) on the same target and set per-attempt timeouts before failing over to the next step.
+- **Tune retries and timeouts:** Retry transient failures (such as `429`, `5xx`, or timeouts) on the same target and set per-attempt timeouts before falling back to the next step.
 
 <Cards num={3}>
   <Card
