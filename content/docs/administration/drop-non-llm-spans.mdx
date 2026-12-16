@@ -1,0 +1,140 @@
+---
+title: Drop Non-LLM Spans
+sidebarTitle: Drop Non-LLM Spans
+description: Diagnose unexpected Langfuse Cloud bills by finding high-volume non-LLM OpenTelemetry spans and dropping them in the SDK or collector.
+---
+
+# Why is my Langfuse bill high? Find and drop non-LLM spans
+
+Unexpected Langfuse Cloud bills usually come from non-LLM OpenTelemetry spans (health checks, cache calls, HTTP middleware, database reads) exported alongside your LLM traces. Recent Langfuse SDKs drop non-LLM spans by default, so leaks typically come from older SDK versions, custom span filters, or raw OpenTelemetry senders.
+
+## How billable units work [#how-billable-units-work]
+
+Langfuse [pricing](/pricing) counts four unit types in each billing period:
+
+`Units` = `Traces` + `Observations` + `Scores` + `Facet results`
+
+Every span you export to Langfuse becomes an observation and counts as a unit. See [Billable Units](/docs/administration/billable-units) for how units are calculated and counted.
+
+## Find the noise in Langfuse [#find-the-noise]
+
+1. Check your organization's **Billing** page for a usage breakdown by project to see which project drives the increase.
+2. Open that project's **Observations** table and filter by:
+   - `metadata.scope.name` (the OpenTelemetry instrumentation scope) to spot non-LLM libraries.
+   - **Name** to find repeated endpoints or operations such as `GET /health`.
+   - **Environment** to check whether staging, test, or CI traffic is sending high volume.
+
+## Common culprits [#common-culprits]
+
+| Culprit            | Typical scope or span name                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Health checks      | Span names like `GET /health`, `GET /healthz`, or `GET /ready` from HTTP instrumentations                                    |
+| Redis              | Scopes like `@opentelemetry/instrumentation-redis`, `opentelemetry.instrumentation.redis`, or `redis` (`GET`, `SET`, `HGET`) |
+| Firestore          | Scopes like `@google-cloud/firestore` or `google.cloud.firestore` (document read/write and gRPC spans)                       |
+| FastAPI            | Scope `opentelemetry.instrumentation.fastapi` (incoming HTTP route spans)                                                    |
+| BullMQ             | Scopes like `bullmq` or `opentelemetry-instrumentation-bullmq` (queue worker and job spans)                                  |
+| Next.js            | Scope `next.js` (server component, route handler, and middleware spans)                                                      |
+| Vector-store reads | Scopes or spans from `pinecone`, `qdrant`, `weaviate`, `psycopg`, or `sqlalchemy` (query and search spans)                   |
+
+## Drop non-LLM spans [#drop-non-llm-spans]
+
+### 1. Upgrade to an SDK with the default LLM filter
+
+Python SDK **v4+** and JS/TS SDK **v5+** apply a default span filter that exports only Langfuse spans, spans with `gen_ai.*` attributes, and spans from known LLM instrumentation scopes. Upgrading drops most infrastructure noise without extra configuration. See the [SDK upgrade path](/docs/observability/sdk/upgrade-path).
+
+### 2. Filter spans in the SDK
+
+If you need to block additional scopes or customize what is exported, compose your filter with `is_default_export_span` (Python) or `isDefaultExportSpan` (JS/TS). Passing a custom filter replaces the default filter, so include the built-in helper to keep default LLM filtering.
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab title="Python SDK">
+
+```python
+from langfuse import Langfuse
+from langfuse.span_filter import is_default_export_span
+
+blocked_scopes = {
+    "opentelemetry.instrumentation.fastapi",
+    "opentelemetry.instrumentation.redis",
+    "sqlalchemy",
+}
+
+langfuse = Langfuse(
+    should_export_span=lambda span: (
+        is_default_export_span(span)
+        and (
+            span.instrumentation_scope is None
+            or span.instrumentation_scope.name not in blocked_scopes
+        )
+        and span.name != "GET /health"
+    )
+)
+```
+
+</Tab>
+<Tab title="JS/TS SDK">
+
+```ts filename="instrumentation.ts"
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import {
+  LangfuseSpanProcessor,
+  isDefaultExportSpan,
+  type ShouldExportSpan,
+} from "@langfuse/otel";
+
+const blockedScopes = new Set([
+  "next.js",
+  "bullmq",
+  "@opentelemetry/instrumentation-redis",
+]);
+
+const shouldExportSpan: ShouldExportSpan = ({ otelSpan }) =>
+  isDefaultExportSpan(otelSpan) &&
+  !blockedScopes.has(otelSpan.instrumentationScope.name) &&
+  otelSpan.name !== "GET /health";
+
+const sdk = new NodeSDK({
+  spanProcessors: [new LangfuseSpanProcessor({ shouldExportSpan })],
+});
+
+sdk.start();
+```
+
+</Tab>
+</LangTabs>
+
+See [Filtering by Instrumentation Scope](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) for all built-in helpers and debug logging tips.
+
+### 3. Filter spans in an OpenTelemetry Collector
+
+If you send traces directly to Langfuse over OTLP without a Langfuse SDK, add a `filter` processor to drop noisy scopes and health checks before exporting to Langfuse:
+
+```yaml filename="otel-collector-config.yaml"
+processors:
+  filter/langfuse:
+    error_mode: ignore
+    traces:
+      span:
+        - 'name == "GET /health"'
+        - 'instrumentation_scope.name == "opentelemetry.instrumentation.redis"'
+        - 'instrumentation_scope.name == "opentelemetry.instrumentation.fastapi"'
+        - 'instrumentation_scope.name == "next.js"'
+        - 'instrumentation_scope.name == "bullmq"'
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [filter/langfuse]
+      exporters: [otlphttp/langfuse]
+```
+
+See the [OpenTelemetry integration guide](/integrations/native/opentelemetry) for full exporter configuration.
+
+### 4. Sample high-volume traffic
+
+If your remaining LLM traffic is still higher than you need, configure client-side trace sampling (`LANGFUSE_SAMPLE_RATE` / `sample_rate` in Python, or `TraceIdRatioBasedSampler` in JS/TS). Sampling drops entire traces at the root so no observations or scores from unsampled traces are sent. See [Sampling](/docs/observability/features/sampling).
+
+## Controls and alerts [#controls-and-alerts]
+
+Set up [spend alerts](/docs/administration/spend-alerts) on Langfuse Cloud to get email notifications when your organization's spend crosses a monetary threshold. Monthly usage caps and usage alerts are also coming to help you cap and monitor billable units directly.
