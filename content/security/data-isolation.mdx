@@ -19,8 +19,6 @@ Users receive access through organization and project memberships. [Role-based a
 
 Project roles include `OWNER`, `ADMIN`, `MEMBER`, and `VIEWER`, with permissions defined for specific resources and actions. A user can therefore have access to one project without automatically receiving access to another project in the same organization.
 
-Platform administrators are a separate privileged role and can access projects for operational and support purposes. Customers should use project roles and least-privilege access for normal user administration.
-
 ## API and SDK access
 
 Project-scoped API and SDK keys are bound to a project. Requests authenticated with one of these keys operate within that project’s scope rather than selecting an arbitrary project at request time. These keys use Bearer authentication with the secret key for the project’s general API scope; public-key-only authentication is restricted to score submission.
