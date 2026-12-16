@@ -47,7 +47,7 @@ The [Agent Skill](/docs/api-and-data-platform/features/agent-skill) follows the 
 
 A skill is a self-contained folder with a `SKILL.md` entrypoint plus reference docs for specific workflows. Coding agents produce better results with it installed because they follow Langfuse's documented best practices instead of guessing the API.
 
-The skill works through the [MCP server](#mcp) when it is connected and through the [Langfuse CLI](#cli) otherwise, so your agent queries traces, manages prompts, and runs evaluators with documented operations rather than improvised HTTP requests.
+With the skill, your agent uses the [MCP server](#mcp) to query traces, manage prompts, and run evaluators. If the MCP server can't be connected, it uses the [Langfuse CLI](#cli) instead.
 
 The skill uses progressive disclosure: only the frontmatter sits in the agent's context, and the full instructions load on demand when a task is relevant. Context stays small until the agent actually needs the details.
 
