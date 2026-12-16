@@ -21,16 +21,16 @@ Python SDK **v4+** and JS/TS SDK **v5+** filter out non-LLM spans by default. Mo
 
 To find what is driving usage, check your organization's **Billing** page for the usage-by-project breakdown (observation name and instrumentation scope tables), then open that project's **Observations** table and filter by **Name**.
 
-| What you see                                                                                                          | Fix                                                                                                               |
-| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Health checks (`GET /health`, `GET /healthz`, `/ping`)                                                                | Drop by span name in your SDK filter or OTel Collector                                                            |
-| Redis (`@opentelemetry/instrumentation-redis`, `opentelemetry.instrumentation.redis`, `redis`)                        | Upgrade SDK or exclude the Redis scope                                                                            |
-| FastAPI (`fastapi`, `opentelemetry.instrumentation.fastapi`)                                                          | Upgrade SDK or filter noisy routes (such as `GET /health`) by span name                                           |
-| LiteLLM `langfuse_otel` sending all proxy spans (HTTP, auth, Postgres, Redis, spend writes)                           | Set `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only`                                                                   |
-| Your own code wrapped in `@observe()` or custom tracing (for example, high-frequency retrieval or chunk-read helpers) | Remove tracing from non-LLM helper functions or filter them out by span name                                      |
-| SQS or queue polling spans (for example, `SQS.ReceiveMessage`, BullMQ)                                                | Drop polling spans by span name or scope                                                                          |
-| Prisma and Sentry instrumentation spans (`prisma`, `sentry`, `@sentry/*`)                                             | Use an allowlist filter or exclude those scopes                                                                   |
-| Staging, preview, or CI environments sending high volume                                                              | Disable tracing in non-production environments with `LANGFUSE_TRACING_ENABLED=false` (or `tracing_enabled=False`) |
+| What you see                                                                                                                                    | Fix                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Health checks (`GET /health`, `GET /healthz`, `/ping`)                                                                                          | Drop by span name in your SDK filter or OTel Collector                                                            |
+| Redis (`opentelemetry.instrumentation.redis`, `@opentelemetry/instrumentation-redis`, `@opentelemetry/instrumentation-ioredis`)                 | Upgrade SDK or exclude the Redis scope                                                                            |
+| FastAPI (`opentelemetry.instrumentation.fastapi`)                                                                                               | Upgrade SDK or filter noisy routes (such as `GET /health`) by span name                                           |
+| LiteLLM `langfuse_otel` sending all proxy spans (HTTP, auth, Postgres, Redis, spend writes)                                                     | Set `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only`                                                                   |
+| Your own code wrapped in `@observe()` or custom tracing (for example, high-frequency retrieval or chunk-read helpers)                           | Remove tracing from non-LLM helper functions or filter them out by span name                                      |
+| SQS polling (`SQS.ReceiveMessage` from `opentelemetry.instrumentation.botocore`) and BullMQ (`@appsignal/opentelemetry-instrumentation-bullmq`) | Drop those spans by span name or scope                                                                            |
+| Prisma (`@prisma/instrumentation`) and spans from Sentry's OpenTelemetry instrumentations                                                       | Use an allowlist filter or exclude those scopes                                                                   |
+| Staging, preview, or CI environments sending high volume                                                                                        | Disable tracing in non-production environments with `LANGFUSE_TRACING_ENABLED=false` (or `tracing_enabled=False`) |
 
 ### Fix by setup
 
@@ -106,7 +106,7 @@ processors:
         - 'name == "GET /health"'
         - 'name == "SQS.ReceiveMessage"'
         - 'instrumentation_scope.name == "opentelemetry.instrumentation.redis"'
-        - 'instrumentation_scope.name == "prisma"'
+        - 'instrumentation_scope.name == "@prisma/instrumentation"'
 
 service:
   pipelines:
