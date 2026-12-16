@@ -17,7 +17,7 @@ The root cause of this issue is that serverless functions are typically short-li
 
 ## Use `flush` to ensure events are sent before the function exits
 
-To solve this issue, you can manually flush the events before the function exits. This can be done by calling the `flush` method of the Langfuse client. The flush method is supported across all Langfuse SDKs and integrations.
+Flush before the handler returns. The runtime freezes the process, so Python's `atexit` hook does not run. In Python, call `langfuse.flush()`. In JS/TS, await `langfuseSpanProcessor.forceFlush()` or `sdk.shutdown()`. `langfuse.flush()` on the JS client sends scores only. See [client lifecycle and flushing](/docs/observability/sdk/instrumentation#client-lifecycle--flushing).
 
 ## Alternative: waitUntil
 
