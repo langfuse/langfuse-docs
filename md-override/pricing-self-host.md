@@ -154,6 +154,8 @@ Dedicated Langfuse deployment for government and regulated industries.
 | Early-stage startups | US$2,000 in credits, first year | [Learn more and apply](/startups) |
 | Research / Students  | US$2,000 in credits             | [Learn more and apply](/research) |
 
+See [how to redeem a discount code](/faq/all/redeem-coupon-code).
+
 ## Frequently Asked Questions
 
 **What is a billable unit?**

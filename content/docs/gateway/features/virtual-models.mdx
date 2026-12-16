@@ -1,7 +1,7 @@
 ---
 title: Virtual models
 seoTitle: "AI Gateway virtual models: load balancing and fallbacks"
-description: Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing and ordered fallbacks.
+description: Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing, ordered fallbacks, and per-target overrides.
 ---
 
 # Virtual models
@@ -10,6 +10,7 @@ A virtual model maps one model ID (`route:<slug>`) to multiple target models tha
 
 - **Fallbacks:** If a model, connection, or provider fails, the request moves on to the next one (for example, GPT on OpenAI, then Claude on OpenRouter).
 - **Load balancing:** Split traffic across targets by weight.
+- **Target overrides:** Set or remove request parameters and headers, and tune retries and timeouts per target.
 
 <Frame fullWidth>
   ![Edit virtual model dialog for route:coding-v2 splitting gpt-5.4 70/30 across OpenAI and Amazon Bedrock, with anthropic/claude-sonnet-4-5 on OpenRouter as fallback](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
@@ -31,7 +32,7 @@ The gateway does not translate between API formats. An organization can have up 
 
 ## Fallbacks and load balancing [#routing]
 
-- **Ordered fallbacks (across steps):** If a step's selected target fails with a retryable error, the gateway moves directly to the next step without retrying other targets in the same step.
+- **Ordered fallbacks (across steps):** If a step's selected target fails with a retryable error (after any same-target [retries](#target-overrides)), the gateway moves to the next step without trying other targets in the same step.
 - **Retryable failures:** HTTP `401`, `402`, `403`, `408`, `429`, `5xx`, and upstream transport or timeout errors before response headers arrive (while the request deadline remains and the client is still connected). Non-retryable responses such as `400`, `404`, and `422` are returned directly to the client.
 - **Weighted load balancing (within a step):** Routing is pinned to the [session ID](/docs/gateway/features/tracing#request-headers), so the target stays consistent within a session and prompt caching stays warm.
 
@@ -40,6 +41,18 @@ The gateway does not translate between API formats. An organization can have up 
   API format, and connections whose credential exchange fails are skipped at
   routing time. If no eligible target remains, the request fails.
 </Callout>
+
+## Target overrides [#target-overrides]
+
+Select **Overrides** on any target to customize its request body, headers, retries, and timeout. Each attempt starts from the original caller request, so overrides never leak into later fallback steps.
+
+<Frame fullWidth>
+  ![Edit virtual model dialog for route:coding-agent with target overrides open on the Request body tab, setting reasoning and max_tokens and removing service_tier](/images/changelog/2026-12-16-ai-gateway-virtual-model-overrides.png)
+</Frame>
+
+- **Request body:** Set or remove top-level JSON parameters (for example, `reasoning`, `max_tokens`, or `service_tier`).
+- **Headers:** Set or remove HTTP headers per target (for example, adding `anthropic-beta` on a primary target and removing it on a fallback), with encrypted secret headers for sensitive values.
+- **Retries and timeouts:** Retry transient failures on the same target and cap per-attempt timeouts before falling back to the next step.
 
 ## Access policies, budgets, and pricing [#access-and-budgets]
 
@@ -58,4 +71,32 @@ Every call through a virtual model records the target that handled it (`langfuse
 | `langfuse.gateway.virtual_model`   | The virtual model ID (`route:<slug>`)                         |
 | `langfuse.gateway.routing.attempt` | The 1-based attempt number (`1`, `2`, …) that handled the run |
 
-When an earlier step fails before a fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
+When an earlier attempt fails before a retry or fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="override-order-and-blocked-fields">
+<Summary>Which parameters and headers are blocked, and in what order do overrides apply?</Summary>
+
+- **Request body:** `Set` runs before `Remove`. Reserved keys (`model`, `stream`, `stream_options`, `messages`, `input`, and `prompt`) cannot be changed.
+- **Headers:** Target rules apply after connection extra headers and before provider authentication, so credentials cannot be overwritten. Auth, HTTP framing, forwarding, cloud metadata, and `langfuse-*` headers are blocked.
+
+</Details>
+
+<Details id="secret-headers">
+<Summary>How are secret headers stored and preserved when editing a target?</Summary>
+
+Secret header values are encrypted at rest and redacted after saving (including in audit logs). When editing a virtual model, an existing secret header is kept if you leave its value blank, as long as the target's connection and model stay the same.
+
+</Details>
+
+<Details id="same-target-retries">
+<Summary>Which errors trigger same-target retries vs. immediate fallback?</Summary>
+
+Same-target retries run with exponential backoff on transient failures (`408`, `429`, `5xx`, timeouts, and transport errors), honoring `Retry-After` up to 5 seconds. Auth and billing failures (`401`, `402`, and `403`) skip same-target retries and move directly to the next step. Per-attempt timeouts are clamped to the gateway's execution limit.
+
+</Details>
+
+</FaqDetails>

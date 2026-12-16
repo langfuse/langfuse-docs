@@ -400,6 +400,46 @@ http_headers = { "Authorization" = "Bearer {your-secret-key}" }
 
 </Steps>
 
+## Limit listed tools by toolset [#toolsets]
+
+Append `?toolsets=` with a comma-separated list of toolsets to your MCP endpoint URL (for example, `/api/public/mcp?toolsets=prompts,datasets`) so clients that load all tool definitions up front only receive the tools they need.
+
+<Callout type="warning">
+
+`?toolsets=` is for context management, not security. It only filters `tools/list`; unlisted tools remain callable if the API key allows them. To restrict what a client can access or modify, scope the key with [project API key permissions](/docs/administration/rbac#api-key-permissions).
+
+Toolset names have no stability guarantees and may change.
+
+</Callout>
+
+Omitting `toolsets` lists all tools. Unknown names are ignored, and a `toolsets` parameter with no matching names (including `?toolsets=`) lists no tools. Include `projects` when using an organization API key that needs `listProjects`.
+
+<Details>
+<Summary>Available toolsets</Summary>
+
+| Toolset             | Covers                                                                   |
+| ------------------- | ------------------------------------------------------------------------ |
+| `alerts`            | Alerts                                                                   |
+| `annotation_queues` | Annotation queues, items, and assignments                                |
+| `apps`              | Inline chart rendering (MCP Apps)                                        |
+| `comments`          | Comments                                                                 |
+| `dashboards`        | Dashboards, widgets, and chart/Markdown authoring                        |
+| `datasets`          | Datasets, items, runs, and run items                                     |
+| `evaluators`        | Evaluators, evaluation rules, default model, and batch evaluations       |
+| `experiments`       | Experiments and experiment items                                         |
+| `media`             | Media assets                                                             |
+| `metrics`           | Usage, quality, cost, and performance metrics                            |
+| `models`            | Model definitions and LLM connections                                    |
+| `observations`      | Traces, generations, spans, and other observations                       |
+| `platform`          | Health checks, feedback, v4 migration checks, and external media storage |
+| `projects`          | `listProjects` for organization API keys                                 |
+| `prompts`           | Prompts, versions, and labels                                            |
+| `scores`            | Scores and score configurations                                          |
+| `skills`            | Skills, manifests, versions, and resources                               |
+| `topics`            | Live maps, snapshots, facets, topics, and topic assignments              |
+
+</Details>
+
 ## Bundled skills [#bundled-skills]
 
 The MCP server bundles the official [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) (`langfuse`) and migration skill (`migrate-to-langfuse`) via the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`). Clients that support MCP skills, such as Claude Code 2.1.331 or later, discover and load them automatically once connected, and self-hosted deployments serve the skills matching their Langfuse version. If your client does not support MCP skills, [install the skill from GitHub](/docs/api-and-data-platform/features/agent-skill#install) instead.
