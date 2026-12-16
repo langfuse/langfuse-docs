@@ -44,15 +44,15 @@ The gateway does not translate between API formats. An organization can have up 
 
 ## Target overrides [#target-overrides]
 
-Select **Overrides** on any target to adjust its request body, headers, retries, and timeout. Each attempt starts from the original caller request, so overrides on one target never leak into later fallback steps.
+Select **Overrides** on any target to customize its request body, headers, retries, and timeout. Each attempt starts from the original caller request, so overrides never leak into later fallback steps.
 
 <Frame fullWidth>
   ![Edit virtual model dialog for route:coding-agent with target overrides open on the Request body tab, setting reasoning and max_tokens and removing service_tier](/images/changelog/2026-12-16-ai-gateway-virtual-model-overrides.png)
 </Frame>
 
-- **Request body:** Set or remove top-level JSON parameters (for example, `reasoning`, `max_tokens`, or `service_tier`). `Set` runs before `Remove`. Reserved keys (`model`, `stream`, `stream_options`, `messages`, `input`, and `prompt`) cannot be changed.
-- **Headers:** Set or remove HTTP headers per target (for example, adding `anthropic-beta` on a primary target and removing it on a fallback). Target rules apply after connection extra headers and before provider authentication. Auth, framing, forwarding, cloud metadata, and `langfuse-*` headers are blocked. Mark sensitive headers as secret to encrypt them at rest; stored secrets are redacted after saving and kept on edit only when the target's connection and model stay the same.
-- **Retries and timeouts:** Configure up to **3** same-target retries and a per-attempt timeout (`1` to `600` seconds, clamped to the gateway's execution limit). Same-target retries run with exponential backoff on transient failures (`408`, `429`, `5xx`, timeouts, and transport errors), honoring `Retry-After` up to 5 seconds; `401`, `402`, and `403` skip retries and move directly to the next step.
+- **Request body:** Set or remove top-level JSON parameters (for example, `reasoning`, `max_tokens`, or `service_tier`).
+- **Headers:** Set or remove HTTP headers per target (for example, adding `anthropic-beta` on a primary target and removing it on a fallback), with encrypted secret headers for sensitive values.
+- **Retries and timeouts:** Configure up to **3** same-target retries on transient errors and a per-attempt timeout (`1` to `600` seconds).
 
 ## Access policies, budgets, and pricing [#access-and-budgets]
 
@@ -72,3 +72,31 @@ Every call through a virtual model records the target that handled it (`langfuse
 | `langfuse.gateway.routing.attempt` | The 1-based attempt number (`1`, `2`, …) that handled the run |
 
 When an earlier attempt fails before a retry or fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="override-order-and-blocked-fields">
+<Summary>Which parameters and headers are blocked, and in what order do overrides apply?</Summary>
+
+- **Request body:** `Set` runs before `Remove`. Reserved keys (`model`, `stream`, `stream_options`, `messages`, `input`, and `prompt`) cannot be changed.
+- **Headers:** Target rules apply after connection extra headers and before provider authentication, so credentials cannot be overwritten. Auth, HTTP framing, forwarding, cloud metadata, and `langfuse-*` headers are blocked.
+
+</Details>
+
+<Details id="secret-headers">
+<Summary>How are secret headers stored and preserved when editing a target?</Summary>
+
+Secret header values are encrypted at rest and redacted after saving (including in audit logs). When editing a virtual model, an existing secret header is kept if you leave its value blank, as long as the target's connection and model stay the same.
+
+</Details>
+
+<Details id="same-target-retries">
+<Summary>Which errors trigger same-target retries vs. immediate fallback?</Summary>
+
+Same-target retries run with exponential backoff on transient failures (`408`, `429`, `5xx`, timeouts, and transport errors), honoring `Retry-After` up to 5 seconds. Auth and billing failures (`401`, `402`, and `403`) skip same-target retries and move directly to the next step. Per-attempt timeouts are clamped to the gateway's execution limit.
+
+</Details>
+
+</FaqDetails>
