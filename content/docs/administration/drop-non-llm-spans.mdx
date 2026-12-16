@@ -54,7 +54,6 @@ from langfuse import Langfuse
 from langfuse.span_filter import is_default_export_span
 
 blocked_scopes = {
-    "opentelemetry.instrumentation.fastapi",
     "opentelemetry.instrumentation.redis",
     "sqlalchemy",
 }
@@ -82,11 +81,7 @@ import {
   type ShouldExportSpan,
 } from "@langfuse/otel";
 
-const blockedScopes = new Set([
-  "next.js",
-  "bullmq",
-  "@opentelemetry/instrumentation-redis",
-]);
+const blockedScopes = new Set(["@opentelemetry/instrumentation-redis"]);
 
 const shouldExportSpan: ShouldExportSpan = ({ otelSpan }) =>
   isDefaultExportSpan(otelSpan) &&
@@ -117,9 +112,6 @@ processors:
       span:
         - 'name == "GET /health"'
         - 'instrumentation_scope.name == "opentelemetry.instrumentation.redis"'
-        - 'instrumentation_scope.name == "opentelemetry.instrumentation.fastapi"'
-        - 'instrumentation_scope.name == "next.js"'
-        - 'instrumentation_scope.name == "bullmq"'
 
 service:
   pipelines:
@@ -128,6 +120,10 @@ service:
       processors: [filter/langfuse]
       exporters: [otlphttp/langfuse]
 ```
+
+<Callout type="info">
+Dropping a span does not drop its children. If a child LLM span is still exported, it appears as an orphaned observation with no parent. Server spans from FastAPI, Next.js, or BullMQ are often the parents of LLM calls, so filter those by span name (for example, health-check routes) rather than by scope.
+</Callout>
 
 See the [OpenTelemetry integration guide](/integrations/native/opentelemetry) for full exporter configuration.
 
