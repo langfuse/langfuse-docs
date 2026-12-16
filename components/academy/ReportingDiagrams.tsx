@@ -1808,7 +1808,8 @@ export function MetricDefinitionExampleDiagram() {
  */
 export function ReportingFlowchartDiagram() {
   const renderConnector = (label: string) => (
-    <div className="ml-6 flex items-center gap-3 py-0.5">
+    <div className="w-full grid grid-cols-[1fr_auto_1fr] items-center py-0.5">
+      <div />
       <svg
         width="12"
         height="36"
@@ -1835,7 +1836,7 @@ export function ReportingFlowchartDiagram() {
         />
       </svg>
       <span
-        className="text-[11.5px] text-[var(--text-secondary)] leading-snug"
+        className="pl-3 text-left text-[11.5px] text-[var(--text-secondary)] leading-snug"
         style={{ fontFamily: "var(--font-mono)" }}
       >
         {label}
@@ -1844,24 +1845,24 @@ export function ReportingFlowchartDiagram() {
   );
 
   const renderLoopBack = (label: string) => (
-    <div className="flex items-center gap-2.5 min-w-0 md:flex-1">
+    <div className="mt-2 md:mt-0 md:pl-1.5 flex items-center justify-center md:justify-start gap-1.5 min-w-0">
       <svg
-        width="34"
-        height="28"
-        viewBox="0 0 34 28"
+        width="24"
+        height="26"
+        viewBox="0 0 24 26"
         fill="none"
         aria-hidden="true"
         className="shrink-0 text-[var(--text-secondary)] hidden md:block"
       >
         <path
-          d="M 2 22 C 26 22, 30 14, 30 14 C 30 14, 26 6, 4 6"
+          d="M 1 20 C 18 20, 21 13, 21 13 C 21 13, 18 6, 3 6"
           stroke="currentColor"
           strokeWidth="1.2"
           strokeDasharray="3 3"
           fill="none"
         />
         <polyline
-          points="9,2.5 3.5,6 9,9.5"
+          points="8,2.5 2.5,6 8,9.5"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.2"
@@ -1870,7 +1871,7 @@ export function ReportingFlowchartDiagram() {
         />
       </svg>
       <div
-        className="text-[11.5px] text-[var(--text-secondary)] leading-snug px-2.5 py-1.5 border border-dashed border-[var(--line-divider-dash)] bg-[var(--surface-1)]/60"
+        className="text-[11px] text-[var(--text-secondary)] leading-snug px-2 py-1.5 border border-dashed border-[var(--line-divider-dash)] bg-[var(--surface-1)]/60 text-center md:text-left"
         style={{ fontFamily: "var(--font-mono)" }}
       >
         <span className="text-[var(--text-primary)] font-medium">if no:</span>{" "}
@@ -1880,14 +1881,14 @@ export function ReportingFlowchartDiagram() {
   );
 
   const boxClass =
-    "w-full md:w-[410px] shrink-0 px-4 py-3 border border-[var(--line-structure)] bg-[var(--surface-bg)] text-[13.5px] text-[var(--text-primary)] leading-snug";
+    "w-full md:w-[340px] mx-auto px-4 py-3 border border-[var(--line-structure)] bg-[var(--surface-bg)] text-[13.5px] text-[var(--text-primary)] leading-snug text-center";
 
   return (
     <figure
       className="my-7 not-prose"
       aria-label="Flowchart for building an agent report: identify your audience, understand what they care about, analyze the data, shape the story, pick supporting graphs, check whether good and bad is clear with context, and review scannability as a whole"
     >
-      <div className="flex flex-col items-start">
+      <div className="flex flex-col items-center">
         <div className={boxClass}>
           <div className="font-medium">Who is your audience?</div>
         </div>
@@ -1929,8 +1930,9 @@ export function ReportingFlowchartDiagram() {
 
         {renderConnector("I have my graphs")}
 
-        <div className="w-full flex flex-col md:flex-row md:items-center gap-2 md:gap-2.5">
-          <CornerBox className="w-full md:w-[410px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
+        <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_340px_1fr] items-center">
+          <div className="hidden md:block" />
+          <CornerBox className="w-full px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug text-center">
             <div className="font-medium">
               For each graph, is it clear to the reader whether the numbers
               shown are good/bad?
@@ -1941,8 +1943,9 @@ export function ReportingFlowchartDiagram() {
 
         {renderConnector("yes")}
 
-        <div className="w-full flex flex-col md:flex-row md:items-center gap-2 md:gap-2.5">
-          <CornerBox className="w-full md:w-[410px] shrink-0 px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug">
+        <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_340px_1fr] items-center">
+          <div className="hidden md:block" />
+          <CornerBox className="w-full px-4 py-3 text-[13.5px] text-[var(--text-primary)] leading-snug text-center">
             <div className="font-medium">
               Review as a whole: when a reader scans this report, are take-aways
               immediately clear?
