@@ -34,19 +34,7 @@ import { Link } from "@/components/ui/link";
 
 Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let your coding agent access all Langfuse features. If your agent supports MCP, also add the [Langfuse Docs MCP server](/docs/docs-mcp) (`https://langfuse.com/api/mcp`, no authentication) so it can look up current documentation while it works.
 
-<Tabs items={["Langfuse MCP", "Ask your coding agent", "Cursor plugin", "Manual installation"]}>
-
-<Tab>
-
-<McpSkillInstall />
-
-Then prompt your agent:
-
-```txt filename="Agent instruction"
-Add tracing to this application with Langfuse following best practices.
-```
-
-</Tab>
+<Tabs items={["Ask your coding agent", "Langfuse MCP", "Cursor plugin", "Manual installation"]}>
 
 <Tab>
 
@@ -56,6 +44,18 @@ Ask your coding agent to install the skill by pointing to the [GitHub repository
 Install the Langfuse Agent Skill from github.com/langfuse/skills
 and use it to add tracing to this application with Langfuse
 following best practices.
+```
+
+</Tab>
+
+<Tab>
+
+<McpSkillInstall />
+
+Then prompt your agent:
+
+```txt filename="Agent instruction"
+Add tracing to this application with Langfuse following best practices.
 ```
 
 </Tab>

@@ -29,7 +29,18 @@ import { Link } from "@/components/ui/link";
 
 Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let your coding agent access all Langfuse features.
 
-<Tabs items={["Langfuse MCP", "Ask your coding agent", "Cursor plugin", "Manual installation"]}>
+<Tabs items={["Ask your coding agent", "Langfuse MCP", "Cursor plugin", "Manual installation"]}>
+
+<Tab>
+
+Ask your coding agent to install the skill by pointing to the [GitHub repository](https://github.com/langfuse/skills) and instruct it to migrate your prompts.
+
+```txt filename="Agent instruction"
+Install the Langfuse Agent Skill from github.com/langfuse/skills
+and use it to migrate the prompts in this codebase to Langfuse.
+```
+
+</Tab>
 
 <Tab>
 
@@ -39,17 +50,6 @@ Then prompt your agent:
 
 ```txt filename="Agent instruction"
 Migrate the prompts in this codebase to Langfuse.
-```
-
-</Tab>
-
-<Tab>
-
-Ask your coding agent to install the skill by pointing to the [GitHub repository](https://github.com/langfuse/skills) and instruct it to migrate your prompts.
-
-```txt filename="Agent instruction"
-Install the Langfuse Agent Skill from github.com/langfuse/skills
-and use it to migrate the prompts in this codebase to Langfuse.
 ```
 
 </Tab>

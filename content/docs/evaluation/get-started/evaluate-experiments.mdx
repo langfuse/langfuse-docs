@@ -27,19 +27,7 @@ import { Link } from "@/components/ui/link";
 
 Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let your coding agent access all Langfuse features.
 
-<Tabs items={["Langfuse MCP", "Ask your coding agent", "Cursor plugin", "Manual installation"]}>
-
-<Tab>
-
-<McpSkillInstall />
-
-Then prompt your agent:
-
-```txt filename="Agent instruction"
-Evaluate experiments for this application with Langfuse.
-```
-
-</Tab>
+<Tabs items={["Ask your coding agent", "Langfuse MCP", "Cursor plugin", "Manual installation"]}>
 
 <Tab>
 
@@ -49,6 +37,18 @@ Ask your coding agent to install the skill by pointing to the [GitHub repository
 Install the Langfuse Agent Skill from github.com/langfuse/skills
 and use it to create a dataset and evaluate an experiment for this
 application with Langfuse.
+```
+
+</Tab>
+
+<Tab>
+
+<McpSkillInstall />
+
+Then prompt your agent:
+
+```txt filename="Agent instruction"
+Evaluate experiments for this application with Langfuse.
 ```
 
 </Tab>
