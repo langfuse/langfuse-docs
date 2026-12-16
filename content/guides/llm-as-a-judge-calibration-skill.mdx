@@ -131,6 +131,48 @@ This one is genuinely borderline: the user declined the in-app escalation but st
 
 </Details>
 
+### Check coverage and false clears
+
+Before using a judge to clear cases for unattended handling, check how often it returns a decision and which cases it clears incorrectly. Use the full list of labeled dataset items as the denominator for coverage. Match verdicts to those item IDs, and count explicit abstentions separately from missing or invalid verdicts. [Score Analytics](/docs/evaluation/scores/score-analytics) compares matched scores, so also check the items outside that paired view.
+
+This synthetic example uses the same escalation labels as the walkthrough. Run it with Python, then replace the two dictionaries with labels and verdicts keyed by dataset item ID from your experiment. Resolve multiple verdicts for the same item before building the dictionary.
+
+```python
+from collections import Counter
+
+escalated, clear = "escalated", "not_escalated"
+expected = {**dict.fromkeys(range(1, 15), escalated),
+            **dict.fromkeys(range(15, 36), clear)}
+verdicts = {**dict.fromkeys(range(1, 11), escalated),
+            11: clear, 12: "abstain", 15: escalated,
+            **dict.fromkeys(range(16, 35), clear)}
+
+counts = Counter()
+for item_id, label in expected.items():
+    verdict = verdicts.get(item_id)
+    if verdict == "abstain":
+        counts["abstained"] += 1
+    elif verdict in (escalated, clear):
+        counts["decided"] += 1
+        counts["agreed"] += verdict == label
+        if label == escalated:
+            counts["decided_escalations"] += 1
+            counts["false_clears"] += verdict == clear
+    else:
+        counts["missing_or_invalid"] += 1
+
+def ratio(numerator, denominator):
+    return f"{numerator}/{denominator}" if denominator else "unavailable"
+
+print("Decision coverage:", ratio(counts["decided"], len(expected)))
+print("Agreement on decisions:", ratio(counts["agreed"], counts["decided"]))
+print("False clears on decided escalations:",
+      ratio(counts["false_clears"], counts["decided_escalations"]))
+print(f"Abstained: {counts['abstained']}; missing or invalid: {counts['missing_or_invalid']}")
+```
+
+The judge agrees on 29 of 31 decisions (94%) and returns decisions on 31 of 35 labeled items (89%). It incorrectly clears 1 of the 11 escalation cases it decides. Three other labeled escalations have no binary verdict. Inspect the false clear and route undecided cases to review. After tuning, repeat the check on a held-out set that you kept separate from prompt development.
+
 ### Iterate on the prompt
 
 If the report shows the judge agrees with your labels often enough to trust it, you can ship. If you want to improve the results further, edit the judge prompt to address the disagreements and re-run the calibration. You have two options:
