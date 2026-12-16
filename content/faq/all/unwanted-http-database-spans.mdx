@@ -19,7 +19,7 @@ You can often recognize these spans by their names: `GET /api/...`, `sql`, `put_
 
 Python SDK **v4+** and JS/TS SDK **v5+** filter out non-LLM spans by default. Most high-volume noise now comes from raw OpenTelemetry senders, third-party exporters such as LiteLLM, or older SDK versions.
 
-To find what is driving usage, check your organization's **Billing** page for a usage breakdown by project and observation name, then open that project's **Observations** table and filter by `metadata.scope.name`, **Name**, and **Environment**.
+To find what is driving usage, check your organization's **Billing** page for the usage-by-project breakdown (observation name and instrumentation scope tables), then open that project's **Observations** table and filter by **Name**.
 
 | What you see                                                                                                          | Fix                                                                                                               |
 | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
