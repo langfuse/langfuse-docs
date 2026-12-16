@@ -109,20 +109,20 @@ Assigning a policy to an [organization group](/docs/administration/scim-and-org-
 
 ## Rate limits [#rate-limits]
 
-Organization owners and admins can configure requests-per-minute (RPM) rules under **AI Gateway → Connections & Models → Rate limits** to smooth traffic bursts and protect provider quotas. Token limits (TPM) are coming soon. Changes are recorded in the [audit log](/docs/administration/audit-logs).
+Organization owners and admins can cap requests per minute (RPM) under **AI Gateway → Connections & Models → Rate limits** to stop runaway loops and protect provider quotas. Changes are recorded in the [audit log](/docs/administration/audit-logs).
 
 <Frame fullWidth>
   ![Connections & Models page on the Rate limits tab with the Edit rate limit dialog open for Frontier models, limiting Engineering to 30 requests per minute across anthropic:claude-opus-* and openai:gpt-5*](/images/changelog/2026-12-16-ai-gateway-rate-limits.png)
 </Frame>
 
-- **Applies to:** Target **Everyone (default)** or specific [organization groups](/docs/administration/scim-and-org-api#scim-groups), users, or [gateway API keys](/docs/gateway/features/api-keys), and count per **Each API key**, **Each user**, **Each group**, or **Everyone together** (shared).
-- **Connections and models:** Leave blank to match all models, or filter with the same `<connection>:<model>` and `route:<slug>` pattern syntax as [model access policies](#model-access-policies). Count per **Each model**, **Each connection**, or **All models together**.
-- **Enforcement:** Every matching rule applies to a request (unlike access policies, custom rules don't replace **Everyone (default)**). When any rule is exceeded, the gateway returns HTTP `429` (`rate_limit_exceeded` on OpenAI routes, `rate_limit_error` on Anthropic routes) with `Retry-After` and `x-ratelimit-{limit,remaining,reset}-requests` headers.
+- **Scope:** Target **Everyone (default)** or specific [organization groups](/docs/administration/scim-and-org-api#scim-groups), users, or [gateway API keys](/docs/gateway/features/api-keys), and optionally narrow models with the same `<connection>:<model>` and `route:<slug>` patterns as [model access policies](#model-access-policies).
+- **Every matching rule applies:** Unlike access policies, custom rate limits stack with **Everyone (default)** and with each other. Whichever matching rule is reached first rejects the request.
+- **Response on limit reached:** Exceeded rules return HTTP `429` (`rate_limit_exceeded` on OpenAI routes, `rate_limit_error` on Anthropic routes) with `Retry-After` and `x-ratelimit-{limit,remaining,reset}-requests` headers.
 
 <Callout type="info">
-  Assigning a rate limit to an organization group or counting per **Each
-  group** uses the same plan availability as [group policies](#group-policies).
-  On self-hosted deployments, rate limits require
+  Group targeting and **Each group** counting share the plan availability of
+  [group policies](#group-policies). On self-hosted deployments, rate limits
+  require
   [`LANGFUSE_AI_GATEWAY_REDIS_URL`](/self-hosting/configuration/ai-gateway#configuration).
 </Callout>
 
