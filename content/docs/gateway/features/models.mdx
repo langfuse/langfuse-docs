@@ -1,7 +1,7 @@
 ---
 title: Models and providers
 seoTitle: "Langfuse AI Gateway models and providers"
-description: See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
+description: See which models the Langfuse AI Gateway can call, control model access and rate limits, and choose the right model ID for your client.
 ---
 
 import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
@@ -70,8 +70,8 @@ Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>
 
 <Callout type="info">
   Patterns refer to connections by name. Renaming a connection updates patterns
-  that start with its exact name in both access policies and API keys, but not
-  patterns with a wildcard in the connection part, such as `open*:*`.
+  that start with its exact name in access policies, rate limits, and API keys,
+  but not patterns with a wildcard in the connection part, such as `open*:*`.
 </Callout>
 
 ### Request options [#request-options]
@@ -106,6 +106,25 @@ The gateway checks explicit request parameters only; requests that omit fast mod
 />
 
 Assigning a policy to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group policies don't apply to them; target the service account key directly or rely on **Everyone (default)**.
+
+## Rate limits [#rate-limits]
+
+Organization owners and admins can configure requests-per-minute (RPM) rules under **AI Gateway → Connections & Models → Rate limits** to smooth traffic bursts and protect provider quotas. Token limits (TPM) are coming soon. Changes are recorded in the [audit log](/docs/administration/audit-logs).
+
+<Frame fullWidth>
+  ![Connections & Models page on the Rate limits tab with the Edit rate limit dialog open for Frontier models, limiting Engineering to 30 requests per minute across anthropic:claude-opus-* and openai:gpt-5*](/images/changelog/2026-12-16-ai-gateway-rate-limits.png)
+</Frame>
+
+- **Applies to:** Target **Everyone (default)** or specific [organization groups](/docs/administration/scim-and-org-api#scim-groups), users, or [gateway API keys](/docs/gateway/features/api-keys), and count per **Each API key**, **Each user**, **Each group**, or **Everyone together** (shared).
+- **Connections and models:** Leave blank to match all models, or filter with the same `<connection>:<model>` and `route:<slug>` pattern syntax as [model access policies](#model-access-policies). Count per **Each model**, **Each connection**, or **All models together**.
+- **Enforcement:** Every matching rule applies to a request (unlike access policies, custom rules don't replace **Everyone (default)**). When any rule is exceeded, the gateway returns HTTP `429` (`rate_limit_exceeded` on OpenAI routes, `rate_limit_error` on Anthropic routes) with `Retry-After` and `x-ratelimit-{limit,remaining,reset}-requests` headers.
+
+<Callout type="info">
+  Assigning a rate limit to an organization group or counting per **Each
+  group** uses the same plan availability as [group policies](#group-policies).
+  On self-hosted deployments, rate limits require
+  [`LANGFUSE_AI_GATEWAY_REDIS_URL`](/self-hosting/configuration/ai-gateway#configuration).
+</Callout>
 
 ## Model IDs [#model-ids]
 
@@ -161,6 +180,16 @@ The same connections can send extra HTTP headers with every request, for example
 <Summary>Why can't I call a new model?</Summary>
 
 A newly released model is available when it matches your active [model access policies](#model-access-policies) (for example `*` or `openai-prod:gpt-*`), isn't excluded by your key's [model patterns](#restrict-models-per-key), and has a Langfuse or organization [price](/docs/observability/features/token-and-cost-tracking) if your policy has **Only allow models with a price** enabled (the `Default` policy does). Select **Refresh** under **AI Gateway → Connections & Models → Models** if the model doesn't appear in the list yet.
+
+</Details>
+
+<Details id="rate-limit-enforcement">
+<Summary>How are AI Gateway rate limits enforced and counted?</Summary>
+
+- **Rolling window (GCRA):** Counters use a rolling 1-minute Generic Cell Rate Algorithm (GCRA) window evaluated atomically across all matching rules. If any matching rule denies a request, no counter is consumed, and `Retry-After` reflects the latest-resetting breached rule.
+- **Evaluation order:** Rate limits run after [model access policies](#model-access-policies) and before [budgets](/docs/gateway/features/budgets) and [guardrails](/docs/gateway/features/guardrails), including in `NONE` ingestion mode.
+- **Virtual models and service account keys:** [Virtual models](/docs/gateway/features/virtual-models) (`route:<slug>`) are counted per virtual model for both **Each model** and **Each connection** scopes. Service account keys have no user, so on an **Each user** rule each key gets its own counter; callers without group memberships on an **Each group** rule fall back to their own user or key counter.
+- **Redis availability:** Unlike budgets (which return `503` when Redis is unreachable), transient Redis errors fail open so rate limits don't block traffic. On self-hosted deployments without `LANGFUSE_AI_GATEWAY_REDIS_URL`, configured rate limit rules aren't enforced.
 
 </Details>
 

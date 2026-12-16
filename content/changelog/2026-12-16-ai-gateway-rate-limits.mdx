@@ -1,0 +1,35 @@
+---
+date: 2026-12-16
+title: Set request rate limits in the AI Gateway
+description: Cap requests per minute per caller and per model in the Langfuse AI Gateway to smooth bursts and protect provider quotas.
+author: Tobias Wochinger
+ogImage: /images/changelog/2026-12-16-ai-gateway-rate-limits.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Gauge, KeyRound } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now configure [request-per-minute (RPM) rate limits](/docs/gateway/features/models#rate-limits) in the [Langfuse AI Gateway](/docs/gateway/overview). Scope limits to everyone or specific groups, users, and API keys across any connection or model pattern, counted per caller, model, connection, or shared pool. Exceeded limits return HTTP `429` with `Retry-After` and `x-ratelimit-*-requests` headers; token limits (TPM) are coming soon.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Rate limits"
+    href="/docs/gateway/features/models#rate-limits"
+    icon={<Gauge />}
+    arrow
+  />
+</Cards>
