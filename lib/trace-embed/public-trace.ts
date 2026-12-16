@@ -9,6 +9,9 @@ export type TraceEmbedObservation = {
   statusMessage: string | null;
   startTime: string;
   endTime: string | null;
+  completionStartTime: string | null;
+  environment: string | null;
+  version: string | null;
   model: string | null;
   modelParameters: Record<string, unknown> | null;
   usage: { input: number; output: number; total: number } | null;
@@ -27,6 +30,7 @@ export type TraceEmbedScore = {
   source: string;
   comment: string | null;
   observationId: string | null;
+  timestamp: string;
 };
 
 export type TraceEmbedData = {
@@ -36,6 +40,10 @@ export type TraceEmbedData = {
   timestamp: string;
   environment: string | null;
   tags: string[];
+  userId: string | null;
+  sessionId: string | null;
+  release: string | null;
+  version: string | null;
   input: unknown;
   output: unknown;
   metadata: unknown;
@@ -109,6 +117,9 @@ function normalizeObservation(raw: Record<string, unknown>) {
     statusMessage: toString(raw.statusMessage),
     startTime: String(raw.startTime),
     endTime: toString(raw.endTime),
+    completionStartTime: toString(raw.completionStartTime),
+    environment: toString(raw.environment),
+    version: toString(raw.version),
     model: toString(raw.model),
     modelParameters:
       raw.modelParameters && typeof raw.modelParameters === "object"
@@ -220,6 +231,7 @@ export async function fetchPublicTrace(
       source: toString(score.source) ?? "",
       comment: toString(score.comment),
       observationId: toString(score.observationId),
+      timestamp: String(score.timestamp),
     }),
   );
 
@@ -230,6 +242,10 @@ export async function fetchPublicTrace(
     timestamp: String(trace.timestamp),
     environment: toString(trace.environment),
     tags: Array.isArray(trace.tags) ? (trace.tags as string[]) : [],
+    userId: toString(trace.userId),
+    sessionId: toString(trace.sessionId),
+    release: toString(trace.release),
+    version: toString(trace.version),
     input: parseJsonish(trace.input),
     output: parseJsonish(trace.output),
     metadata: parseJsonish(trace.metadata),

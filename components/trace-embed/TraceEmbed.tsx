@@ -17,7 +17,5 @@ export async function TraceEmbed({ url }: { url: string }) {
       </p>
     );
   }
-  return (
-    <TraceEmbedViewer data={loaded.data} url={url} source={loaded.source} />
-  );
+  return <TraceEmbedViewer data={loaded.data} source={loaded.source} />;
 }
