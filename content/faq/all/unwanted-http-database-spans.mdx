@@ -15,190 +15,145 @@ You can often recognize these spans by their names: `GET /api/...`, `sql`, `put_
   ![Langfuse traces list showing unwanted GET spans](/images/docs/faq-unwanted-http-database-spans.png)
 </Frame>
 
-## Why this happens
+## Find and drop noisy spans [#reduce-billable-units]
 
-The Langfuse SDKs are built on [OpenTelemetry (OTEL)](https://opentelemetry.io/). The SDK attaches to the [**global TracerProvider**](/faq/all/existing-otel-setup#global-tracer-provider), which is a single hub that all OTEL-instrumented libraries in your app share. Every span from every library flows through every processor attached to that provider.
+Python SDK **v4+** and JS/TS SDK **v5+** filter out non-LLM spans by default. Most high-volume noise now comes from raw OpenTelemetry senders, third-party exporters such as LiteLLM, or older SDK versions.
 
-The Python v3 and JS/TS v4 SDKs have no automatic filtering — Langfuse exports all spans it receives, including HTTP requests, database queries, and framework internals. This issue is resolved in the Python v4+ and JS/TS v5+ SDKs, which apply a [default span filter](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) that automatically drops non-LLM spans.
+To find what is driving usage, check your organization's **Billing** page for a usage breakdown by project and observation name, then open that project's **Observations** table and filter by `metadata.scope.name`, **Name**, and **Environment**.
 
-```
-┌────────────────────────────────────────────────┐
-│            Global TracerProvider               │
-│                                                │
-│  All spans from all libraries:                 │
-│  ├── LLM calls (OpenAI, Anthropic, ...)    ✅  │
-│  ├── HTTP requests (axios, fetch, ...)     ❌  │
-│  ├── Database queries (SQL, Redis, ...)    ❌  │
-│  └── Framework spans (FastAPI, Express)    ❌  │
-│                                                │
-│  → ALL of these get sent to Langfuse           │
-└────────────────────────────────────────────────┘
-```
+| What you see                                                                                                          | Fix                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Health checks (`GET /health`, `GET /healthz`, `/ping`)                                                                | Drop by span name in your SDK filter or OTel Collector                                                            |
+| Redis (`@opentelemetry/instrumentation-redis`, `opentelemetry.instrumentation.redis`, `redis`)                        | Upgrade SDK or exclude the Redis scope                                                                            |
+| FastAPI (`fastapi`, `opentelemetry.instrumentation.fastapi`)                                                          | Upgrade SDK or filter noisy routes (such as `GET /health`) by span name                                           |
+| LiteLLM `langfuse_otel` sending all proxy spans (HTTP, auth, Postgres, Redis, spend writes)                           | Set `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only`                                                                   |
+| Your own code wrapped in `@observe()` or custom tracing (for example, high-frequency retrieval or chunk-read helpers) | Remove tracing from non-LLM helper functions or filter them out by span name                                      |
+| SQS or queue polling spans (for example, `SQS.ReceiveMessage`, BullMQ)                                                | Drop polling spans by span name or scope                                                                          |
+| Prisma and Sentry instrumentation spans (`prisma`, `sentry`, `@sentry/*`)                                             | Use an allowlist filter or exclude those scopes                                                                   |
+| Staging, preview, or CI environments sending high volume                                                              | Disable tracing in non-production environments with `LANGFUSE_TRACING_ENABLED=false` (or `tracing_enabled=False`) |
 
-If you're on the Python v4+ or JS/TS v5+ SDKs, this problem should not occur as these versions filter out non-LLM spans by default. On older SDK versions, this typically happens when:
+### Fix by setup
 
-- You're using OTEL auto-instrumentation (e.g. `getNodeAutoInstrumentations()` in JS or Python auto-instrumentation), which automatically instruments every library it can find, including HTTP clients, databases, and web frameworks. See [unwanted spans in Langfuse](/faq/all/existing-otel-setup#unwanted-spans-in-langfuse).
-- Another observability tool (Sentry, Datadog, Logfire) already set up the global TracerProvider, and Langfuse is attached to it too. See [using Langfuse with an existing OTEL setup](/faq/all/existing-otel-setup) or [with Sentry](/faq/all/existing-sentry-setup).
-- Your deployment environment injects OTEL automatically (e.g. AWS Bedrock AgentCore with ADOT). See [AWS Bedrock AgentCore](/faq/all/existing-otel-setup#aws-bedrock-agentcore-adot).
+<LangTabs items={["Python SDK", "JS/TS SDK", "OTel Collector", "LiteLLM"]}>
 
-For a deeper explanation of how the global TracerProvider works and how multiple tools interact, see [Using Langfuse with an existing OpenTelemetry setup](/faq/all/existing-otel-setup).
+<Tab title="Python SDK">
 
-## How to fix it
-
-### Upgrade to the latest SDKs (recommended)
-
-The Langfuse Python SDK v4+ and JS/TS SDK v5+ apply a **default span filter** that automatically keeps only LLM-related spans and drops HTTP, database, and framework spans — no configuration needed. See [Filtering by Instrumentation Scope](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) for full details on what the default filter keeps and how to customize it.
+Upgrade to Python SDK **v4+** for the default LLM-only filter, or use an allowlist in `should_export_span` to keep only LLM scopes and names. Set `LANGFUSE_TRACING_ENABLED=false` or `tracing_enabled=False` in staging, preview, and CI environments.
 
 ```python
-# Python v4+ — smart default filter, no configuration needed
-from langfuse import Langfuse
-
-langfuse = Langfuse()
-```
-
-```typescript
-// JS/TS v5+ — smart default filter, no configuration needed
-import { NodeSDK } from "@opentelemetry/sdk-node";
-import { LangfuseSpanProcessor } from "@langfuse/otel";
-
-const sdk = new NodeSDK({
-  spanProcessors: [new LangfuseSpanProcessor()],
-});
-
-sdk.start();
-```
-
-### Customize filtering
-
-If the default filter doesn't match your needs, you can customize which spans are exported. Each span carries an **instrumentation scope**, a label identifying which library created it.
-
-To find the scope name of a span, click on any observation in the Langfuse UI and look for `metadata.scope.name`.
-
-<LangTabs items={["Python SDK v4+", "JS/TS SDK v5+", "Python SDK v3", "JS/TS SDK v4"]}>
-
-<Tab>
-
-**Compose with the default filter** to add additional scopes:
-
-```python
+import os
 from langfuse import Langfuse
 from langfuse.span_filter import is_default_export_span
 
+allowed_scopes = {"langfuse-sdk", "openinference.instrumentation.openai"}
+
 langfuse = Langfuse(
+    tracing_enabled=os.getenv("APP_ENV") == "production",
     should_export_span=lambda span: (
-        is_default_export_span(span)
-        or (
-            span.instrumentation_scope is not None
-            and span.instrumentation_scope.name.startswith("my_framework")
+        (
+            is_default_export_span(span)
+            or (
+                span.instrumentation_scope is not None
+                and span.instrumentation_scope.name in allowed_scopes
+            )
         )
-    )
+        and span.name not in {"GET /health", "SQS.ReceiveMessage"}
+    ),
 )
-```
-
-Or **export everything** (not recommended):
-
-```python
-langfuse = Langfuse(should_export_span=lambda span: True)
 ```
 
 </Tab>
 
-<Tab>
+<Tab title="JS/TS SDK">
 
-**Compose with the default filter** to add additional scopes:
+Upgrade to JS/TS SDK **v5+** for the default LLM-only filter, or use an allowlist in `shouldExportSpan` to keep only LLM scopes and names. Set `LANGFUSE_TRACING_ENABLED=false` in staging, preview, and CI environments to disable tracing without code changes.
 
-```typescript
-import { isDefaultExportSpan, type ShouldExportSpan } from "@langfuse/otel";
+```ts filename="instrumentation.ts"
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import {
+  LangfuseSpanProcessor,
+  isDefaultExportSpan,
+  type ShouldExportSpan,
+} from "@langfuse/otel";
+
+const allowedScopes = new Set(["langfuse-sdk", "ai"]);
+const blockedNames = new Set(["GET /health", "SQS.ReceiveMessage"]);
 
 const shouldExportSpan: ShouldExportSpan = ({ otelSpan }) =>
-  isDefaultExportSpan(otelSpan) ||
-  otelSpan.instrumentationScope.name.startsWith("my-framework");
-```
-
-Or **block specific scopes**:
-
-```typescript
-const blockedScopes = ["express", "http", "pg", "redis", "fastify"];
-
-new LangfuseSpanProcessor({
-  shouldExportSpan: ({ otelSpan }) =>
-    !blockedScopes.includes(otelSpan.instrumentationScope.name),
-});
-```
-
-</Tab>
-
-<Tab>
-
-**Block specific scopes** you don't want:
-
-```python
-from langfuse import Langfuse
-from langfuse.span_filter import is_default_export_span
-
-blocked = {
-    # HTTP clients
-    "opentelemetry.instrumentation.requests",
-    "opentelemetry.instrumentation.httpx",
-
-    # Web frameworks
-    "opentelemetry.instrumentation.fastapi",
-    "opentelemetry.instrumentation.starlette",
-    "flask",
-    "django",
-
-    # Databases
-    "sqlalchemy",
-    "psycopg",
-    "psycopg2",
-}
-
-langfuse = Langfuse(
-    should_export_span=lambda span: (
-        is_default_export_span(span)
-        and (
-            span.instrumentation_scope is None
-            or span.instrumentation_scope.name not in blocked
-        )
-    )
-)
-```
-
-The older `blocked_instrumentation_scopes` parameter was removed in Python SDK v5. Express deny rules in `should_export_span` instead.
-
-</Tab>
-
-<Tab>
-
-**Block specific scopes** you don't want:
-
-```typescript
-import { NodeSDK } from "@opentelemetry/sdk-node";
-import { LangfuseSpanProcessor } from "@langfuse/otel";
-
-const blockedScopes = ["express", "http", "pg", "redis", "fastify"];
+  (isDefaultExportSpan(otelSpan) ||
+    allowedScopes.has(otelSpan.instrumentationScope.name)) &&
+  !blockedNames.has(otelSpan.name);
 
 const sdk = new NodeSDK({
-  spanProcessors: [
-    new LangfuseSpanProcessor({
-      shouldExportSpan: ({ otelSpan }) =>
-        !blockedScopes.includes(otelSpan.instrumentationScope.name),
-    }),
-  ],
+  spanProcessors: [new LangfuseSpanProcessor({ shouldExportSpan })],
 });
 
 sdk.start();
+```
+
+</Tab>
+
+<Tab title="OTel Collector">
+
+For raw OTLP senders, add a `filter` processor to drop noisy spans before exporting to Langfuse:
+
+```yaml filename="otel-collector-config.yaml"
+processors:
+  filter/langfuse:
+    error_mode: ignore
+    traces:
+      span:
+        - 'name == "GET /health"'
+        - 'name == "SQS.ReceiveMessage"'
+        - 'instrumentation_scope.name == "opentelemetry.instrumentation.redis"'
+        - 'instrumentation_scope.name == "prisma"'
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [filter/langfuse]
+      exporters: [otlphttp/langfuse]
+```
+
+</Tab>
+
+<Tab title="LiteLLM">
+
+When using LiteLLM OpenTelemetry v2 (`langfuse_otel`), set `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only` so the proxy exports only model-call spans instead of the full request tree:
+
+```bash
+export LITELLM_OTEL_V2=true
+export LITELLM_OTEL_LANGFUSE_SPAN_SCOPE=llm_only
+# For per-key and per-team Langfuse destinations (LiteLLM v1.111.0+):
+export LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE=llm_only
 ```
 
 </Tab>
 
 </LangTabs>
 
-For the full list of filtering options and helper functions, see the [SDK advanced features docs](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope). The exact scope names depend on the libraries you use, so always check `metadata.scope.name` in the Langfuse UI to confirm which scopes to filter.
+If your remaining LLM volume is still higher than needed, reduce it with client-side trace [sampling](/docs/observability/features/sampling).
+
+For all SDK filtering helpers and debug logging options, see [Filtering by Instrumentation Scope](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope).
 
 <Callout type="warning" title="Filtering can cause orphaned traces">
-  If you filter out a parent span (e.g. a FastAPI request that wraps your LLM call), its children will appear as disconnected top-level traces. See [orphaned traces](/faq/all/existing-otel-setup#orphaned-traces) for workarounds.
+  If you filter out a parent span (for example, a FastAPI or Next.js request span that wraps your LLM call), its children will appear as disconnected top-level traces. Filter server frameworks by span name (such as health-check routes) rather than dropping the whole scope. See [orphaned traces](/faq/all/existing-otel-setup#orphaned-traces) for workarounds.
 </Callout>
+
+## Why this happens
+
+The Langfuse SDKs are built on [OpenTelemetry (OTEL)](https://opentelemetry.io/). The SDK attaches to the [**global TracerProvider**](/faq/all/existing-otel-setup#global-tracer-provider), which is a single hub that all OTEL-instrumented libraries in your app share. Every span from every library flows through every processor attached to that provider.
+
+The Python v3 and JS/TS v4 SDKs have no automatic filtering — Langfuse exports all spans it receives, including HTTP requests, database queries, and framework internals. This issue is resolved in the Python v4+ and JS/TS v5+ SDKs, which apply a [default span filter](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) that automatically drops non-LLM spans.
+
+On older SDK versions or raw OpenTelemetry setups, this typically happens when:
+
+- You're using OTEL auto-instrumentation (e.g. `getNodeAutoInstrumentations()` in JS or Python auto-instrumentation), which automatically instruments every library it can find, including HTTP clients, databases, and web frameworks. See [unwanted spans in Langfuse](/faq/all/existing-otel-setup#unwanted-spans-in-langfuse).
+- Another observability tool (Sentry, Datadog, Logfire) already set up the global TracerProvider, and Langfuse is attached to it too. See [using Langfuse with an existing OTEL setup](/faq/all/existing-otel-setup) or [with Sentry](/faq/all/existing-sentry-setup).
+- Your deployment environment injects OTEL automatically (e.g. AWS Bedrock AgentCore with ADOT). See [AWS Bedrock AgentCore](/faq/all/existing-otel-setup#aws-bedrock-agentcore-adot).
+
+For a deeper explanation of how the global TracerProvider works and how multiple tools interact, see [Using Langfuse with an existing OpenTelemetry setup](/faq/all/existing-otel-setup).
 
 ---
 
