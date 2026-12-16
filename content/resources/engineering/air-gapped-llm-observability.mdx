@@ -46,9 +46,9 @@ The Government license, a key starting with `lf_gov_`, includes everything in En
   Module Validation Program validates modules, not products, and Langfuse uses
   validated modules in approved mode. The host must boot in FIPS mode, and you
   are responsible for running Postgres, ClickHouse, Redis, blob storage, and
-  TLS termination with validated modules. End-to-end documentation for a
-  complete air-gapped stack is still in progress, as of November 2026. [Talk
-  to us](/talk-to-us?deployment=self-hosted) about your requirements.
+  TLS termination with validated modules. To deploy the complete stack, follow
+  the [air-gapped deployment guide](/self-hosting/deployment/air-gapped).
+  [Talk to us](/talk-to-us?deployment=self-hosted) about your requirements.
 </Callout>
 
 ## What needs a model endpoint [#model-endpoint]
@@ -72,7 +72,7 @@ LLM connections accept a custom base URL, so an internally hosted model behind a
 
 ## Hardening checklist [#hardening]
 
-- [ ] Mirror the Langfuse images to your internal registry, or [build them yourself](/self-hosting/deployment/infrastructure/containers#build-from-source).
+- [ ] [Mirror the Langfuse images](/self-hosting/deployment/air-gapped#push) to your internal registry, or [build them yourself](/self-hosting/deployment/infrastructure/containers#build-from-source).
 - [ ] Disable open sign-up and enforce SSO with your identity provider. See [hardening](/self-hosting/configuration/hardening#access).
 - [ ] Use `scram-sha-256` authentication on Postgres when running in FIPS mode.
 - [ ] Keep databases on private networks, and expose only the web container. See [network exposure](/self-hosting/configuration/hardening#network-exposure).

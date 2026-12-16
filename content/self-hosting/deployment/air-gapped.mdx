@@ -1,0 +1,471 @@
+---
+title: Air-gapped deployment (self-hosted)
+description: Deploy self-hosted Langfuse on Kubernetes in a network without internet access, from collecting images and charts on a connected workstation to verifying the running stack.
+label: "Version: v4"
+sidebarTitle: "Air-gapped (Kubernetes)"
+---
+
+# Air-gapped deployment
+
+This guide deploys Langfuse with the [Helm chart](/self-hosting/deployment/kubernetes-helm) into a Kubernetes cluster without outbound internet access: you bundle every image and chart on a connected workstation, carry the bundle into the isolated network, mirror it to your internal registry, and install from there. For why Langfuse fits isolated networks and what the Government license adds, see [air-gapped LLM observability](/resources/engineering/air-gapped-llm-observability).
+
+The commands and the image list on this page were tested with these versions:
+
+| Artifact                  | Version     |
+| ------------------------- | ----------- |
+| Langfuse (`appVersion`)   | `4.98.0`    |
+| Langfuse Helm chart       | `2.4.1`     |
+| ClickHouse operator chart | `0.0.9`     |
+| cert-manager chart        | `v1.20.2`   |
+| ClickHouse server, Keeper | `26.8.36.3` |
+
+For a different version, follow the same steps and [build the image list](#image-list-other-versions) for it.
+
+## Prerequisites [#prerequisites]
+
+**Connected workstation:** [skopeo](https://github.com/containers/skopeo) `1.13` or newer, Helm `v3.17` or newer, `sha256sum`, and about 10 GB of free disk.
+
+**Isolated network:**
+
+- **Kubernetes `v1.28` or newer**, as required by the ClickHouse operator, with a default StorageClass and an Ingress controller.
+- **Helm `v3.17` or newer** and skopeo on an admin workstation that can reach the cluster.
+- **An internal OCI registry** for container images and Helm charts, such as Harbor, Artifactory, or Quay.
+- **Internal DNS and a certificate authority**, for a hostname such as `langfuse.example.internal` and a TLS certificate that covers it.
+- **An identity provider** if users sign in with [SSO](/self-hosting/security/authentication-and-sso).
+- **A [license key](/self-hosting/license-key)** if you use Enterprise or Government features. Langfuse checks the key locally and does not contact a license server.
+
+Your applications also need the Langfuse SDKs or an OpenTelemetry exporter from your internal package mirror.
+
+## Architecture in an isolated network [#architecture]
+
+import ArchitectureDiagram from "@/components-mdx/architecture-diagram-v3.mdx";
+
+<ArchitectureDiagram />
+
+| Component                               | Deployed by                                                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Langfuse Web and Worker                 | Langfuse chart                                                                                             |
+| AI Gateway (optional)                   | Langfuse chart, with `langfuse.gateway.enabled: true`                                                      |
+| Postgres, Valkey, SeaweedFS             | Langfuse chart, or [bring your own](#dependencies)                                                         |
+| ClickHouse and ClickHouse Keeper        | Langfuse chart through the ClickHouse operator, or [bring your own](#dependencies)                         |
+| ClickHouse operator and cert-manager    | Their own charts, once per cluster                                                                         |
+| Registry, DNS, CA, Ingress, IdP, SMTP   | You                                                                                                        |
+| LLM endpoint for evaluations (optional) | You, see [what needs a model endpoint](/resources/engineering/air-gapped-llm-observability#model-endpoint) |
+
+The chart-bundled Postgres, Valkey, and SeaweedFS run as single replicas without high availability, from upstream community images. For production, and for [FIPS mode](#fips-mode), run them yourself.
+
+## Setup steps [#setup-steps]
+
+<Steps>
+
+### Collect images and charts [#collect]
+
+On the connected workstation, save this list as `images.txt`. It holds every image that the three charts deploy with the AI Gateway enabled, with the digest of each multi-platform image:
+
+```text filename="images.txt"
+docker.langfuse.com/langfuse/langfuse 4.98.0 sha256:20a501766b7b0d06e4f6f00482a6481f27d292889749918f8e504ca0041842ed
+docker.langfuse.com/langfuse/langfuse-worker 4.98.0 sha256:b1bfe08d18ca8e5347e21750228a0440e9178e5436ff25f0b0ac98ce548daf86
+docker.langfuse.com/langfuse/ai-gateway 4.98.0 sha256:191eac7c96949dd41ba2ad3cf64390e33728309569be96bd0a6520047b32c0c6
+docker.io/postgres 18 sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+docker.io/valkey/valkey 8.0 sha256:c09bb4e75c4e5eef48b288b897055a0f93d8e3b693d1c85eb337f84243f612b2
+docker.io/chrislusf/seaweedfs 4.23 sha256:c6d6fb84b081f1f09bb089184ff4b45d2f163a1bfa8b354d04cf400c6e06f242
+docker.io/clickhouse/clickhouse-server 26.8.36.3 sha256:d426d2f612e1e189c90f9a3f8dcd85a03c6851273833817a296bb327e63aa7a7
+docker.io/clickhouse/clickhouse-keeper 26.8.36.3 sha256:a847f2f30ac6950828d6f2413828adeeee4c9d261cb88f88eb6f1606a5f5a062
+ghcr.io/clickhouse/clickhouse-operator v0.0.9 sha256:4328397866ca951e114fc12c2840024315158bf08df4c52f1edb2936bf2fae0b
+quay.io/jetstack/cert-manager-controller v1.20.2 sha256:fe0623d7d04a382c888f03343a3a2da716e0d96ad3d5d790c0ebcbcb2a4329a5
+quay.io/jetstack/cert-manager-webhook v1.20.2 sha256:baf651128b9f05c426cbd5e60e2036bf382c99ca270f49d0757d6f7d2452f4e5
+quay.io/jetstack/cert-manager-cainjector v1.20.2 sha256:6f5a644135887b2aa7d5cc145072fa56421560e3586ff1f184358022d490f4e1
+quay.io/jetstack/cert-manager-startupapicheck v1.20.2 sha256:4e2a69b4a0cc9627905bbeecf720f95d5153ca39cacdab923d2748e73556792b
+```
+
+Remove the lines of components you don't deploy, such as the AI Gateway, or the data stores you [bring yourself](#dependencies). The `postgres:18` and `valkey:8.0` tags move upstream; the digest pins the exact image that was tested.
+
+Copy each image by digest, with all platforms, into a directory per image. The `dir:` format stores the manifests unchanged, so the digests stay verifiable:
+
+```bash filename="save-images.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p langfuse-airgap/images
+while read -r repo tag digest; do
+  name="${repo#*/}"
+  skopeo copy --all --preserve-digests \
+    "docker://${repo}@${digest}" \
+    "dir:langfuse-airgap/images/${name//\//_}_${tag}"
+done < images.txt
+cp images.txt langfuse-airgap/
+```
+
+Then fetch the three charts. The Langfuse chart archive already contains its Postgres, Valkey, and SeaweedFS subcharts:
+
+```bash
+helm pull oci://ghcr.io/langfuse/langfuse-k8s/charts/langfuse --version 2.4.1 -d langfuse-airgap
+helm pull oci://ghcr.io/clickhouse/clickhouse-operator-helm --version 0.0.9 -d langfuse-airgap
+helm pull oci://quay.io/jetstack/charts/cert-manager --version v1.20.2 -d langfuse-airgap
+```
+
+Record a checksum for every file and pack the bundle:
+
+```bash
+(cd langfuse-airgap && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+tar -cf langfuse-airgap-4.98.0.tar langfuse-airgap
+sha256sum langfuse-airgap-4.98.0.tar > langfuse-airgap-4.98.0.tar.sha256
+```
+
+The bundle is about 4 GB. Dropping `--all` copies only one platform, and `docker save` and `docker load` also work, but both can change the digest, so the list no longer verifies the images.
+
+<Callout type="info">
+
+Langfuse does not sign its images or charts and does not attach SBOMs or provenance attestations to them. What you can verify is the digest in `images.txt` and the image labels: `org.opencontainers.image.version` names the release, `org.opencontainers.image.revision` the commit in [langfuse/langfuse](https://github.com/langfuse/langfuse) that it was built from, and `org.opencontainers.image.base.name` the Iron Bank base image. For the third-party images, check each project's own signing.
+
+</Callout>
+
+### Transfer and verify the bundle [#transfer]
+
+Move `langfuse-airgap-4.98.0.tar` and its `.sha256` file into the isolated network through your approved transfer process. On the admin workstation there, verify and unpack it:
+
+```bash
+sha256sum -c langfuse-airgap-4.98.0.tar.sha256
+tar -xf langfuse-airgap-4.98.0.tar
+cd langfuse-airgap
+sha256sum --quiet -c SHA256SUMS
+```
+
+The last command prints nothing when every file matches.
+
+### Push images and charts to the internal registry [#push]
+
+Log in to the registry and push each image under the same path without its public registry host, for example `registry.example.internal/langfuse/langfuse:4.98.0`. The values in the following steps assume this layout.
+
+```bash
+export REGISTRY=registry.example.internal
+skopeo login "$REGISTRY"
+helm registry login "$REGISTRY"
+```
+
+```bash filename="push-images.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+while read -r repo tag digest; do
+  name="${repo#*/}"
+  skopeo copy --all --preserve-digests \
+    "dir:images/${name//\//_}_${tag}" \
+    "docker://${REGISTRY}/${name}:${tag}"
+done < images.txt
+```
+
+If the registry's certificate is signed by your internal CA, put the CA certificate in `/etc/containers/certs.d/<registry-host>/ca.crt` so that skopeo trusts it.
+
+Check that every image in the registry has the digest from the list:
+
+```bash filename="verify-images.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+while read -r repo tag digest; do
+  name="${repo#*/}"
+  got="$(skopeo inspect --format '{{.Digest}}' "docker://${REGISTRY}/${name}:${tag}")"
+  if [ "$got" = "$digest" ]; then echo "OK       ${name}:${tag}"; else echo "MISMATCH ${name}:${tag} ${got}"; fi
+done < images.txt
+```
+
+Push the charts to the same registry:
+
+```bash
+helm push langfuse-2.4.1.tgz "oci://${REGISTRY}/charts"
+helm push clickhouse-operator-helm-0.0.9.tgz "oci://${REGISTRY}/charts"
+helm push cert-manager-v1.20.2.tgz "oci://${REGISTRY}/charts"
+```
+
+The digest that `helm push` prints differs from the upstream chart digest, because the push writes a new manifest. The `.tgz` checksums in `SHA256SUMS` identify the chart content.
+
+### Create namespaces and pull secrets [#namespaces]
+
+```bash
+kubectl create namespace cert-manager
+kubectl create namespace clickhouse-operator
+kubectl create namespace langfuse
+```
+
+If the registry requires credentials, create a pull secret named `internal-registry` in each namespace. Otherwise drop the pull secret settings from the commands and values below.
+
+```bash
+for ns in cert-manager clickhouse-operator langfuse; do
+  kubectl create secret docker-registry internal-registry -n "$ns" \
+    --docker-server="$REGISTRY" --docker-username=<user> --docker-password=<password>
+done
+```
+
+### Install cert-manager and the ClickHouse operator [#operator]
+
+The ClickHouse operator runs once per cluster and needs cert-manager for its webhook certificates. Skip this step if both already run in the cluster, or if you [bring your own ClickHouse](#dependencies).
+
+```bash
+helm install cert-manager "oci://${REGISTRY}/charts/cert-manager" --version v1.20.2 \
+  --namespace cert-manager \
+  --set crds.enabled=true \
+  --set imageRegistry="$REGISTRY" \
+  --set 'global.imagePullSecrets[0].name=internal-registry'
+
+kubectl wait --for=condition=Established \
+  crd/certificates.cert-manager.io crd/issuers.cert-manager.io --timeout=120s
+
+helm install clickhouse-operator "oci://${REGISTRY}/charts/clickhouse-operator-helm" --version 0.0.9 \
+  --namespace clickhouse-operator \
+  --set manager.image.repository="${REGISTRY}/clickhouse/clickhouse-operator" \
+  --set 'manager.imagePullSecrets[0].name=internal-registry'
+
+kubectl wait --for=condition=Established \
+  crd/clickhouseclusters.clickhouse.com crd/keeperclusters.clickhouse.com --timeout=120s
+```
+
+### Configure the Langfuse chart [#configure]
+
+Create the TLS Secret for the web hostname from your internal CA, and a ConfigMap with the CA certificate so that Langfuse trusts internal services such as your IdP, blob storage, or ClickHouse over TLS:
+
+```bash
+kubectl create secret tls langfuse-tls -n langfuse --cert=langfuse.crt --key=langfuse.key
+kubectl create configmap internal-ca -n langfuse --from-file=ca.crt=internal-ca.crt
+```
+
+Save the following as `values.yaml`, with your registry and hostname:
+
+```yaml filename="values.yaml"
+global:
+  imageRegistry: registry.example.internal
+  # Valkey and SeaweedFS read pull secrets from here, as plain names.
+  imagePullSecrets:
+    - internal-registry
+
+langfuse:
+  nextauth:
+    url: https://langfuse.example.internal
+  features:
+    telemetryEnabled: false
+    signUpDisabled: true
+  image:
+    pullPolicy: IfNotPresent
+    pullSecrets:
+      - name: internal-registry
+  ingress:
+    enabled: true
+    className: nginx
+    hosts:
+      - host: langfuse.example.internal
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      enabled: true
+      secretName: langfuse-tls
+  extraVolumes:
+    - name: internal-ca
+      configMap:
+        name: internal-ca
+  extraVolumeMounts:
+    - name: internal-ca
+      mountPath: /etc/langfuse/ca
+      readOnly: true
+  additionalEnv:
+    # Trust the internal CA in Node.js (web and worker).
+    - name: NODE_EXTRA_CA_CERTS
+      value: /etc/langfuse/ca/ca.crt
+    # Trust the internal CA in the ClickHouse migration CLI.
+    - name: SSL_CERT_FILE
+      value: /etc/langfuse/ca/ca.crt
+    # Skip the newsletter step, which loads langfuse.com in the browser.
+    - name: LANGFUSE_DISABLE_SIGNUP_ONBOARDING
+      value: "true"
+
+postgresql:
+  image:
+    # The Postgres subchart ignores global.imageRegistry.
+    registry: registry.example.internal
+  imagePullSecrets:
+    - name: internal-registry
+
+clickhouse:
+  cluster:
+    image:
+      pullSecrets:
+        - name: internal-registry
+  keeper:
+    image:
+      pullSecrets:
+        - name: internal-registry
+```
+
+`global.imageRegistry` rewrites the web, worker, Valkey, SeaweedFS, ClickHouse, and Keeper images, but not Postgres or the AI Gateway. With `signUpDisabled: true`, create the first user with [headless initialization](/self-hosting/administration/headless-initialization) through `langfuse.additionalEnv`, or keep sign-up open until the first admin has signed up. For a license key, set `langfuse.licenseKey.secretKeyRef` to a Secret that holds it.
+
+<Callout type="warning">
+
+Helm replaces lists from a later `-f` file instead of merging them. Keep every `langfuse.additionalEnv` entry, including the [FIPS](#fips-mode) and headless initialization variables, in one list in one file.
+
+</Callout>
+
+To deploy the AI Gateway, add its repository with the registry included, because the chart's default repository already names `docker.langfuse.com`:
+
+```yaml filename="values.yaml"
+langfuse:
+  gateway:
+    enabled: true
+    image:
+      repository: registry.example.internal/langfuse/ai-gateway
+```
+
+See [AI Gateway on Kubernetes](/self-hosting/deployment/kubernetes-helm#ai-gateway) for its Ingress, keys, and private CA settings. In an isolated network it routes only to an internal model endpoint through a [custom base URL](/docs/gateway/features/models#custom-base-url).
+
+### Check for public registries [#check-registries]
+
+Render the chart and list every image that does not come from your registry:
+
+```bash
+helm template langfuse "oci://${REGISTRY}/charts/langfuse" --version 2.4.1 \
+  --namespace langfuse -f values.yaml --set clickhouse.crdCheck=false > rendered.yaml
+grep -E '^\s*(- )?(image|repository): \S' rendered.yaml | grep -v "${REGISTRY}/" || echo "No public registry references."
+```
+
+The command prints `No public registry references.` when every image comes from `$REGISTRY`. `clickhouse.crdCheck=false` lets `helm template` render without asking the cluster for the ClickHouse CRDs; don't pass it to `helm install`.
+
+### Install Langfuse [#install]
+
+```bash
+helm install langfuse "oci://${REGISTRY}/charts/langfuse" --version 2.4.1 \
+  --namespace langfuse -f values.yaml
+kubectl get pods -n langfuse --watch
+```
+
+The web container runs the Postgres and ClickHouse schema migrations when it starts; there is no separate migration job. Web and worker restart a few times while the data stores start. After a few minutes, all pods are `Running`, and the SeaweedFS bucket job is `Completed`.
+
+### Verify the deployment [#verify]
+
+Check the web container's [health and readiness endpoints](/self-hosting/configuration/health-readiness-endpoints) through the Ingress. Both return HTTP `200`:
+
+```bash
+curl --cacert internal-ca.crt -fsS https://langfuse.example.internal/api/public/health
+curl --cacert internal-ca.crt -fsS https://langfuse.example.internal/api/public/ready
+```
+
+List the image and resolved digest of every running container. Each image starts with your registry. With containerd, each digest is the one from `images.txt`:
+
+```bash
+kubectl get pods -n langfuse -o jsonpath='{range .items[*].status.containerStatuses[*]}{.image}{"\t"}{.imageID}{"\n"}{end}'
+```
+
+Sign in at `https://langfuse.example.internal`, create a project and API keys, and send a first trace from an application in the network, as in [get started with tracing](/docs/observability/get-started).
+
+Langfuse keeps running when external hosts are unreachable, so blocked requests show up only in your egress firewall logs. [Hostnames contacted by Langfuse](/self-hosting/security/telemetry#hostnames) lists each one, including requests from users' browsers, and how to turn it off.
+
+</Steps>
+
+## Dependencies [#dependencies]
+
+Each data store either runs from the chart, as configured above, or runs outside it, with `deploy: false` and its host and credentials in `values.yaml`. Self-managed stores run from your own images and need no lines in `images.txt`.
+
+| Data store    | Chart-bundled                                 | Bring your own                                 | Minimum version                                  |
+| ------------- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| Postgres      | `postgres:18`, single instance                | `postgresql.deploy: false`                     | 15 (16 recommended)                              |
+| ClickHouse    | `26.8.36.3` with Keeper, through the operator | `clickhouse.deploy: false`, no operator needed | 25.12                                            |
+| Redis, Valkey | `valkey:8.0`, single instance                 | `redis.deploy: false`                          | Redis 7.0 or Valkey 8                            |
+| Blob storage  | SeaweedFS `4.23`, single pod                  | `s3.deploy: false`, any S3-compatible store    | MinIO `RELEASE.2025-02-03` or later in FIPS mode |
+
+Settings that every option needs:
+
+- **Postgres and ClickHouse in UTC.** See [timezones](/self-hosting/deployment/infrastructure/postgres#timezones).
+- **ClickHouse user permissions** for the migrations. See [ClickHouse user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions). For TLS to an external ClickHouse, set `clickhouse.host` to an `https://` URL and `clickhouse.migration.ssl: true`; the `SSL_CERT_FILE` above makes the migration CLI trust your CA.
+- **Redis or Valkey with `maxmemory-policy noeviction`**, so queue jobs are not evicted. For TLS, set `redis.tls.enabled` and `redis.tls.caPath`. See [cache](/self-hosting/deployment/infrastructure/cache).
+- **Blob storage with path-style requests** (`s3.forcePathStyle: true`, the default) for SeaweedFS and MinIO. Browsers and SDKs upload media to presigned URLs on `s3.mediaUpload.endpoint`, so that endpoint must resolve and be trusted on users' machines. See [blob storage](/self-hosting/deployment/infrastructure/blobstorage#seaweedfs-helm).
+
+For FIPS mode, you are responsible for running Postgres, ClickHouse, Redis, blob storage, and the Ingress that terminates TLS on validated cryptographic modules. The chart-bundled stores use upstream community images, so run your own instead. The [FIPS requirements](/self-hosting/configuration/fips-mode#fips-requirements) also apply:
+
+- Use `scram-sha-256` password authentication for Postgres; `md5` is not available on a Postgres server in FIPS mode.
+- Do not set `LANGFUSE_S3_DELETE_OBJECTS_CHECKSUM_ALGORITHM=MD5`. MinIO versions before `RELEASE.2025-02-03` require it and are not supported.
+- Do not use the native OCI Object Storage integration (`LANGFUSE_USE_OCI_NATIVE_OBJECT_STORAGE=true`); use OCI's S3-compatible API.
+
+## FIPS mode [#fips-mode]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "not-available",
+    enterprise: "not-available",
+    selfHosted: "gov",
+  }}
+/>
+
+[FIPS mode](/self-hosting/configuration/fips-mode) needs a Government license key and cluster nodes that boot in FIPS mode. Store the key in a Secret, and add `LANGFUSE_REQUIRE_FIPS` to the `langfuse.additionalEnv` list from the [configure step](#configure):
+
+```bash
+kubectl create secret generic langfuse-license -n langfuse --from-literal=license-key=<lf_gov_...>
+```
+
+```yaml filename="values.yaml"
+langfuse:
+  licenseKey:
+    secretKeyRef:
+      name: langfuse-license
+      key: license-key
+  additionalEnv:
+    - name: LANGFUSE_REQUIRE_FIPS
+      value: "true"
+    # ...the entries from the configure step
+```
+
+Web and worker refuse to start when the FIPS provider is not active. To show the module in approved mode during an assessment:
+
+```bash
+kubectl exec -n langfuse deploy/langfuse-web -- sh -c \
+  'OPENSSL_CONF=/etc/pki/tls/openssl-fips.cnf node -p "require(\"node:crypto\").getFips()"'
+# 1
+```
+
+<Callout type="warning">
+
+The AI Gateway image is not built on a FIPS 140-3 validated module: its outbound TLS uses a statically linked, non-FIPS build of `aws-lc-rs`. Leave `langfuse.gateway.enabled` off in deployments that must run all cryptography on validated modules.
+
+</Callout>
+
+## Upgrades [#upgrades]
+
+Repeat the [setup steps](#setup-steps) for the new versions: collect the new images and charts, transfer and verify the bundle, push it, and run the public registry check before `helm upgrade`. Read the [upgrade guide](/self-hosting/upgrade) and the release notes first. The ClickHouse operator is a separate release; upgrade it only when the chart's prerequisites move to a new operator version.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="image-list-other-versions">
+<Summary>How do I build the image list for another version?</Summary>
+
+Pull the charts on the connected workstation, render them with the values you deploy, and list the image references. The ClickHouse server and Keeper images appear as separate `repository` and `tag` lines:
+
+```bash
+helm template langfuse langfuse-<chart-version>.tgz \
+  --set langfuse.gateway.enabled=true --set clickhouse.crdCheck=false \
+  | grep -E '^\s*(- )?(image|repository|tag): \S'
+```
+
+Render the cert-manager and ClickHouse operator charts the same way, then look up each digest, for example `skopeo inspect --format '{{.Digest}}' docker://docker.io/postgres:18`.
+
+</Details>
+
+<Details id="pods-pull-public-registry">
+<Summary>A pod is stuck in `ImagePullBackOff` with a public registry in its image</Summary>
+
+A value still points to a public registry. Run the [public registry check](#check-registries) with the same values file. The AI Gateway (`langfuse.gateway.image.repository`), Postgres (`postgresql.image.registry`), and the ClickHouse operator (`manager.image.repository`) are not covered by `global.imageRegistry`.
+
+</Details>
+
+<Details id="enterprise-telemetry">
+<Summary>Can I use an Enterprise license key in an air-gapped network?</Summary>
+
+Enterprise license keys always send [license telemetry](/self-hosting/security/telemetry#can-i-disable-telemetry), which can't leave a disconnected network. Government license keys send no telemetry. [Talk to us](/talk-to-us?deployment=self-hosted) about which license fits your deployment.
+
+</Details>
+
+<Details id="docker-compose">
+<Summary>Can I run Langfuse air-gapped with Docker Compose?</Summary>
+
+Yes, for testing on a single machine. Mirror the images that [`docker-compose.yml`](https://github.com/langfuse/langfuse/blob/main/docker-compose.yml) references and change each `image:` to your registry. Docker Compose has no high availability, scaling, or backups; see [Docker Compose](/self-hosting/deployment/docker-compose).
+
+</Details>
+
+</FaqDetails>
