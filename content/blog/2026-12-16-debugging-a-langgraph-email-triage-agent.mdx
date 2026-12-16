@@ -1,0 +1,41 @@
+---
+title: "Debugging a LangGraph email triage agent"
+date: 2026/12/16
+description: "One run of a LangGraph email triage agent, embedded as a live Langfuse trace, and what it shows about latency, routing, and evaluation scores."
+tag: guide, agents
+author: Trang Nguyen
+noindex: true
+showInBlogIndex: false
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { TraceEmbed } from "@/components/trace-embed/TraceEmbed";
+
+<BlogHeader
+  title="Debugging a LangGraph email triage agent"
+  description="One run of a LangGraph email triage agent, embedded as a live Langfuse trace, and what it shows about latency, routing, and evaluation scores."
+  date="December 16, 2026"
+  authors={["trangnguyen"]}
+/>
+
+The agent in this post triages email for a fictional household: Alfred reads Bruce Wayne's inbox, decides whether a message is spam, drafts a reply, and notifies Mr. Wayne. It is a small LangGraph state machine from the public Langfuse demo project.
+
+A handful of nodes is easy to reason about on a whiteboard. In a real run they turn into model calls, routing decisions, and framework internals, and a log line per node rarely tells you which step went wrong. So instead of describing a run, here is one.
+
+## One run, end to end [#one-run-end-to-end]
+
+The embed below is the trace of a single run. Select a step to see its input, output, and metadata, or switch to the timeline to see where the time went. LangGraph's internal channel writes are logged at DEBUG level and hidden; select **Show all** to see them.
+
+<TraceEmbed url="https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/3dd76e4b-980c-40eb-ae6d-ba9db5f6a349" /> {/* pragma: allowlist secret */}
+
+## What the trace shows [#what-the-trace-shows]
+
+**Two model calls take almost all the time.** The run took 2.85 seconds. The model call in `classify_email` took 1.40 seconds and the one in `drafting_response` 1.44 seconds; the other nodes finished in milliseconds. The classifier sends 131 tokens to `gpt-4o` to get back a two-token answer, `HAM`, which makes it a good candidate for a smaller, faster model.
+
+**The routing worked, the reply did not.** The email is a threat from the Joker. The classifier marked it as legitimate, so `route_email` sent it on to drafting, which is what the prompt asks for. The draft then thanks the Joker for reaching out. One fix is to route threats past `drafting_response` straight to `notify_mr_wayne`.
+
+**The scores need a second look.** Two [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators scored the trace, and both hallucination and toxicity came back as 1. Their comments, on the trace's **Scores** tab, show why: the judges reacted to the fictional characters and the threatening email, which are the agent's input, not its reply. Running the evaluators on the drafting generation instead of the whole trace would make the scores measure the agent.
+
+## Trace your own agent [#trace-your-own-agent]
+
+To get the same view of your own runs, follow the [LangGraph integration guide](/integrations/frameworks/langgraph).
