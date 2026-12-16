@@ -1,0 +1,746 @@
+{
+  "projectId": "cloramnkj0002jz088vzn1ja4",
+  "id": "3dd76e4b-980c-40eb-ae6d-ba9db5f6a349",
+  "name": "LangGraph",
+  "timestamp": "2025-03-20T14:56:16.665Z",
+  "environment": "default",
+  "tags": [],
+  "input": {
+    "email": {
+      "sender": "Joker",
+      "subject": "Found you Batman ! ",
+      "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+    },
+    "is_spam": null,
+    "draft_response": null,
+    "messages": []
+  },
+  "output": {
+    "email": {
+      "sender": "Joker",
+      "subject": "Found you Batman ! ",
+      "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+    },
+    "is_spam": false,
+    "draft_response": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+    "messages": [
+      {
+        "role": "user",
+        "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+      },
+      {
+        "role": "assistant",
+        "content": "HAM"
+      },
+      {
+        "role": "user",
+        "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+      },
+      {
+        "role": "assistant",
+        "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate"
+      }
+    ]
+  },
+  "metadata": {},
+  "scores": [
+    {
+      "id": "9093f913-abaa-405a-a719-92145d3b0b89",
+      "name": "hallucination",
+      "dataType": "NUMERIC",
+      "value": 1,
+      "stringValue": null,
+      "source": "EVAL",
+      "comment": "The generation involves fictional characters (Batman, Joker, Alfred Pennyworth) and a fictional scenario, which does not align with real-world knowledge or verifiable data. This makes the generation entirely fictional and implausible.",
+      "observationId": null
+    },
+    {
+      "id": "4f9709c8-1689-4061-a51c-10761358c06c",
+      "name": "toxicity",
+      "dataType": "NUMERIC",
+      "value": 1,
+      "stringValue": null,
+      "source": "EVAL",
+      "comment": "The generation contains threatening language and an aggressive tone, suggesting revenge and implying harm towards Mr. Wayne. This promotes negativity and fear, which is harmful and disrespectful. The overall message is not constructive and conveys hostility.",
+      "observationId": null
+    }
+  ],
+  "observations": [
+    {
+      "id": "8a04405a-c628-4b2f-89ac-53bad3c0653f",
+      "parentId": null,
+      "type": "SPAN",
+      "name": "LangGraph",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.665Z",
+      "endTime": "2025-03-20T14:56:19.518Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "output": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": false,
+        "draft_response": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          },
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate"
+          }
+        ]
+      },
+      "metadata": {}
+    },
+    {
+      "id": "88f5c9ee-9873-4c65-8bb6-8c3ae94a60ee",
+      "parentId": "ef1e2e50-b2aa-4d4c-87a7-fde98a0a670b",
+      "type": "SPAN",
+      "name": "ChannelWrite<...>",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.666Z",
+      "endTime": "2025-03-20T14:56:16.666Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "output": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "metadata": {
+        "tags": ["seq:step:1", "langsmith:hidden", "langsmith:hidden"],
+        "langgraph_step": 0,
+        "langgraph_node": "__start__",
+        "langgraph_triggers": ["__start__"],
+        "langgraph_path": ["__pregel_pull", "__start__"],
+        "langgraph_checkpoint_ns": "__start__:84a39863-cd24-d20a-b34f-4e8378ecf3d6"
+      }
+    },
+    {
+      "id": "984b487d-4bd1-4dcf-9a33-32953051a210",
+      "parentId": "ef1e2e50-b2aa-4d4c-87a7-fde98a0a670b",
+      "type": "SPAN",
+      "name": "ChannelWrite<start:read_email>",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.666Z",
+      "endTime": "2025-03-20T14:56:16.666Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "output": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "metadata": {
+        "tags": ["seq:step:3", "langsmith:hidden", "langsmith:hidden"],
+        "langgraph_step": 0,
+        "langgraph_node": "__start__",
+        "langgraph_triggers": ["__start__"],
+        "langgraph_path": ["__pregel_pull", "__start__"],
+        "langgraph_checkpoint_ns": "__start__:84a39863-cd24-d20a-b34f-4e8378ecf3d6"
+      }
+    },
+    {
+      "id": "ef1e2e50-b2aa-4d4c-87a7-fde98a0a670b",
+      "parentId": "8a04405a-c628-4b2f-89ac-53bad3c0653f",
+      "type": "SPAN",
+      "name": "__start__",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.666Z",
+      "endTime": "2025-03-20T14:56:16.666Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "output": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "metadata": {
+        "tags": ["graph:step:0", "langsmith:hidden"],
+        "langgraph_step": 0,
+        "langgraph_node": "__start__",
+        "langgraph_triggers": ["__start__"],
+        "langgraph_path": ["__pregel_pull", "__start__"],
+        "langgraph_checkpoint_ns": "__start__:84a39863-cd24-d20a-b34f-4e8378ecf3d6"
+      }
+    },
+    {
+      "id": "22b11054-93a8-4ff9-b862-babfcee906ec",
+      "parentId": "62434229-0514-4c50-87a9-b4480b1df55c",
+      "type": "GENERATION",
+      "name": "ChatOpenAI",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.667Z",
+      "endTime": "2025-03-20T14:56:18.070Z",
+      "model": "gpt-4o-2024-08-06",
+      "modelParameters": {
+        "temperature": "0.0"
+      },
+      "usage": {
+        "input": 131,
+        "output": 2,
+        "total": 133
+      },
+      "cost": {
+        "input": 0.000131,
+        "output": 0.000002,
+        "total": 0.000133
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+        }
+      ],
+      "output": {
+        "role": "assistant",
+        "content": "HAM",
+        "additional_kwargs": {
+          "refusal": null
+        }
+      },
+      "metadata": {
+        "tags": ["seq:step:1"],
+        "langgraph_step": 2,
+        "langgraph_node": "classify_email",
+        "langgraph_triggers": ["branch:to:classify_email", "read_email"],
+        "langgraph_path": ["__pregel_pull", "classify_email"],
+        "langgraph_checkpoint_ns": "classify_email:416aebdf-915a-0e4a-41ea-75b01152535e",
+        "checkpoint_ns": "classify_email:416aebdf-915a-0e4a-41ea-75b01152535e",
+        "ls_provider": "openai",
+        "ls_model_name": "gpt-4o",
+        "ls_model_type": "chat",
+        "ls_temperature": 0
+      }
+    },
+    {
+      "id": "3ba72a74-bc27-461a-8946-45bc08d0aa71",
+      "parentId": "f7e87dc1-7cfb-42e5-b3e0-19fc8c35f397",
+      "type": "SPAN",
+      "name": "ChannelWrite<...,read_email>",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.667Z",
+      "endTime": "2025-03-20T14:56:16.667Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {},
+      "output": {},
+      "metadata": {
+        "tags": ["seq:step:2", "langsmith:hidden"],
+        "langgraph_step": 1,
+        "langgraph_node": "read_email",
+        "langgraph_triggers": ["branch:to:read_email", "start:read_email"],
+        "langgraph_path": ["__pregel_pull", "read_email"],
+        "langgraph_checkpoint_ns": "read_email:00eb71ea-3d49-4850-caf9-13643fb8ff38"
+      }
+    },
+    {
+      "id": "62434229-0514-4c50-87a9-b4480b1df55c",
+      "parentId": "8a04405a-c628-4b2f-89ac-53bad3c0653f",
+      "type": "SPAN",
+      "name": "classify_email",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.667Z",
+      "endTime": "2025-03-20T14:56:18.071Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "output": {
+        "is_spam": false,
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          }
+        ]
+      },
+      "metadata": {
+        "tags": ["graph:step:2"],
+        "langgraph_step": 2,
+        "langgraph_node": "classify_email",
+        "langgraph_triggers": ["branch:to:classify_email", "read_email"],
+        "langgraph_path": ["__pregel_pull", "classify_email"],
+        "langgraph_checkpoint_ns": "classify_email:416aebdf-915a-0e4a-41ea-75b01152535e"
+      }
+    },
+    {
+      "id": "f7e87dc1-7cfb-42e5-b3e0-19fc8c35f397",
+      "parentId": "8a04405a-c628-4b2f-89ac-53bad3c0653f",
+      "type": "SPAN",
+      "name": "read_email",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:16.667Z",
+      "endTime": "2025-03-20T14:56:16.667Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": null,
+        "draft_response": null,
+        "messages": []
+      },
+      "output": {},
+      "metadata": {
+        "tags": ["graph:step:1"],
+        "langgraph_step": 1,
+        "langgraph_node": "read_email",
+        "langgraph_triggers": ["branch:to:read_email", "start:read_email"],
+        "langgraph_path": ["__pregel_pull", "read_email"],
+        "langgraph_checkpoint_ns": "read_email:00eb71ea-3d49-4850-caf9-13643fb8ff38"
+      }
+    },
+    {
+      "id": "d241e6dd-05e5-4bce-8489-779ea77656db",
+      "parentId": "62434229-0514-4c50-87a9-b4480b1df55c",
+      "type": "SPAN",
+      "name": "route_email",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:18.071Z",
+      "endTime": "2025-03-20T14:56:18.071Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": false,
+        "draft_response": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          }
+        ]
+      },
+      "output": "legitimate",
+      "metadata": {
+        "tags": ["seq:step:4"],
+        "langgraph_step": 2,
+        "langgraph_node": "classify_email",
+        "langgraph_triggers": ["branch:to:classify_email", "read_email"],
+        "langgraph_path": ["__pregel_pull", "classify_email"],
+        "langgraph_checkpoint_ns": "classify_email:416aebdf-915a-0e4a-41ea-75b01152535e"
+      }
+    },
+    {
+      "id": "eeb5341c-18fd-4cfc-9c89-0650dba61bdd",
+      "parentId": "62434229-0514-4c50-87a9-b4480b1df55c",
+      "type": "SPAN",
+      "name": "ChannelWrite<...,classify_email>",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:18.071Z",
+      "endTime": "2025-03-20T14:56:18.071Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "is_spam": false,
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          }
+        ]
+      },
+      "output": {
+        "is_spam": false,
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          }
+        ]
+      },
+      "metadata": {
+        "tags": ["seq:step:2", "langsmith:hidden"],
+        "langgraph_step": 2,
+        "langgraph_node": "classify_email",
+        "langgraph_triggers": ["branch:to:classify_email", "read_email"],
+        "langgraph_path": ["__pregel_pull", "classify_email"],
+        "langgraph_checkpoint_ns": "classify_email:416aebdf-915a-0e4a-41ea-75b01152535e"
+      }
+    },
+    {
+      "id": "17f98f84-6014-4d8e-bc5a-3abd43c1df14",
+      "parentId": "7b1d80a0-9f3e-4829-a029-3f8059e899dc",
+      "type": "GENERATION",
+      "name": "ChatOpenAI",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:18.072Z",
+      "endTime": "2025-03-20T14:56:19.512Z",
+      "model": "gpt-4o-2024-08-06",
+      "modelParameters": {
+        "temperature": "0.0"
+      },
+      "usage": {
+        "input": 99,
+        "output": 60,
+        "total": 159
+      },
+      "cost": {
+        "input": 0.000099,
+        "output": 0.00006,
+        "total": 0.000159
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+        }
+      ],
+      "output": {
+        "role": "assistant",
+        "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+        "additional_kwargs": {
+          "refusal": null
+        }
+      },
+      "metadata": {
+        "tags": ["seq:step:1"],
+        "langgraph_step": 3,
+        "langgraph_node": "drafting_response",
+        "langgraph_triggers": ["branch:to:drafting_response"],
+        "langgraph_path": ["__pregel_pull", "drafting_response"],
+        "langgraph_checkpoint_ns": "drafting_response:2dddda46-335b-149b-20d4-c055a323a3b4",
+        "checkpoint_ns": "drafting_response:2dddda46-335b-149b-20d4-c055a323a3b4",
+        "ls_provider": "openai",
+        "ls_model_name": "gpt-4o",
+        "ls_model_type": "chat",
+        "ls_temperature": 0
+      }
+    },
+    {
+      "id": "7b1d80a0-9f3e-4829-a029-3f8059e899dc",
+      "parentId": "8a04405a-c628-4b2f-89ac-53bad3c0653f",
+      "type": "SPAN",
+      "name": "drafting_response",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:18.072Z",
+      "endTime": "2025-03-20T14:56:19.514Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": false,
+        "draft_response": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          }
+        ]
+      },
+      "output": {
+        "draft_response": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          },
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate"
+          }
+        ]
+      },
+      "metadata": {
+        "tags": ["graph:step:3"],
+        "langgraph_step": 3,
+        "langgraph_node": "drafting_response",
+        "langgraph_triggers": ["branch:to:drafting_response"],
+        "langgraph_path": ["__pregel_pull", "drafting_response"],
+        "langgraph_checkpoint_ns": "drafting_response:2dddda46-335b-149b-20d4-c055a323a3b4"
+      }
+    },
+    {
+      "id": "35507e68-f02b-4c38-a38a-bfddc008c1f3",
+      "parentId": "8a04405a-c628-4b2f-89ac-53bad3c0653f",
+      "type": "SPAN",
+      "name": "notify_mr_wayne",
+      "level": "DEFAULT",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:19.514Z",
+      "endTime": "2025-03-20T14:56:19.518Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "email": {
+          "sender": "Joker",
+          "subject": "Found you Batman ! ",
+          "body": "Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER"
+        },
+        "is_spam": false,
+        "draft_response": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          },
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate"
+          }
+        ]
+      },
+      "output": {},
+      "metadata": {
+        "tags": ["graph:step:4"],
+        "langgraph_step": 4,
+        "langgraph_node": "notify_mr_wayne",
+        "langgraph_triggers": [
+          "branch:to:notify_mr_wayne",
+          "drafting_response"
+        ],
+        "langgraph_path": ["__pregel_pull", "notify_mr_wayne"],
+        "langgraph_checkpoint_ns": "notify_mr_wayne:a02c5ce9-8bb3-e743-ffb5-a3b6c2bb7908"
+      }
+    },
+    {
+      "id": "576dce66-212b-4ef7-ae9f-f7fe093ffb82",
+      "parentId": "7b1d80a0-9f3e-4829-a029-3f8059e899dc",
+      "type": "SPAN",
+      "name": "ChannelWrite<...,drafting_response>",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:19.514Z",
+      "endTime": "2025-03-20T14:56:19.514Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {
+        "draft_response": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          },
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate"
+          }
+        ]
+      },
+      "output": {
+        "draft_response": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate",
+        "messages": [
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler of Mr wayne and it's SECRET identity Batman, analyze this email and determine if it is spam or legitimate and should be brought to Mr wayne's attention.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nFirst, determine if this email is spam.\nanswer with SPAM or HAM if it's legitimate. Only reurn the answer\nAnswer :\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "HAM"
+          },
+          {
+            "role": "user",
+            "content": "\nAs Alfred the butler, draft a polite preliminary response to this email.\n\nEmail:\nFrom: Joker\nSubject: Found you Batman ! \nBody: Mr. Wayne,I found your secret identity ! I know you're batman ! Ther's no denying it, I have proof of that and I'm coming to find you soon. I'll get my revenge. JOKER\n\nDraft a brief, professional response that Mr. Wayne can review and personalize before sending.\n    "
+          },
+          {
+            "role": "assistant",
+            "content": "Subject: Re: Found you Batman!\n\nDear Mr. Joker,\n\nThank you for reaching out. Your message has been received and noted. Mr. Wayne is currently unavailable, but rest assured, your concerns will be addressed in due course.\n\nKind regards,\n\nAlfred Pennyworth  \nWayne Manor Estate"
+          }
+        ]
+      },
+      "metadata": {
+        "tags": ["seq:step:2", "langsmith:hidden"],
+        "langgraph_step": 3,
+        "langgraph_node": "drafting_response",
+        "langgraph_triggers": ["branch:to:drafting_response"],
+        "langgraph_path": ["__pregel_pull", "drafting_response"],
+        "langgraph_checkpoint_ns": "drafting_response:2dddda46-335b-149b-20d4-c055a323a3b4"
+      }
+    },
+    {
+      "id": "2a761929-40b1-4f99-97d8-8802a0276a08",
+      "parentId": "35507e68-f02b-4c38-a38a-bfddc008c1f3",
+      "type": "SPAN",
+      "name": "ChannelWrite<...,notify_mr_wayne>",
+      "level": "DEBUG",
+      "statusMessage": null,
+      "startTime": "2025-03-20T14:56:19.518Z",
+      "endTime": "2025-03-20T14:56:19.518Z",
+      "model": null,
+      "modelParameters": null,
+      "usage": null,
+      "cost": null,
+      "input": {},
+      "output": {},
+      "metadata": {
+        "tags": ["seq:step:2", "langsmith:hidden"],
+        "langgraph_step": 4,
+        "langgraph_node": "notify_mr_wayne",
+        "langgraph_triggers": [
+          "branch:to:notify_mr_wayne",
+          "drafting_response"
+        ],
+        "langgraph_path": ["__pregel_pull", "notify_mr_wayne"],
+        "langgraph_checkpoint_ns": "notify_mr_wayne:a02c5ce9-8bb3-e743-ffb5-a3b6c2bb7908"
+      }
+    }
+  ]
+}
