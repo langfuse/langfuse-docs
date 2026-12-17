@@ -92,7 +92,7 @@ See GitHub's [guide to adding models to the Copilot app](https://docs.github.com
 
 1. Open **Settings → Model providers**, select **Add provider**, then choose **Custom endpoint**.
 2. Set **Display name** to `Langfuse`.
-3. Set **Base URL** to your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) with `/openai/v1` appended: `https://gateway.cloud.langfuse.com/openai/v1` (EU), `https://gateway.us.cloud.langfuse.com/openai/v1` (US), `https://gateway.jp.cloud.langfuse.com/openai/v1` (Japan), `https://gateway.hipaa.cloud.langfuse.com/openai/v1` (HIPAA), or `<your-gateway-url>/openai/v1` (self-hosted).
+3. Set **Base URL** to `https://gateway.cloud.langfuse.com/openai/v1` (replace URL with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)).
 4. Set **Wire API** to `responses`. With `completions`, requests to OpenAI's GPT-5 models fail.
 5. Paste your gateway key as **API key**. The app stores it in your OS keychain.
 6. Optional: add [request headers](/docs/gateway/features/tracing#request-headers) under **Custom headers**, for example:
