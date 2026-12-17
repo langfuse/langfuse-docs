@@ -470,13 +470,14 @@ For all integrations in multi-project setups, you must specify the `public_key` 
 Pass `langfuse_public_key` as a keyword argument to the _top-most_ observed function (not the decorator). From Python SDK >= 3.2.2, nested decorated functions will automatically pick up the public key from the execution context they are currently into. Also, calls to `get_client` will be also aware of the current `langfuse_public_key` in the decorated function execution context, so passing the `langfuse_public_key` here again is not necessary.
 
 ```python
-from langfuse import observe
+from langfuse import get_client, observe
 
 @observe
 def nested():
     # get_client call is context aware
     # if it runs inside another decorated function that has
     # langfuse_public_key passed, it does not need passing here again
+    get_client()
 
 
 @observe
