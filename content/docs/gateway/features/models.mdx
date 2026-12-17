@@ -1,14 +1,12 @@
 ---
 title: Models and providers
-seoTitle: "Langfuse AI Gateway models and providers (beta)"
-description: See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
+seoTitle: "Langfuse AI Gateway models and providers"
+description: See which models the Langfuse AI Gateway can call, control model access and rate limits, and choose the right model ID for your client.
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
+import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
 
 # Models and providers
-
-<AiGatewayBetaCallout />
 
 Organization owners and admins control which models people and API keys can call using model access policies. This page explains where the model list comes from, how access policies work, and which model ID to send.
 
@@ -31,9 +29,11 @@ Organization owners and admins control which models people and API keys can call
 | [Vercel AI Gateway](https://vercel.com/ai-gateway)                                 | API key                                                                                             | OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, OpenAI Decisions, OpenAI Embeddings                                            |
 | [xAI](https://x.ai)                                                                | API key                                                                                             | OpenAI Responses, OpenAI Chat Completions                                                                                                     |
 
+Missing a provider? [Request a new provider](#request-provider) in GitHub Discussions.
+
 ## Available models [#available-models]
 
-Under **AI Gateway → Connections & Models → Models**, anyone with gateway access (including Viewers and the AI Gateway role) can see which models each connection offers and which ones they can call under active [model access policies](#model-access-policies).
+Under **AI Gateway → Connections & Models → Models**, anyone with gateway access (including Viewers and the AI Gateway role) can see which models each connection offers and which ones they can call under active [model access policies](#model-access-policies). Once [virtual models](/docs/gateway/features/virtual-models) are configured, you can also select **Virtual models** in the **Connection** filter to view `route:<slug>` IDs, routing summaries, and access.
 
 The gateway discovers models from each connection's `/models` endpoint, alongside any custom models added by an admin. Models that only serve OpenAI Decisions or OpenAI Embeddings show a **Decisions** or **Embeddings** badge. Organization owners and admins can also add custom models, manage [model prices](/docs/observability/features/token-and-cost-tracking), and select **Refresh** to fetch the connection's current model list from the provider.
 
@@ -46,7 +46,7 @@ The gateway discovers models from each connection's `/models` endpoint, alongsid
 
 ## Model access policies [#model-access-policies]
 
-Organization owners and admins manage model access under **AI Gateway → Connections & Models → Access policies** (hidden from other roles). An organization can have up to 50 policies, and creating, editing, reassigning, and deleting policies are recorded in the [audit log](/docs/administration/audit-logs).
+Organization owners and admins manage model access under **AI Gateway → Connections & Models → Access policies**; other members with gateway access have a read-only view. An organization can have up to 50 policies, and creating, editing, reassigning, and deleting policies are recorded in the [audit log](/docs/administration/audit-logs).
 
 <Frame fullWidth>
   ![Connections & Models page on the Access policies tab listing the Default policy for Everyone (default) alongside custom policies for Engineering and Platform Infra with their Request options](/images/docs/ai-gateway/access-policies.png)
@@ -55,11 +55,12 @@ Organization owners and admins manage model access under **AI Gateway → Connec
 - **Default policy:** Adding your organization's first connection creates a `Default` policy allowing all priced models (`*`, with **Only allow models with a price** enabled) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a matching custom policy with no model access.
 - **Custom policies and precedence:** Assign a custom policy under **Applies to** to up to 100 specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies **replace** the **Everyone (default)** policy and are combined (unioned) when multiple match. Callers with no matching custom policy inherit **Everyone (default)**.
 
-Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>`, ignoring case, with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern (such as `*`):
+Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>` or [virtual model](/docs/gateway/features/virtual-models) ID `route:<slug>`, ignoring case, with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern (such as `*`):
 
 | Patterns                                          | The policy allows                                                                  |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `openai-prod:*`                                   | Every model offered by the `openai-prod` connection                                |
+| `route:*`, `route:coding`                         | All [virtual models](/docs/gateway/features/virtual-models), or a specific one     |
 | `*`, `-*opus*`                                    | Every model across all connections except models containing `opus`                 |
 | `openai-prod:o3*`, `anthropic-prod:claude-opus-*` | Matching `o3` models on `openai-prod` and `claude-opus` models on `anthropic-prod` |
 
@@ -69,8 +70,8 @@ Patterns under **Models** match the [model ID](#model-ids) `<connection>:<model>
 
 <Callout type="info">
   Patterns refer to connections by name. Renaming a connection updates patterns
-  that start with its exact name in both access policies and API keys, but not
-  patterns with a wildcard in the connection part, such as `open*:*`.
+  that start with its exact name in access policies, rate limits, and API keys,
+  but not patterns with a wildcard in the connection part, such as `open*:*`.
 </Callout>
 
 ### Request options [#request-options]
@@ -106,22 +107,57 @@ The gateway checks explicit request parameters only; requests that omit fast mod
 
 Assigning a policy to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group policies don't apply to them; target the service account key directly or rely on **Everyone (default)**.
 
+## Rate limits [#rate-limits]
+
+Organization owners and admins can cap requests per minute (RPM) under **AI Gateway → Connections & Models → Rate limits** to stop runaway loops and protect provider quotas. Changes are recorded in the [audit log](/docs/administration/audit-logs).
+
+<Frame fullWidth>
+  ![Connections & Models page on the Rate limits tab with the Edit rate limit dialog open for Frontier models, limiting Engineering to 30 requests per minute across anthropic:claude-opus-* and openai:gpt-5*](/images/changelog/2026-12-16-ai-gateway-rate-limits.png)
+</Frame>
+
+- **Model patterns:** Leave **Connections & models** blank to match all models, or use the same `<connection>:<model>` and `route:<slug>` pattern syntax as [model access policies](#model-access-policies).
+- **Every matching rule applies:** Unlike access policies, custom rate limits stack with **Everyone (default)** and with each other. Whichever matching rule is reached first rejects the request.
+- **Response on limit reached:** Exceeded rules return HTTP `429` (`rate_limit_exceeded` on OpenAI routes, `rate_limit_error` on Anthropic routes) with `Retry-After` and `x-ratelimit-{limit,remaining,reset}-requests` headers.
+
+<Callout type="info">
+  On self-hosted deployments, rate limits require
+  [`LANGFUSE_AI_GATEWAY_REDIS_URL`](/self-hosting/configuration/ai-gateway#configuration).
+</Callout>
+
+### Group rate limits [#group-rate-limits]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "team-add-on",
+    enterprise: "full",
+    selfHosted: "full",
+  }}
+/>
+
+Assigning a rate limit to an [organization group](/docs/administration/scim-and-org-api#scim-groups) or counting per **Each group** applies across the user keys of group members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so target them directly or use an **Everyone (default)** rule.
+
 ## Model IDs [#model-ids]
 
 Model IDs have the form `<connection>:<model>`, for example `openai-prod:<model>` or `openrouter:openai/<model>`. The prefix is the name of the provider connection that serves the request, and `<model>` uses that provider's own naming. This form works for every provider and is the only way to choose between connections that offer the same model. Renaming a connection changes its prefix, so update clients that use the old IDs.
 
+[Virtual models](/docs/gateway/features/virtual-models) use the `route:<slug>` prefix (for example `route:coding`) to load balance and fall back across different models, connections, and providers. `route` is reserved and cannot be used as a connection name.
+
 Coding agents that send plain model names also work for OpenAI (`gpt-`, `codex-`, `ft:`, and `text-embedding-` on `/openai/v1/embeddings`) and Anthropic (`claude-`) models. The gateway then uses the oldest OpenAI or Anthropic connection that supports the request's API format and allows the model under the caller's policies and key patterns. Connections to other providers, such as OpenRouter or Amazon Bedrock, are never used for plain model names.
 
-<Callout type="warning">
-  Each request goes to one connection. If that connection fails, the gateway
-  doesn't retry the request with another connection.
+<Callout type="info">
+  Direct `<connection>:<model>` requests go to one connection and are not
+  retried elsewhere. For weighted load balancing and automatic fallbacks across
+  different models, connections, and providers, use a [virtual
+  model](/docs/gateway/features/virtual-models).
 </Callout>
 
 ## Restrict models per API key [#restrict-models-per-key]
 
 You can further limit each [gateway API key](/docs/gateway/features/api-keys) under **Models** when you create a key, or select **Edit key** in **AI Gateway → Gateway keys** to change its patterns later.
 
-Key patterns only narrow what the caller's [model access policies](#model-access-policies) already allow; they never grant access to a blocked model. They use the same `<connection>:<model>` wildcard and `-` exclude syntax, except that a key without include patterns (such as `-openrouter:*`, or no patterns at all) allows every model permitted by the caller's policies that isn't excluded.
+Key patterns only narrow what the caller's [model access policies](#model-access-policies) already allow; they never grant access to a blocked model. They use the same `<connection>:<model>` and `route:<slug>` wildcard and `-` exclude syntax, except that a key without include patterns (such as `-openrouter:*`, or no patterns at all) allows every model permitted by the caller's policies that isn't excluded.
 
 ## Advanced connection settings [#advanced-connection-settings]
 
@@ -156,6 +192,16 @@ The same connections can send extra HTTP headers with every request, for example
 <Summary>Why can't I call a new model?</Summary>
 
 A newly released model is available when it matches your active [model access policies](#model-access-policies) (for example `*` or `openai-prod:gpt-*`), isn't excluded by your key's [model patterns](#restrict-models-per-key), and has a Langfuse or organization [price](/docs/observability/features/token-and-cost-tracking) if your policy has **Only allow models with a price** enabled (the `Default` policy does). Select **Refresh** under **AI Gateway → Connections & Models → Models** if the model doesn't appear in the list yet.
+
+</Details>
+
+<Details id="rate-limit-enforcement">
+<Summary>How are AI Gateway rate limits enforced and counted?</Summary>
+
+- **Rolling window (GCRA):** Counters use a rolling 1-minute Generic Cell Rate Algorithm (GCRA) window evaluated atomically across all matching rules. If any matching rule denies a request, no counter is consumed, and `Retry-After` reflects the latest-resetting breached rule.
+- **Evaluation order:** Rate limits run after [model access policies](#model-access-policies) and before [budgets](/docs/gateway/features/budgets) and [guardrails](/docs/gateway/features/guardrails), including in `NONE` ingestion mode.
+- **Virtual models and service account keys:** [Virtual models](/docs/gateway/features/virtual-models) (`route:<slug>`) are counted per virtual model for both **Each model** and **Each connection** scopes. Service account keys have no user, so on an **Each user** rule each key gets its own counter; callers without group memberships on an **Each group** rule fall back to their own user or key counter.
+- **Redis availability:** Unlike budgets (which return `503` when Redis is unreachable), transient Redis errors fail open so rate limits don't block traffic. On self-hosted deployments without `LANGFUSE_AI_GATEWAY_REDIS_URL`, configured rate limit rules aren't enforced.
 
 </Details>
 
@@ -298,3 +344,9 @@ Connections discover active text, reasoning, vision, and text-embedding models (
 </Details>
 
 </FaqDetails>
+
+## Request a new provider [#request-provider]
+
+We use GitHub Discussions to track interest in new AI Gateway providers. Upvote an existing request or add a new one below.
+
+<GhDiscussionsPreview labels={["feat-ai-gateway-providers"]} filterCategory="Ideas" />

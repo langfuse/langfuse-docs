@@ -60,13 +60,15 @@ function readAnsweredConsent(category: string): ConsentState {
   if (typeof window === "undefined") return "unknown";
 
   // The live API wins once it is conclusive, so an in-session revoke counts at
-  // once; before the banner has loaded it reads as "not answered".
+  // once; before the banner has loaded it reads as "not answered". Under the
+  // opt-out law ("ccpa") categories start granted, so a `false` there is
+  // already the visitor's answer (Global Privacy Control or "Do Not Sell").
   try {
     const consent = window.getCkyConsent?.();
     if (consent?.categories?.[category] === true) return "granted";
     if (
       consent?.categories?.[category] === false &&
-      consent.isUserActionCompleted
+      (consent.isUserActionCompleted || consent.activeLaw === "ccpa")
     )
       return "denied";
   } catch {
@@ -80,6 +82,25 @@ function readAnsweredConsent(category: string): ConsentState {
   if (!consentCookie) return "unknown";
   if (consentCookie.includes(`${category}:yes`)) return "granted";
   return consentCookie.includes("action:yes") ? "denied" : "unknown";
+}
+
+// The law of the banner CookieYes shows this visitor, chosen by region in
+// CookieYes: "gdpr" (opt-in) or "ccpa" (opt-out). Undefined until CookieYes
+// has loaded. Never branch on the visitor's country instead.
+export function readActiveLaw(): string | undefined {
+  try {
+    return window.getCkyConsent?.()?.activeLaw;
+  } catch {
+    return undefined;
+  }
+}
+
+// Under the opt-out law, CookieYes applies Global Privacy Control and its
+// panel cannot override it.
+export function hasGlobalPrivacyControl(): boolean {
+  return (
+    typeof navigator !== "undefined" && navigator.globalPrivacyControl === true
+  );
 }
 
 // How long to wait for CookieYes before treating it as blocked.

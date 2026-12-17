@@ -147,12 +147,12 @@ export const financialServicesEvalColumns = [
       {
         title: "Offline evaluation",
         body: "Golden datasets built from production traces, versioned experiments with baseline comparison, and a release gate that fails the pull request on regression.",
-        href: "/docs/evaluation/get-started/offline",
+        href: "/docs/evaluation/get-started/evaluate-experiments",
       },
       {
         title: "Online evaluation",
         body: "Deterministic sampling of live traffic, LLM-as-judge and code evaluators, and threshold alerts to Slack, webhooks, or GitHub Actions when quality drifts.",
-        href: "/docs/evaluation/get-started/online",
+        href: "/docs/evaluation/get-started/evaluate-production-traffic",
       },
       {
         title: "Human review",
@@ -282,7 +282,7 @@ export const financialServicesFaqs: FAQItem[] = [
     question:
       "How does Langfuse work with our AI gateway and existing observability tools?",
     answer:
-      "Langfuse integrates with gateways such as Kong and LiteLLM to capture model calls, token usage, cost, and latency. Its OpenTelemetry support lets you add AI tracing and evaluation alongside your existing observability stack. [Gateway integrations](/integrations/gateways/kong-ai-plugin), [LiteLLM](/integrations/gateways/litellm), [existing OpenTelemetry setups](/faq/all/existing-otel-setup). The [Langfuse AI Gateway](/docs/gateway/overview) (beta) brings model access controls together with tracing and cost tracking for OpenAI and Anthropic.",
+      "Langfuse integrates with gateways such as Kong and LiteLLM to capture model calls, token usage, cost, and latency. Its OpenTelemetry support lets you add AI tracing and evaluation alongside your existing observability stack. [Gateway integrations](/integrations/gateways/kong-ai-plugin), [LiteLLM](/integrations/gateways/litellm), [existing OpenTelemetry setups](/faq/all/existing-otel-setup). The [Langfuse AI Gateway](/docs/gateway/overview) brings model access controls together with tracing and cost tracking for OpenAI and Anthropic.",
   },
   {
     question: "How do retention and exports support our evidence requirements?",

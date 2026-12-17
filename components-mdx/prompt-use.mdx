@@ -86,15 +86,19 @@ const compiledChatPrompt = chatPrompt.compile({
 Use the [Public API](https://api.reference.langfuse.com/#tag/prompts/get/api/public/v2/prompts/{promptName}) to fetch a prompt at runtime. By default, the prompt labeled `production` is returned.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl "https://cloud.langfuse.com/api/public/v2/prompts/movie-critic?label=production" \
-  -u "your-public-key:your-secret-key"
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>"
 ```
 
 For fetching a specific version instead of a label:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl "https://cloud.langfuse.com/api/public/v2/prompts/movie-critic?version=1" \
-  -u "your-public-key:your-secret-key"
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>"
 ```
 
 <Cards num={1}>

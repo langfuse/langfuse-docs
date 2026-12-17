@@ -1,6 +1,6 @@
 ---
 title: "Self-host an open source AI gateway"
-description: "Run the open source Langfuse AI Gateway in your own infrastructure: what it does, how it fits next to self-hosted Langfuse, sizing, and beta limits."
+description: "Run the open source Langfuse AI Gateway in your own infrastructure: what it does, how it fits next to self-hosted Langfuse, sizing, and limits."
 tags: [guide]
 ---
 
@@ -12,7 +12,7 @@ Some companies can't send prompts, keys, or usage records through a third-party 
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** The [self-hosted Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) is a stateless container that runs next to self-hosted Langfuse. It accepts native OpenAI and Anthropic API requests, replaces gateway keys with your provider connections' API keys, streams responses back, and records every call as a Langfuse generation in your own database. It needs Langfuse `v4.75.0` or later on the v4 data model, a DNS name with TLS, and direct outbound HTTPS to your providers or to an internal endpoint. It is in beta, as of November 2026.
+**TL;DR:** The [self-hosted Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) is a stateless container that runs next to self-hosted Langfuse. It accepts native OpenAI and Anthropic API requests, replaces gateway keys with your provider connections' API keys, streams responses back, and records every call as a Langfuse generation in your own database. It needs Langfuse `v4.75.0` or later on the v4 data model, a DNS name with TLS, and direct outbound HTTPS to your providers or to an internal endpoint.
 
 <Frame fullWidth>
   ![Langfuse AI Gateway overview with ingestion mode setting and setup steps](/images/docs/ai-gateway/setup-ingestion-mode.png)
@@ -79,7 +79,7 @@ The gateway on [Langfuse Cloud](/docs/gateway/overview) needs no deployment and 
 <Details id="license">
 <Summary>Is the self-hosted AI gateway open source?</Summary>
 
-Yes. It is part of open source Langfuse and deploys with the same Helm chart and Docker Compose setup. It is in beta, so its configuration may change in minor releases.
+Yes. It is part of open source Langfuse and deploys with the same Helm chart and Docker Compose setup.
 
 </Details>
 

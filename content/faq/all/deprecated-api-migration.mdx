@@ -111,14 +111,17 @@ There is no v2 single-observation getter; filter `get_many` / `getMany` by ID an
 ### Example
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Before (v1)
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/observations?type=GENERATION&limit=10&page=1"
 
 # After (v2)
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?type=GENERATION&limit=10&fields=core,basic,usage&fromStartTime=2026-07-01T00:00:00Z&toStartTime=2026-07-16T00:00:00Z"
 ```
 
@@ -168,16 +171,19 @@ Request `fields=core,basic,trace_context` to include the trace-level attributes 
 ### Example
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Before (v1): list traces by name
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/traces" \
   --data-urlencode "name=support-conversation" \
   --data-urlencode "limit=50"
 
 # After (v2): fetch observation rows filtered by trace name, group by traceId
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations" \
   --data-urlencode 'filter=[{"type":"string","column":"traceName","operator":"=","value":"support-conversation"}]' \
   --data-urlencode "fields=core,basic,io,trace_context" \
@@ -261,8 +267,10 @@ with open("traces.csv", "w", newline="") as file:
 One page of the same query. The response is observation rows, so group by `traceId` as in the script. Repeat with `cursor` set to `meta.cursor` until `meta.cursor` is absent.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations" \
   --data-urlencode "fields=core,basic,usage,trace_context" \
   --data-urlencode "fromStartTime=2026-07-01T00:00:00Z" \
@@ -330,8 +338,10 @@ metrics = langfuse.api.metrics.metrics(query = query)
 ```
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/metrics" \
   --data-urlencode 'query={"view":"observations","dimensions":[{"field":"traceId"}],"metrics":[{"measure":"totalCost","aggregation":"sum"}],"filters":[],"fromTimestamp":"2026-07-01T00:00:00Z","toTimestamp":"2026-07-16T00:00:00Z","orderBy":[{"field":"sum_totalCost","direction":"desc"}],"config":{"row_limit":100}}'
 ```
@@ -372,14 +382,17 @@ Despite its plural name, `fetchSessions(sessionId)` calls the deprecated single-
 ### Example
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Before (v1): fetch one session
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/sessions/chat-session-42"
 
 # After (v2): fetch the session's observation rows
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations" \
   --data-urlencode 'filter=[{"type":"string","column":"sessionId","operator":"=","value":"chat-session-42"}]' \
   --data-urlencode "fields=core,basic,io" \
@@ -421,15 +434,18 @@ The query object structure carries over; the key changes are inside the query:
 ### Example
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Before (v1): trace count by name
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   --data-urlencode 'query={"view":"traces","metrics":[{"measure":"count","aggregation":"count"}],"dimensions":[{"field":"name"}],"filters":[],"fromTimestamp":"2026-07-01T00:00:00Z","toTimestamp":"2026-07-16T00:00:00Z"}' \
   "https://cloud.langfuse.com/api/public/metrics"
 
 # After (v2): trace count by name
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   --data-urlencode 'query={"view":"observations","metrics":[{"measure":"count","aggregation":"count"}],"dimensions":[{"field":"traceName"}],"filters":[{"column":"isRootObservation","operator":"=","value":true,"type":"boolean"}],"fromTimestamp":"2026-07-01T00:00:00Z","toTimestamp":"2026-07-16T00:00:00Z"}' \
   "https://cloud.langfuse.com/api/public/v2/metrics"
 ```
@@ -443,8 +459,10 @@ Python v4 and JS/TS v5 do not expose wrappers for `GET /metrics/daily`. Calls to
 `GET /metrics/daily` returned daily cost and usage timeseries broken down by model. Reproduce it with a v2 query using a daily time dimension:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   --data-urlencode 'query={"view":"observations","metrics":[{"measure":"count","aggregation":"count"},{"measure":"totalCost","aggregation":"sum"},{"measure":"totalTokens","aggregation":"sum"}],"dimensions":[{"field":"providedModelName"}],"timeDimension":{"granularity":"day"},"filters":[],"fromTimestamp":"2026-07-01T00:00:00Z","toTimestamp":"2026-07-16T00:00:00Z"}' \
   "https://cloud.langfuse.com/api/public/v2/metrics"
 ```
@@ -505,14 +523,17 @@ Python v4 and JS/TS v5 do not expose read wrappers for the v1 `GET /scores` or `
 ### Example
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Before (v2): numeric scores for a trace
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/scores?traceId=trace-123&dataType=NUMERIC"
 
 # After (v3)
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v3/scores?traceId=trace-123&dataType=NUMERIC&fields=details,subject"
 ```
 
@@ -614,22 +635,27 @@ This is not semantically equivalent to the deprecated endpoint: deleting the tra
 ### Example
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Before: fetch a dataset run with its items
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/datasets/my-dataset/runs/my-run"
 
 # After: resolve the dataset ID, find the experiment, then list its items
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/datasets/my-dataset"
 
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/experiments?fromStartTime=2026-07-01T00:00:00Z&datasetId=<dataset-id>&name=my-run&fields=core,scores"
 
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/experiment-items?fromStartTime=2026-07-01T00:00:00Z&experimentId=<experiment-id>&fields=io,scores"
 ```
 
@@ -769,8 +795,10 @@ Here's an example of querying the number of traces grouped by name:
   <Tab label="API">
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
--H "Authorization: Basic <BASIC AUTH HEADER>" \
+-H "Authorization: Bearer sk-lf-..." \
+-H "langfuse-project-id: <your-project-id>" \
 -G \
 --data-urlencode 'query={
   "view": "traces",

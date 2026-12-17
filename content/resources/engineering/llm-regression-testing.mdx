@@ -6,7 +6,7 @@ tags: [guide, evaluation]
 
 # LLM regression testing: fail CI before regressions ship
 
-A prompt tweak that fixes one complaint can quietly break ten other answers. LLM regression testing catches that break before it merges: every change to a prompt, model, or retrieval component runs against a fixed set of test cases, gets scored, and fails the CI pipeline when a score drops below a threshold. This guide shows the complete setup with Langfuse, from the gate script to the GitHub Actions workflow that blocks the pull request.
+A prompt tweak that fixes one complaint can quietly break ten other answers. LLM regression testing catches that break before it merges: every change to a prompt, model, or retrieval component runs against a fixed set of test cases, gets scored, and fails the CI pipeline when a score drops below a threshold. This guide shows how to run LLM evals in CI with Langfuse, from the gate script to the GitHub Actions workflow that blocks the pull request.
 
 **TL;DR:** An LLM regression test runs your application against a golden dataset, scores every output with evaluators (deterministic code checks plus an LLM judge), and raises `RegressionError` when an aggregate score misses your threshold. In GitHub Actions, `langfuse/experiment-action` runs that script against a Langfuse dataset, posts the scores as a pull request comment, and fails the job on regression. If you already trace with Langfuse, the gate needs no new services: the same SDK and the same API keys.
 
@@ -181,6 +181,7 @@ jobs:
         with:
           langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
           langfuse_base_url: https://cloud.langfuse.com # or your self-hosted URL
           experiment_path: experiments/regression-gate.py
           dataset_name: support-agent-golden-set
@@ -191,6 +192,10 @@ jobs:
 The action installs the latest Langfuse SDK by default and requires Python SDK v4.6.0+ or JS SDK v5.3.0+; set `python_sdk_version` or `js_sdk_version` to pin a specific version, or `should_skip_sdk_installation: true` if you manage the environment yourself. A `result_json` output exposes the normalized results for downstream steps, for example a Slack notification or an artifact upload. The full input reference and the JS/TS variant of the gate script are in the [experiments in CI/CD documentation](/docs/evaluation/experiments/experiments-ci-cd).
 
 With `on: pull_request`, every PR that touches the application gets a scored verdict before review. Marking the job as a required status check in branch protection makes the gate binding: a regression cannot merge.
+
+<Frame fullWidth>
+  ![GitHub pull request comment posted by langfuse/experiment-action showing run-level scores, item results, and links to Langfuse](/images/changelog/2026-05-05-experiment-ci-cd.png)
+</Frame>
 
 ## Run the gate in pytest or Vitest on other CI systems
 
@@ -236,7 +241,15 @@ The promotion itself can be locked down. [Protected prompt labels](/docs/prompt-
 
 Every gate run against a Langfuse dataset is recorded as a dataset run, so the history accumulates automatically. The experiment comparison view shows runs side by side: aggregate scores per run, per-item outputs, and which specific items regressed between two runs. When the PR comment says `avg_reference_correctness` dropped from 0.86 to 0.71, the comparison view answers the follow-up question of which ten items broke and what the outputs looked like. CI metadata attached by the action (commit SHA, branch, actor) makes each run traceable to the change that produced it.
 
+<Frame fullWidth>
+  ![Experiment comparison view in Langfuse showing score changes across runs alongside a side-by-side trace peek view](/images/docs/experiment-comparison-peek-view.png)
+</Frame>
+
 The gate only covers inputs you thought to test, so pair it with an online complement. Sampled LLM-as-a-judge evaluators score a percentage of production traffic, and [alerts](/docs/observability/features/alerts) (available on Langfuse Cloud and self-hosted v4+) fire on those score metrics with warning and alert thresholds, routing breaches to Slack, webhooks, or a GitHub Actions trigger. The offline gate stops regressions you can reproduce; alerts catch the ones production finds for you.
+
+<Frame fullWidth>
+  ![Langfuse alerts list monitoring production score, latency, and cost metrics with Slack and webhook notifications](/images/docs/monitors-list.png)
+</Frame>
 
 ## Building the golden dataset the gate runs against
 
@@ -246,7 +259,7 @@ The dataset determines what the gate can catch, and the strongest source is prod
 
 [Promptfoo](https://github.com/promptfoo/promptfoo) is an MIT-licensed CLI and library for evaluating and red-teaming LLM apps, and a well-established way to run eval assertions in CI. It runs evaluations entirely locally, with test cases and graders defined in configuration files, and it needs no platform behind it (facts checked July 2026). For teams that want declarative prompt-and-model matrix testing with no external state, it is a reasonable default, and it can fetch Langfuse-managed prompts through the [Promptfoo integration](/integrations/other/promptfoo).
 
-The trade-off is where your evaluation data lives. With a config-file harness, datasets, scores, and history live in the repo and the CI logs, disconnected from production. If you already trace with Langfuse, the regression gate described on this page adds zero new services: it authenticates with the same public and secret key your tracing uses, runs against Langfuse Cloud or your self-hosted instance, and writes results where your production traces, datasets, and prompt versions already are. Failed production traces become dataset items without an export step, gate scores land on the prompt version that produced them, and the comparison view spans CI runs and manual experiments alike.
+The trade-off is where your evaluation data lives. With a config-file harness, datasets, scores, and history live in the repo and the CI logs, disconnected from production. If you already trace with Langfuse, the regression gate described on this page adds zero new services: it authenticates with the same project ID and secret key your tracing uses, runs against Langfuse Cloud or your self-hosted instance, and writes results where your production traces, datasets, and prompt versions already are. Failed production traces become dataset items without an export step, gate scores land on the prompt version that produced them, and the comparison view spans CI runs and manual experiments alike.
 
 Choose Promptfoo when you want a self-contained local harness and have no observability platform in the loop. Choose the Langfuse gate when Langfuse is already your source of truth for traces, datasets, or prompts, and you want regression testing wired into that same data instead of parallel to it.
 

@@ -101,8 +101,8 @@ Trace every model call, tool invocation, and multi-step agent run in one place.
 
 Test before release, monitor live traffic, and version prompts safely.
 
-- **[Offline experiments and CI gates](/docs/evaluation/get-started/offline):** Build datasets from production traces, compare prompt and model variants against baselines, and block regressions in CI.
-- **[Online LLM-as-a-Judge & code evals](/docs/evaluation/get-started/online):** Score production traffic continuously with managed evaluators, custom Python or TypeScript evaluators, and threshold alerts.
+- **[Offline experiments and CI gates](/docs/evaluation/get-started/evaluate-experiments):** Build datasets from production traces, compare prompt and model variants against baselines, and block regressions in CI.
+- **[Online LLM-as-a-Judge & code evals](/docs/evaluation/get-started/evaluate-production-traffic):** Score production traffic continuously with managed evaluators, custom Python or TypeScript evaluators, and threshold alerts.
 - **[Prompt and skill management](/docs/prompt-and-skill-management/overview):** Version prompts and agent skills with staging and production labels, low-latency SDK caching, and instant rollback.
 - **[Human annotation queues](/docs/evaluation/evaluation-methods/annotation-queues):** Route edge cases to domain experts, capture corrected outputs, and measure agreement between human labels and LLM judges.
 
@@ -114,6 +114,19 @@ Instrument today and move cleanly into Mumbai when Langfuse Cloud India opens.
 - **[Switch your SDK to Mumbai at launch](/docs/observability/get-started):** When Mumbai opens, create a project in the India region and update `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` in your app.
 - **[Portable data and exports](/docs/api-and-data-platform/features/export-to-blob-storage):** Move prompts and datasets with the Public API and SDKs, and schedule Parquet or JSON exports to your own S3, GCS, or Azure bucket.
 - **[Set up with your coding agent](/docs/api-and-data-platform/features/agent-skill):** Install the Langfuse Agent Skill so Claude Code, Cursor, or Codex instruments tracing, evals, and prompts following best practices.
+
+## Works with the stack you already use
+
+Trace the models, frameworks, and tools that teams in India build with, including Sarvam AI, Composio, and Smallest AI.
+
+- [OpenAI](/integrations/model-providers/openai-py)
+- [LangChain](/integrations/frameworks/langchain)
+- [Vercel AI SDK](/integrations/frameworks/vercel-ai-sdk)
+- [Sarvam AI](/integrations/model-providers/sarvam)
+- [Composio](/integrations/other/composio)
+- [Smallest AI](/integrations/model-providers/smallest-ai)
+
+Need another integration? [Browse all 80+ integrations →](/integrations)
 
 ## Talk to our India team [#talk-to-india-team]
 

@@ -97,7 +97,7 @@ To delete a session's traces, retrieve their IDs and pass them to the existing b
 3. Collect unique `traceId` values across pages. Use these trace IDs, not the observation IDs.
 4. As soon as 1,000 unique trace IDs have accumulated, send them to [`DELETE /api/public/traces`](https://api.reference.langfuse.com/#tag/trace/DELETE/api/public/traces) with a JSON body of `{"traceIds": [...]}`, then continue reading. Delete any remaining IDs after the final page.
 
-The Python example below uses `requests` (`pip install requests`). Set `LANGFUSE_BASE_URL` to your Langfuse region or self-hosted URL, and set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to the project's API keys. Replace the session ID with your value. The example scans backward from now, starting with the current partial month, then checking full calendar months. Each window includes its start and excludes its end, so boundaries do not overlap. **Assumption:** within the history accessible through the API, a full calendar month with no matching observations means there is no older session data to delete. The example stops there and does not check earlier months; use this workflow for recent sessions that fit within the API read window and do not resume after a month-long gap. An empty current partial month does not trigger the stop.
+The Python example below uses `requests` (`pip install requests`). Set `LANGFUSE_BASE_URL` to your Langfuse region or self-hosted URL, and set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to the project ID and secret key. Replace the session ID with your value. The example scans backward from now, starting with the current partial month, then checking full calendar months. Each window includes its start and excludes its end, so boundaries do not overlap. **Assumption:** within the history accessible through the API, a full calendar month with no matching observations means there is no older session data to delete. The example stops there and does not check earlier months; use this workflow for recent sessions that fit within the API read window and do not resume after a month-long gap. An empty current partial month does not trigger the stop.
 
 <Callout type="info">
   On Langfuse Cloud, the Observations API v2 read window is 30 days on Hobby
@@ -164,10 +164,10 @@ def has_observations(client, window_start, window_end):
 
 
 with requests.Session() as client:
-    client.auth = (
-        os.environ["LANGFUSE_PUBLIC_KEY"],
-        os.environ["LANGFUSE_SECRET_KEY"],
-    )
+    client.headers.update({
+        "Authorization": f"Bearer {os.environ['LANGFUSE_SECRET_KEY']}",
+        "langfuse-project-id": os.environ["LANGFUSE_PUBLIC_KEY"],
+    })
 
     # Find the first originally empty full month before deleting anything.
     window_end = scan_end

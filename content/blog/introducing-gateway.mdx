@@ -126,6 +126,7 @@ from openai import OpenAI
 
 # Before: client = OpenAI()
 client = OpenAI(
+    # Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
     base_url="https://gateway.cloud.langfuse.com/openai/",
     api_key=os.environ["LANGFUSE_GATEWAY_KEY"],
 )

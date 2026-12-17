@@ -259,7 +259,7 @@ After changing daemon logging defaults, restart Docker and recreate existing con
 
 ## AI Gateway [#ai-gateway]
 
-The default `docker-compose.yml` includes the [AI Gateway](/self-hosting/configuration/ai-gateway) (beta) as the `langfuse-ai-gateway` service, listening on port `3031`. It needs Langfuse newer than `v4.75.0`; `LANGFUSE_IMAGE_TAG` sets the tag of web, worker, and gateway together. The gateway stays idle, with `503` on `/ready`, until you add its two keys to `.env`:
+The default `docker-compose.yml` includes the [AI Gateway](/self-hosting/configuration/ai-gateway) as the `langfuse-ai-gateway` service, listening on port `3031`. It needs Langfuse newer than `v4.75.0`; `LANGFUSE_IMAGE_TAG` sets the tag of web, worker, and gateway together. The gateway stays idle, with `503` on `/ready`, until you add its two keys to `.env`:
 
 ```bash
 # Start on a new line if .env doesn't end with one.

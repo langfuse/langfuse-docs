@@ -51,7 +51,8 @@ Send every file the new version should contain to `POST /api/public/skills`. Omi
 
 ```bash
 curl --request POST "$LANGFUSE_BASE_URL/api/public/skills" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --header "Content-Type: application/json" \
   --data '{
     "files": [{
@@ -139,7 +140,8 @@ Fetch the version labeled `staging`:
 
 ```bash
 curl --get "$LANGFUSE_BASE_URL/api/public/skills/skill_name" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --data-urlencode "label=staging" \
   --data-urlencode "includeContent=true"
 ```
@@ -175,7 +177,8 @@ In the UI, select a version, open **Labels**, select `production`, and click **S
 ```bash
 curl --request PATCH \
   "$LANGFUSE_BASE_URL/api/public/skills/skill_name/versions/2" \
-  --user "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" \
+  --header "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
+  --header "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   --header "Content-Type: application/json" \
   --data '{"labels":["production"]}'
 ```
