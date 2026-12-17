@@ -163,7 +163,7 @@ After running the example, open [Langfuse Cloud](https://langfuse.com/cloud) to 
 <!-- STEPS_END -->
 ```
 
-The trace screenshot and public example trace link are optional. When no live trace is available (for example, when maintaining and running examples against the partner's service isn't practical), omit both lines and end the step with the text paragraph.
+The trace screenshot and public example trace link are optional. When no live trace is available (for example, when maintaining and running examples against the partner's service isn't practical), omit the screenshot, TODO comment, and example trace link so the step ends with the text paragraph — unless the user explicitly asks for TODO placeholders, in which case pass them in `trace_image_path` / `example_trace_url` (or keep them in the template).
 
 **Last cell — markdown. LearnMore.**
 
