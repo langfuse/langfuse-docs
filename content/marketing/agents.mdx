@@ -62,6 +62,9 @@ Langfuse exposes a [Model Context Protocol server](/docs/api-and-data-platform/f
 
 Agents such as Claude Cowork, Linear agents, or custom internal tools can investigate a production issue, pull the relevant observation, query metrics, leave a comment for the team, create a score, or stage a dataset item for regression testing, without leaving the chat.
 
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
+
 ```json filename="MCP client config"
 {
   "mcpServers": {
@@ -75,6 +78,77 @@ Agents such as Claude Cowork, Linear agents, or custom internal tools can invest
   }
 }
 ```
+
+</Tab>
+<Tab>
+
+```json filename="MCP client config"
+{
+  "mcpServers": {
+    "langfuse": {
+      "url": "https://us.cloud.langfuse.com/api/public/mcp",
+      "transport": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer sk-lf-..."
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json filename="MCP client config"
+{
+  "mcpServers": {
+    "langfuse": {
+      "url": "https://jp.cloud.langfuse.com/api/public/mcp",
+      "transport": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer sk-lf-..."
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json filename="MCP client config"
+{
+  "mcpServers": {
+    "langfuse": {
+      "url": "https://hipaa.cloud.langfuse.com/api/public/mcp",
+      "transport": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer sk-lf-..."
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json filename="MCP client config"
+{
+  "mcpServers": {
+    "langfuse": {
+      "url": "https://your-domain.com/api/public/mcp",
+      "transport": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer sk-lf-..."
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
 
 To keep an agent read-only, allow-list the lookup tools and leave out the write tools.
 

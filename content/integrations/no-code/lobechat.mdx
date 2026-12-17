@@ -33,11 +33,13 @@ Check your deployed version and required workflow before replacing an existing s
 
    ```bash
    ENABLE_TELEMETRY=1
+   # 🇪🇺 EU region
    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://cloud.langfuse.com/api/public/otel/v1/traces
+   # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel/v1/traces, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel/v1/traces and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel/v1/traces
    OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
    ```
 
-   Use the host for your [Langfuse region or self-hosted instance](/integrations/native/opentelemetry#opentelemetry-endpoint). The `x-langfuse-ingestion-version=4` header enables real-time ingestion into the v4 data model.
+   The `x-langfuse-ingestion-version=4` header enables real-time ingestion into the v4 data model.
 
 3. Restart LobeHub. In local development, also set `ENABLE_TELEMETRY_IN_DEV=1`; production does not need this variable.
 

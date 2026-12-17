@@ -100,6 +100,9 @@ Two variations, both optional:
 
 Create a credentials file at `~/.pi/agent/langfuse.json`:
 
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
+
 ```json
 {
   "publicKey": "<your-project-id>",
@@ -110,6 +113,61 @@ Create a credentials file at `~/.pi/agent/langfuse.json`:
 }
 ```
 
+</Tab>
+<Tab>
+
+```json
+{
+  "publicKey": "<your-project-id>",
+  "secretKey": "sk-lf-...",
+  "baseUrl": "https://us.cloud.langfuse.com",
+  "userId": "your-user-id",
+  "environment": "development"
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "publicKey": "<your-project-id>",
+  "secretKey": "sk-lf-...",
+  "baseUrl": "https://jp.cloud.langfuse.com",
+  "userId": "your-user-id",
+  "environment": "development"
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "publicKey": "<your-project-id>",
+  "secretKey": "sk-lf-...",
+  "baseUrl": "https://hipaa.cloud.langfuse.com",
+  "userId": "your-user-id",
+  "environment": "development"
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "publicKey": "<your-project-id>",
+  "secretKey": "sk-lf-...",
+  "baseUrl": "https://your-domain.com",
+  "userId": "your-user-id",
+  "environment": "development"
+}
+```
+
+</Tab>
+</Tabs>
+
 Only `publicKey` and `secretKey` are required. If `baseUrl` is omitted, the plugin uses `https://cloud.langfuse.com` (EU region). `userId`, `environment` and `release` are optional labels that let you segment traces by teammate, stage or version. Keep the file private, because it holds a secret key.
 
 Alternatively, set your credentials with environment variables:
@@ -117,7 +175,9 @@ Alternatively, set your credentials with environment variables:
 ```bash
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# 🇪🇺 EU region
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 export LANGFUSE_TRACING_ENVIRONMENT="development"
 export LANGFUSE_USER_ID="your-user-id"
 ```

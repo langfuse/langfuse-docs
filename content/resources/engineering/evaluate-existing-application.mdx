@@ -21,10 +21,12 @@ Use Langfuse v4 with Python SDK v4 or JS/TS SDK v5. Create a [Cloud project](/cl
 ```bash
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# 🇪🇺 EU region
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 ```
 
-Use the URL for your [data region](/security/data-regions) or self-hosted instance. These scripts run the application and graders in your process and send test inputs, outputs, and scores to Langfuse.
+These scripts run the application and graders in your process and send test inputs, outputs, and scores to Langfuse.
 
 Already have a local suite? [Keep your JSON cases and grader in Pytest or Vitest](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems). Already have outputs **and** scores? [Publish those saved results](#saved-check-results) without running the application or checks again.
 

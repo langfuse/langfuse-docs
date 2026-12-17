@@ -169,7 +169,9 @@ With the Langfuse [experiments CI/CD integration](/docs/evaluation/experiments/e
   with:
     langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
     langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+    # 🇪🇺 EU region
     langfuse_base_url: https://cloud.langfuse.com
+    # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
     experiment_path: experiments/support-agent-gate
     dataset_name: support-agent-regression-set
     github_token: ${{ github.token }}

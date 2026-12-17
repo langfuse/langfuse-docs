@@ -69,11 +69,13 @@ OTEL attributes support scalar values and arrays of scalar values. Serialize str
 The exact setup depends on the OpenTelemetry SDK for your language. At minimum, configure:
 
 ```bash
+# 🇪🇺 EU region
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel
 OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 ```
 
-Use the host for your Langfuse region or self-hosted deployment. If your exporter uses signal-specific variables, configure `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` with `/api/public/otel/v1/traces` and set the same headers in `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. See [endpoint configuration and authentication](/integrations/native/opentelemetry#opentelemetry-endpoint) for all regions and protocols.
+If your exporter uses signal-specific variables, configure `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` with `/api/public/otel/v1/traces` and set the same headers in `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. See [endpoint configuration and authentication](/integrations/native/opentelemetry#opentelemetry-endpoint) for protocols and collector setup.
 
 ## Make an existing OTEL integration v4-ready [#make-an-existing-otel-integration-v4-ready]
 
