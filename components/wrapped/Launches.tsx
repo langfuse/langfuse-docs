@@ -110,8 +110,9 @@ const shipHighlights: ShipHighlight[] = [
       "Read and write access follows the project API key",
       "The same project tools the Langfuse skill uses, over MCP",
     ],
-    image: "/images/changelog/2026-05-29-mcp-update.png",
-    imageAlt: "Langfuse MCP server tools for observations, metrics, and scores",
+    image: "/images/changelog/2026-12-02-mcp-apps-widgets.png",
+    imageAlt:
+      "Interactive Langfuse model distribution chart rendered inline in chat via the MCP server",
     changelogUrl: "/changelog/2026-05-29-mcp-update",
     docsUrl: "/docs/api-and-data-platform/features/mcp-server",
   },
@@ -185,9 +186,9 @@ const shipHighlights: ShipHighlight[] = [
       "Works with LLM-as-a-Judge, Jev decision models, and Python or TypeScript code evaluators",
       "Configurable across UI, Public API, and the Langfuse MCP server",
     ],
-    image:
-      "/images/blog/trace-evaluation-methods/scalability-discovery-tradeoff.png",
-    imageAlt: "Trace-level evaluation methods across agent executions",
+    image: "/images/docs/observability/messages-view-single-thread.png",
+    imageAlt:
+      "Langfuse trace Messages tab showing system prompt, user question, reasoning, tool calls, and final answer",
     changelogUrl: "/changelog/2026-12-04-trace-evaluations-beta",
     docsUrl: "/docs/evaluation/get-started/evaluate-production-traffic",
   },
