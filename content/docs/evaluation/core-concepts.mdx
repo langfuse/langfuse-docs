@@ -41,8 +41,8 @@ Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGO
 
 Langfuse supports three categories of evaluation methods, all of which write [scores](#scores):
 
-- **Managed evaluators** run inside Langfuse ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)). Each bundles its scoring logic, score output definition, and default variable mapping. They run automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments) (overriding the default variable mapping when data shapes differ).
-- **Manual evaluation** lets reviewers inspect and score traces, observations, sessions, or experiments in the UI through [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues) or [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui).
+- **Managed evaluators** run inside Langfuse. They run automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments).
+- **Manual evaluation** lets reviewers inspect and score traces or experiments in the UI through [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues) or [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui).
 - **External evaluation** runs in your own application, CI pipeline, or third-party framework and sends results back to Langfuse as [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
 | Method                                                                           | Category          | What it does                                                | Use when                                                                 |
@@ -58,9 +58,9 @@ Langfuse supports three categories of evaluation methods, all of which write [sc
 
 <span id="evaluation-targets" />
 
-Rules trigger managed evaluators automatically on incoming observations or traces across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model. One rule can trigger multiple evaluators.
+Rules trigger managed evaluators automatically on incoming observations or traces across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments). One rule can trigger multiple evaluators.
 
-You pick the **scope** — **observation** or **trace** — when testing an evaluator, and any rule attached to it uses that scope:
+You pick the **scope (observation or trace)** when testing an evaluator, and any rule attached to it uses that scope:
 
 | Scope           | Evaluator input                                               | [Production traffic](#evaluating-production-traffic)                          | [Experiments](#experiments)                                                             |
 | --------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
