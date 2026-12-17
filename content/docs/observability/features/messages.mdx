@@ -18,9 +18,14 @@ You can see messages in the **Messages** tab (tracing and [session](/docs/observ
 
 To turn raw observations into a single readable sequence, Langfuse processes a trace in three steps:
 
-1. **Select LLM and tool observations.** Only `generation` [observations](/docs/observability/features/observation-types) create messages; `tool` observations attach their outputs to the matching tool call.
-2. **Normalize provider payloads.** Each [supported format](#supported-formats) becomes a message with a `role` (`system`, `user`, `assistant`, or `tool`) and typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content). Evaluators read this shape directly (see [trace context](/docs/evaluation/evaluation-methods/code-evaluators#trace-context)).
-3. **Deduplicate repeated history.** Most applications resend earlier messages with every LLM call. From each generation's input, Langfuse keeps only messages not shown yet, then appends the generation's output.
+1. **Select LLM and tool observations.**
+2. **Normalize provider payloads.** Each [supported format](#supported-formats) becomes a message with:
+   - `role` (`system`, `user`, `assistant`, or `tool`)
+   - typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content)
+
+   Evaluators read this shape directly (see [trace context](/docs/evaluation/evaluation-methods/code-evaluators#trace-context)).
+
+3. **Deduplicate repeated history.** Most applications resend earlier messages with every LLM call. Langfuse deduplicates these so that each message is only shown once in the entire sequence.
 
 For example, when a second generation resends the earlier turn, Langfuse collapses both generations and the tool result into four messages:
 
