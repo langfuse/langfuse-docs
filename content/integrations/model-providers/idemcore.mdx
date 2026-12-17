@@ -1,0 +1,86 @@
+---
+title: Observability for Idemcore with Langfuse
+sidebarTitle: Idemcore
+logo: /images/integrations/idemcore_icon.svg
+logoAppearance: dark
+description: Trace Idemcore chat completions in Langfuse with the OpenAI SDK integration and add the signed receipt ID to each trace.
+category: Integrations
+---
+
+# Observability for Idemcore with Langfuse
+
+[Idemcore](https://idemcore.net) provides open-weight models through an OpenAI-compatible API at `https://api.idemcore.net/v1`, so the [Langfuse OpenAI SDK integration](/integrations/model-providers/openai-py) traces every call.
+
+Idemcore decodes greedily (`temperature=0`): the same input gives the same output, bit for bit, on the same hardware setup, as the [Idemcore docs](https://idemcore.net/docs) and the [open verifier](https://github.com/idemcore/idemcore-verifier) describe. Each response carries a signed Ed25519 receipt that can be verified offline. Adding the receipt ID to the trace links a Langfuse trace to the receipt for that call.
+
+<Steps>
+
+### Install dependencies
+
+```bash
+pip install openai langfuse
+```
+
+### Configure credentials
+
+Get Langfuse API keys from your project settings in [Langfuse Cloud](/cloud) or your [self-hosted](/self-hosting) instance, and an Idemcore API key from the [Idemcore console](https://console.idemcore.net).
+
+```bash filename=".env"
+LANGFUSE_SECRET_KEY = "sk-lf-..."
+LANGFUSE_PUBLIC_KEY = "<your-project-id>"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+
+IDEMCORE_API_KEY = "idc_live_..."
+```
+
+### Trace a call and add the receipt ID
+
+Import `openai` from `langfuse.openai` and point it at the Idemcore base URL. Idemcore returns the receipt in the `idemcore` field of the response body, and `update_current_span` writes its ID to the metadata of the current span.
+
+```python
+import os
+
+from langfuse import get_client, observe
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ["IDEMCORE_API_KEY"],
+    base_url="https://api.idemcore.net/v1",
+)
+
+
+@observe()
+def ask(question: str) -> str:
+    response = client.chat.completions.create(
+        model="qwen3.8-27b-idna",
+        temperature=0,
+        messages=[{"role": "user", "content": question}],
+    )
+    receipt_id = response.model_extra["idemcore"]["receipt"]["receipt_id"]
+    get_client().update_current_span(metadata={"idemcore_receipt_id": receipt_id})
+    return response.choices[0].message.content
+
+
+print(ask("Name the three primary colors."))
+get_client().flush()
+```
+
+<Callout type="info">
+  Idemcore accepts `temperature` of `0` (or no temperature) and rejects other values. `GET https://api.idemcore.net/v1/models` lists the current model IDs for your key.
+</Callout>
+
+### View the trace in Langfuse
+
+The trace shows the request, the response, token usage, and `idemcore_receipt_id` in the span metadata. Check the receipt on the [Idemcore verify page](https://idemcore.net/verify) or offline with the [open verifier](https://github.com/idemcore/idemcore-verifier).
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
+
+## Resources
+
+- [Idemcore API documentation](https://idemcore.net/docs) for models, receipts, and errors.
+- [Langfuse OpenAI SDK integration](/integrations/model-providers/openai-py) for further tracing options.
