@@ -46,6 +46,10 @@ Messages:     User: Refund order 123.
 
 Intentional repeats stay: if a user writes "Thanks" twice, both messages remain. An unchanged system prompt shows once, while a changed system prompt appears as a new system message.
 
+<Callout type="info">
+  Only traces with `generation` [observations](/docs/observability/features/observation-types) produce messages.
+</Callout>
+
 ## Multi-threaded applications [#multi-threaded]
 
 Messages are grouped into **threads**, each a single sequence of messages. Most traces have one thread, while traces whose LLM calls don't share message history—such as guardrail checks, sub-agents, or parallel calls—have several.
