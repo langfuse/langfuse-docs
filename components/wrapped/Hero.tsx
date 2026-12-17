@@ -105,11 +105,8 @@ export function Hero() {
         2026 was the year coding agents joined the engineering team full force.
       </Text>
 
-      <div className="mx-auto mt-10 max-w-[560px] border border-line-structure bg-surface-beige-accent px-2 py-3 text-left">
-        <div className="mb-2 px-3 text-left font-analog text-[12px] text-text-tertiary">
-          Year trace
-        </div>
-        <ObservationTree nodes={yearTrace} variant="analog" />
+      <div className="mx-auto mt-10 max-w-[560px] overflow-hidden border border-line-structure bg-surface-bg px-1 py-2 text-left">
+        <ObservationTree nodes={yearTrace} />
       </div>
 
       <div className="mx-auto mt-8 grid max-w-[720px] grid-cols-2 gap-px overflow-hidden border border-line-structure bg-line-structure sm:grid-cols-4">

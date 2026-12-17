@@ -200,52 +200,21 @@ function flatten(
   });
 }
 
-const analogTypeLabel: Record<ObservationKind, string> = {
-  agent: "Agent",
-  generation: "Generation",
-  span: "Span",
-  tool: "Tool",
-  event: "Event",
-};
-
 export function ObservationTree({
   nodes,
   className,
-  variant = "product",
 }: {
   nodes: ObservationNode[];
   className?: string;
-  variant?: "product" | "analog";
 }) {
   const rows: FlatObservation[] = [];
   flatten(nodes, 0, rows);
   const rails = railsForDepths(rows.map((row) => row.depth));
-  const analog = variant === "analog";
 
   return (
-    <div className={cn(analog ? "py-2" : "py-1", className)}>
+    <div className={cn("py-1", className)}>
       {rows.map((row, index) => {
-        const body = analog ? (
-          <span
-            className="flex min-w-0 flex-1 flex-col border-l border-line-structure py-1.5 pr-3"
-            style={{
-              marginLeft: 14 + row.depth * 16,
-              paddingLeft: 12,
-            }}
-          >
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1 py-px font-analog text-[11px] leading-4 text-text-tertiary">
-                {row.depth === 0 ? "Trace" : analogTypeLabel[row.node.kind]}
-              </span>
-              <span className="truncate font-analog text-[17px] leading-5 text-text-primary">
-                {row.node.name}
-              </span>
-            </span>
-            <span className="mt-0.5 text-[12px] tabular-nums leading-4 text-text-tertiary">
-              {row.node.meta}
-            </span>
-          </span>
-        ) : (
+        const body = (
           <>
             <TreeGuides depth={row.depth} rails={rails[index] ?? []} />
             <span
@@ -276,9 +245,8 @@ export function ObservationTree({
           </>
         );
 
-        const rowClass = analog
-          ? "relative flex no-underline transition-colors hover:bg-surface-bg"
-          : "relative flex no-underline transition-colors hover:bg-surface-1";
+        const rowClass =
+          "relative flex no-underline transition-colors hover:bg-surface-1";
 
         if (row.node.href) {
           return (
