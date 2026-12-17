@@ -24,10 +24,10 @@ const trace = [
 ];
 
 const messages = [
-  "User: Refund order 123.",
-  "Assistant: [calls refund_order]",
-  "Tool: Refund succeeded.",
-  "Assistant: Your refund is on its way.",
+  { role: "user", part: "text", text: "Refund order 123." },
+  { role: "assistant", part: "tool-call", text: "refund_order" },
+  { role: "tool", part: "tool-result", text: "Refund succeeded." },
+  { role: "assistant", part: "text", text: "Your refund is on its way." },
 ];
 
 export function MessagesDeduplicationDiagram() {
@@ -67,10 +67,18 @@ export function MessagesDeduplicationDiagram() {
         <div className="border-b border-line-structure px-4 py-2 font-medium text-text-primary">
           Messages
         </div>
-        <div className="px-4 py-3">
-          {messages.map((text) => (
-            <div key={text} className="py-0.5 text-text-secondary">
-              {text}
+        <div className="divide-y divide-line-structure">
+          {messages.map((message) => (
+            <div key={message.text} className="px-4 py-3">
+              <div className="mb-1 font-mono text-xs text-text-tertiary">
+                role: {message.role}
+              </div>
+              <div className="flex items-baseline gap-2 text-text-secondary">
+                <span className="shrink-0 border border-line-structure bg-surface-1 px-1.5 font-mono text-xs">
+                  {message.part}
+                </span>
+                <span>{message.text}</span>
+              </div>
             </div>
           ))}
         </div>
