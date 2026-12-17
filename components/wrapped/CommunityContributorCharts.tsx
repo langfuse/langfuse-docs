@@ -935,29 +935,41 @@ export function CommunityContributorCharts({
   onSelectContributor?: (login: string) => void;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const total = STAT_TABS.length;
   const activeTab = STAT_TABS[activeIndex];
 
-  const goPrev = () => setActiveIndex((i) => (i - 1 + total) % total);
-  const goNext = () => setActiveIndex((i) => (i + 1) % total);
+  const selectTab = (nextIndex: number, moveFocus = false) => {
+    setActiveIndex(nextIndex);
+    if (moveFocus) {
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const goPrev = () => selectTab((activeIndex - 1 + total) % total);
+  const goNext = () => selectTab((activeIndex + 1) % total);
+
+  const handleTabListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      goPrev();
+      selectTab((activeIndex - 1 + total) % total, true);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      goNext();
+      selectTab((activeIndex + 1) % total, true);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      selectTab(0, true);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      selectTab(total - 1, true);
     }
   };
 
   return (
     <div
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
       role="region"
       aria-label="Community in helpful charts"
-      className="border border-t-0 border-line-structure bg-surface-bg focus:outline-none focus-visible:border-line-cta"
+      className="border border-t-0 border-line-structure bg-surface-bg"
     >
       <div className="border-b border-line-structure px-5 py-3.5 lg:px-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -968,6 +980,7 @@ export function CommunityContributorCharts({
           <div
             role="tablist"
             aria-label="Community stats views"
+            onKeyDown={handleTabListKeyDown}
             className="flex flex-wrap items-center gap-1.5"
           >
             {STAT_TABS.map((tab, idx) => {
@@ -976,12 +989,16 @@ export function CommunityContributorCharts({
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={isActive ? 0 : -1}
                   aria-selected={isActive}
                   aria-controls={`community-stat-panel-${tab.id}`}
                   id={`community-stat-tab-${tab.id}`}
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => selectTab(idx)}
                   className={cn(
                     "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border text-[12px] font-medium transition-colors cursor-pointer",
                     isActive
