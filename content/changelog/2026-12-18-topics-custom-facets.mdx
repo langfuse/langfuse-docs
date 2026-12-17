@@ -1,7 +1,7 @@
 ---
 date: 2026-12-18
 title: Create your own Topics facets
-description: Adapt a built-in Topics facet to your domain or write a new one, test it on a trace, and add it to your live maps.
+description: Make Topics answer the questions your team asks about your product. Adapt a built-in facet to your domain or write a new one, test it on a trace, and add it to your live maps.
 badge: Beta
 author: Lysander Kiesel
 ---
@@ -11,10 +11,11 @@ import { Book, Coins } from "lucide-react";
 
 <ChangelogHeader />
 
-You can now create your own facets in [Topics](/docs/observability/features/topics), from scratch or by adapting a built-in one to your product and domain. A facet is the angle from which Topics summarizes each trace before it groups the summaries into topics.
+You can now create [your own facets](/docs/observability/features/topics#custom-facets) in Topics, from scratch or by adapting a built-in one to your product and domain. A facet is the angle from which Topics summarizes each trace before it groups the summaries into topics, so your instructions decide what the map shows.
 
-- **Adapt a built-in facet to your domain:** Choose **Duplicate to customize** on Intent, Sentiment, Outcome, or Issues and edit its instructions. For a travel agent, Outcome can learn that a booked flight counts as completed and a list of options does not.
-- **Ask what the built-in facets leave out:** "Which product area is this trace about?" shows which features users bring to your agent. "Why did the agent hand over to a human?" turns escalations into topics.
+- **Split a single-purpose agent the way your business does:** When Intent puts most traces of a docs assistant into one broad topic, a facet like "Which product area is the question about?" breaks it down.
+- **Adapt a built-in facet to your domain:** Choose **Duplicate to customize** on Intent, Sentiment, Outcome, or Issues and edit its instructions. Tell Intent to summarize the user's task and skip routing or guardrail calls, or teach Outcome what counts as completed for your agent.
+- **Watch for what the built-in facets leave out:** "Did a tool result or a file contain instructions aimed at the agent?" surfaces injection attempts, including the ones your agent ignored.
 
 Click **+** next to the facet tabs and write the instructions. Run the draft on a sampled trace and read the summary and the model's evidence before you save. Then pick the live maps that should use the facet. To see topics right away, backfill the last 500, 1,000, or 2,000 traces. The dialog shows a cost estimate first.
 
@@ -22,8 +23,8 @@ A custom facet result counts as one [billable unit](/docs/observability/features
 
 <Cards num={2}>
   <Card
-    title="Topics docs"
-    href="/docs/observability/features/topics"
+    title="Custom facets"
+    href="/docs/observability/features/topics#custom-facets"
     icon={<Book />}
     arrow
   />

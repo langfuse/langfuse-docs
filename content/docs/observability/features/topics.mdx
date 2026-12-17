@@ -20,7 +20,7 @@ Topics groups similar traces into clusters to easily discover patterns in your t
 
 ## How Topics works [#how-it-works]
 
-A **map** groups a filtered selection of traces, and a **facet** is a question Langfuse answers about each trace in the map. Choose from the four built-in facets:
+A **map** groups a filtered selection of traces, and a **facet** is a question Langfuse answers about each trace in the map. Choose from the four built-in facets, or write a [custom facet](#custom-facets):
 
 | Facet     | Question                                         |
 | --------- | ------------------------------------------------ |
@@ -252,6 +252,65 @@ To investigate a specific period, choose **New snapshot** in the map picker and 
   to see meaningful clusters.
 </Callout>
 
+## Custom facets [#custom-facets]
+
+The built-in facets describe any agent. A custom facet asks the question that matters for yours. Write one when:
+
+- **The built-in topics are too broad.** Intent can put most traces of a single-purpose agent into one topic. A facet such as "Which product area is the question about?" splits them the way your team thinks about them.
+- **A built-in facet almost fits.** Duplicate it and change what it focuses on, what it skips, or what counts as success in your domain.
+- **You track something the built-in facets leave out**, such as why the agent handed a conversation to a human.
+
+<Steps>
+
+<Step>
+
+### Start a facet
+
+On the Topics page, click **+** next to the facet tabs. To start from a built-in facet, open its tab menu and choose **Duplicate to customize**. On the facet page, **Copy from a facet** loads the instructions of any facet.
+
+</Step>
+
+<Step>
+
+### Write the instructions
+
+The instructions say what to summarize for each trace. Topics groups the summaries, so describe a pattern, not the individual user or task:
+
+```text
+Describe whether and why the user needed a human, focusing on the root cause.
+```
+
+- Ask one question per facet. Two questions produce summaries that cluster by neither.
+- Give the summary a fixed shape, such as `<what went wrong> in <kind of step>`. Similar traces then read alike and land in the same topic.
+- Name what to leave out, for example customer names, IDs, or auxiliary calls such as routing and guardrails.
+- Say when the facet does not apply. Those traces stay out of its topics.
+
+The [default facet prompts](#facet-prompts) are worked examples.
+
+</Step>
+
+<Step>
+
+### Test on a trace
+
+In the test panel, filter to traces you know and run the facet on one. The result shows the summary and the evidence the model used. Test a few traces that you consider the same pattern and check that their summaries read alike. Tests run on your summary model.
+
+</Step>
+
+<Step>
+
+### Save and add to maps
+
+Name the facet and save. The name is fixed once saved. Then choose the live maps that should include the facet. To see topics right away, backfill the last 500, 1,000, or 2,000 traces. The dialog shows a cost estimate, because a backfilled trace is summarized for every facet of its map. Paused maps are not backfilled.
+
+You can also add the facet later in **Edit map**, **New live map**, or **New snapshot**.
+
+</Step>
+
+</Steps>
+
+To change a facet, open its tab menu and edit it. New instructions apply to new traces, and maps update on their next refresh. Each custom facet result counts as one [billable unit](#models-and-costs), like a built-in one.
+
 ## Explore your topics [#explore]
 
 Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
@@ -292,6 +351,13 @@ If Topics pauses because of a provider or billing error, resolve the error, then
 ## FAQ [#faq]
 
 <FaqDetails>
+
+<Details id="topics-too-broad">
+<Summary>My topics are too broad or not relevant to my agent. What can I change?</Summary>
+
+Narrow the map first. One map per agent or workflow gives sharper topics than one map for everything. If a facet still groups most traces into one topic, write a [custom facet](#custom-facets) that asks a more specific question.
+
+</Details>
 
 <Details id="self-hosted-version">
 <Summary>Which version of self-hosted Langfuse do I need to use Topics?</Summary>
