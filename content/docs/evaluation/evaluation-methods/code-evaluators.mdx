@@ -40,7 +40,7 @@ Common examples include exact match checks, regex validation, JSON parseability,
 
 Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead when the evaluation needs semantic judgment, rubric-based reasoning, or subjective assessment such as helpfulness, tone, or answer quality.
 
-To evaluate production traffic with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
+To evaluate production traffic with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic). To see what this evaluator can run against, read more on [evaluators and rules](/docs/evaluation/core-concepts#evaluators-and-rules).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-code-setup.mp4"
@@ -119,7 +119,7 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 After saving, you can:
 
 - Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
-- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
