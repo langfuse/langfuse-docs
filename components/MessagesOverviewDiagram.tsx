@@ -222,16 +222,16 @@ export function MessagesOverviewDiagram() {
 
           <rect
             x={16}
-            y={16}
+            y={72}
             width={276}
-            height={440}
+            height={384}
             rx={2}
             style={{ ...lineStyle, strokeDasharray: "3 3" }}
           />
-          <text x={32} y={44} style={titleStyle}>
+          <text x={16} y={24} style={titleStyle}>
             Trace
           </text>
-          <text x={32} y={68} style={bodyStyle}>
+          <text x={16} y={48} style={bodyStyle}>
             Every technical detail of the run
           </text>
           {traces.map((trace) => (
@@ -240,21 +240,21 @@ export function MessagesOverviewDiagram() {
 
           <rect
             x={324}
-            y={16}
+            y={72}
             width={264}
-            height={440}
+            height={384}
             rx={2}
             style={{ ...lineStyle, strokeDasharray: "3 3" }}
           />
           <text
-            x={340}
-            y={44}
+            x={324}
+            y={24}
             style={titleStyle}
             filter="url(#messages-highlight)"
           >
             Messages
           </text>
-          <text x={340} y={68} style={bodyStyle}>
+          <text x={324} y={48} style={bodyStyle}>
             One readable sequence, any provider
           </text>
           {traces.map((trace) => (
@@ -273,13 +273,13 @@ export function MessagesOverviewDiagram() {
             );
           })}
 
-          <text x={628} y={44} style={titleStyle}>
+          <text x={628} y={24} style={titleStyle}>
             Used by
           </text>
-          <text x={628} y={68} style={bodyStyle}>
+          <text x={628} y={48} style={bodyStyle}>
             Langfuse features that
           </text>
-          <text x={628} y={87} style={bodyStyle}>
+          <text x={628} y={67} style={bodyStyle}>
             read messages
           </text>
           {consumers.map((consumer, i) => {
