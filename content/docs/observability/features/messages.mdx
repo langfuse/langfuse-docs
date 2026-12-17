@@ -6,8 +6,6 @@ sidebarTitle: Messages
 
 # Messages
 
-Each LLM call in a trace records the full history of earlier steps in its input. While raw [observations](/docs/observability/data-model#observations-and-traces) show the exact payload each step saw, that repeated history makes traces hard to read and noisy to post-process.
-
 **Messages** is a processed object that groups a trace's LLM and tool calls and deduplicates repeated history into one sequence of `system`, `user`, `assistant`, and `tool` messages. Langfuse derives it automatically from your observations with no extra instrumentation. You inspect it in a trace's **Messages** tab (and in [Sessions](/docs/observability/features/sessions)), and Langfuse builds [trace evaluations](/docs/evaluation/core-concepts#rules) and [Topics](/docs/observability/features/topics) on top of the same object.
 
 <Frame fullWidth>
