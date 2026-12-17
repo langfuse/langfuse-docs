@@ -3,7 +3,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRef } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { useWrappedData, type PageData } from "./WrappedDataContext";
 import { useInView, motion } from "framer-motion";
 import { WrappedSection } from "./components/WrappedSection";
@@ -195,28 +194,6 @@ export function Customers() {
               </WrappedGridItem>
             );
           })}
-          <WrappedGridItem className="sm:col-span-2 lg:col-span-1 xl:col-span-2 bg-surface-1/40">
-            <Link
-              href="/users"
-              className="group flex flex-col justify-between gap-3 p-4 h-full min-h-[164px] hover:bg-surface-1 transition-colors no-underline"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-analog font-medium text-[26px] sm:text-[30px] leading-none tabular-nums text-text-primary">
-                  70+
-                </span>
-                <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
-              </div>
-              <div>
-                <div className="text-[14px] font-medium text-text-primary">
-                  Explore all public adopters
-                </div>
-                <div className="mt-0.5 text-[12px] text-text-tertiary">
-                  See every customer story and team building with Langfuse in
-                  production.
-                </div>
-              </div>
-            </Link>
-          </WrappedGridItem>
         </WrappedGrid>
       </div>
     </WrappedSection>
