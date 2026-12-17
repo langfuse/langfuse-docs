@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Globe, Calendar, Users, UserCircle2 } from "lucide-react";
+import {
+  Globe,
+  Calendar,
+  Users,
+  UserCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpRight,
+  type LucideIcon,
+} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import chartsData from "./data/community-charts-2026.json";
 import { getWorldLandRings } from "./data/world-land-paths";
-import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
 import { cn } from "@/lib/utils";
 
 interface RegionDatum {
@@ -79,10 +88,10 @@ interface CommunityChartsData {
 const data = chartsData as CommunityChartsData;
 
 const DEG = Math.PI / 180;
-const GLOBE_SIZE = 220;
+const GLOBE_SIZE = 240;
 const GLOBE_CX = GLOBE_SIZE / 2;
 const GLOBE_CY = GLOBE_SIZE / 2;
-const GLOBE_R = 96;
+const GLOBE_R = 106;
 
 interface Vec3 {
   x: number;
@@ -203,7 +212,7 @@ function buildGraticulePaths(centerLon: number, centerLat: number): string[] {
   return paths;
 }
 
-function RegionsGlobeCard() {
+function RegionsGlobePanel() {
   const clipId = useId();
   const [selectedRegion, setSelectedRegion] = useState<string>(
     data.regions[0]?.region ?? "Europe",
@@ -286,21 +295,18 @@ function RegionsGlobeCard() {
   );
 
   return (
-    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
-      <div className="flex items-start justify-between gap-3">
+    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-text-tertiary shrink-0" />
-            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
-              Where they ship from
-            </h4>
-          </div>
-          <p className="mt-1 text-[12px] text-text-tertiary">
+          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+            Where they ship from
+          </h4>
+          <p className="mt-1 text-[13px] text-text-tertiary">
             {data.locatedContributors} external builders with public GitHub
             locations across {data.totalCountries} countries
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
           {activeRegion.contributors} in{" "}
           {activeRegion.region === "Middle East & Central Asia"
             ? "MENA & CA"
@@ -308,11 +314,11 @@ function RegionsGlobeCard() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-        <div className="sm:col-span-6 flex items-center justify-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="lg:col-span-5 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${GLOBE_SIZE} ${GLOBE_SIZE}`}
-            className="w-[224px] h-[224px] sm:w-[244px] sm:h-[244px] select-none"
+            className="w-[240px] h-[240px] sm:w-[272px] sm:h-[272px] select-none"
             role="img"
             aria-label={`Globe centered on ${activeRegion.region} showing ${activeRegion.contributors} community contributors`}
           >
@@ -359,8 +365,8 @@ function RegionsGlobeCard() {
                 .map((hub) => {
                   const inActive = hub.region === activeRegion.region;
                   const r = Math.min(
-                    2.6 + Math.sqrt(hub.contributors) * 1.35,
-                    7,
+                    2.8 + Math.sqrt(hub.contributors) * 1.4,
+                    7.5,
                   );
                   const limbFade = inActive
                     ? Math.min(1, (hub.z - 0.22) / 0.25)
@@ -371,7 +377,7 @@ function RegionsGlobeCard() {
                         <circle
                           cx={hub.sx.toFixed(1)}
                           cy={hub.sy.toFixed(1)}
-                          r={(r + 3).toFixed(1)}
+                          r={(r + 3.2).toFixed(1)}
                           fill="var(--text-links)"
                           opacity={0.18}
                         />
@@ -403,7 +409,7 @@ function RegionsGlobeCard() {
           </svg>
         </div>
 
-        <div className="sm:col-span-6 flex flex-col gap-1.5">
+        <div className="lg:col-span-7 flex flex-col gap-2">
           {data.regions.map((reg) => {
             const isActive = reg.region === activeRegion.region;
             const pct = Math.round(
@@ -418,13 +424,13 @@ function RegionsGlobeCard() {
                 onFocus={() => setSelectedRegion(reg.region)}
                 onClick={() => setSelectedRegion(reg.region)}
                 className={cn(
-                  "text-left rounded-[2px] border px-2.5 py-2 transition-colors cursor-pointer",
+                  "text-left rounded-[2px] border px-3.5 py-2.5 transition-colors cursor-pointer",
                   isActive
                     ? "border-line-cta bg-surface-1"
                     : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
                 )}
               >
-                <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                <div className="flex items-baseline justify-between gap-3 text-[13px]">
                   <span
                     className={cn(
                       "font-medium truncate",
@@ -433,14 +439,21 @@ function RegionsGlobeCard() {
                   >
                     {reg.region}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-text-tertiary shrink-0">
-                    <span className="text-text-primary font-medium">
-                      {reg.contributors}
-                    </span>{" "}
-                    ({pct}%)
-                  </span>
+                  <div className="flex items-baseline gap-3 font-mono text-[11.5px] tabular-nums text-text-tertiary shrink-0">
+                    <span className="hidden sm:inline">
+                      {reg.countries}{" "}
+                      {reg.countries === 1 ? "country" : "countries"}, {reg.prs}{" "}
+                      PRs
+                    </span>
+                    <span>
+                      <span className="text-text-primary font-medium">
+                        {reg.contributors}
+                      </span>{" "}
+                      ({pct}%)
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-1.5 h-1.5 w-full rounded-[1px] bg-surface-1 overflow-hidden">
+                <div className="mt-2 h-2 w-full rounded-[1px] bg-surface-1 overflow-hidden">
                   <div
                     className={cn(
                       "h-full rounded-[1px] transition-all duration-300",
@@ -455,7 +468,7 @@ function RegionsGlobeCard() {
         </div>
       </div>
 
-      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
+      <div className="pt-3 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-tertiary">
         <span>
           <span className="font-medium text-text-primary">
             {activeRegion.region}
@@ -464,13 +477,15 @@ function RegionsGlobeCard() {
           {activeRegion.countries === 1 ? "country" : "countries"} (
           {activeRegion.prs} PRs)
         </span>
-        <span className="font-mono text-[11px]">Hover or tap a region</span>
+        <span className="font-mono text-[11px]">
+          Hover or tap a region to spin the globe
+        </span>
       </div>
     </div>
   );
 }
 
-function ShippingMonthsCard() {
+function ShippingMonthsPanel() {
   const maxPrs = Math.max(...data.shippingMonths.map((m) => m.prs), 1);
   const peakMonths = data.shippingMonths.filter((m) => m.prs === maxPrs);
   const defaultIdx = data.shippingMonths.findIndex((m) => m.prs === maxPrs);
@@ -481,26 +496,23 @@ function ShippingMonthsCard() {
   const chartCeiling = Math.ceil(maxPrs / 10) * 10;
 
   return (
-    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
-      <div className="flex items-start justify-between gap-3">
+    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-text-tertiary shrink-0" />
-            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
-              Favorite shipping months
-            </h4>
-          </div>
-          <p className="mt-1 text-[12px] text-text-tertiary">
+          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+            Favorite shipping months
+          </h4>
+          <p className="mt-1 text-[13px] text-text-tertiary">
             External community PRs merged each month across 8 core repos
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
-          Peak: {peakMonths.map((m) => m.month).join(" & ")} ({maxPrs})
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
+          Peak: {peakMonths.map((m) => m.month).join(" & ")} ({maxPrs} PRs)
         </span>
       </div>
 
-      <div className="pt-4">
-        <div className="relative pl-7 h-[176px]">
+      <div className="pt-5">
+        <div className="relative pl-8 h-[220px]">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
             {[chartCeiling, Math.round(chartCeiling / 2), 0].map((tick) => {
               const bottomPct = (tick / chartCeiling) * 100;
@@ -510,7 +522,7 @@ function ShippingMonthsCard() {
                   className="absolute inset-x-0 flex items-center translate-y-1/2"
                   style={{ bottom: `${bottomPct}%` }}
                 >
-                  <span className="w-5 pr-1.5 text-right font-mono text-[10px] leading-none tabular-nums text-text-tertiary">
+                  <span className="w-6 pr-2 text-right font-mono text-[11px] leading-none tabular-nums text-text-tertiary">
                     {tick}
                   </span>
                   <span className="flex-1 border-b border-dashed border-line-structure/80" />
@@ -519,7 +531,7 @@ function ShippingMonthsCard() {
             })}
           </div>
 
-          <div className="relative grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-full">
+          <div className="relative grid grid-cols-12 gap-2 sm:gap-3 items-end h-full">
             {data.shippingMonths.map((m, idx) => {
               const isPeak = m.prs === maxPrs;
               const isActive = idx === activeIdx;
@@ -536,7 +548,7 @@ function ShippingMonthsCard() {
                 >
                   <div
                     className={cn(
-                      "relative w-full rounded-t-[2px] transition-all duration-200",
+                      "relative w-full max-w-[44px] rounded-t-[2px] transition-all duration-200",
                       isPeak
                         ? "bg-text-links"
                         : isActive
@@ -547,10 +559,10 @@ function ShippingMonthsCard() {
                   >
                     <span
                       className={cn(
-                        "pointer-events-none absolute left-1/2 -translate-x-1/2 -top-4 font-mono text-[10px] tabular-nums leading-none transition-opacity",
+                        "pointer-events-none absolute left-1/2 -translate-x-1/2 -top-5 font-mono text-[11px] tabular-nums leading-none transition-opacity",
                         isActive || isPeak
                           ? "opacity-100 font-medium text-text-primary"
-                          : "opacity-0 group-hover:opacity-100 text-text-tertiary",
+                          : "opacity-70 group-hover:opacity-100 text-text-tertiary",
                       )}
                     >
                       {m.prs}
@@ -562,7 +574,7 @@ function ShippingMonthsCard() {
           </div>
         </div>
 
-        <div className="pl-7 mt-2 grid grid-cols-12 gap-1.5 sm:gap-2">
+        <div className="pl-8 mt-2.5 grid grid-cols-12 gap-2 sm:gap-3">
           {data.shippingMonths.map((m, idx) => {
             const isActive = idx === activeIdx;
             return (
@@ -573,7 +585,7 @@ function ShippingMonthsCard() {
                 onFocus={() => setActiveIdx(idx)}
                 onClick={() => setActiveIdx(idx)}
                 className={cn(
-                  "text-center font-mono text-[10px] leading-none cursor-pointer",
+                  "text-center font-mono text-[11px] leading-none cursor-pointer",
                   isActive
                     ? "text-text-primary font-medium"
                     : "text-text-tertiary hover:text-text-secondary",
@@ -586,7 +598,7 @@ function ShippingMonthsCard() {
         </div>
       </div>
 
-      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
+      <div className="pt-3 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-tertiary">
         <span>
           <span className="font-medium text-text-primary">
             {active.fullMonth}
@@ -599,7 +611,7 @@ function ShippingMonthsCard() {
   );
 }
 
-function SharedFirstNamesCard({
+function SharedFirstNamesPanel({
   onSelectContributor,
 }: {
   onSelectContributor?: (login: string) => void;
@@ -613,105 +625,139 @@ function SharedFirstNamesCard({
     data.sharedFirstNames[0];
 
   return (
-    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
-      <div className="flex items-start justify-between gap-3">
+    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-text-tertiary shrink-0" />
-            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
-              Shared first names
-            </h4>
-          </div>
-          <p className="mt-1 text-[12px] text-text-tertiary">
+          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+            Shared first names
+          </h4>
+          <p className="mt-1 text-[13px] text-text-tertiary">
             First names appearing more than once among {data.namedContributors}{" "}
             named external contributors
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
-          #1 {data.sharedFirstNames[0]?.firstName} (
-          {data.sharedFirstNames[0]?.count})
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
+          {active.firstName} ({active.count} builders)
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        {data.sharedFirstNames.map((entry) => {
-          const isActive = entry.firstName === active.firstName;
-          const widthPct = (entry.count / maxCount) * 100;
-          return (
-            <button
-              key={entry.firstName}
-              type="button"
-              onMouseEnter={() => setSelectedName(entry.firstName)}
-              onFocus={() => setSelectedName(entry.firstName)}
-              onClick={() => setSelectedName(entry.firstName)}
-              className={cn(
-                "grid grid-cols-12 items-center gap-2 rounded-[2px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer",
-                isActive
-                  ? "border-line-cta bg-surface-1"
-                  : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
-              )}
-            >
-              <span
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 flex flex-col gap-1.5">
+          {data.sharedFirstNames.map((entry) => {
+            const isActive = entry.firstName === active.firstName;
+            const widthPct = (entry.count / maxCount) * 100;
+            return (
+              <button
+                key={entry.firstName}
+                type="button"
+                onMouseEnter={() => setSelectedName(entry.firstName)}
+                onFocus={() => setSelectedName(entry.firstName)}
+                onClick={() => setSelectedName(entry.firstName)}
                 className={cn(
-                  "col-span-3 text-[12.5px] font-medium truncate",
-                  isActive ? "text-text-primary" : "text-text-secondary",
+                  "grid grid-cols-12 items-center gap-2 rounded-[2px] border px-3 py-2 text-left transition-colors cursor-pointer",
+                  isActive
+                    ? "border-line-cta bg-surface-1"
+                    : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
                 )}
               >
-                {entry.firstName}
-              </span>
-              <div className="col-span-5 h-2 rounded-[1px] bg-surface-1 overflow-hidden">
-                <div
+                <span
                   className={cn(
-                    "h-full rounded-[1px] transition-all duration-200",
-                    isActive ? "bg-text-links" : "bg-line-cta/55",
+                    "col-span-3 text-[13px] font-medium truncate",
+                    isActive ? "text-text-primary" : "text-text-secondary",
                   )}
-                  style={{ width: `${widthPct}%` }}
-                />
-              </div>
-              <div className="col-span-4 flex items-center justify-end gap-2">
-                <div className="flex -space-x-1.5">
-                  {entry.members.slice(0, 4).map((m) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={m.login}
-                      src={m.avatarUrl}
-                      alt={m.login}
-                      className="h-4.5 w-4.5 rounded-full object-cover border border-surface-bg"
-                      loading="lazy"
-                    />
-                  ))}
-                </div>
-                <span className="font-mono text-[11px] font-medium tabular-nums text-text-primary w-4 text-right">
-                  {entry.count}
+                >
+                  {entry.firstName}
                 </span>
-              </div>
-            </button>
-          );
-        })}
+                <div className="col-span-5 h-2 rounded-[1px] bg-surface-1 overflow-hidden">
+                  <div
+                    className={cn(
+                      "h-full rounded-[1px] transition-all duration-200",
+                      isActive ? "bg-text-links" : "bg-line-cta/55",
+                    )}
+                    style={{ width: `${widthPct}%` }}
+                  />
+                </div>
+                <div className="col-span-4 flex items-center justify-end gap-2">
+                  <div className="flex -space-x-1.5">
+                    {entry.members.slice(0, 4).map((m) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={m.login}
+                        src={m.avatarUrl}
+                        alt={m.login}
+                        className="h-5 w-5 rounded-full object-cover border border-surface-bg"
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                  <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-primary w-4 text-right">
+                    {entry.count}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="lg:col-span-5 rounded-[2px] border border-line-structure bg-surface-1/50 p-4 flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-line-structure">
+            <span className="font-analog text-[17px] font-medium text-text-primary">
+              Team {active.firstName}
+            </span>
+            <span className="font-mono text-[11.5px] tabular-nums text-text-tertiary">
+              {active.count} builders, {active.totalPrs} PRs
+            </span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {active.members.map((m) => (
+              <button
+                key={m.login}
+                type="button"
+                onClick={() => onSelectContributor?.(m.login)}
+                className="group flex items-center justify-between gap-2.5 rounded-[2px] border border-line-structure bg-surface-bg px-3 py-2 text-left hover:border-line-cta transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={m.avatarUrl}
+                    alt={m.login}
+                    className="h-7 w-7 rounded-full object-cover border border-line-structure shrink-0"
+                    loading="lazy"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-medium text-text-primary truncate">
+                      {m.name}
+                    </div>
+                    <div className="font-mono text-[11px] text-text-tertiary truncate">
+                      @{m.login}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-mono text-[11px] tabular-nums text-text-secondary">
+                    {m.prs} {m.prs === 1 ? "PR" : "PRs"}
+                  </span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover:text-text-primary transition-colors" />
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium text-text-primary">
-            {active.firstName} ({active.totalPrs} PRs):
-          </span>
-          {active.members.map((m) => (
-            <button
-              key={m.login}
-              type="button"
-              onClick={() => onSelectContributor?.(m.login)}
-              className="rounded-[2px] border border-line-structure bg-surface-bg px-1.5 py-0.5 font-mono text-[10.5px] text-text-secondary hover:border-line-cta hover:text-text-primary transition-colors cursor-pointer"
-            >
-              @{m.login}
-            </button>
-          ))}
-        </div>
+      <div className="pt-3 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-tertiary">
+        <span>
+          Click any builder to open their 2026 contributor trace card.
+        </span>
+        <span className="font-mono text-[11px]">
+          {data.sharedFirstNames.length} repeated first names
+        </span>
       </div>
     </div>
   );
 }
 
-function ProfilePicCard({
+function ProfilePicPanel({
   onSelectContributor,
 }: {
   onSelectContributor?: (login: string) => void;
@@ -728,31 +774,29 @@ function ProfilePicCard({
   );
 
   return (
-    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
-      <div className="flex items-start justify-between gap-3">
+    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <UserCircle2 className="w-4 h-4 text-text-tertiary shrink-0" />
-            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
-              Profile pic vs default identicon
-            </h4>
-          </div>
-          <p className="mt-1 text-[12px] text-text-tertiary">
+          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+            Profile pic vs default identicon
+          </h4>
+          <p className="mt-1 text-[13px] text-text-tertiary">
             Custom GitHub avatars vs untouched default 5x5 pixel identicons
+            across {totalContributors} external builders
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
           {identiconPct}% no pic
         </span>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center gap-4">
+      <div className="flex flex-col gap-5">
         <div>
-          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-text-tertiary mb-1.5">
+          <div className="flex items-center justify-between text-[11.5px] font-mono tabular-nums text-text-tertiary mb-2">
             <span>Custom avatar ({photoPct}%)</span>
             <span>Default identicon ({identiconPct}%)</span>
           </div>
-          <div className="h-3.5 w-full rounded-[2px] border border-line-structure bg-surface-1 overflow-hidden flex">
+          <div className="h-4 w-full rounded-[2px] border border-line-structure bg-surface-1 overflow-hidden flex">
             <div
               className="h-full bg-text-primary transition-all"
               style={{ width: `${photoPct}%` }}
@@ -764,89 +808,95 @@ function ProfilePicCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-4 flex flex-col justify-between gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-5 flex flex-col justify-between gap-5">
             <div>
-              <div className="flex items-center gap-2 text-[12px] font-medium text-text-secondary">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-text-secondary">
                 <span className="h-2.5 w-2.5 rounded-[1px] bg-text-primary shrink-0" />
                 Has profile pic
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="font-analog font-medium text-[32px] leading-none tabular-nums text-text-primary">
+              <div className="mt-2.5 flex items-baseline gap-2.5">
+                <span className="font-analog font-medium text-[36px] leading-none tabular-nums text-text-primary">
                   {withPhoto.count}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-text-tertiary">
-                  {photoPct}%
+                <span className="font-mono text-[12px] tabular-nums text-text-tertiary">
+                  {photoPct}% of builders
                 </span>
               </div>
-              <div className="mt-2 text-[12px] text-text-tertiary tabular-nums">
-                {withPhoto.prs} merged PRs ({photoAvg}/builder)
+              <div className="mt-2 text-[12.5px] text-text-tertiary tabular-nums">
+                {withPhoto.prs} merged PRs ({photoAvg} PRs/builder)
               </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[10.5px] font-mono text-text-tertiary">
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] font-mono text-text-tertiary">
                 Top shippers
               </span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {withPhoto.samples.map((s) => (
                   <button
                     key={s.login}
                     type="button"
                     onClick={() => onSelectContributor?.(s.login)}
                     title={`@${s.login} (${s.prs} PRs)`}
-                    className="rounded-full overflow-hidden border border-line-structure hover:border-line-cta transition-colors cursor-pointer"
+                    className="group flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg pr-2 pl-1 py-1 hover:border-line-cta transition-colors cursor-pointer"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={s.avatarUrl}
                       alt={s.login}
-                      className="h-7 w-7 object-cover"
+                      className="h-6 w-6 rounded-full object-cover"
                       loading="lazy"
                     />
+                    <span className="font-mono text-[11px] text-text-secondary group-hover:text-text-primary">
+                      @{s.login}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-4 flex flex-col justify-between gap-4">
+          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-5 flex flex-col justify-between gap-5">
             <div>
-              <div className="flex items-center gap-2 text-[12px] font-medium text-text-secondary">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-text-secondary">
                 <span className="h-2.5 w-2.5 rounded-[1px] bg-text-links shrink-0" />
                 Default identicon
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="font-analog font-medium text-[32px] leading-none tabular-nums text-text-primary">
+              <div className="mt-2.5 flex items-baseline gap-2.5">
+                <span className="font-analog font-medium text-[36px] leading-none tabular-nums text-text-primary">
                   {defaultIdenticon.count}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-text-tertiary">
-                  {identiconPct}%
+                <span className="font-mono text-[12px] tabular-nums text-text-tertiary">
+                  {identiconPct}% of builders
                 </span>
               </div>
-              <div className="mt-2 text-[12px] text-text-tertiary tabular-nums">
-                {defaultIdenticon.prs} merged PRs ({identiconAvg}/builder)
+              <div className="mt-2 text-[12.5px] text-text-tertiary tabular-nums">
+                {defaultIdenticon.prs} merged PRs ({identiconAvg} PRs/builder)
               </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[10.5px] font-mono text-text-tertiary">
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] font-mono text-text-tertiary">
                 Top shippers
               </span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {defaultIdenticon.samples.map((s) => (
                   <button
                     key={s.login}
                     type="button"
                     onClick={() => onSelectContributor?.(s.login)}
                     title={`@${s.login} (${s.prs} PRs)`}
-                    className="rounded-full overflow-hidden border border-line-structure hover:border-line-cta transition-colors cursor-pointer"
+                    className="group flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg pr-2 pl-1 py-1 hover:border-line-cta transition-colors cursor-pointer"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={s.avatarUrl}
                       alt={s.login}
-                      className="h-7 w-7 object-cover"
+                      className="h-6 w-6 rounded-full object-cover"
                       loading="lazy"
                     />
+                    <span className="font-mono text-[11px] text-text-secondary group-hover:text-text-primary">
+                      @{s.login}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -855,7 +905,7 @@ function ProfilePicCard({
         </div>
       </div>
 
-      <div className="pt-2.5 border-t border-line-structure text-[11.5px] text-text-tertiary">
+      <div className="pt-3 border-t border-line-structure text-[12px] text-text-tertiary">
         <span className="font-medium text-text-primary">
           No photo, still shipping:
         </span>{" "}
@@ -866,37 +916,132 @@ function ProfilePicCard({
   );
 }
 
+interface StatTab {
+  id: "regions" | "months" | "names" | "avatars";
+  label: string;
+  icon: LucideIcon;
+}
+
+const STAT_TABS: StatTab[] = [
+  { id: "regions", label: "Regions", icon: Globe },
+  { id: "months", label: "Shipping months", icon: Calendar },
+  { id: "names", label: "Shared first names", icon: Users },
+  { id: "avatars", label: "Profile pics", icon: UserCircle2 },
+];
+
 export function CommunityContributorCharts({
   onSelectContributor,
 }: {
   onSelectContributor?: (login: string) => void;
 }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const total = STAT_TABS.length;
+  const activeTab = STAT_TABS[activeIndex];
+
+  const goPrev = () => setActiveIndex((i) => (i - 1 + total) % total);
+  const goNext = () => setActiveIndex((i) => (i + 1) % total);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goPrev();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goNext();
+    }
+  };
+
   return (
-    <div>
-      <div className="border border-t-0 border-line-structure bg-surface-bg px-5 py-4 lg:px-6 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%]">
-          Community contributors in charts
-        </h3>
-        <span className="text-[12px] text-text-tertiary">
-          Regions, favorite shipping months, shared first names, and GitHub
-          profile pics across 2026 external builders
-        </span>
+    <div
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      role="region"
+      aria-label="Community in stats"
+      className="border border-t-0 border-line-structure bg-surface-bg focus:outline-none focus-visible:border-line-cta"
+    >
+      <div className="border-b border-line-structure px-5 py-3.5 lg:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%] mr-1">
+            Community in stats
+          </h3>
+
+          <div
+            role="tablist"
+            aria-label="Community stats views"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {STAT_TABS.map((tab, idx) => {
+              const Icon = tab.icon;
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`community-stat-panel-${tab.id}`}
+                  id={`community-stat-tab-${tab.id}`}
+                  onClick={() => setActiveIndex(idx)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border text-[12px] font-medium transition-colors cursor-pointer",
+                    isActive
+                      ? "border-line-cta bg-surface-1 text-text-primary"
+                      : "border-line-structure bg-surface-bg text-text-tertiary hover:text-text-primary hover:bg-surface-1",
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <span className="text-[12px] font-mono tabular-nums text-text-tertiary mr-1">
+            {activeIndex + 1} / {total}
+          </span>
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous community stat"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-line-structure bg-surface-1 text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next community stat"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-line-structure bg-surface-1 text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      <WrappedGrid className="!grid-cols-1 lg:!grid-cols-2 !border-t-0 -mt-px">
-        <WrappedGridItem hideStars>
-          <RegionsGlobeCard />
-        </WrappedGridItem>
-        <WrappedGridItem hideStars>
-          <ShippingMonthsCard />
-        </WrappedGridItem>
-        <WrappedGridItem hideStars>
-          <SharedFirstNamesCard onSelectContributor={onSelectContributor} />
-        </WrappedGridItem>
-        <WrappedGridItem hideStars>
-          <ProfilePicCard onSelectContributor={onSelectContributor} />
-        </WrappedGridItem>
-      </WrappedGrid>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab.id}
+          id={`community-stat-panel-${activeTab.id}`}
+          role="tabpanel"
+          aria-labelledby={`community-stat-tab-${activeTab.id}`}
+          initial={{ opacity: 0, x: 10 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -10 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="lg:min-h-[520px] flex flex-col"
+        >
+          {activeTab.id === "regions" && <RegionsGlobePanel />}
+          {activeTab.id === "months" && <ShippingMonthsPanel />}
+          {activeTab.id === "names" && (
+            <SharedFirstNamesPanel onSelectContributor={onSelectContributor} />
+          )}
+          {activeTab.id === "avatars" && (
+            <ProfilePicPanel onSelectContributor={onSelectContributor} />
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
