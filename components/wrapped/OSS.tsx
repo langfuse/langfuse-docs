@@ -25,6 +25,7 @@ import {
   ContributorTraceCard,
   type TraceContributorExtra,
 } from "./ContributorTraceCard";
+import { ContributorWorldMap } from "./ContributorWorldMap";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -276,7 +277,30 @@ export function OSS() {
     : null;
 
   const shareText = matchedParticipant
-    ? `I was part of Langfuse Wrapped 2026 (${badge?.title}): ${matchedParticipant.prs} merged PRs, ${matchedParticipant.issues} issues, and ${matchedParticipant.discussions} discussions. See yours at https://langfuse.com/wrapped`
+    ? (() => {
+        const parts: string[] = [];
+        if (matchedParticipant.prs > 0) {
+          parts.push(
+            `${matchedParticipant.prs} merged ${matchedParticipant.prs === 1 ? "PR" : "PRs"}`,
+          );
+        }
+        if (matchedParticipant.issues > 0) {
+          parts.push(
+            `${matchedParticipant.issues} ${matchedParticipant.issues === 1 ? "issue" : "issues"}`,
+          );
+        }
+        if (matchedParticipant.discussions > 0) {
+          parts.push(
+            `${matchedParticipant.discussions} ${matchedParticipant.discussions === 1 ? "discussion" : "discussions"}`,
+          );
+        }
+        const summary = parts.length > 0 ? parts.join(", ") : "2026 community";
+        const repoSuffix =
+          matchedParticipant.repos.length > 1
+            ? ` across ${matchedParticipant.repos.length} Langfuse repos`
+            : "";
+        return `My Langfuse Wrapped 2026 (${badge?.title}): ${summary}${repoSuffix}. See yours at https://langfuse.com/wrapped`;
+      })()
     : "";
 
   const selectForCard = (login: string) => {
@@ -303,6 +327,12 @@ export function OSS() {
         ))}
       </WrappedGrid>
 
+      <ContributorWorldMap
+        filter={filter}
+        onFilterChange={setFilter}
+        onSelectContributor={selectForCard}
+      />
+
       <div className="border border-t-0 border-line-structure bg-surface-bg px-5 py-4 lg:px-6 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%]">
           Top 10 community contributors
@@ -313,7 +343,7 @@ export function OSS() {
         </span>
       </div>
 
-      <WrappedGrid className="!grid-cols-1 md:!grid-cols-2 !border-t-0 -mt-px">
+      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 xl:!grid-cols-5 !border-t-0 -mt-px">
         {topCommunity.map((person, index) => {
           const yoyBadge = getTopContributorYoYBadge(person);
           const extraActivity: string[] = [];
@@ -323,17 +353,15 @@ export function OSS() {
             );
           }
           if (person.discussions2026 > 0) {
-            extraActivity.push(
-              `${person.discussions2026} ${person.discussions2026 === 1 ? "discussion" : "discussions"}`,
-            );
+            extraActivity.push(`${person.discussions2026} disc.`);
           }
 
           return (
             <WrappedGridItem key={person.login}>
-              <div className="p-5 lg:p-6 flex flex-col justify-between gap-3.5 h-full">
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+              <div className="p-3.5 lg:p-4 flex flex-col justify-between gap-2.5 h-full">
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <Link
                         href={person.url}
                         target="_blank"
@@ -343,12 +371,12 @@ export function OSS() {
                         <img
                           src={person.avatarUrl}
                           alt={person.name}
-                          className="h-11 w-11 rounded-full object-cover border border-line-structure"
+                          className="h-9 w-9 rounded-full object-cover border border-line-structure"
                           loading="lazy"
                         />
                       </Link>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[11px] font-mono text-text-tertiary tabular-nums">
                             #{index + 1}
                           </span>
@@ -356,7 +384,7 @@ export function OSS() {
                             href={person.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[16px] font-medium text-text-primary hover:underline truncate no-underline"
+                            className="text-[14px] font-medium text-text-primary hover:underline truncate no-underline"
                           >
                             {person.name}
                           </Link>
@@ -365,39 +393,33 @@ export function OSS() {
                           href={person.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[13px] text-text-secondary hover:text-text-primary no-underline"
+                          className="inline-flex items-center gap-1 text-[12px] text-text-secondary hover:text-text-primary no-underline max-w-full"
                         >
-                          <span>@{person.login}</span>
-                          <ExternalLink className="w-3 h-3 text-text-tertiary" />
+                          <span className="truncate">@{person.login}</span>
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
                         </Link>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-primary">
+                    <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-text-primary">
                       {yoyBadge}
                     </span>
                   </div>
 
                   {(person.company || person.location) && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-tertiary">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-text-tertiary">
                       {person.company && (
-                        <span className="inline-flex items-center gap-1">
-                          <Building2 className="w-3.5 h-3.5" />
-                          {person.company}
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <Building2 className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{person.company}</span>
                         </span>
                       )}
                       {person.location && (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {person.location}
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{person.location}</span>
                         </span>
                       )}
                     </div>
-                  )}
-
-                  {person.bio && (
-                    <p className="text-[13px] text-text-secondary leading-relaxed line-clamp-2">
-                      {person.bio}
-                    </p>
                   )}
 
                   {person.highlightPr && (
@@ -405,23 +427,22 @@ export function OSS() {
                       href={person.highlightPr.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block rounded-[2px] border border-line-structure bg-surface-1 px-3 py-2 text-[12px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                      className="block rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1.5 text-[11px] text-text-secondary hover:text-text-primary transition-colors no-underline"
                     >
                       <span className="font-mono text-text-tertiary">
                         {person.highlightPr.repo}#{person.highlightPr.number}
-                        :{" "}
                       </span>
-                      <span className="line-clamp-1">
+                      <span className="block line-clamp-1 text-text-secondary mt-0.5">
                         {person.highlightPr.title}
                       </span>
                     </Link>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <div className="pt-2 border-t border-line-structure flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                   <div className="text-text-tertiary">
                     <span className="font-medium tabular-nums text-text-primary">
-                      {person.prs2026} merged PRs
+                      {person.prs2026} PRs
                     </span>
                     {extraActivity.length > 0 && (
                       <span>, {extraActivity.join(", ")}</span>
@@ -430,7 +451,7 @@ export function OSS() {
                   <button
                     type="button"
                     onClick={() => selectForCard(person.login)}
-                    className="text-[12px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
                   >
                     View card
                   </button>
@@ -521,10 +542,11 @@ export function OSS() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-4 flex flex-col gap-3">
             <h3 className="text-[22px] sm:text-[26px] font-medium font-analog text-text-primary leading-[115%]">
-              Your 2026 card
+              Your 2026 contributor card
             </h3>
             <p className="text-[13px] text-text-secondary leading-relaxed">
-              Enter a GitHub handle to see the year and ships count.
+              Look up any GitHub handle to preview and download a 2026
+              contributor trace card.
             </p>
             <div className="relative">
               <Search className="w-4 h-4 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

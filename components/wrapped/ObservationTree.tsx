@@ -29,7 +29,7 @@ export type ObservationNode = {
   id: string;
   name: string;
   kind: ObservationKind;
-  meta: string;
+  meta?: string;
   secondaryMeta?: string;
   chips?: ObservationChip[];
   selected?: boolean;
@@ -53,8 +53,10 @@ export function railsForDepths(depths: number[]): boolean[][] {
       let continues = false;
       for (let next = index + 1; next < depths.length; next++) {
         if (depths[next] <= level) break;
-        continues = true;
-        break;
+        if (depths[next] === level + 1) {
+          continues = true;
+          break;
+        }
       }
       rails.push(continues);
     }
@@ -255,6 +257,10 @@ export function ObservationTree({
   return (
     <div className={cn("pb-1 text-left", className)}>
       {rows.map((row, index) => {
+        const hasMetaRow =
+          Boolean(row.node.meta) ||
+          Boolean(row.node.secondaryMeta) ||
+          Boolean(row.node.chips && row.node.chips.length > 0);
         const content = (
           <>
             <ObservationIcon kind={row.node.kind} />
@@ -262,19 +268,23 @@ export function ObservationTree({
               <span className="block truncate text-[13px] font-normal leading-[18px] text-text-primary">
                 {row.node.name}
               </span>
-              <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
-                  {row.node.meta}
+              {hasMetaRow ? (
+                <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  {row.node.meta ? (
+                    <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
+                      {row.node.meta}
+                    </span>
+                  ) : null}
+                  {row.node.secondaryMeta ? (
+                    <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
+                      {row.node.secondaryMeta}
+                    </span>
+                  ) : null}
+                  {(row.node.chips ?? []).map((chip) => (
+                    <ScoreChip key={chip.label} label={chip.label} />
+                  ))}
                 </span>
-                {row.node.secondaryMeta ? (
-                  <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
-                    {row.node.secondaryMeta}
-                  </span>
-                ) : null}
-                {(row.node.chips ?? []).map((chip) => (
-                  <ScoreChip key={chip.label} label={chip.label} />
-                ))}
-              </span>
+              ) : null}
             </span>
           </>
         );
