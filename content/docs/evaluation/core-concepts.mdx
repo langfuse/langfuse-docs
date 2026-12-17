@@ -1,12 +1,12 @@
 ---
 title: Concepts
 seoTitle: LLM Evaluation Concepts
-description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Evaluators, Rules, and Scores, Production Traffic, and Experiments.
+description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Evaluation Methods, Rules, and Scores, Production Traffic, and Experiments.
 ---
 
 # Core concepts
 
-This page explains how evaluation works in Langfuse: [evaluators, rules, and scores](#evaluators-and-rules), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
+This page explains how evaluation works in Langfuse: [evaluation methods, rules, and scores](#evaluators-and-rules), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
 
 If you are still deciding _what_ to measure, [Choosing what to evaluate in the Langfuse Academy](/academy/evaluate/choosing-what-to-evaluate) works through how to turn observed failures into a small set of metrics, and [Writing good evaluators](/academy/evaluate/writing-evaluators) covers how to make those checks trustworthy.
 
@@ -19,15 +19,15 @@ LLM applications improve through a continuous [loop of testing and monitoring](/
 
 <LoopDiagram />
 
-## Evaluators, Rules, and Scores [#evaluators-and-rules]
+## Evaluation methods, rules, and scores [#evaluators-and-rules]
 
-When traces or observations arrive from [production traffic](#evaluating-production-traffic) or [experiments](#experiments), **rules** match what to evaluate and trigger **evaluators**, which write **scores** back to the matched data:
+All [evaluation methods](#evaluation-methods) produce **[scores](#scores)** — whether run automatically inside Langfuse via **[rules](#rules)**, manually in the UI, or externally from your own code:
 
-| Component     | Role                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. |
-| **Rule**      | Filters, scope, and sampling rate that match incoming observations or traces and trigger one or more evaluators. |
-| **Score**     | Universal data object storing an evaluation result, attached to a trace, observation, session, or dataset run.   |
+| Component             | Role                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Score**             | Universal data object storing an evaluation result, attached to a trace, observation, session, or dataset run.                 |
+| **Evaluation method** | How scores are produced: managed evaluators inside Langfuse, manual review in the UI, or external checks via the API and SDKs. |
+| **Rule**              | Filters, scope, and sampling rate that match incoming observations or traces and trigger managed evaluators automatically.     |
 
 ### Scores [#scores]
 
@@ -35,36 +35,30 @@ When traces or observations arrive from [production traffic](#evaluating-product
 
 Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGORICAL`, `BOOLEAN`, or `TEXT`), and attaches to a trace, observation, session, or dataset run. See [score types](/docs/evaluation/scores/overview#score-types), [how to create scores](/docs/evaluation/scores/overview#how-to-create-scores), and [score analytics](/docs/evaluation/scores/score-analytics).
 
-### Evaluators [#evaluators]
+### Evaluation methods [#evaluation-methods]
 
-<span id="evaluation-methods" />
+<span id="evaluators" />
 
-Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) define how data is scored. Each evaluator bundles its scoring logic, score output definition, and default variable mapping.
+Langfuse supports three categories of evaluation methods, all of which write [scores](#scores):
 
-An evaluator runs automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments). When data shapes differ between rules, override the default variable mapping on that rule assignment.
+- **Managed evaluators** run inside Langfuse ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)). Each bundles its scoring logic, score output definition, and default variable mapping. They run automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments) (overriding the default variable mapping when data shapes differ).
+- **Manual evaluation** lets reviewers inspect and score traces, observations, sessions, or experiments in the UI through [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues) or [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui).
+- **External evaluation** runs in your own application, CI pipeline, or third-party framework and sends results back to Langfuse as [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
-<Callout type="info">
-  Next to managed evaluators in Langfuse, you can also run evaluators externally
-  and write their scores back into Langfuse via the [API or
-  SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
-</Callout>
-
-Evaluation methods produce [scores](#scores) automatically with a managed evaluator in Langfuse, manually in the UI, or programmatically from your own code:
-
-| Method                                                                           | What it does                                                | Use when                                                                 |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)             | Prompts an LLM to score outputs and explain its reasoning   | Subjective assessments at scale (tone, faithfulness, helpfulness)        |
-| [Decision-model evaluators](/docs/evaluation/evaluation-methods/decision-models) | Asks typed questions and writes structured verdicts         | High-volume classification, rubric levels, or yes/no flags               |
-| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)           | Runs Python or TypeScript logic inside Langfuse             | Deterministic checks, schema validation, custom business rules           |
-| [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues)       | Routes batches of items to reviewers with a shared schema   | Building ground truth, systematic labeling, calibration                  |
-| [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)               | Lets reviewers add scores directly on an item or experiment | Spot checks while inspecting individual traces or runs                   |
-| [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)         | Ingests scores computed in your application or pipeline     | End-user feedback, inline guardrails, external or custom eval frameworks |
+| Method                                                                           | Category          | What it does                                                | Use when                                                                 |
+| -------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)             | Managed evaluator | Prompts an LLM to score outputs and explain its reasoning   | Subjective assessments at scale (tone, faithfulness, helpfulness)        |
+| [Decision-model evaluators](/docs/evaluation/evaluation-methods/decision-models) | Managed evaluator | Asks typed questions and writes structured verdicts         | High-volume classification, rubric levels, or yes/no flags               |
+| [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)           | Managed evaluator | Runs Python or TypeScript logic inside Langfuse             | Deterministic checks, schema validation, custom business rules           |
+| [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues)       | Manual            | Routes batches of items to reviewers with a shared schema   | Building ground truth, systematic labeling, calibration                  |
+| [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)               | Manual            | Lets reviewers add scores directly on an item or experiment | Spot checks while inspecting individual traces or runs                   |
+| [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)         | External          | Ingests scores computed in your application or pipeline     | End-user feedback, inline guardrails, external or custom eval frameworks |
 
 ### Rules [#rules]
 
 <span id="evaluation-targets" />
 
-Rules select which incoming observations or traces get evaluated across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model. One rule can trigger multiple evaluators.
+Rules trigger managed evaluators automatically on incoming observations or traces across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model. One rule can trigger multiple evaluators.
 
 You pick the **scope** — **observation** or **trace** — when testing an evaluator, and any rule attached to it uses that scope:
 
@@ -106,7 +100,7 @@ See the [experiments data model](/docs/evaluation/experiments/data-model) for th
 
 When you run an experiment on a **dataset**, each **dataset item** is passed to the **task** you defined (for example, an LLM call, agent workflow, or prompt in your application). The task produces an output for each dataset item. This execution is an **experiment run**, and the resulting collection of outputs linked to dataset items are the **experiment results**.
 
-To score these experiment results, [evaluation methods](#evaluation-methods) take in the dataset item and the output produced by the task, and produce [scores](#scores) based on criteria you define, either in your experiment runner via the SDK or automatically in Langfuse via [evaluators and rules](#evaluators-and-rules). Together, those scores show how your application performs across all test cases.
+To score these experiment results, [evaluation methods](#evaluation-methods) take in the dataset item and the output produced by the task, and produce [scores](#scores) based on criteria you define, either in your experiment runner via the SDK or automatically in Langfuse via [managed evaluators and rules](#rules). Together, those scores show how your application performs across all test cases.
 
 <Frame fullWidth>
   ![Experiments flow](/images/docs/evaluation/experiments-flow.jpg)
