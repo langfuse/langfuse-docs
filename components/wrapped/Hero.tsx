@@ -97,8 +97,7 @@ export function Hero() {
       </Text>
       <Heading
         as="h1"
-        size="big"
-        className="mt-2 font-analog text-[4.5rem] leading-none sm:text-[6.5rem]"
+        className="mt-2 text-center text-[4.5rem] leading-none sm:text-[6.5rem]"
       >
         2026
       </Heading>

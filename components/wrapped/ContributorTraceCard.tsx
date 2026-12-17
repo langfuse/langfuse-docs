@@ -33,11 +33,32 @@ export interface ContributorBadge {
   tagline: string;
 }
 
-const SHIPS_LINE = "Ships production code";
+function cardStat(participant: TraceParticipant) {
+  if (participant.prs > 0) {
+    return {
+      line: "Ships production code",
+      value: participant.prs,
+      label: participant.prs === 1 ? "ship" : "ships",
+    };
+  }
+  if (participant.issues > 0) {
+    return {
+      line: "Raised issues",
+      value: participant.issues,
+      label: participant.issues === 1 ? "issue" : "issues",
+    };
+  }
+  return {
+    line: "Joined the discussion",
+    value: participant.discussions,
+    label: participant.discussions === 1 ? "discussion" : "discussions",
+  };
+}
 
 async function downloadContributorCard(
   participant: TraceParticipant,
   name: string,
+  stat: ReturnType<typeof cardStat>,
 ) {
   const width = 1200;
   const height = 720;
@@ -69,14 +90,14 @@ async function downloadContributorCard(
   ctx.fillText(name, width / 2, 430);
   ctx.fillStyle = "#3d3d38";
   ctx.font = "400 22px sans-serif";
-  ctx.fillText(SHIPS_LINE, width / 2, 468);
+  ctx.fillText(stat.line, width / 2, 468);
 
   ctx.fillStyle = "#222220";
   ctx.font = "400 96px serif";
-  ctx.fillText(String(participant.prs), width / 2, 600);
+  ctx.fillText(String(stat.value), width / 2, 600);
   ctx.fillStyle = "#6b6b66";
   ctx.font = "400 18px sans-serif";
-  ctx.fillText("ships", width / 2, 636);
+  ctx.fillText(stat.label, width / 2, 636);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
@@ -111,11 +132,12 @@ export function ContributorTraceCard({
 }) {
   const [downloading, setDownloading] = useState(false);
   const name = extra?.name?.trim() || participant.login;
+  const stat = cardStat(participant);
 
   async function handleDownload() {
     setDownloading(true);
     try {
-      await downloadContributorCard(participant, name);
+      await downloadContributorCard(participant, name, stat);
     } finally {
       setDownloading(false);
     }
@@ -134,12 +156,12 @@ export function ContributorTraceCard({
       </p>
       <p className="mt-5 text-[22px] leading-snug text-text-primary">
         {name}
-        <span className="text-text-secondary"> {SHIPS_LINE}</span>
+        <span className="text-text-secondary"> {stat.line}</span>
       </p>
       <p className="mt-8 font-analog text-[3.5rem] leading-none tabular-nums text-text-primary">
-        {participant.prs}
+        {stat.value}
       </p>
-      <p className="mt-1 text-[13px] text-text-tertiary">ships</p>
+      <p className="mt-1 text-[13px] text-text-tertiary">{stat.label}</p>
 
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <Button
