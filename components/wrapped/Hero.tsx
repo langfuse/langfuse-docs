@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowRight,
   ArrowUpRight,
   GitCommitHorizontal,
   Activity,
@@ -18,6 +17,7 @@ import { TextHighlight } from "@/components/ui/text-highlight";
 import { CornerBox } from "@/components/ui/corner-box";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ObservationTree, type ObservationNode } from "./ObservationTree";
 
 type HeroVariation = "trace" | "diff" | "almanac" | "pulse";
 
@@ -30,7 +30,7 @@ const variations: Array<{
   {
     id: "trace",
     label: "1. Trace of 2026",
-    subtitle: "Langfuse-native span waterfall",
+    subtitle: "Observation tree",
     icon: Activity,
   },
   {
@@ -53,51 +53,87 @@ const variations: Array<{
   },
 ];
 
-const traceSpans = [
+const wrappedObservations: ObservationNode[] = [
   {
-    name: "adoption.sdks",
-    badge: "6.0x YoY",
-    stat: "417.1M (23.3/s peak)",
-    href: "#adoption",
-    offsetPct: 0,
-    widthPct: 100,
-    kind: "SPAN",
-  },
-  {
-    name: "shipping.velocity",
-    badge: "2.2x YoY",
-    stat: "8,711 PRs, 133 ships",
-    href: "#shipping-velocity",
-    offsetPct: 8,
-    widthPct: 84,
-    kind: "SPAN",
-  },
-  {
-    name: "agents.skills",
-    badge: "New in 2026",
-    stat: "114K/d docs, 23.8K skills",
-    href: "#agents-and-humans",
-    offsetPct: 26,
-    widthPct: 74,
-    kind: "AGENT",
-  },
-  {
-    name: "community.prs",
-    badge: "+53% YoY",
-    stat: "359 PRs, 229 builders",
-    href: "#community-contributions",
-    offsetPct: 14,
-    widthPct: 68,
-    kind: "SPAN",
-  },
-  {
-    name: "platform.ships",
-    badge: "10 highlights",
-    stat: "v4, Evals, Halo, Gateway",
-    href: "#year-in-ships",
-    offsetPct: 38,
-    widthPct: 62,
-    kind: "EVENT",
+    id: "root",
+    name: "langfuse.wrapped.2026",
+    kind: "agent",
+    meta: "365d",
+    chips: [{ label: "vs_2025: 6.0x" }],
+    children: [
+      {
+        id: "adoption",
+        name: "adoption",
+        kind: "span",
+        meta: "417.1M",
+        href: "#adoption",
+        chips: [{ label: "vs_2025: 6.0x" }],
+      },
+      {
+        id: "shipping",
+        name: "shipping_velocity",
+        kind: "span",
+        meta: "8,711 PRs",
+        href: "#shipping-velocity",
+        chips: [{ label: "vs_2025: 2.2x" }],
+        children: [
+          {
+            id: "commits",
+            name: "commits",
+            kind: "generation",
+            meta: "9,779",
+            href: "#shipping-velocity",
+          },
+          {
+            id: "launches",
+            name: "launches",
+            kind: "event",
+            meta: "133",
+            href: "#year-in-ships",
+          },
+        ],
+      },
+      {
+        id: "agents",
+        name: "agents_and_humans",
+        kind: "agent",
+        meta: "114K/day",
+        href: "#agents-and-humans",
+        chips: [{ label: "new_in_2026: true" }, { label: "+23,800" }],
+        children: [
+          {
+            id: "docs",
+            name: "doc_reads",
+            kind: "tool",
+            meta: "114K/day",
+            href: "#agents-and-humans",
+          },
+          {
+            id: "skills",
+            name: "skill_downloads",
+            kind: "tool",
+            meta: "23,800",
+            href: "#agents-and-humans",
+          },
+        ],
+      },
+      {
+        id: "community",
+        name: "community",
+        kind: "span",
+        meta: "359 PRs",
+        href: "#community-contributions",
+        chips: [{ label: "vs_2025: +53%" }],
+      },
+      {
+        id: "customers",
+        name: "customers",
+        kind: "span",
+        meta: "15 stories",
+        href: "#customers",
+        chips: [{ label: "vs_2025: 3.8x" }],
+      },
+    ],
   },
 ];
 
@@ -166,59 +202,9 @@ function VariationTrace() {
           </div>
         </div>
 
-        <div className="lg:col-span-6 p-5 sm:p-6 lg:p-7 bg-surface-1/40 flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between gap-2 text-[12px] font-mono text-text-tertiary">
-            <span>Span waterfall (click to jump)</span>
-            <span className="whitespace-nowrap shrink-0">Jan to Dec 2026</span>
-          </div>
-
-          <div className="flex flex-col divide-y divide-line-structure border border-line-structure bg-surface-bg">
-            {traceSpans.map((span, idx) => (
-              <motion.a
-                key={span.name}
-                href={span.href}
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{
-                  duration: 0.28,
-                  delay: idx * 0.05,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="group p-3 sm:px-4 sm:py-3 hover:bg-surface-1 transition-colors no-underline flex flex-col gap-2"
-              >
-                <div className="flex items-center justify-between gap-2 text-[12px]">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 font-mono text-[10px] text-text-tertiary shrink-0">
-                      {span.kind}
-                    </span>
-                    <span className="font-mono font-medium text-text-primary whitespace-nowrap group-hover:underline">
-                      {span.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-mono text-[11px] text-text-secondary tabular-nums whitespace-nowrap">
-                      {span.badge}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-text-tertiary group-hover:text-text-primary transition-colors" />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="relative h-2 flex-1 rounded-[1px] bg-surface-1 border border-line-structure overflow-hidden">
-                    <div
-                      className="absolute inset-y-0 bg-text-primary/80 group-hover:bg-text-primary transition-colors"
-                      style={{
-                        left: `${span.offsetPct}%`,
-                        width: `${span.widthPct}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-[11px] font-mono tabular-nums text-text-tertiary shrink-0 whitespace-nowrap">
-                    {span.stat}
-                  </span>
-                </div>
-              </motion.a>
-            ))}
+        <div className="lg:col-span-6 p-5 sm:p-6 lg:p-7 bg-surface-1/40 flex flex-col justify-center">
+          <div className="rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
+            <ObservationTree nodes={wrappedObservations} />
           </div>
         </div>
       </div>
@@ -385,63 +371,6 @@ const almanacStats = [
   },
 ];
 
-const pageStructureSpans = [
-  {
-    kind: "SPAN",
-    name: "adoption",
-    label: "Adoption",
-    href: "#adoption",
-    accent: "var(--text-code-blue)",
-    startPct: 0,
-    widthPct: 30,
-  },
-  {
-    kind: "SPAN",
-    name: "shipping_velocity",
-    label: "Shipping velocity",
-    href: "#shipping-velocity",
-    accent: "var(--text-code-orange)",
-    startPct: 16,
-    widthPct: 32,
-  },
-  {
-    kind: "AGENT",
-    name: "agents_and_humans",
-    label: "Agents & humans",
-    href: "#agents-and-humans",
-    accent: "var(--callout-info)",
-    startPct: 34,
-    widthPct: 30,
-  },
-  {
-    kind: "SPAN",
-    name: "community",
-    label: "Community & trace card",
-    href: "#community-contributions",
-    accent: "var(--text-code-pink)",
-    startPct: 50,
-    widthPct: 28,
-  },
-  {
-    kind: "EVENT",
-    name: "year_in_ships",
-    label: "Year in ships",
-    href: "#year-in-ships",
-    accent: "var(--text-code-blue)",
-    startPct: 68,
-    widthPct: 22,
-  },
-  {
-    kind: "SCORE",
-    name: "customers",
-    label: "Customers",
-    href: "#customers",
-    accent: "var(--callout-success)",
-    startPct: 84,
-    widthPct: 16,
-  },
-];
-
 function VariationAlmanac() {
   return (
     <div className="flex flex-col">
@@ -499,82 +428,7 @@ function VariationAlmanac() {
 
           <div className="lg:col-span-6 p-5 sm:p-6 bg-surface-1/40 flex flex-col justify-center">
             <div className="rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-surface-1 border-b border-line-structure text-[11px] font-mono">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: "var(--callout-success)" }}
-                    aria-hidden="true"
-                  />
-                  <span className="rounded-[2px] border border-line-structure bg-surface-bg px-1.5 py-0.5 text-[10px] font-semibold text-text-primary shrink-0">
-                    TRACE
-                  </span>
-                  <span className="text-text-primary font-medium truncate">
-                    langfuse.wrapped.2026
-                  </span>
-                </div>
-                <span className="text-text-tertiary shrink-0 whitespace-nowrap">
-                  6 spans
-                </span>
-              </div>
-
-              <div className="divide-y divide-line-structure/60">
-                {pageStructureSpans.map((span, idx) => {
-                  const isLast = idx === pageStructureSpans.length - 1;
-                  return (
-                    <a
-                      key={span.name}
-                      href={span.href}
-                      className="group grid grid-cols-12 items-center gap-2 px-3 sm:px-3.5 py-2 hover:bg-surface-1 transition-colors no-underline"
-                    >
-                      <div className="col-span-8 sm:col-span-7 flex items-center gap-1.5 min-w-0">
-                        <span
-                          className="font-mono text-[11px] text-text-tertiary select-none shrink-0"
-                          aria-hidden="true"
-                        >
-                          {isLast ? "└─" : "├─"}
-                        </span>
-                        <span
-                          className="rounded-[2px] border px-1.5 py-0.5 text-[9px] font-mono font-semibold leading-none shrink-0"
-                          style={{
-                            color: span.accent,
-                            borderColor: span.accent,
-                            backgroundColor: `color-mix(in oklab, ${span.accent} 12%, var(--surface-bg))`,
-                          }}
-                        >
-                          {span.kind}
-                        </span>
-                        <span className="font-mono text-[12px] text-text-primary whitespace-nowrap truncate group-hover:underline">
-                          {span.name}
-                        </span>
-                      </div>
-
-                      <div className="col-span-3 sm:col-span-4 relative h-3.5">
-                        <div
-                          className="absolute inset-0 grid grid-cols-3 pointer-events-none"
-                          aria-hidden="true"
-                        >
-                          <div className="border-l border-dashed border-line-structure/60" />
-                          <div className="border-l border-dashed border-line-structure/60" />
-                          <div className="border-l border-r border-dashed border-line-structure/60" />
-                        </div>
-                        <div
-                          className="absolute top-1/2 -translate-y-1/2 h-2 rounded-[1.5px] opacity-80 group-hover:opacity-100 transition-opacity"
-                          style={{
-                            left: `${span.startPct}%`,
-                            width: `${span.widthPct}%`,
-                            backgroundColor: span.accent,
-                          }}
-                        />
-                      </div>
-
-                      <div className="col-span-1 flex justify-end">
-                        <ArrowRight className="w-3.5 h-3.5 text-text-tertiary group-hover:text-text-primary transition-colors" />
-                      </div>
-                    </a>
-                  );
-                })}
-              </div>
+              <ObservationTree nodes={wrappedObservations} />
             </div>
           </div>
         </div>

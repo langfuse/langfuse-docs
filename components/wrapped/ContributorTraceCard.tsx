@@ -1,9 +1,17 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
-import { Download, ExternalLink, Moon, Sun } from "lucide-react";
+import { ChevronDown, Download, ExternalLink, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  ObservationIcon,
+  ScoreChip,
+  TreeGuides,
+  observationPadding,
+  railsForDepths,
+  type ObservationKind,
+} from "./ObservationTree";
 
 export interface TraceParticipant {
   login: string;
@@ -175,6 +183,22 @@ function getTraceId(login: string): string {
     .toString(16)
     .padStart(8, "0");
   return `tr_2026_${hex}`;
+}
+
+function observationKind(kind: SpanKind): ObservationKind {
+  switch (kind) {
+    case "trace":
+      return "agent";
+    case "generation":
+      return "generation";
+    case "tool":
+      return "tool";
+    case "event":
+      return "event";
+    case "span":
+    case "eval":
+      return "span";
+  }
 }
 
 function spanAccent(kind: SpanKind, palette: Palette): string {
@@ -820,6 +844,10 @@ export function ContributorTraceCard({
     () => buildTraceSpans(participant, badge, extra),
     [participant, badge, extra],
   );
+  const rails = useMemo(
+    () => railsForDepths(spans.map((span) => span.depth)),
+    [spans],
+  );
 
   const activeSpan =
     spans.find((s) => s.id === selectedSpanId) ?? spans[0] ?? null;
@@ -925,27 +953,15 @@ export function ContributorTraceCard({
           </div>
         </div>
 
-        {/* Trace Column Header */}
-        <div className="grid grid-cols-12 items-center px-3 sm:px-4 py-1.5 bg-surface-1 border-b border-line-structure text-[10px] font-mono text-text-tertiary">
-          <div className="col-span-9 sm:col-span-6">Observation tree</div>
-          <div className="hidden sm:grid sm:col-span-4 grid-cols-4">
-            <span>Q1</span>
-            <span>Q2</span>
-            <span>Q3</span>
-            <span>Q4</span>
-          </div>
-          <div className="col-span-3 sm:col-span-2 text-right">Output</div>
-        </div>
-
-        {/* Trace Waterfall Rows */}
-        <div className="divide-y divide-line-structure/40 py-1">
-          {spans.map((span) => {
+        <div className="py-1">
+          {spans.map((span, index) => {
             const accent = spanAccent(span.kind, palette);
             const isSelected = activeSpan?.id === span.id;
             const barColor =
               span.kind === "trace" && cardTheme === "dark"
                 ? palette.accent
                 : accent;
+            const hasChildren = (spans[index + 1]?.depth ?? 0) > span.depth;
 
             return (
               <button
@@ -954,56 +970,54 @@ export function ContributorTraceCard({
                 onClick={() => setSelectedSpanId(span.id)}
                 onMouseEnter={() => setSelectedSpanId(span.id)}
                 className={cn(
-                  "w-full text-left grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-2 transition-colors cursor-pointer",
+                  "relative grid w-full cursor-pointer grid-cols-12 items-stretch gap-2 px-1 text-left transition-colors sm:px-2",
                   isSelected ? "bg-surface-1" : "hover:bg-surface-1/60",
                 )}
               >
-                {/* Tree + Kind Pill + Name */}
-                <div className="col-span-9 sm:col-span-6 flex items-center gap-1.5 min-w-0">
-                  {span.depth > 0 && (
-                    <span
-                      className="shrink-0 font-mono text-[11px] text-text-tertiary select-none"
-                      style={{ paddingLeft: `${(span.depth - 1) * 14}px` }}
-                      aria-hidden="true"
-                    >
-                      {span.isLastAtDepth ? "└─" : "├─"}
-                    </span>
-                  )}
+                <span className="relative col-span-12 flex min-w-0 sm:col-span-8">
+                  <TreeGuides depth={span.depth} rails={rails[index] ?? []} />
                   <span
-                    className="shrink-0 rounded-[2px] px-1.5 py-0.5 text-[9px] font-mono font-semibold leading-none border"
+                    className="flex min-w-0 flex-1 items-start gap-2 pb-1.5 pr-2"
                     style={{
-                      color: accent,
-                      backgroundColor: `${accent}1f`,
-                      borderColor: `${accent}66`,
+                      paddingLeft: observationPadding(span.depth),
+                      paddingTop: 8,
                     }}
                   >
-                    {span.kindLabel}
+                    <ObservationIcon kind={observationKind(span.kind)} />
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block truncate text-[13px] font-medium leading-4 text-text-primary"
+                        title={span.name}
+                      >
+                        {span.name}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        {span.kind === "eval" ? (
+                          <ScoreChip label="score: 1.00" />
+                        ) : (
+                          <span className="text-[12px] leading-4 tabular-nums text-text-tertiary">
+                            {span.valueLabel}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    {hasChildren ? (
+                      <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-tertiary" />
+                    ) : null}
                   </span>
-                  <span
-                    className={cn(
-                      "font-mono text-[12px] truncate",
-                      span.depth === 0
-                        ? "font-semibold text-text-primary"
-                        : "text-text-secondary",
-                    )}
-                    title={span.name}
-                  >
-                    {span.name}
-                  </span>
-                </div>
+                </span>
 
-                {/* Waterfall Timeline Bar */}
-                <div className="hidden sm:block sm:col-span-4 relative h-4">
-                  <div
-                    className="absolute inset-0 grid grid-cols-4 pointer-events-none"
+                <span className="relative col-span-4 hidden h-4 self-center sm:block">
+                  <span
+                    className="pointer-events-none absolute inset-0 grid grid-cols-4"
                     aria-hidden="true"
                   >
-                    <div className="border-l border-dashed border-line-structure/60" />
-                    <div className="border-l border-dashed border-line-structure/60" />
-                    <div className="border-l border-dashed border-line-structure/60" />
-                    <div className="border-l border-r border-dashed border-line-structure/60" />
-                  </div>
-                  <div
+                    <span className="border-l border-dashed border-line-structure/60" />
+                    <span className="border-l border-dashed border-line-structure/60" />
+                    <span className="border-l border-dashed border-line-structure/60" />
+                    <span className="border-l border-r border-dashed border-line-structure/60" />
+                  </span>
+                  <span
                     className={cn(
                       "absolute top-1/2 -translate-y-1/2 rounded-[2px]",
                       span.depth === 0 ? "h-2.5" : "h-2",
@@ -1015,20 +1029,7 @@ export function ContributorTraceCard({
                       opacity: span.depth === 0 ? 0.92 : 0.85,
                     }}
                   />
-                </div>
-
-                {/* Right Output Value */}
-                <div
-                  className="col-span-3 sm:col-span-2 text-right font-mono text-[11px] tabular-nums truncate"
-                  style={{
-                    color:
-                      span.kind === "eval"
-                        ? palette.green
-                        : palette.textPrimary,
-                  }}
-                >
-                  {span.valueLabel}
-                </div>
+                </span>
               </button>
             );
           })}
