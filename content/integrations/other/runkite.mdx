@@ -1,0 +1,102 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace Runkite operations with Langfuse
+sidebarTitle: Runkite
+logo: /images/integrations/runkite_icon.svg
+description: Send operational traces from the Runkite control plane and Python or TypeScript runners to Langfuse using their existing OpenTelemetry exporters.
+category: Integrations
+---
+
+# Trace Runkite operations with Langfuse
+
+Send operational traces of Runkite-managed runs to Langfuse to inspect run timing, worker activity and reported errors across processes.
+
+> **What is Runkite?** [Runkite](https://getrunkite.com/) is a self-hosted, open-source control plane for operating AI agents. It dispatches work to separate Python and TypeScript runners and maintains managed run records. Its source is on [GitHub](https://github.com/getrunkite/runkite).
+
+> **What is Langfuse?** Langfuse is an open-source AI engineering platform for tracing, debugging and evaluating agentic applications. Use [Langfuse Cloud](/cloud) or [self-host Langfuse](/self-hosting).
+
+<Callout type="info">
+Runkite's built-in run and LangChain instrumentation provides ordinary operational spans, without capturing model inputs/outputs or supplying generation token counts and costs. Exceptions and additional instrumentation can still contain sensitive text.
+
+</Callout>
+
+<Steps>
+## Connect a Langfuse project [#connect-project]
+
+Start with an existing [Runkite deployment](https://github.com/getrunkite/runkite/blob/main/docs/quickstart.md). Create Langfuse project API keys and prepare an OTLP header list using the [OpenTelemetry authentication instructions](/integrations/native/opentelemetry#opentelemetry-endpoint).
+
+Have your process-secret mechanism supply this value as `LANGFUSE_OTLP_HEADERS` in each emitting process. It must contain Basic authorization for the project key pair and `x-langfuse-ingestion-version=4`, with header values encoded for the OTLP environment format. The [v4 ingestion header](/integrations/native/opentelemetry#real-time-ingestion) selects the current ingestion path.
+
+In the snippets below, replace `https://langfuse.example/api/public/otel/v1/traces` with your full Langfuse traces endpoint, including any reverse-proxy prefix.
+
+## Configure the plane and runners [#configure-processes]
+
+Apply the matching settings before starting each process, then restart it. The plane's environment does not configure separate runner processes. Langfuse accepts OTLP over HTTP, so select the encoding used by each Runkite exporter instead of its default gRPC transport.
+
+<Tabs items={["Go control plane", "Python runner", "TypeScript runner"]}>
+<Tab>
+The Go exporter sends HTTP protobuf:
+
+```bash
+: "${LANGFUSE_OTLP_HEADERS:?Load the Langfuse project OTLP headers}"
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="https://langfuse.example/api/public/otel/v1/traces"
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="$LANGFUSE_OTLP_HEADERS"
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL="http/protobuf"
+export OTEL_SERVICE_NAME="runkite"
+```
+
+</Tab>
+<Tab>
+Enable the runner's `otel` extra in its Python environment, preserving the version and framework profile used by your deployment. The Python exporter sends HTTP protobuf:
+
+```bash
+: "${LANGFUSE_OTLP_HEADERS:?Load the Langfuse project OTLP headers}"
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="https://langfuse.example/api/public/otel/v1/traces"
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="$LANGFUSE_OTLP_HEADERS"
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL="http/protobuf"
+export OTEL_SERVICE_NAME="runkite-runner-python"
+```
+
+The [Runkite tracing guide](https://github.com/getrunkite/runkite/blob/main/docs/langfuse.md#configure-each-process) covers the optional Python installation. If the OpenTelemetry packages are absent, the worker logs that tracing is disabled.
+
+</Tab>
+<Tab>
+The TypeScript HTTP exporter sends JSON. Use `http/json`; setting `http/protobuf` does not change its HTTP encoder:
+
+```bash
+: "${LANGFUSE_OTLP_HEADERS:?Load the Langfuse project OTLP headers}"
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="https://langfuse.example/api/public/otel/v1/traces"
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="$LANGFUSE_OTLP_HEADERS"
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL="http/json"
+export OTEL_SERVICE_NAME="runkite-runner-typescript"
+```
+
+</Tab>
+
+</Tabs>
+
+## Run a synthetic task [#run-task]
+
+Submit a small managed run through your existing Runkite client, following the [run API example](https://github.com/getrunkite/runkite/blob/main/docs/quickstart.md#7-verify-with-curl). The plane passes W3C trace context in the runner assignment so the worker can join the trace.
+
+Allow the batch exporters to deliver their spans. For a short-lived process, let it shut down gracefully before checking the result.
+
+## Inspect the trace [#inspect-trace]
+
+Open your Langfuse project's traces and inspect the synthetic run. Look for the plane's `run` span and the worker's `runkite.run` child with their distinct service names. Runkite's LangChain callback helpers can add `runkite.llm` and `runkite.tool` children; other adapters have different instrumentation.
+
+Inspect `run.id`, `thread.id` and `graph.id` in the observation metadata, and compare `run.status` with Runkite's durable run record. These identifiers are not automatically Langfuse users or sessions. Additional mappings follow Langfuse's [OpenTelemetry attribute mapping](/integrations/native/opentelemetry#property-mapping).
+
+</Steps>
+
+## Data and delivery boundaries [#boundaries]
+
+Langfuse project access is configured separately from Runkite tenant permissions. Choose a receiver project and access policy appropriate for the processes exporting to it.
+
+Export is best effort. Compare missing or partial traces with Runkite's durable run record when investigating execution status.
+
+## Missing traces [#missing-traces]
+
+Check the full traces URL, project authorization, v4 ingestion header and process-specific HTTP encoding first. Verify the runner environment as well as the plane, and check the Python worker's startup log when using the optional `otel` extra. `LOG_FORMAT=json` configures stdout logs separately from traces.
+
+For a reproducible exporter-to-receiver check, use Runkite's [local persistence qualifier](https://github.com/getrunkite/runkite/tree/main/examples/langfuse_otlp). It checks persisted observations and parent relationships using synthetic spans; it does not dispatch a managed job or qualify a live model.
