@@ -49,7 +49,7 @@ npm install -g @earendil-works/pi-coding-agent
 
 Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/models.json`). `$VAR` interpolation works in `apiKey` and in headers.
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
 <Tab>
 
 ```json
@@ -244,7 +244,7 @@ Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/mod
 {
   "providers": {
     "langfuse-anthropic": {
-      "baseUrl": "https://<your-gateway-host>/anthropic",
+      "baseUrl": "<your-gateway-url>/anthropic",
       "api": "anthropic-messages",
       "apiKey": "$LANGFUSE_GATEWAY_KEY",
       "compat": { "sendSessionAffinityHeaders": true },
@@ -263,7 +263,7 @@ Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/mod
       ]
     },
     "langfuse-openai": {
-      "baseUrl": "https://<your-gateway-host>/openai/v1",
+      "baseUrl": "<your-gateway-url>/openai/v1",
       "api": "openai-responses",
       "apiKey": "$LANGFUSE_GATEWAY_KEY",
       "headers": {

@@ -151,10 +151,10 @@ model_provider = "langfuse"
 name = "Langfuse AI Gateway"
 # 🇪🇺 EU region
 base_url = "https://gateway.cloud.langfuse.com/openai/v1"
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-# Self-hosted: the gateway URL of your deployment
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com/openai/v1
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com/openai/v1
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com/openai/v1
+# Self-hosted: <your-gateway-url>/openai/v1
 env_key = "LANGFUSE_GATEWAY_KEY"   # sent as Authorization: Bearer
 wire_api = "responses"
 ```
@@ -183,7 +183,7 @@ _**Requires** OpenCode 2.0 or later and an `ANTHROPIC` provider connection._
 
 Point OpenCode's Anthropic provider at the gateway in `~/.config/opencode/opencode.json` (or `opencode.json` in your project root):
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
 <Tab>
 
 ```json filename="~/.config/opencode/opencode.json"
@@ -256,7 +256,7 @@ Point OpenCode's Anthropic provider at the gateway in `~/.config/opencode/openco
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://<your-gateway-host>/anthropic/v1"
+        "baseURL": "<your-gateway-url>/anthropic/v1"
       }
     }
   }
@@ -298,7 +298,7 @@ npm install -g @earendil-works/pi-coding-agent
 
 Add the gateway's Anthropic route as a provider in `~/.pi/agent/models.json`. Set the model values to those of the model you picked:
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
 <Tab>
 
 ```json filename="~/.pi/agent/models.json"
@@ -405,7 +405,7 @@ Add the gateway's Anthropic route as a provider in `~/.pi/agent/models.json`. Se
 {
   "providers": {
     "langfuse-anthropic": {
-      "baseUrl": "https://<your-gateway-host>/anthropic",
+      "baseUrl": "<your-gateway-url>/anthropic",
       "api": "anthropic-messages",
       "apiKey": "$LANGFUSE_GATEWAY_KEY",
       "compat": { "sendSessionAffinityHeaders": true },

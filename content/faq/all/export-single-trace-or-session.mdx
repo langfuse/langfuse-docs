@@ -19,7 +19,7 @@ Very large inputs or outputs can be left out of the trace download. To export ma
 Fetch all observations of one trace or session with the [Observations API v2](/docs/api-and-data-platform/features/public-api#v2):
 
 ```bash
-# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -H "Authorization: Bearer $LANGFUSE_SECRET_KEY" \
   -H "langfuse-project-id: $LANGFUSE_PUBLIC_KEY" \
   "https://cloud.langfuse.com/api/public/v2/observations?traceId=<traceId>&fields=core,basic,io,usage&limit=1000"

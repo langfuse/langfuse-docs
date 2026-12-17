@@ -128,10 +128,10 @@ from openai import OpenAI
 client = OpenAI(
     # 🇪🇺 EU region
     base_url="https://gateway.cloud.langfuse.com/openai/",
-    # 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-    # 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-    # ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-    # Self-hosted: the gateway URL of your deployment
+    # 🇺🇸 US region: https://gateway.us.cloud.langfuse.com/openai/
+    # 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com/openai/
+    # ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com/openai/
+    # Self-hosted: <your-gateway-url>/openai/
     api_key=os.environ["LANGFUSE_GATEWAY_KEY"],
 )
 ```

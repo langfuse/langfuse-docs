@@ -34,7 +34,7 @@ Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/
 
 Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root). Include only the providers you connect in the next step:
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
 <Tab>
 
 ```json filename="~/.config/opencode/opencode.json"
@@ -127,12 +127,12 @@ Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.js
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://<your-gateway-host>/anthropic/v1"
+        "baseURL": "<your-gateway-url>/anthropic/v1"
       }
     },
     "openai": {
       "settings": {
-        "baseURL": "https://<your-gateway-host>/openai/v1"
+        "baseURL": "<your-gateway-url>/openai/v1"
       }
     }
   }
@@ -188,7 +188,7 @@ Add `headers` alongside `settings` for a provider in your existing `opencode.jso
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://<your-gateway-host>/anthropic/v1"
+        "baseURL": "<your-gateway-url>/anthropic/v1"
       },
       "headers": {
         "langfuse-tags": "opencode,<team>",

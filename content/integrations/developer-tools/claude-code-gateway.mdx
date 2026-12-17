@@ -96,10 +96,10 @@ Set the gateway variables in your shell:
 ```sh
 # 🇪🇺 EU region
 export ANTHROPIC_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"   # no /v1: Claude Code appends /v1/messages
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-# Self-hosted: the gateway URL of your deployment
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com/anthropic
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com/anthropic
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com/anthropic
+# Self-hosted: <your-gateway-url>/anthropic
 export ANTHROPIC_AUTH_TOKEN="<your-gateway-key>"                          # sent as Authorization: Bearer
 unset ANTHROPIC_API_KEY                                                    # a different value here causes a 401
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1                        # optional: /model lists gateway models
@@ -112,7 +112,7 @@ To keep the setup across sessions, add the `export` lines to `~/.zshrc`. If `~/.
 
 Alternatively, use `~/.claude/settings.json`:
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
 <Tab>
 
 ```json
@@ -174,7 +174,7 @@ Alternatively, use `~/.claude/settings.json`:
 ```json
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "https://<your-gateway-host>/anthropic",
+    "ANTHROPIC_BASE_URL": "<your-gateway-url>/anthropic",
     "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
     "ANTHROPIC_CUSTOM_HEADERS": "langfuse-tags: claude-code\nlangfuse-environment: local"

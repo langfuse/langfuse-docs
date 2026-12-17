@@ -102,7 +102,7 @@ The npm package installs the same hooks without the marketplace. Use it for Clou
 
 ```bash
 npm install -g @langfuse/cursor-observability-plugin
-# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 langfuse-cursor-hook setup --public-key "<your-project-id>" --secret-key sk-lf-... \
   --base-url https://cloud.langfuse.com --hooks
 ```
@@ -168,7 +168,7 @@ To trace Cloud Agents:
 2. Register the project hooks and commit them. The keys file stays local, so do not commit it:
 
    ```bash
-   # 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
+   # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
    langfuse-cursor-hook setup --project . --hooks \
      --public-key "<your-project-id>" --secret-key sk-lf-... \
      --base-url https://cloud.langfuse.com

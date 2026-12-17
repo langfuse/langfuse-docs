@@ -469,7 +469,7 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
 <Tabs items={["Amazon S3 (JSON)", "S3-compatible (XML)"]}>
 <Tab>
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
 <Tab>
 
 ```json
@@ -579,7 +579,7 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
 <?xml version="1.0" encoding="UTF-8"?>
 <CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
   <CORSRule>
-    <!-- 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com, or your self-hosted origin) -->
+    <!-- Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted origin -->
     <AllowedOrigin>https://cloud.langfuse.com</AllowedOrigin>
     <AllowedMethod>GET</AllowedMethod>
     <AllowedMethod>HEAD</AllowedMethod>
