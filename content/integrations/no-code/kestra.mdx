@@ -1,0 +1,121 @@
+---
+title: Kestra Integration with Langfuse
+sidebarTitle: Kestra
+logo: /images/integrations/kestra_icon.svg
+description: "Fetch and publish Langfuse prompts, read traces, write evaluation scores, and start flows on new prompt versions or traces with the Kestra Langfuse plugin."
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# Integration: Kestra
+
+> [Kestra](https://kestra.io) is an open-source, event-driven orchestration platform. Workflows are declared in YAML and run on a schedule or in response to events.
+
+The [Kestra Langfuse plugin](https://kestra.io/plugins/plugin-langfuse) adds Langfuse tasks and triggers to your flows, on Langfuse Cloud or a self-hosted instance. It uses the Langfuse [Public API](/docs/api-and-data-platform/features/public-api), so you can manage prompts, read traces, and write scores without custom scripts.
+
+<SignupCTA className="my-6" />
+
+## What you can do
+
+| Goal                                 | Kestra component                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| Fetch a prompt before calling an LLM | `io.kestra.plugin.langfuse.prompts.Get`                                            |
+| Publish a new prompt version         | `io.kestra.plugin.langfuse.prompts.Create`                                         |
+| Move labels between prompt versions  | `io.kestra.plugin.langfuse.prompts.UpdateLabels`                                   |
+| Start a flow when a prompt changes   | `io.kestra.plugin.langfuse.prompts.Trigger`                                        |
+| List or fetch traces                 | `io.kestra.plugin.langfuse.traces.List`, `io.kestra.plugin.langfuse.traces.Get`    |
+| Start a flow when new traces arrive  | `io.kestra.plugin.langfuse.traces.Trigger`                                         |
+| Write or list evaluation scores      | `io.kestra.plugin.langfuse.scores.Create`, `io.kestra.plugin.langfuse.scores.List` |
+
+This plugin reads from and writes to Langfuse. To send traces from your LLM calls to Langfuse, instrument the application that makes them with a [Langfuse SDK or integration](/integrations).
+
+## Get Started
+
+<Steps>
+
+### Step 1: Get your Langfuse API keys
+
+Create a project in [Langfuse Cloud](https://cloud.langfuse.com) or your [self-hosted instance](/self-hosting), then copy the public key (`pk-lf-...`) and secret key (`sk-lf-...`) from the project settings.
+
+### Step 2: Store the keys as Kestra secrets
+
+Add `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` as [Kestra secrets](https://kestra.io/docs/concepts/secret).
+
+### Step 3: Add a Langfuse task to a flow
+
+This flow fetches the prompt behind the `production` label and logs it:
+
+```yaml
+id: langfuse_get_prompt
+namespace: company.team
+
+tasks:
+  - id: get_prompt
+    type: io.kestra.plugin.langfuse.prompts.Get
+    publicKey: "{{ secret('LANGFUSE_PUBLIC_KEY') }}"
+    secretKey: "{{ secret('LANGFUSE_SECRET_KEY') }}"
+    name: support-agent
+
+  - id: log_prompt
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ outputs.get_prompt.prompt }}"
+```
+
+`host` defaults to `https://cloud.langfuse.com` (EU region). Set it to `https://us.cloud.langfuse.com` for the US region, or to your own URL when self-hosting.
+
+### Step 4: Score traces from a flow
+
+This flow lists recent traces and writes a score on the first one:
+
+```yaml
+id: langfuse_score_traces
+namespace: company.team
+
+tasks:
+  - id: list_traces
+    type: io.kestra.plugin.langfuse.traces.List
+    publicKey: "{{ secret('LANGFUSE_PUBLIC_KEY') }}"
+    secretKey: "{{ secret('LANGFUSE_SECRET_KEY') }}"
+    fetchType: FETCH
+    maxResults: 10
+
+  - id: score
+    type: io.kestra.plugin.langfuse.scores.Create
+    publicKey: "{{ secret('LANGFUSE_PUBLIC_KEY') }}"
+    secretKey: "{{ secret('LANGFUSE_SECRET_KEY') }}"
+    traceId: "{{ outputs.list_traces.rows[0].id }}"
+    name: quality
+    value: "0.9"
+```
+
+### Step 5: Start flows from Langfuse changes
+
+`prompts.Trigger` polls a prompt label and starts an execution when its version changes. The first poll only records the current version, so it does not fire on deploy:
+
+```yaml
+id: on_prompt_change
+namespace: company.team
+
+tasks:
+  - id: log_change
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ trigger.name }} moved from v{{ trigger.previousVersion }} to v{{ trigger.version }}"
+
+triggers:
+  - id: prompt_changed
+    type: io.kestra.plugin.langfuse.prompts.Trigger
+    publicKey: "{{ secret('LANGFUSE_PUBLIC_KEY') }}"
+    secretKey: "{{ secret('LANGFUSE_SECRET_KEY') }}"
+    name: support-agent
+    label: production
+    interval: PT1M
+```
+
+</Steps>
+
+## Learn more
+
+- [Kestra Langfuse plugin documentation](https://kestra.io/plugins/plugin-langfuse)
+- [Plugin source code](https://github.com/kestra-io/plugin-langfuse)
+- [Langfuse Prompt Management](/docs/prompt-management/overview)
+- [Langfuse Public API](/docs/api-and-data-platform/features/public-api)

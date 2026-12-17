@@ -75,6 +75,7 @@ export const workflowAutomationIntegrationGroups = [
     title: "Workflow platforms",
     items: [
       { label: "n8n", href: "/integrations/no-code/n8n" },
+      { label: "Kestra", href: "/integrations/no-code/kestra" },
       { label: "Temporal", href: "/integrations/frameworks/temporal" },
       { label: "Restate", href: "/integrations/frameworks/restate" },
       { label: "Zapier", href: "/integrations/no-code/zapier" },
