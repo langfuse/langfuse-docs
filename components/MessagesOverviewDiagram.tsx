@@ -1,374 +1,270 @@
-import { AiGatewayDiagramFigure } from "./AiGatewayDiagramShared";
-import styles from "./AiGatewayDiagram.module.css";
-
 // Keep labels in sync with renderMessagesOverviewDiagram in
 // lib/markdown-component-renderers.js.
 const traces = [
-  {
-    y: 92,
-    observations: [
-      { name: "get_prompt", depth: 0 },
-      { name: "agent run", depth: 0 },
-      { name: "OpenAI LLM call", depth: 1 },
-      { name: "use-mcp", depth: 1 },
-      { name: "mcp", depth: 2 },
-      { name: "OpenAI LLM call", depth: 1 },
-    ],
-  },
-  {
-    y: 304,
-    observations: [
-      { name: "Opus 5.5", depth: 0 },
-      { name: "search-internet", depth: 0 },
-      { name: "Opus 5.5", depth: 0 },
-    ],
-  },
+  [
+    { name: "get_prompt", depth: 0 },
+    { name: "agent run", depth: 0 },
+    { name: "OpenAI LLM call", depth: 1 },
+    { name: "use-mcp", depth: 1 },
+    { name: "mcp", depth: 2 },
+    { name: "OpenAI LLM call", depth: 1 },
+  ],
+  [
+    { name: "Opus 5.5", depth: 0 },
+    { name: "search-internet", depth: 0 },
+    { name: "Opus 5.5", depth: 0 },
+  ],
 ];
 
 const messages = [
-  { role: "user", width: 96 },
-  { role: "assistant", width: 120 },
-  { role: "tool", width: 72 },
-  { role: "assistant", width: 108 },
+  { role: "user", width: "w-2/5" },
+  { role: "assistant", width: "w-1/2" },
+  { role: "tool", width: "w-1/3" },
+  { role: "assistant", width: "w-[45%]" },
 ];
 
 const consumers = [
   { title: "Trace evaluators", href: "/docs/evaluation/core-concepts#rules" },
   { title: "Topics", href: "/docs/observability/features/topics" },
-  { title: "And more", href: undefined },
 ];
 
-const ariaLabel =
-  "A trace shows every technical detail of a run, such as prompt fetches, agent spans, LLM calls, and MCP tool calls. Langfuse turns each trace into messages: one readable sequence of user, assistant, and tool messages that looks the same across providers. The trace tree shows the trace, the Messages tab shows the messages, and features such as trace evaluators and Topics read the messages.";
+const depthMargin = ["", "ml-4", "ml-8"];
+const pairRows = [
+  { row: "row-start-2", padding: "pt-4 pb-2" },
+  { row: "row-start-3", padding: "pt-2 pb-4" },
+];
 
-const titleStyle = {
-  fontFamily: "var(--font-sans)",
-  fontSize: 15,
-  fontWeight: 600,
-  fill: "var(--text-primary)",
-} as const;
+const rowClass =
+  "border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-xs text-text-secondary";
+const cardClass =
+  "flex flex-col gap-1 border border-line-structure bg-surface-bg p-3";
+const boundaryClass = "border border-dashed border-line-cta";
+const captionClass = "pt-3 text-center text-[13px] text-text-tertiary";
 
-const bodyStyle = {
-  fontFamily: "var(--font-sans)",
-  fontSize: 13,
-  fill: "var(--text-secondary)",
-} as const;
-
-const metaStyle = {
-  fontFamily: "var(--font-sans)",
-  fontSize: 13,
-  fill: "var(--text-tertiary)",
-} as const;
-
-const monoStyle = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 12,
-  fill: "var(--text-secondary)",
-} as const;
-
-const lineStyle = {
-  fill: "none",
-  stroke: "var(--line-cta)",
-  strokeWidth: 1.25,
-  strokeLinejoin: "round",
-} as const;
-
-const cardStyle = {
-  fill: "var(--surface-bg)",
-  stroke: "var(--line-structure)",
-} as const;
-
-const rowStyle = {
-  fill: "var(--surface-1)",
-  stroke: "var(--line-structure)",
-} as const;
-
-const raisedFilter =
-  "drop-shadow(-1px 2px 5px rgba(0, 0, 0, 0.04)) drop-shadow(-4px 8px 9px rgba(0, 0, 0, 0.03))";
-
-const ROW = 28;
-const PAD = 12;
-
-function TraceCard({ trace }: { trace: (typeof traces)[number] }) {
-  const height = trace.observations.length * ROW + PAD * 2 - 4;
+function TraceCard({
+  observations,
+}: {
+  observations: (typeof traces)[number];
+}) {
   return (
-    <g>
-      <rect
-        x={32}
-        y={trace.y}
-        width={244}
-        height={height}
-        rx={2}
-        style={cardStyle}
-      />
-      {trace.observations.map((obs, i) => {
-        const x = 44 + obs.depth * 20;
-        const y = trace.y + PAD + i * ROW;
-        return (
-          <g key={`${obs.name}-${i}`}>
-            <rect
-              x={x}
-              y={y}
-              width={264 - x}
-              height={24}
-              rx={2}
-              style={rowStyle}
-            />
-            <text x={x + 8} y={y + 16} style={monoStyle}>
-              {obs.name}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
-function MessagesCard({ y }: { y: number }) {
-  const height = messages.length * ROW + PAD * 2 - 4;
-  return (
-    <g>
-      <rect
-        x={340}
-        y={y}
-        width={232}
-        height={height}
-        rx={2}
-        style={{ ...cardStyle, filter: raisedFilter }}
-      />
-      {messages.map((message, i) => {
-        const rowY = y + PAD + i * ROW;
-        return (
-          <g key={`${message.role}-${i}`}>
-            <rect
-              x={352}
-              y={rowY}
-              width={76}
-              height={24}
-              rx={2}
-              style={rowStyle}
-            />
-            <text x={360} y={rowY + 16} style={monoStyle}>
-              {message.role}
-            </text>
-            <rect
-              x={438}
-              y={rowY + 9}
-              width={message.width}
-              height={6}
-              rx={3}
-              style={{ fill: "var(--line-structure)" }}
-            />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
-function MobileRows({ rows }: { rows: string[] }) {
-  return (
-    <div className={styles.card}>
-      <ul className={styles.bullets}>
-        {rows.map((row, i) => (
-          <li key={`${row}-${i}`}>
-            <code>{row}</code>
-          </li>
-        ))}
-      </ul>
+    <div className={cardClass}>
+      {observations.map((obs, i) => (
+        <div
+          key={`${obs.name}-${i}`}
+          className={`${rowClass} ${depthMargin[obs.depth]}`}
+        >
+          {obs.name}
+        </div>
+      ))}
     </div>
   );
 }
 
+function MessagesCard() {
+  return (
+    <div className={cardClass}>
+      {messages.map((message, i) => (
+        <div key={`${message.role}-${i}`} className="flex items-center gap-2">
+          <div className={`${rowClass} w-20 shrink-0`}>{message.role}</div>
+          <div
+            className={`h-1.5 rounded-full bg-line-structure ${message.width}`}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ColumnHeader({
+  title,
+  description,
+  highlight,
+}: {
+  title: string;
+  description: string;
+  highlight?: boolean;
+}) {
+  return (
+    <div className="pb-3">
+      <div
+        className={`w-fit text-[15px] font-semibold text-text-primary ${highlight ? "bg-surface-cta-primary" : ""}`}
+      >
+        {title}
+      </div>
+      <p className="mt-1 text-[13px] leading-snug text-text-secondary">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+function Arrow() {
+  return (
+    <div className="flex w-full items-center self-center" aria-hidden="true">
+      <div className="h-px flex-1 bg-line-cta" />
+      <svg viewBox="0 0 6 10" className="h-2.5 w-1.5 shrink-0 text-line-cta">
+        <path
+          d="M0.5 1 L5.5 5 L0.5 9"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function ConsumerCard({ consumer }: { consumer?: (typeof consumers)[number] }) {
+  if (!consumer) {
+    return (
+      <div className="flex h-12 items-center border border-dashed border-line-structure px-3 text-[13px] text-text-tertiary">
+        And more
+      </div>
+    );
+  }
+  return (
+    <a
+      href={consumer.href}
+      className="flex h-12 items-center border border-line-structure bg-surface-bg px-3 text-sm font-semibold text-text-primary hover:bg-surface-1"
+    >
+      {consumer.title}
+    </a>
+  );
+}
+
+function ConsumerList() {
+  return (
+    <>
+      {consumers.map((consumer) => (
+        <ConsumerCard key={consumer.title} consumer={consumer} />
+      ))}
+      <ConsumerCard />
+    </>
+  );
+}
+
+// Card centers sit at 24, 88 and 152px: three h-12 cards with gap-4.
+function Fan() {
+  return (
+    <svg
+      viewBox="0 0 36 176"
+      className="h-44 w-full text-line-cta"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {[24, 88, 152].map((y) => (
+        <g key={y} fill="none" stroke="currentColor" strokeWidth="1.25">
+          <path
+            d={`M0 88 C18 88, 16 ${y}, 35 ${y}`}
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={`M31 ${y - 4} L35 ${y} L31 ${y + 4}`}
+            vectorEffect="non-scaling-stroke"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const ariaLabel =
+  "A trace shows every technical detail of a run, such as prompt fetches, agent spans, LLM calls, and MCP tool calls. Langfuse turns each trace into messages: one readable sequence of user, assistant, and tool messages that looks the same across providers. The trace tree shows the trace, the Messages tab shows the messages, and features such as trace evaluators and Topics read the messages.";
+
 export function MessagesOverviewDiagram() {
   return (
-    <AiGatewayDiagramFigure
-      ariaLabel={ariaLabel}
-      desktop={
-        <svg
-          viewBox="0 0 800 500"
-          className={styles.diagram}
-          role="img"
-          aria-label={ariaLabel}
-        >
-          <defs>
-            <marker
-              id="messages-arrow"
-              viewBox="0 0 8 10"
-              refX="7"
-              refY="5"
-              markerWidth="8"
-              markerHeight="10"
-              markerUnits="userSpaceOnUse"
-              orient="auto"
-            >
-              <path
-                d="M1 1 L7 5 L1 9"
-                style={lineStyle}
-                strokeLinecap="round"
-              />
-            </marker>
-            <filter
-              id="messages-highlight"
-              x="-0.04"
-              y="-0.08"
-              width="1.08"
-              height="1.16"
-            >
-              <feFlood style={{ floodColor: "var(--surface-cta-primary)" }} />
-              <feComposite in="SourceGraphic" operator="over" />
-            </filter>
-          </defs>
-
-          <rect
-            x={16}
-            y={72}
-            width={276}
-            height={384}
-            rx={2}
-            style={{ ...lineStyle, strokeDasharray: "3 3" }}
+    <figure className="not-prose @container my-6" aria-label={ariaLabel}>
+      <div className="hidden grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)_36px_minmax(0,0.7fr)] @[600px]:grid">
+        <div className="col-start-1 row-start-1">
+          <ColumnHeader
+            title="Trace"
+            description="Every technical detail of the run"
           />
-          <text x={16} y={24} style={titleStyle}>
-            Trace
-          </text>
-          <text x={16} y={48} style={bodyStyle}>
-            Every technical detail of the run
-          </text>
-          {traces.map((trace) => (
-            <TraceCard key={trace.y} trace={trace} />
-          ))}
-
-          <rect
-            x={324}
-            y={72}
-            width={264}
-            height={384}
-            rx={2}
-            style={{ ...lineStyle, strokeDasharray: "3 3" }}
+        </div>
+        <div className="col-start-3 row-start-1">
+          <ColumnHeader
+            title="Messages"
+            description="One readable sequence, any provider"
+            highlight
           />
-          <text
-            x={324}
-            y={24}
-            style={titleStyle}
-            filter="url(#messages-highlight)"
-          >
-            Messages
-          </text>
-          <text x={324} y={48} style={bodyStyle}>
-            One readable sequence, any provider
-          </text>
-          {traces.map((trace) => (
-            <MessagesCard key={trace.y} y={trace.y} />
-          ))}
-
-          {traces.map((trace) => {
-            const y = trace.y + 56;
-            return (
-              <path
-                key={trace.y}
-                d={`M 276 ${y} H 338`}
-                style={lineStyle}
-                markerEnd="url(#messages-arrow)"
-              />
-            );
-          })}
-
-          <text x={628} y={24} style={titleStyle}>
-            Used by
-          </text>
-          <text x={628} y={48} style={bodyStyle}>
-            Langfuse features that
-          </text>
-          <text x={628} y={67} style={bodyStyle}>
-            read messages
-          </text>
-          {consumers.map((consumer, i) => {
-            const y = 172 + i * 64;
-            const last = i === consumers.length - 1;
-            return (
-              <g key={consumer.title}>
-                <path
-                  d={`M 588 260 C 608 260, 606 ${y + 24}, 626 ${y + 24}`}
-                  style={lineStyle}
-                  markerEnd="url(#messages-arrow)"
-                />
-                <rect
-                  x={628}
-                  y={y}
-                  width={156}
-                  height={48}
-                  rx={2}
-                  style={{
-                    ...cardStyle,
-                    strokeDasharray: last ? "3 3" : undefined,
-                  }}
-                />
-                {consumer.href ? (
-                  <a href={consumer.href}>
-                    <text
-                      x={644}
-                      y={y + 29}
-                      style={{ ...titleStyle, fontSize: 14 }}
-                    >
-                      {consumer.title}
-                    </text>
-                  </a>
-                ) : (
-                  <text x={644} y={y + 29} style={metaStyle}>
-                    {consumer.title}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          <text x={154} y={484} textAnchor="middle" style={metaStyle}>
-            Shown in the trace tree
-          </text>
-          <text x={456} y={484} textAnchor="middle" style={metaStyle}>
-            Shown in the Messages tab
-          </text>
-        </svg>
-      }
-    >
-      <div className={styles.boundary}>
-        <div>
-          <div className={styles.boundaryHeader}>Trace</div>
-          <p className={styles.meta}>
-            Every technical detail of the run, shown in the trace tree
-          </p>
         </div>
-        <MobileRows rows={traces[0].observations.map((obs) => obs.name)} />
-      </div>
-      <div className={styles.connector} aria-hidden="true">
-        <span className={styles.rail} />
-      </div>
-      <div className={styles.boundary}>
-        <div>
-          <div className={styles.boundaryHeader}>Messages</div>
-          <p className={styles.meta}>
-            One readable sequence for any provider, shown in the Messages tab
-          </p>
+        <div className="col-start-5 row-start-1">
+          <ColumnHeader
+            title="Used by"
+            description="Langfuse features that read messages"
+          />
         </div>
-        <MobileRows rows={messages.map((message) => message.role)} />
-      </div>
-      <div className={styles.connector}>
-        <span className={styles.rail} aria-hidden="true" />
-        <span>Used by</span>
-      </div>
-      <div className={styles.clients}>
-        {consumers.map((consumer) => (
-          <div key={consumer.title} className={styles.card}>
-            <div className={consumer.href ? styles.title : styles.meta}>
-              {consumer.href ? (
-                <a href={consumer.href}>{consumer.title}</a>
-              ) : (
-                consumer.title
-              )}
+
+        <div
+          className={`${boundaryClass} col-start-1 row-span-2 row-start-2`}
+        />
+        <div
+          className={`${boundaryClass} col-start-3 row-span-2 row-start-2`}
+        />
+
+        {traces.map((observations, i) => (
+          <div key={pairRows[i].row} className="contents">
+            <div
+              className={`col-start-1 ${pairRows[i].row} ${pairRows[i].padding} self-center px-4`}
+            >
+              <TraceCard observations={observations} />
+            </div>
+            <div className={`col-start-2 ${pairRows[i].row} flex`}>
+              <Arrow />
+            </div>
+            <div
+              className={`col-start-3 ${pairRows[i].row} ${pairRows[i].padding} self-center px-4`}
+            >
+              <MessagesCard />
             </div>
           </div>
         ))}
+
+        <div className="col-start-4 row-span-2 row-start-2 self-center">
+          <Fan />
+        </div>
+        <div className="col-start-5 row-span-2 row-start-2 flex flex-col gap-4 self-center">
+          <ConsumerList />
+        </div>
+
+        <p className={`${captionClass} col-start-1 row-start-4`}>
+          Shown in the trace tree
+        </p>
+        <p className={`${captionClass} col-start-3 row-start-4`}>
+          Shown in the Messages tab
+        </p>
       </div>
-    </AiGatewayDiagramFigure>
+
+      <div className="flex flex-col gap-4 @[600px]:hidden">
+        <div>
+          <ColumnHeader
+            title="Trace"
+            description="Every technical detail of the run, shown in the trace tree"
+          />
+          <div className={`${boundaryClass} p-3`}>
+            <TraceCard observations={traces[0]} />
+          </div>
+        </div>
+        <div>
+          <ColumnHeader
+            title="Messages"
+            description="One readable sequence for any provider, shown in the Messages tab"
+            highlight
+          />
+          <div className={`${boundaryClass} p-3`}>
+            <MessagesCard />
+          </div>
+        </div>
+        <div>
+          <ColumnHeader
+            title="Used by"
+            description="Langfuse features that read messages"
+          />
+          <div className="flex flex-col gap-2">
+            <ConsumerList />
+          </div>
+        </div>
+      </div>
+    </figure>
   );
 }
