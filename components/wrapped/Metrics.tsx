@@ -44,13 +44,13 @@ const adoptionMetrics: MetricCardProps[] = [
   {
     value: "417.1M",
     label:
-      "SDK downloads across Python and JS/TS — 13.9 downloads every second all year",
+      "SDK downloads across Python and JS/TS (13.9 downloads every second all year)",
     delta: "6.0x vs 2025",
     icon: Download,
   },
   {
     value: "38,586",
-    label: "GitHub stars on langfuse/langfuse — 55 new stars every day",
+    label: "GitHub stars on langfuse/langfuse (55 new stars every day)",
     delta: "+97% vs 2025",
     icon: Star,
   },

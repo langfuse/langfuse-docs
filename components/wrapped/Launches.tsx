@@ -123,7 +123,7 @@ const shipHighlights: ShipHighlight[] = [
     tag: "Prompt & Skill Management",
     title: "Skill Management: version and trace agent skills",
     summary:
-      "Alongside Prompt Management, Langfuse now lets teams centrally store, version, label, and iterate on multi-file agent skills — and trace every skill loaded in production.",
+      "Alongside Prompt Management, Langfuse now lets teams centrally store, version, label, and iterate on multi-file agent skills, and trace every skill loaded in production.",
     points: [
       "Version SKILL.md instructions and supporting files with labels and file diffs across UI, CLI, SDKs, API, and MCP",
       "Link generations and skill-loading tool calls to exact skill versions inside traces",

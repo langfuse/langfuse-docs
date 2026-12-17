@@ -34,19 +34,19 @@ interface VelocityMetric {
 const velocityMetrics: VelocityMetric[] = [
   {
     value: "8,711",
-    label: "Merged PRs across 7 core repos — over 1 every hour",
+    label: "Merged PRs across 7 core repos (over 1 every hour)",
     delta: "2.2x vs 2025",
     icon: GitPullRequest,
   },
   {
     value: "9,779",
-    label: "Total commits across 7 core repos — 28 every day",
+    label: "Total commits across 7 core repos (28 every day)",
     delta: "1.6x vs 2025",
     icon: GitCommitHorizontal,
   },
   {
     value: "133",
-    label: "Shipped changelog launches — 1 every 2.6 days",
+    label: "Shipped changelog launches (1 every 2.6 days)",
     delta: "+17% vs 2025",
     icon: Rocket,
     className: "sm:col-span-2 lg:col-span-1",
@@ -270,7 +270,7 @@ function renderStackedJoiners(props: {
         return (
           <g key={person.name}>
             <title>
-              {`${person.name} (${person.role}) — joined ${datum.fullMonth} 2026`}
+              {`${person.name} (${person.role}), joined ${datum.fullMonth} 2026`}
             </title>
             <defs>
               <clipPath id={clipId}>
