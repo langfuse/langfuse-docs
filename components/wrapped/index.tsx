@@ -17,7 +17,7 @@ export function Wrapped() {
         <SectionHeading
           id="adoption"
           title="Adoption"
-          subtitle="SDK downloads climbed 6x year over year to 13.9 every second all year — peaking at 23.3 per second in November — while GitHub stars nearly doubled."
+          subtitle="SDK downloads climbed 6x year over year to 13.9 every second all year, peaking at 23.3 per second in November. GitHub stars nearly doubled."
         />
         <Metrics />
       </WrappedSection>
