@@ -311,7 +311,7 @@ If your pipeline cannot tolerate a cutover gap, temporarily select **Traces and 
 
 This writes `observations/` and `observations_v2/` for subsequent windows only; it does not backfill earlier exports. Run both consumers until the new one is validated, then continue with step 2.
 
-Do not load both observation layouts into the same production dataset. Check the [export compatibility matrix](/docs/compatibility#filter-exports) if this option is unavailable.
+Do not load both observation layouts into the same production dataset. If this option is unavailable on self-hosted v4, [check the server write mode](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#configuration).
 
 </Callout>
 
