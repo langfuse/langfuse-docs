@@ -1,11 +1,15 @@
+"use client";
+
+import { useState } from "react";
 import {
-  ArrowLeft,
   Bot,
   Braces,
   ChevronDown,
+  ChevronRight,
   Circle,
-  MessageSquare,
-  Sparkles,
+  Fan,
+  MessageCircle,
+  MoveHorizontal,
   Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,15 +30,17 @@ export type ObservationNode = {
   name: string;
   kind: ObservationKind;
   meta: string;
+  secondaryMeta?: string;
   chips?: ObservationChip[];
+  selected?: boolean;
   href?: string;
   children?: ObservationNode[];
 };
 
-const PAD = 10;
-const INDENT = 22;
+const PAD = 12;
+const INDENT = 24;
 const ICON = 16;
-const ELBOW_Y = 16;
+const ELBOW_Y = 17;
 
 export function observationPadding(depth: number) {
   return PAD + depth * INDENT;
@@ -59,23 +65,20 @@ export function railsForDepths(depths: number[]): boolean[][] {
 export function ObservationIcon({ kind }: { kind: ObservationKind }) {
   if (kind === "agent") {
     return (
-      <span
-        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px]"
-        style={{
-          backgroundColor: "var(--callout-info)",
-          color: "var(--surface-bg)",
-        }}
-      >
-        <Bot className="h-2.5 w-2.5" strokeWidth={2.25} />
-      </span>
+      <Bot
+        className="mt-[1px] h-4 w-4 shrink-0"
+        strokeWidth={1.75}
+        style={{ color: "var(--text-links)" }}
+      />
     );
   }
 
   if (kind === "generation") {
     return (
-      <Sparkles
-        className="h-4 w-4 shrink-0"
-        style={{ color: "var(--callout-info)" }}
+      <Fan
+        className="mt-[1px] h-4 w-4 shrink-0"
+        strokeWidth={1.75}
+        style={{ color: "var(--text-code-pink)" }}
       />
     );
   }
@@ -83,7 +86,8 @@ export function ObservationIcon({ kind }: { kind: ObservationKind }) {
   if (kind === "tool") {
     return (
       <Wrench
-        className="h-4 w-4 shrink-0"
+        className="mt-[1px] h-4 w-4 shrink-0"
+        strokeWidth={1.75}
         style={{ color: "var(--text-code-orange)" }}
       />
     );
@@ -91,32 +95,50 @@ export function ObservationIcon({ kind }: { kind: ObservationKind }) {
 
   if (kind === "event") {
     return (
-      <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-        <Circle className="h-3 w-3 text-text-tertiary" />
+      <span className="mt-[1px] inline-flex h-4 w-4 shrink-0 items-center justify-center">
+        <Circle className="h-3 w-3 text-text-tertiary" strokeWidth={1.75} />
       </span>
     );
   }
 
   return (
-    <ArrowLeft
-      className="h-4 w-4 shrink-0"
+    <MoveHorizontal
+      className="mt-[1px] h-4 w-4 shrink-0"
+      strokeWidth={1.75}
       style={{ color: "var(--text-code-blue)" }}
     />
   );
 }
 
 export function ScoreChip({ label }: { label: string }) {
-  const numeric = /^[+-]/.test(label);
+  const isCount = /^\+\d+$/.test(label);
+  const colonIdx = label.indexOf(":");
+
+  if (isCount) {
+    return (
+      <span className="inline-flex items-center rounded-[4px] bg-surface-button-grey px-1.5 py-0.5 font-mono text-[11px] leading-4 text-text-secondary whitespace-nowrap">
+        {label}
+      </span>
+    );
+  }
+
+  const key = colonIdx > 0 ? label.slice(0, colonIdx + 1) : null;
+  const val = colonIdx > 0 ? label.slice(colonIdx + 1).trim() : label;
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-surface-button-grey px-1.5 py-0.5 text-[11px] leading-none text-text-secondary">
-      {numeric ? null : (
-        <MessageSquare className="h-3 w-3 shrink-0 text-text-tertiary" />
-      )}
-      <span className="whitespace-nowrap">{label}</span>
-      {numeric ? null : (
-        <Braces className="h-3 w-3 shrink-0 text-text-tertiary" />
-      )}
+    <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-surface-button-grey px-1.5 py-0.5 font-mono text-[11px] leading-4 text-text-secondary">
+      <span className="whitespace-nowrap">
+        {key ? <span className="text-text-tertiary">{key} </span> : null}
+        <span className="text-text-primary">{val}</span>
+      </span>
+      <MessageCircle
+        className="h-3 w-3 shrink-0 text-text-tertiary"
+        strokeWidth={1.75}
+      />
+      <Braces
+        className="h-3 w-3 shrink-0 text-text-tertiary"
+        strokeWidth={1.75}
+      />
     </span>
   );
 }
@@ -158,15 +180,15 @@ export function TreeGuides({
               style={{
                 left: x,
                 top: ELBOW_Y - 8,
-                width: INDENT - ICON / 2 - 2,
+                width: INDENT - ICON / 2 - 4,
                 height: 8,
-                borderBottomLeftRadius: 8,
+                borderBottomLeftRadius: 6,
               }}
             />
             {continues ? (
               <span
                 className="absolute bottom-0 w-px bg-line-structure"
-                style={{ left: x, top: ELBOW_Y }}
+                style={{ left: x, top: ELBOW_Y - 4 }}
               />
             ) : null}
           </span>
@@ -181,22 +203,28 @@ type FlatObservation = {
   depth: number;
   rails: boolean[];
   hasChildren: boolean;
+  isCollapsed: boolean;
 };
 
 function flatten(
   nodes: ObservationNode[],
   depth: number,
+  collapsed: Set<string>,
   out: FlatObservation[],
 ) {
   nodes.forEach((node) => {
     const children = node.children ?? [];
+    const isCollapsed = collapsed.has(node.id);
     out.push({
       node,
       depth,
       rails: [],
       hasChildren: children.length > 0,
+      isCollapsed,
     });
-    if (children.length > 0) flatten(children, depth + 1, out);
+    if (children.length > 0 && !isCollapsed) {
+      flatten(children, depth + 1, collapsed, out);
+    }
   });
 }
 
@@ -207,58 +235,101 @@ export function ObservationTree({
   nodes: ObservationNode[];
   className?: string;
 }) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+
+  const toggle = (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const rows: FlatObservation[] = [];
-  flatten(nodes, 0, rows);
+  flatten(nodes, 0, collapsed, rows);
   const rails = railsForDepths(rows.map((row) => row.depth));
 
   return (
-    <div className={cn("py-1", className)}>
+    <div className={cn("pb-1 text-left", className)}>
       {rows.map((row, index) => {
-        const body = (
+        const content = (
           <>
-            <TreeGuides depth={row.depth} rails={rails[index] ?? []} />
-            <span
-              className="flex min-w-0 flex-1 items-start gap-2 pb-1.5 pr-2.5"
-              style={{
-                paddingLeft: observationPadding(row.depth),
-                paddingTop: ELBOW_Y - ICON / 2,
-              }}
-            >
-              <ObservationIcon kind={row.node.kind} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium leading-4 text-text-primary">
-                  {row.node.name}
-                </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] leading-4 tabular-nums text-text-tertiary">
-                    {row.node.meta}
-                  </span>
-                  {(row.node.chips ?? []).map((chip) => (
-                    <ScoreChip key={chip.label} label={chip.label} />
-                  ))}
-                </span>
+            <ObservationIcon kind={row.node.kind} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-normal leading-[18px] text-text-primary">
+                {row.node.name}
               </span>
-              {row.hasChildren ? (
-                <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-tertiary" />
-              ) : null}
+              <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
+                  {row.node.meta}
+                </span>
+                {row.node.secondaryMeta ? (
+                  <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
+                    {row.node.secondaryMeta}
+                  </span>
+                ) : null}
+                {(row.node.chips ?? []).map((chip) => (
+                  <ScoreChip key={chip.label} label={chip.label} />
+                ))}
+              </span>
             </span>
           </>
         );
 
-        const rowClass =
-          "relative flex no-underline transition-colors hover:bg-surface-1";
+        const contentClass = cn(
+          "flex min-w-0 flex-1 items-start gap-2 pb-2 no-underline",
+          row.hasChildren ? "pr-1" : "pr-3",
+        );
 
-        if (row.node.href) {
-          return (
-            <a key={row.node.id} href={row.node.href} className={rowClass}>
-              {body}
-            </a>
-          );
-        }
+        const contentStyle = {
+          paddingLeft: observationPadding(row.depth),
+          paddingTop: ELBOW_Y - ICON / 2,
+        };
 
         return (
-          <div key={row.node.id} className={rowClass}>
-            {body}
+          <div
+            key={row.node.id}
+            className={cn(
+              "relative flex items-start transition-colors hover:bg-surface-1",
+              row.node.selected && "bg-surface-1",
+            )}
+          >
+            <TreeGuides depth={row.depth} rails={rails[index] ?? []} />
+            {row.node.href ? (
+              <a
+                href={row.node.href}
+                className={contentClass}
+                style={contentStyle}
+              >
+                {content}
+              </a>
+            ) : (
+              <div className={contentClass} style={contentStyle}>
+                {content}
+              </div>
+            )}
+            {row.hasChildren ? (
+              <button
+                type="button"
+                onClick={(e) => toggle(row.node.id, e)}
+                aria-label={
+                  row.isCollapsed
+                    ? `Expand ${row.node.name}`
+                    : `Collapse ${row.node.name}`
+                }
+                style={{ marginTop: ELBOW_Y - ICON / 2 - 1 }}
+                className="mr-2.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-tertiary hover:bg-surface-button-grey hover:text-text-primary cursor-pointer"
+              >
+                {row.isCollapsed ? (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
+            ) : null}
           </div>
         );
       })}
