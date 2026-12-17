@@ -62,7 +62,7 @@ The optional [Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) (`lan
 ## Get started: same Helm chart, two settings
 
 1. **Mirror the images.** Copy the hardened web and worker images into your internal registry, or build them from source on Iron Bank base images. [Read the docs](/self-hosting/configuration/hardening#hardened-images)
-2. **Deploy on FIPS-mode hosts.** Use the standard Helm chart. Postgres, ClickHouse, Redis and blob storage run inside your network, on validated modules. [Read the docs](/self-hosting/configuration/fips-mode#fips-requirements)
+2. **Deploy on FIPS-mode hosts.** Use the standard Helm chart. Postgres, ClickHouse Government, Redis and blob storage run inside your network, on validated modules. [Read the docs](/self-hosting/configuration/fips-mode#fips-requirements)
 3. **Set two variables.** Add your Government license key and turn on FIPS mode. Langfuse checks the modules at startup and fails closed. [Get a license key](/talk-to-us?deployment=self-hosted), [Read the docs](/self-hosting/configuration/fips-mode#enable-fips-mode)
 
 ```bash
@@ -83,7 +83,7 @@ It stays on your infrastructure. Langfuse has no access, and a deployment with a
 
 ### What infrastructure do we have to provide?
 
-Kubernetes or containers on FIPS-mode hosts, plus Postgres, Redis, ClickHouse and S3-compatible blob storage. See the [requirements](/self-hosting/configuration/fips-mode#fips-requirements).
+Kubernetes or containers on FIPS-mode hosts, plus Postgres, Redis, ClickHouse Government and S3-compatible blob storage. See the [requirements](/self-hosting/configuration/fips-mode#fips-requirements).
 
 ### What does it cost?
 

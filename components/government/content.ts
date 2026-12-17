@@ -343,7 +343,7 @@ export const steps = {
   },
   deploy: {
     title: "Deploy on FIPS-mode hosts",
-    body: "Use the standard Helm chart. Postgres, ClickHouse, Redis and blob storage run inside your network, on validated modules.",
+    body: "Use the standard Helm chart. Postgres, ClickHouse Government, Redis and blob storage run inside your network, on validated modules.",
     href: "/self-hosting/configuration/fips-mode#fips-requirements",
   },
   configure: {
@@ -390,7 +390,7 @@ export const faqs: FAQItem[] = [
   {
     question: "What infrastructure do we have to provide?",
     answer:
-      "Kubernetes or containers on FIPS-mode hosts, plus Postgres, Redis, ClickHouse and S3-compatible blob storage. See the [requirements](/self-hosting/configuration/fips-mode#fips-requirements).",
+      "Kubernetes or containers on FIPS-mode hosts, plus Postgres, Redis, ClickHouse Government and S3-compatible blob storage. See the [requirements](/self-hosting/configuration/fips-mode#fips-requirements).",
   },
   {
     question: "What does it cost?",
