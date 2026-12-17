@@ -48,7 +48,7 @@ export type GovernmentValueProp = {
   panel: GovernmentPanel;
 };
 
-// "Deploy high-quality AI agents, without data leaving your environment."
+// "Deploy high-quality AI agents, without compromising on data security."
 export const valueProps: GovernmentValueProp[] = [
   {
     title: "Track every AI call",

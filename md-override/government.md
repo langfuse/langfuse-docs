@@ -13,7 +13,7 @@ State-of-the-art AI engineering platform that fits your security needs. Fully ai
 
 Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary and the California Office of Data and Innovation.
 
-## Deploy high-quality AI agents, without data leaving your environment
+## Deploy high-quality AI agents, without compromising on data security
 
 - **Track every AI call.** Every model call and agent step is a [trace](/docs/observability/overview), tied to users and sessions. [Dashboards](/docs/metrics/features/custom-dashboards) and [alerts](/docs/observability/features/alerts) flag problems in real time.
 - **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) as [experiments](/docs/evaluation/experiments/experiments-via-ui) on datasets before release, ship prompts behind [protected labels](/docs/prompt-management/features/prompt-version-control#protected-prompt-labels), and [score](/docs/evaluation/scores/overview) live traffic after it.
