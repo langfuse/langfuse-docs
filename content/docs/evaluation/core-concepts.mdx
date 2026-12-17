@@ -1,12 +1,12 @@
 ---
 title: Concepts
 seoTitle: LLM Evaluation Concepts
-description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Targets, Production Traffic, and Experiments.
+description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluators and Rules, Evaluation Methods, Production Traffic, and Experiments.
 ---
 
 # Core concepts
 
-This page explains how evaluation works in Langfuse: [scores](#scores), [evaluation methods](#evaluation-methods), [evaluation targets](#evaluation-targets), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
+This page explains how evaluation works in Langfuse: [scores](#scores), [evaluators and rules](#evaluators-and-rules), [evaluation methods](#evaluation-methods), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
 
 If you are still deciding _what_ to measure, [Choosing what to evaluate in the Langfuse Academy](/academy/evaluate/choosing-what-to-evaluate) works through how to turn observed failures into a small set of metrics, and [Writing good evaluators](/academy/evaluate/writing-evaluators) covers how to make those checks trustworthy.
 
@@ -25,6 +25,32 @@ LLM applications improve through a continuous [loop of testing and monitoring](/
 
 Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGORICAL`, `BOOLEAN`, or `TEXT`), and attaches to a trace, observation, session, or dataset run. See [score types](/docs/evaluation/scores/overview#score-types), [how to create scores](/docs/evaluation/scores/overview#how-to-create-scores), and [score analytics](/docs/evaluation/scores/score-analytics).
 
+## Evaluators and rules [#evaluators-and-rules]
+
+Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) follow one model across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model. When data arrives, **rules** match what to evaluate and trigger **evaluators**, which write **[scores](#scores)** back to the matched trace or observation:
+
+| Component     | Role                                                                                                                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rule**      | Filters, scope, and sampling rate that match incoming observations or traces and trigger one or more evaluators.                                                                                                                                              |
+| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. Runs automatically via rules or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation). |
+| **Score**     | Evaluation result attached back to the evaluated trace or observation.                                                                                                                                                                                        |
+
+One rule can trigger multiple evaluators, and one evaluator can be reused across rules for both production traffic and experiments. When data shapes differ between rules, override the evaluator's default variable mapping on that rule assignment.
+
+<span id="evaluation-targets" />
+
+You pick the **scope** — **observation** or **trace** — when testing an evaluator, and any rule attached to it uses that scope:
+
+| Scope           | Evaluator input                                               | [Production traffic](#evaluating-production-traffic)                          | [Experiments](#experiments)                                                             |
+| --------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Observation** | One observation's input, output, metadata, and tool calls     | Score one step (LLM call, retrieval, or tool call) in live or historical data | Score an individual step within an experiment run                                       |
+| **Trace**       | The trace's [messages](/docs/observability/features/messages) | Score a whole request or agent run in live traffic                            | Score the end-to-end run for each [dataset](/docs/evaluation/experiments/datasets) item |
+
+How rules target each workflow:
+
+- **Production traffic:** Filter incoming observations or traces (for example by observation type, name, environment, tags, or metadata) and set a sampling rate to control volume and cost.
+- **Experiments:** Filter incoming observations from experiment runs (for example by dataset, experiment name, or an experiment item's root observation). Selecting managed evaluators on a dataset or experiment creates an observation rule scoped to that dataset at 100% sampling so new runs are scored automatically.
+
 ## Evaluation methods [#evaluation-methods]
 
 Evaluation methods produce [scores](#scores) automatically with a managed evaluator in Langfuse, manually in the UI, or programmatically from your own code:
@@ -38,56 +64,11 @@ Evaluation methods produce [scores](#scores) automatically with a managed evalua
 | [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui)               | Lets reviewers add scores directly on an item or experiment | Spot checks while inspecting individual traces or runs                   |
 | [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)         | Ingests scores computed in your application or pipeline     | End-user feedback, inline guardrails, external or custom eval frameworks |
 
-## Evaluation targets [#evaluation-targets]
-
-Langfuse has two evaluation targets: **[production traffic](#evaluating-production-traffic)** and **[experiments](#experiments)**. For both targets, you choose which **scope** to evaluate: a **trace** or an **observation**.
-
-| Scope           | [Production traffic](#evaluating-production-traffic)                          | [Experiments](#experiments)                                                             |
-| --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Trace**       | Score a whole request or agent run in live traffic                            | Score the end-to-end run for each [dataset](/docs/evaluation/experiments/datasets) item |
-| **Observation** | Score one step (LLM call, retrieval, or tool call) in live or historical data | Score an individual step within an experiment run                                       |
-
-Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) read the trace's [messages](/docs/observability/features/messages) at trace scope, or one observation's input, output, metadata, and tool calls at observation scope. You pick the scope when testing an evaluator, and any [rule](#evaluators-and-rules) attached to it uses that scope.
-
-## Evaluators and rules [#evaluators-and-rules]
-
-Managed evaluators use the same evaluator-and-rule model for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model:
-
-| Concept       | Role                                                                                                                                                                                                  |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. Runs automatically via rules or on demand via [batch evaluation](#batch-evaluation). |
-| **Rule**      | Filters and sampling rate that match incoming observations or traces and trigger one or more evaluators.                                                                                              |
-
-How rules target each workflow:
-
-- **Production traffic:** Filter incoming observations or traces (for example by observation type, name, environment, tags, or metadata) and set a sampling rate to control volume and cost.
-- **Experiments:** Filter incoming observations from experiment runs (for example by dataset, experiment name, or an experiment item's root observation). Selecting managed evaluators on a dataset or experiment creates an observation rule scoped to that dataset at 100% sampling so new runs are scored automatically.
-
-One rule can trigger multiple evaluators, and one evaluator can be reused across rules for both production traffic and experiments. When data shapes differ between rules, override the evaluator's default variable mapping on that rule assignment.
-
 ## Evaluating production traffic [#evaluating-production-traffic]
 
 <span id="online-evaluation" />
 
-To evaluate production traffic continuously, attach managed evaluators to a [rule](#evaluators-and-rules) that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI. You can also score live traffic manually in the UI, route items to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), or push [scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
-
-### Batch evaluation [#batch-evaluation]
-
-<span id="backfill-evaluator-scores" />
-
-Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
-
-1. Open the Tracing table.
-2. Filter to the timeframe and observation criteria you want to evaluate.
-3. Select the matching rows.
-4. Click **Actions → Evaluate**.
-5. Choose an evaluator and run it on the selected observations.
-
-<Frame fullWidth>
-  ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
-</Frame>
-
-The resulting scores are attached to the selected observations.
+To evaluate production traffic continuously, attach managed evaluators to a [rule](#evaluators-and-rules) that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI, or run [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) on selected historical observations. You can also score live traffic manually in the UI, route items to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), or push [scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
 ## Evaluating experiments [#experiments]
 
