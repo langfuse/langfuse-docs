@@ -1,12 +1,12 @@
 ---
 title: Concepts
 seoTitle: LLM Evaluation Concepts
-description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluators and Rules, Evaluation Methods, Production Traffic, and Experiments.
+description: Learn the fundamental concepts behind LLM evaluation in Langfuse - Evaluators, Rules, and Scores, Evaluation Methods, Production Traffic, and Experiments.
 ---
 
 # Core concepts
 
-This page explains how evaluation works in Langfuse: [scores](#scores), [evaluators and rules](#evaluators-and-rules), [evaluation methods](#evaluation-methods), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
+This page explains how evaluation works in Langfuse: [evaluators, rules, and scores](#evaluators-and-rules), [evaluation methods](#evaluation-methods), [evaluating production traffic](#evaluating-production-traffic), and [evaluating experiments](#experiments).
 
 If you are still deciding _what_ to measure, [Choosing what to evaluate in the Langfuse Academy](/academy/evaluate/choosing-what-to-evaluate) works through how to turn observed failures into a small set of metrics, and [Writing good evaluators](/academy/evaluate/writing-evaluators) covers how to make those checks trustworthy.
 
@@ -19,25 +19,33 @@ LLM applications improve through a continuous [loop of testing and monitoring](/
 
 <LoopDiagram />
 
-## Scores [#scores]
+## Evaluators, Rules, and Scores [#evaluators-and-rules]
+
+When traces or observations arrive from [production traffic](#evaluating-production-traffic) or [experiments](#experiments), **rules** match what to evaluate and trigger **evaluators**, which write **scores** back to the matched data:
+
+| Component     | Role                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. |
+| **Rule**      | Filters, scope, and sampling rate that match incoming observations or traces and trigger one or more evaluators. |
+| **Score**     | Universal data object storing an evaluation result, attached to a trace, observation, session, or dataset run.   |
+
+### Scores [#scores]
 
 [Scores](/docs/evaluation/scores/overview) are Langfuse's universal data object for storing evaluation results, whether from a human reviewer, an LLM judge, a deterministic check, or end-user feedback.
 
 Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGORICAL`, `BOOLEAN`, or `TEXT`), and attaches to a trace, observation, session, or dataset run. See [score types](/docs/evaluation/scores/overview#score-types), [how to create scores](/docs/evaluation/scores/overview#how-to-create-scores), and [score analytics](/docs/evaluation/scores/score-analytics).
 
-## Evaluators and rules [#evaluators-and-rules]
+### Evaluators [#evaluators]
 
-Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) follow one model across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model. When data arrives, **rules** match what to evaluate and trigger **evaluators**, which write **[scores](#scores)** back to the matched trace or observation:
+Managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) define how data is scored. Each evaluator bundles its scoring logic, score output definition, and default variable mapping.
 
-| Component     | Role                                                                                                                                                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Rule**      | Filters, scope, and sampling rate that match incoming observations or traces and trigger one or more evaluators.                                                                                                                                              |
-| **Evaluator** | Reusable scoring definition (prompt, typed questions, or code) with a score output and default variable mapping. Runs automatically via rules or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation). |
-| **Score**     | Evaluation result attached back to the evaluated trace or observation.                                                                                                                                                                                        |
+An evaluator runs automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments). When data shapes differ between rules, override the default variable mapping on that rule assignment.
 
-One rule can trigger multiple evaluators, and one evaluator can be reused across rules for both production traffic and experiments. When data shapes differ between rules, override the evaluator's default variable mapping on that rule assignment.
+### Rules [#rules]
 
 <span id="evaluation-targets" />
+
+Rules select which incoming observations or traces get evaluated across both [production traffic](#evaluating-production-traffic) and [experiments](#experiments), since both write to the same observations data model. One rule can trigger multiple evaluators.
 
 You pick the **scope** — **observation** or **trace** — when testing an evaluator, and any rule attached to it uses that scope:
 
