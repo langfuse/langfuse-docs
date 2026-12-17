@@ -11,23 +11,23 @@ import { cn } from "@/lib/utils";
 import { Highlight } from "./Highlight";
 import { customerLogos, DOCS_HREF, START_FREE_HREF } from "./content";
 
-// "langfuse for Government" lockup with the self-hosted tag.
-// The SVG files are 5317 x 527.
+// "langfuse Government" lockup with the self-hosted tag.
+// The SVG files are 4676 x 527.
 function GovernmentLockup() {
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
       <Image
-        src="/images/government/langfuse-for-government.svg"
-        alt="Langfuse for Government"
-        width={252}
+        src="/images/government/langfuse-government.svg"
+        alt="Langfuse Government"
+        width={222}
         height={25}
         priority
         className="h-[22px] w-auto dark:hidden sm:h-[25px]"
       />
       <Image
-        src="/images/government/langfuse-for-government-white.svg"
-        alt="Langfuse for Government"
-        width={252}
+        src="/images/government/langfuse-government-white.svg"
+        alt="Langfuse Government"
+        width={222}
         height={25}
         priority
         className="hidden h-[22px] w-auto dark:block sm:h-[25px]"
