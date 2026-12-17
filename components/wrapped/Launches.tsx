@@ -161,9 +161,9 @@ const shipHighlights: ShipHighlight[] = [
     tag: "Evaluations",
     title: "Trace-level evaluations for multi-step agents",
     summary:
-      "Agents do not fail in a single model call — they fail across turns, tool calls, and handoffs. Trace-level evals score the full end-to-end execution across every message in a trace.",
+      "Agents do not fail in a single model call. They fail across tool calls and handoffs. Trace-level evals score the whole agent run, with every tool call and intermediate step in view.",
     points: [
-      "Evaluates complete multi-turn agent trajectories using deduplicated trace messages",
+      "Scores the full agent run from the trace's messages, with repeated history removed",
       "Works with LLM-as-a-Judge, Jev decision models, and Python or TypeScript code evaluators",
       "Configurable across UI, Public API, and the Langfuse MCP server",
     ],

@@ -225,15 +225,19 @@ function buildTraceSpans(
 ): TraceSpanRow[] {
   const seed = hashString(p.login.toLowerCase());
   const total = Math.max(p.prs + p.issues + p.discussions, 1);
-  const repoList = p.repos.length > 0 ? p.repos : ["langfuse"];
+  const repoList = p.repos;
   const rows: TraceSpanRow[] = [];
+  const repoScope =
+    repoList.length === 0
+      ? ""
+      : ` across ${repoList.length} ${repoList.length === 1 ? "repository" : "repositories"}`;
 
   rows.push({
     id: "root",
     kind: "trace",
     kindLabel: "TRACE",
     name: "langfuse.oss.2026",
-    detail: `Root trace for @${p.login} across ${repoList.length} ${repoList.length === 1 ? "repository" : "repositories"}`,
+    detail: `Root trace for @${p.login}${repoScope}`,
     valueLabel: `${total} ${total === 1 ? "event" : "events"}`,
     depth: 0,
     startPct: 0,
@@ -601,7 +605,7 @@ async function downloadTraceCardPng(
   const statPills = [
     { label: "PRs", value: String(p.prs) },
     { label: "Issues", value: String(p.issues) },
-    { label: "Repos", value: String(Math.max(p.repos.length, 1)) },
+    { label: "Repos", value: String(p.repos.length) },
     { label: "Status", value: rankValue },
   ];
 
@@ -940,7 +944,7 @@ export function ContributorTraceCard({
             </div>
             <div className="rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1.5">
               <div className="text-[13px] font-mono font-semibold tabular-nums text-text-primary leading-tight">
-                {Math.max(participant.repos.length, 1)}
+                {participant.repos.length}
               </div>
               <div className="text-[10px] text-text-tertiary">Repos</div>
             </div>
