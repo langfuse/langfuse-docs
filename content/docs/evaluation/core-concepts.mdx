@@ -21,7 +21,7 @@ LLM applications improve through a continuous [loop of testing and monitoring](/
 
 ## Evaluation methods, rules, and scores [#evaluators-and-rules]
 
-All [evaluation methods](#evaluation-methods) produce **[scores](#scores)** — whether run automatically inside Langfuse via **[rules](#rules)**, manually in the UI, or externally from your own code:
+When traces or observations arrive from [production traffic](#evaluating-production-traffic) or [experiments](#experiments), **rules** match what to evaluate and trigger **evaluation methods**, which write **scores** back to the matched data:
 
 | Component             | Role                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
