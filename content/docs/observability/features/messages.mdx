@@ -16,9 +16,13 @@ You can see messages in the **Messages** tab (tracing and [session](/docs/observ
 
 ## Observation mapping and deduplication [#assembly]
 
-Only `generation` [observations](/docs/observability/features/observation-types) create messages. `tool` observations attach their result to the matching tool call.
+To turn raw observations into a single readable sequence, Langfuse processes a trace in three steps:
 
-Most applications resend earlier messages with every LLM call. Langfuse shows each message once: from each generation's input, it adds only the messages not shown yet, then appends the generation's output.
+1. **Select LLM and tool observations.** Only `generation` [observations](/docs/observability/features/observation-types) create messages; `tool` observations attach their outputs to the matching tool call.
+2. **Normalize provider payloads.** Each [supported format](#supported-formats) becomes a message with a `role` (`system`, `user`, `assistant`, or `tool`) and typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content). Evaluators read this shape directly (see [trace context](/docs/evaluation/evaluation-methods/code-evaluators#trace-context)).
+3. **Deduplicate repeated history.** Most applications resend earlier messages with every LLM call. From each generation's input, Langfuse keeps only messages not shown yet, then appends the generation's output.
+
+For example, when a second generation resends the earlier turn, Langfuse collapses both generations and the tool result into four messages:
 
 ```text
 Generation 1  input:   User: Refund order 123.
@@ -35,9 +39,7 @@ Messages:     User: Refund order 123.
               Assistant: Your refund is on its way.
 ```
 
-A message that repeats on purpose, such as a user writing "Thanks" twice, stays. A system prompt that stays the same shows only once, and a changed system prompt shows as a new system message.
-
-Langfuse normalizes different [provider formats](#supported-formats) into one structure where each message has a `role` (`system`, `user`, `assistant`, or `tool`) and typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, and `file`, with `data` and `custom` for unmapped content). Evaluators read this normalized structure directly; see [trace context](/docs/evaluation/evaluation-methods/code-evaluators#trace-context) for the full type definitions.
+Intentional repeats stay: if a user writes "Thanks" twice, both messages remain. An unchanged system prompt shows once, while a changed system prompt appears as a new system message.
 
 ## Multi-threaded applications [#multi-threaded]
 
