@@ -55,85 +55,70 @@ function CustomerStoryCard({
   return (
     <Link
       href={story.route}
-      className="group relative flex flex-col gap-2.5 p-4 h-full min-h-[164px] overflow-hidden no-underline"
+      aria-label={`${companyName} customer story`}
+      className="group relative flex items-center justify-center p-5 h-[160px] overflow-hidden no-underline transition-colors hover:bg-surface-1/60 focus-visible:bg-surface-1/60"
     >
       {logo && (
-        <div className="flex items-center h-6 shrink-0">
-          <div className="relative h-5 w-[104px]">
-            {logoDark ? (
-              <>
-                <Image
-                  src={logo}
-                  alt={`${companyName} logo`}
-                  fill
-                  sizes="104px"
-                  className="object-contain object-left dark:hidden"
-                  unoptimized
-                />
-                <Image
-                  src={logoDark}
-                  alt={`${companyName} logo`}
-                  fill
-                  sizes="104px"
-                  className="hidden object-contain object-left dark:block"
-                  unoptimized
-                />
-              </>
-            ) : (
+        <div
+          className={
+            quote
+              ? "relative h-7 w-[132px] transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0"
+              : "relative h-7 w-[132px]"
+          }
+        >
+          {logoDark ? (
+            <>
               <Image
                 src={logo}
                 alt={`${companyName} logo`}
                 fill
-                sizes="104px"
-                className="object-contain object-left dark:invert dark:brightness-0 dark:contrast-200"
+                sizes="132px"
+                className="object-contain object-center dark:hidden"
                 unoptimized
               />
-            )}
-          </div>
+              <Image
+                src={logoDark}
+                alt={`${companyName} logo`}
+                fill
+                sizes="132px"
+                className="hidden object-contain object-center dark:block"
+                unoptimized
+              />
+            </>
+          ) : (
+            <Image
+              src={logo}
+              alt={`${companyName} logo`}
+              fill
+              sizes="132px"
+              className="object-contain object-center dark:invert dark:brightness-0 dark:contrast-200"
+              unoptimized
+            />
+          )}
         </div>
       )}
 
       {quote && (
-        <blockquote
-          className="flex-1 min-h-0 text-[13px] leading-[145%] text-text-secondary line-clamp-3"
-          title={quote}
-        >
-          “{quote}”
-        </blockquote>
-      )}
-
-      {(story.frontMatter.quoteAuthor ||
-        story.frontMatter.quoteRole ||
-        story.frontMatter.quoteCompany) && (
-        <div className="flex gap-2 items-center mt-auto pt-1 min-w-0">
-          {story.frontMatter.quoteAuthorImage && (
-            <div className="overflow-hidden shrink-0 w-7 h-7 rounded-full border border-line-structure">
-              <Image
-                src={story.frontMatter.quoteAuthorImage}
-                alt=""
-                width={28}
-                height={28}
-                className="object-cover w-full h-full"
-                quality={100}
-              />
+        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-2 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <blockquote
+            className="text-[13px] leading-[1.45] text-text-primary line-clamp-5"
+            title={quote}
+          >
+            “{quote}”
+          </blockquote>
+          {(story.frontMatter.quoteAuthor || story.frontMatter.quoteRole) && (
+            <div className="text-[11.5px] leading-tight truncate text-text-secondary">
+              {story.frontMatter.quoteAuthor && (
+                <span className="font-medium text-text-primary">
+                  {story.frontMatter.quoteAuthor}
+                </span>
+              )}
+              {story.frontMatter.quoteAuthor && story.frontMatter.quoteRole && (
+                <span>, </span>
+              )}
+              {story.frontMatter.quoteRole}
             </div>
           )}
-          <div className="flex-1 min-w-0">
-            {story.frontMatter.quoteAuthor && (
-              <div className="text-[12px] font-medium truncate text-text-primary">
-                {story.frontMatter.quoteAuthor}
-              </div>
-            )}
-            {(story.frontMatter.quoteRole ||
-              story.frontMatter.quoteCompany) && (
-              <div className="text-[11px] truncate text-text-tertiary">
-                {story.frontMatter.quoteRole}
-                {story.frontMatter.quoteRole &&
-                  story.frontMatter.quoteCompany && <span> at </span>}
-                {story.frontMatter.quoteCompany}
-              </div>
-            )}
-          </div>
         </div>
       )}
     </Link>
@@ -161,19 +146,19 @@ export function Customers() {
     <WrappedSection>
       <SectionHeading
         id="customers"
-        title="Customers"
+        title="Customers shipping AI agents to production"
         subtitle="14 published stories and 70 public adopters."
       />
 
       <div ref={containerRef}>
-        <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-3 xl:!grid-cols-4">
+        <WrappedGrid className="!grid-cols-2 sm:!grid-cols-3 lg:!grid-cols-4">
           {customerStories.map((story, index) => {
             const row = Math.floor(index / 4);
             const col = index % 4;
             const delay = Math.min((row + col) * 0.04, 0.3);
 
             return (
-              <WrappedGridItem key={`story-${story.route || index}`}>
+              <WrappedGridItem key={`story-${story.route || index}`} hideStars>
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={
