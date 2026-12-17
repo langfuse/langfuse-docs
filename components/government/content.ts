@@ -40,13 +40,7 @@ export const customerLogos: CustomLogo[] = [
   },
 ];
 
-export type GovernmentPanel =
-  | "trace"
-  | "evals"
-  | "alert"
-  | "gateway"
-  | "boundary"
-  | "open";
+export type GovernmentPanel = "trace" | "evals" | "gateway" | "review";
 
 export type GovernmentValueProp = {
   title: string;
@@ -57,14 +51,19 @@ export type GovernmentValueProp = {
 // "Deploy high-quality AI agents, without data leaving your environment."
 export const valueProps: GovernmentValueProp[] = [
   {
-    title: "Account for every AI decision",
+    title: "Track every AI call",
     panel: "trace",
     body: [
-      "Every model call, agent step and ",
-      { text: "AI Gateway", href: "/gateway" },
-      " request is a ",
+      "Every model call and agent step is a ",
       { text: "trace", href: "/docs/observability/overview" },
-      ": who asked, what happened and why.",
+      ", tied to users and sessions. ",
+      {
+        text: "Dashboards",
+        href: "/docs/metrics/features/custom-dashboards",
+      },
+      " and ",
+      { text: "alerts", href: "/docs/observability/features/alerts" },
+      " flag problems in real time.",
     ],
   },
   {
@@ -89,21 +88,6 @@ export const valueProps: GovernmentValueProp[] = [
     ],
   },
   {
-    title: "Find and solve issues in real time",
-    panel: "alert",
-    body: [
-      { text: "Topics", href: "/docs/observability/features/topics" },
-      " group traces by the problems they share, ",
-      {
-        text: "dashboards",
-        href: "/docs/metrics/features/custom-dashboards",
-      },
-      " track them over time, and ",
-      { text: "alerts", href: "/docs/observability/features/alerts" },
-      " notify your team when a metric crosses its threshold.",
-    ],
-  },
-  {
     title: "Govern AI at the entry point",
     panel: "gateway",
     body: [
@@ -119,21 +103,19 @@ export const valueProps: GovernmentValueProp[] = [
     ],
   },
   {
-    title: "Runs inside your boundary",
-    panel: "boundary",
+    title: "Built to pass your security review",
+    panel: "review",
     body: [
-      "Every component runs in your network, ",
-      { text: "fully air-gapped", href: AIR_GAPPED_HREF },
-      ". No telemetry, no connection back.",
-    ],
-  },
-  {
-    title: "Open and inspectable",
-    panel: "open",
-    body: [
-      "An ",
+      "Every component runs ",
+      { text: "air-gapped", href: AIR_GAPPED_HREF },
+      " in your network, on ",
+      {
+        text: "FIPS validated cryptographic modules",
+        href: "/self-hosting/configuration/fips-mode",
+      },
+      ". No telemetry, and an ",
       { text: "MIT-licensed core", href: "/handbook/chapters/open-source" },
-      " your assessor can read, built on OpenTelemetry.",
+      " your assessor can read.",
     ],
   },
 ];
@@ -204,24 +186,6 @@ export const evalScores = [
   { name: "annotation queue", value: 0.62, label: "240 reviewed" },
 ];
 
-// One alert in its firing state: p95 latency of the eligibility tool.
-export const alertStats = [
-  { label: "p95 latency", value: "9.4s" },
-  { label: "Threshold", value: "> 8s" },
-];
-
-// Hourly p95 latency in seconds, oldest first. The last points cross 8s.
-export const alertSeries = [
-  4.1, 4.4, 3.9, 4.6, 4.2, 4.8, 4.5, 5.1, 4.7, 5.4, 6.2, 7.1, 8.6, 9.4,
-];
-export const alertThreshold = 8;
-
-export const alertChannels: PanelRow[] = [
-  { label: "Slack", value: "sent" },
-  { label: "PagerDuty", value: "paged" },
-  { label: "Webhook", value: "sent" },
-];
-
 export type PanelRow = { label: string; value: string; flag?: boolean };
 
 // Gateway keys: each app or team gets its own key and monthly budget.
@@ -237,30 +201,18 @@ export const gatewayKeys: PanelRow[] = [
   { label: "coding-agents", value: "$200 / month" },
 ];
 
-export const boundaryStats = [
+// What a security review checks, in the "Built to pass" panel.
+export const reviewStats = [
   { label: "Telemetry", value: "None" },
   { label: "Vendor access", value: "None" },
 ];
 
-export const boundaryRows: PanelRow[] = [
-  { label: "Langfuse Web and Worker", value: "your registry" },
-  { label: "Postgres and ClickHouse", value: "in network" },
-  { label: "Redis", value: "in network" },
-  { label: "Blob storage", value: "S3-compatible" },
-  { label: "Model endpoint", value: "optional" },
-];
-
-export const openStats = [
-  { label: "License", value: "MIT" },
-  { label: "Integrations", value: "100+" },
-];
-
-export const openRows: PanelRow[] = [
+export const reviewRows: PanelRow[] = [
+  { label: "Cryptography", value: "FIPS 140-3 modules" },
+  { label: "Images", value: "Iron Bank UBI 9" },
+  { label: "Network", value: "air-gapped" },
+  { label: "Source", value: "MIT" },
   { label: "Tracing", value: "OpenTelemetry" },
-  { label: "Models", value: "your choice" },
-  { label: "Deployment", value: "Helm, Compose" },
-  { label: "SDKs", value: "Python, JS/TS" },
-  { label: "Source", value: "GitHub" },
 ];
 
 // Customer quote. PLACEHOLDER: no government reference is cleared yet.

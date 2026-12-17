@@ -22,19 +22,13 @@ import gatewayStyles from "@/components/gateway/Gateway.module.css";
 import { CornerBox } from "@/components/ui/corner-box";
 import { cn } from "@/lib/utils";
 import {
-  alertChannels,
-  alertSeries,
-  alertStats,
-  alertThreshold,
-  boundaryRows,
-  boundaryStats,
   evalRuns,
   evalScores,
   evalStats,
   gatewayKeys,
   gatewayStats,
-  openRows,
-  openStats,
+  reviewRows,
+  reviewStats,
   traceBadges,
   traceObservations,
   type GovernmentPanel,
@@ -197,64 +191,6 @@ function PairTable({
   );
 }
 
-// Plot size in SVG units; the chart scales to the panel width.
-const CHART_W = 400;
-const CHART_H = 56;
-const CHART_MIN = 3;
-const CHART_MAX = 10;
-
-/** Hourly metric line with the alert threshold dashed across it. */
-function AlertChart() {
-  const step = CHART_W / (alertSeries.length - 1);
-  const y = (v: number) =>
-    CHART_H - ((v - CHART_MIN) / (CHART_MAX - CHART_MIN)) * CHART_H;
-  const points = alertSeries.map((v, i) => `${i * step},${y(v)}`).join(" ");
-  const last = alertSeries.length - 1;
-  return (
-    <svg
-      viewBox={`-4 -4 ${CHART_W + 8} ${CHART_H + 8}`}
-      className={styles.alertChart}
-      role="img"
-      aria-label="p95 latency rising above the 8 second threshold"
-    >
-      <line
-        x1={0}
-        x2={CHART_W}
-        y1={y(alertThreshold)}
-        y2={y(alertThreshold)}
-        className={styles.alertThreshold}
-      />
-      <polyline points={points} className={styles.alertLine} />
-      <circle
-        cx={last * step}
-        cy={y(alertSeries[last])}
-        r={4}
-        className={styles.alertDot}
-      />
-    </svg>
-  );
-}
-
-/** One alert in its firing state, as on the Alerts page. */
-function AlertPanel() {
-  return (
-    <>
-      <ScreenHeader title="Eligibility tool latency" prefix="Alerts /">
-        <Chip revoked>ALERT</Chip>
-      </ScreenHeader>
-      <div className={cn(g.appBody, styles.panelBody)}>
-        <Stats stats={alertStats} />
-        <Section title="p95 latency" note="Last 14 hours">
-          <AlertChart />
-        </Section>
-        <Section title="Notified" note="Automations">
-          <PairTable head={["Channel", "Status"]} rows={alertChannels} />
-        </Section>
-      </div>
-    </>
-  );
-}
-
 /** Gateway keys, each with its own monthly budget. */
 function GatewayPanel() {
   return (
@@ -272,32 +208,17 @@ function GatewayPanel() {
   );
 }
 
-function BoundaryPanel() {
+/** The evidence a security review asks for, on one screen. */
+function ReviewPanel() {
   return (
     <>
-      <ScreenHeader title="Deployment" prefix="Your network /">
+      <ScreenHeader title="Security review" prefix="Deployment /">
         <Chip>air-gapped</Chip>
       </ScreenHeader>
       <div className={cn(g.appBody, styles.panelBody)}>
-        <Stats stats={boundaryStats} />
-        <Section title="Components" note="Nothing runs outside">
-          <PairTable head={["Component", "Runs in"]} rows={boundaryRows} />
-        </Section>
-      </div>
-    </>
-  );
-}
-
-function OpenPanel() {
-  return (
-    <>
-      <ScreenHeader title="langfuse" prefix="Source /">
-        <Chip>MIT</Chip>
-      </ScreenHeader>
-      <div className={cn(g.appBody, styles.panelBody)}>
-        <Stats stats={openStats} />
-        <Section title="Open standards" note="No lock-in">
-          <PairTable head={["Area", "Built on"]} rows={openRows} />
+        <Stats stats={reviewStats} />
+        <Section title="Evidence" note="What assessors check">
+          <PairTable head={["Check", "Result"]} rows={reviewRows} />
         </Section>
       </div>
     </>
@@ -307,10 +228,8 @@ function OpenPanel() {
 const panels: Record<GovernmentPanel, () => React.ReactElement> = {
   trace: TracePanel,
   evals: EvalsPanel,
-  alert: AlertPanel,
   gateway: GatewayPanel,
-  boundary: BoundaryPanel,
-  open: OpenPanel,
+  review: ReviewPanel,
 };
 
 /** Vertical tabs beside an app-screen panel, like the /gateway value props. */

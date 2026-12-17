@@ -15,12 +15,10 @@ Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary 
 
 ## Deploy high-quality AI agents, without data leaving your environment
 
-- **Account for every AI decision.** Every model call, agent step and [AI Gateway](/gateway) request is a [trace](/docs/observability/overview): who asked, what happened and why.
+- **Track every AI call.** Every model call and agent step is a [trace](/docs/observability/overview), tied to users and sessions. [Dashboards](/docs/metrics/features/custom-dashboards) and [alerts](/docs/observability/features/alerts) flag problems in real time.
 - **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) as [experiments](/docs/evaluation/experiments/experiments-via-ui) on datasets before release, ship prompts behind [protected labels](/docs/prompt-management/features/prompt-version-control#protected-prompt-labels), and [score](/docs/evaluation/scores/overview) live traffic after it.
-- **Find and solve issues in real time.** [Topics](/docs/observability/features/topics) group traces by the problems they share, [dashboards](/docs/metrics/features/custom-dashboards) track them over time, and [alerts](/docs/observability/features/alerts) notify your team when a metric crosses its threshold.
 - **Govern AI at the entry point.** Route every model call from your apps and coding agents through the [AI Gateway](/docs/gateway/overview) on your infrastructure, with per-key [model access](/docs/gateway/features/models), [budgets](/docs/gateway/features/budgets) and [guardrails](/docs/gateway/features/guardrails).
-- **Runs inside your boundary.** Every component runs in your network, [fully air-gapped](/resources/engineering/air-gapped-llm-observability). No telemetry, no connection back.
-- **Open and inspectable.** An [MIT-licensed core](/handbook/chapters/open-source) your assessor can read, built on OpenTelemetry.
+- **Built to pass your security review.** Every component runs [air-gapped](/resources/engineering/air-gapped-llm-observability) in your network, on [FIPS validated cryptographic modules](/self-hosting/configuration/fips-mode). No telemetry, and an [MIT-licensed core](/handbook/chapters/open-source) your assessor can read.
 
 ## Enterprise security and compliance
 
