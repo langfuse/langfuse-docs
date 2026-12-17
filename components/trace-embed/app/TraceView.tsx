@@ -3,6 +3,8 @@
 import {
   ArrowDown,
   ArrowUp,
+  Check,
+  ChevronDown,
   Clock,
   Download,
   EllipsisVertical,
@@ -111,7 +113,7 @@ function MenuButton({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative">
+    <div>
       <IconButton
         icon={icon}
         label={label}
@@ -123,9 +125,68 @@ function MenuButton({
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
           <div
             role="menu"
-            className="bg-popover text-popover-foreground absolute top-8 right-0 z-30 w-60 rounded-md border p-1 shadow-md"
+            className="bg-popover text-popover-foreground absolute top-9 right-3 z-30 w-60 max-w-[calc(100%-1.5rem)] rounded-md border p-1 shadow-md"
           >
             {children}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+const NAV_VIEWS: { value: NavView; label: string }[] = [
+  { value: "tree", label: "Tree" },
+  { value: "timeline", label: "Timeline" },
+  { value: "graph", label: "Graph" },
+];
+
+/** Stands in for the Tree/Timeline/Graph switch when the pane is narrow. */
+function ViewSelect({
+  value,
+  onChange,
+}: {
+  value: NavView;
+  onChange: (value: NavView) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = NAV_VIEWS.find((view) => view.value === value);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label="Select trace view"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="border-border-contrast bg-background hover:bg-accent hover:text-accent-foreground focus-visible:border-foreground/40 focus-visible:ring-foreground/10 inline-flex h-7 min-w-20 items-center justify-between gap-1 rounded-md border px-2 text-xs font-bold whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:outline-hidden"
+      >
+        {current?.label}
+        <Icon icon={ChevronDown} className="text-foreground-tertiary" />
+      </button>
+      {open ? (
+        <>
+          <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+          <div
+            role="menu"
+            className="bg-popover text-popover-foreground absolute top-8 right-0 z-30 min-w-32 rounded-md border p-1 shadow-md"
+          >
+            {NAV_VIEWS.map((view) => (
+              <button
+                key={view.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={view.value === value}
+                onClick={() => {
+                  onChange(view.value);
+                  setOpen(false);
+                }}
+                className="hover:bg-accent flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs"
+              >
+                {view.label}
+                {view.value === value ? <Icon icon={Check} size="sm" /> : null}
+              </button>
+            ))}
           </div>
         </>
       ) : null}
@@ -354,9 +415,9 @@ export function TraceView({
   );
 
   const navHeader = (
-    <div className="text-popover-foreground flex h-auto w-full shrink-0 flex-col overflow-hidden rounded-none border-b bg-transparent">
-      <div className="@container/navheader">
-        <div className="grid min-h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center py-1 pr-3 pl-1">
+    <div className="text-popover-foreground flex h-auto w-full shrink-0 flex-col rounded-none border-b bg-transparent">
+      <div className="@container/navheader relative">
+        <div className="grid min-h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center py-1 pr-3 pl-1 @max-[299px]/navheader:min-h-0 @max-[299px]/navheader:gap-y-1 @max-[299px]/navheader:pt-1 @max-[299px]/navheader:pb-1.5">
           <div className="col-start-1 row-start-1 flex flex-row items-center p-0.5">
             <IconButton
               icon={PanelLeftClose}
@@ -364,8 +425,8 @@ export function TraceView({
               onClick={() => setPaneCollapsed(true)}
             />
           </div>
-          <div className="relative col-start-2 row-start-1 min-w-0">
-            <div className="relative flex items-center p-1">
+          <div className="@max-[299px]/navheader:bg-background @max-[299px]/navheader:focus-within:border-foreground/40 @max-[299px]/navheader:focus-within:ring-foreground/10 relative col-start-2 row-start-1 min-w-0 @max-[299px]/navheader:col-span-3 @max-[299px]/navheader:col-start-1 @max-[299px]/navheader:row-start-2 @max-[299px]/navheader:ml-1 @max-[299px]/navheader:rounded-md @max-[299px]/navheader:border @max-[299px]/navheader:shadow-xs @max-[299px]/navheader:focus-within:ring-3">
+            <div className="relative flex items-center p-1 @max-[299px]/navheader:p-0">
               <Icon
                 icon={Search}
                 className="absolute top-1/2 left-2 mr-2 -translate-y-1/2 opacity-50"
@@ -376,7 +437,7 @@ export function TraceView({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search"
                 aria-label="Search observations"
-                className="placeholder:text-muted-foreground flex h-7 w-full min-w-0 rounded-md border-0 bg-transparent py-3 pr-0 pl-6 text-xs outline-hidden placeholder:font-mono"
+                className="placeholder:text-muted-foreground flex h-7 w-full min-w-0 rounded-md border-0 bg-transparent py-3 pr-0 pl-6 text-xs outline-hidden placeholder:font-mono @max-[299px]/navheader:h-[1.625rem]"
               />
             </div>
           </div>
@@ -405,17 +466,16 @@ export function TraceView({
                 {debugSwitch}
               </MenuButton>
             </div>
-            <div className="ml-2">
+            <div className="ml-2 hidden @min-[380px]/navheader:block">
               <InsetTabs
                 label="Trace view"
                 value={navView}
                 onChange={setNavView}
-                options={[
-                  { value: "tree", label: "Tree" },
-                  { value: "timeline", label: "Timeline" },
-                  { value: "graph", label: "Graph" },
-                ]}
+                options={NAV_VIEWS}
               />
+            </div>
+            <div className="ml-2 @min-[380px]/navheader:hidden">
+              <ViewSelect value={navView} onChange={setNavView} />
             </div>
           </div>
         </div>
