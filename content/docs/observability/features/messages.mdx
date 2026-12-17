@@ -5,6 +5,7 @@ sidebarTitle: Messages
 ---
 
 import { MessagesDeduplicationDiagram } from "@/components/MessagesDeduplicationDiagram";
+import { MessagesOverviewDiagram } from "@/components/MessagesOverviewDiagram";
 
 # Messages
 
@@ -12,9 +13,7 @@ import { MessagesDeduplicationDiagram } from "@/components/MessagesDeduplication
 
 You can see messages in the **Messages** tab (tracing and [session](/docs/observability/features/sessions) views). Other features, like [trace evaluations](/docs/evaluation/core-concepts#rules) and [Topics](/docs/observability/features/topics), use the messages object as input.
 
-<Frame fullWidth>
-  ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
-</Frame>
+<MessagesOverviewDiagram />
 
 ## Observation mapping and deduplication [#assembly]
 
