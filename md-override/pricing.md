@@ -57,6 +57,7 @@ Optional **Teams Add-on** ($300/month):
 - Enterprise SSO (e.g. Okta)
 - SSO enforcement
 - Fine-grained RBAC
+- SCIM API
 - Support via dedicated Slack channel
 
 Trusted by: [Canva](/users/canva), Twilio, [SumUp](/users/sumup), Brevo
@@ -70,7 +71,6 @@ For large-scale teams. Enterprise-grade support and security.
 - Everything in Pro + Teams
 - 100k units / month included, additional: $8/100k units (lower with volume)
 - Audit logs
-- SCIM API
 - Custom rate limits
 - Uptime SLA
 - Support SLA
@@ -179,7 +179,7 @@ Available on any paid plan (Core, Pro, or Enterprise) starting from a minimum co
 | [Client-side data masking](/docs/observability/features/masking)                                                              | Yes                 | Yes                                                | Yes                                                | Yes                                                |
 | [Project-level RBAC](/docs/administration/rbac#project-level-roles)                                                           | --                  | --                                                 | Teams add-on                                       | Yes                                                |
 | [Data retention management](/docs/administration/data-retention)                                                              | --                  | --                                                 | Yes                                                | Yes                                                |
-| [SCIM API (automated user provisioning)](/docs/administration/scim-and-org-api)                                               | --                  | --                                                 | --                                                 | Yes                                                |
+| [SCIM API (automated user provisioning)](/docs/administration/scim-and-org-api)                                               | --                  | --                                                 | Teams add-on                                       | Yes                                                |
 | [Audit logs](/docs/administration/audit-logs)                                                                                 | --                  | --                                                 | --                                                 | Yes                                                |
 | [IAM role authentication for Amazon S3](/docs/api-and-data-platform/features/export-to-blob-storage#iam-role-auth)            | --                  | --                                                 | --                                                 | Yes                                                |
 | [IAM role authentication for Amazon Bedrock](/docs/administration/llm-connection#bedrock-iam-role)                            | --                  | --                                                 | --                                                 | Yes                                                |

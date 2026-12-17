@@ -198,6 +198,7 @@ const tiers: Record<DeploymentOption, Tier[]> = {
           "Enterprise SSO (e.g. Okta)",
           "SSO enforcement",
           "Fine-grained RBAC",
+          "SCIM API",
           "Support via Dedicated Slack / MS Teams Channel",
         ],
       },
@@ -221,7 +222,6 @@ const tiers: Record<DeploymentOption, Tier[]> = {
           100k units / month included, additional: <GraduatedPricingText />
         </>,
         "Audit Logs",
-        "SCIM API",
         "Custom rate limits",
         "Uptime SLA",
         "Support SLA",
@@ -1575,7 +1575,7 @@ const sections: Section[] = [
           cloud: {
             Hobby: false,
             Core: false,
-            Pro: false,
+            Pro: TEAMS_ADDON,
             Enterprise: true,
           },
           selfHosted: {
