@@ -330,6 +330,8 @@ async function downloadContributorCard(
   const colorSpan = token("--text-code-blue", "#438aa5");
   const colorTool = token("--text-code-orange", "#c17e2e");
   const highlightYellow = "#fbff7a";
+  const isDark = document.documentElement.classList.contains("dark");
+  const highlightInk = isDark ? surfaceBg : textPrimary;
 
   const analogFont =
     token("--font-analog", "Georgia, serif") || "Georgia, serif";
@@ -516,7 +518,7 @@ async function downloadContributorCard(
   ctx.fillStyle = highlightYellow;
   ctx.fillRect(leftX - 4, titleY - hlH * 0.92, titleMetrics.width + 8, hlH);
 
-  ctx.fillStyle = textPrimary;
+  ctx.fillStyle = highlightInk;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(badge.title, leftX, titleY);
@@ -921,7 +923,7 @@ export function ContributorTraceCard({
 
           <div className="md:col-span-5 p-4 sm:p-5 bg-surface-1/50 flex flex-col justify-between gap-3">
             <div className="rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
-              <ObservationTree nodes={treeNodes} />
+              <ObservationTree key={participant.login} nodes={treeNodes} />
             </div>
 
             {extra?.highlightPr && (
