@@ -1,13 +1,13 @@
 ---
-title: Observability for Idemcore with Langfuse
+title: Observability and Tracing for Idemcore with Langfuse
 sidebarTitle: Idemcore
 logo: /images/integrations/idemcore_icon.svg
 logoAppearance: dark
-description: Trace Idemcore chat completions in Langfuse with the OpenAI SDK integration and add the signed receipt ID to each trace.
+description: Add observability to Idemcore and trace chat completions with Langfuse using the OpenAI SDK integration, with the signed receipt ID on each trace.
 category: Integrations
 ---
 
-# Observability for Idemcore with Langfuse
+# Observability and Tracing for Idemcore with Langfuse
 
 [Idemcore](https://idemcore.net) provides open-weight models through an OpenAI-compatible API at `https://api.idemcore.net/v1`, so the [Langfuse OpenAI SDK integration](/integrations/model-providers/openai-py) traces every call.
 
@@ -25,13 +25,13 @@ pip install openai langfuse
 
 Get Langfuse API keys from your project settings in [Langfuse Cloud](/cloud) or your [self-hosted](/self-hosting) instance, and an Idemcore API key from the [Idemcore console](https://console.idemcore.net).
 
-```bash filename=".env"
-LANGFUSE_SECRET_KEY = "sk-lf-..."
-LANGFUSE_PUBLIC_KEY = "<your-project-id>"
+```bash
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
-LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 
-IDEMCORE_API_KEY = "idc_live_..."
+export IDEMCORE_API_KEY="idc_live_..."
 ```
 
 ### Trace a call and add the receipt ID
