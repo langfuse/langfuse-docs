@@ -208,9 +208,43 @@ _Example of IdP-initiated SSO authentication flow (Okta):_
 
 To enable IdP-initiated SSO, configure Okta to redirect users to:
 
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
+
 ```
 https://cloud.langfuse.com/auth/sso-initiate?provider=<PROVIDER>
 ```
+
+</Tab>
+<Tab>
+
+```
+https://us.cloud.langfuse.com/auth/sso-initiate?provider=<PROVIDER>
+```
+
+</Tab>
+<Tab>
+
+```
+https://jp.cloud.langfuse.com/auth/sso-initiate?provider=<PROVIDER>
+```
+
+</Tab>
+<Tab>
+
+```
+https://hipaa.cloud.langfuse.com/auth/sso-initiate?provider=<PROVIDER>
+```
+
+</Tab>
+<Tab>
+
+```
+https://your-domain.com/auth/sso-initiate?provider=<PROVIDER>
+```
+
+</Tab>
+</Tabs>
 
 - Replace `<PROVIDER>` with the last part of your callback URL, e.g. `example.com.okta`.
 - Use the `Redirect to app to initiate login (OIDC Compliant)` option in Okta's settings.

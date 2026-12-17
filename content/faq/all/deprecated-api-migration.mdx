@@ -111,6 +111,7 @@ There is no v2 single-observation getter; filter `get_many` / `getMany` by ID an
 ### Example
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 # Before (v1)
 curl \
   -H "Authorization: Bearer sk-lf-..." \
@@ -170,6 +171,7 @@ Request `fields=core,basic,trace_context` to include the trace-level attributes 
 ### Example
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 # Before (v1): list traces by name
 curl -G \
   -H "Authorization: Bearer sk-lf-..." \
@@ -265,6 +267,7 @@ with open("traces.csv", "w", newline="") as file:
 One page of the same query. The response is observation rows, so group by `traceId` as in the script. Repeat with `cursor` set to `meta.cursor` until `meta.cursor` is absent.
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 curl -G \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -335,6 +338,7 @@ metrics = langfuse.api.metrics.metrics(query = query)
 ```
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 curl -G \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -378,6 +382,7 @@ Despite its plural name, `fetchSessions(sessionId)` calls the deprecated single-
 ### Example
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 # Before (v1): fetch one session
 curl \
   -H "Authorization: Bearer sk-lf-..." \
@@ -429,6 +434,7 @@ The query object structure carries over; the key changes are inside the query:
 ### Example
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 # Before (v1): trace count by name
 curl -G \
   -H "Authorization: Bearer sk-lf-..." \
@@ -453,6 +459,7 @@ Python v4 and JS/TS v5 do not expose wrappers for `GET /metrics/daily`. Calls to
 `GET /metrics/daily` returned daily cost and usage timeseries broken down by model. Reproduce it with a v2 query using a daily time dimension:
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 curl -G \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -516,6 +523,7 @@ Python v4 and JS/TS v5 do not expose read wrappers for the v1 `GET /scores` or `
 ### Example
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 # Before (v2): numeric scores for a trace
 curl \
   -H "Authorization: Bearer sk-lf-..." \
@@ -627,6 +635,7 @@ This is not semantically equivalent to the deprecated endpoint: deleting the tra
 ### Example
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 # Before: fetch a dataset run with its items
 curl \
   -H "Authorization: Bearer sk-lf-..." \
@@ -786,6 +795,7 @@ Here's an example of querying the number of traces grouped by name:
   <Tab label="API">
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 curl \
 -H "Authorization: Bearer sk-lf-..." \
 -H "langfuse-project-id: <your-project-id>" \

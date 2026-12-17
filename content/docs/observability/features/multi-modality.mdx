@@ -469,6 +469,9 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
 <Tabs items={["Amazon S3 (JSON)", "S3-compatible (XML)"]}>
 <Tab>
 
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
+
 ```json
 [
   {
@@ -489,10 +492,94 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
 </Tab>
 <Tab>
 
+```json
+[
+  {
+    "AllowedHeaders": ["Range"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedOrigins": ["https://us.cloud.langfuse.com"],
+    "ExposeHeaders": [
+      "Accept-Ranges",
+      "Content-Length",
+      "Content-Range",
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+</Tab>
+<Tab>
+
+```json
+[
+  {
+    "AllowedHeaders": ["Range"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedOrigins": ["https://jp.cloud.langfuse.com"],
+    "ExposeHeaders": [
+      "Accept-Ranges",
+      "Content-Length",
+      "Content-Range",
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+</Tab>
+<Tab>
+
+```json
+[
+  {
+    "AllowedHeaders": ["Range"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedOrigins": ["https://hipaa.cloud.langfuse.com"],
+    "ExposeHeaders": [
+      "Accept-Ranges",
+      "Content-Length",
+      "Content-Range",
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+</Tab>
+<Tab>
+
+```json
+[
+  {
+    "AllowedHeaders": ["Range"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedOrigins": ["https://your-domain.com"],
+    "ExposeHeaders": [
+      "Accept-Ranges",
+      "Content-Length",
+      "Content-Range",
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+</Tab>
+</Tabs>
+
+</Tab>
+<Tab>
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
   <CORSRule>
+    <!-- 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com, or your self-hosted origin) -->
     <AllowedOrigin>https://cloud.langfuse.com</AllowedOrigin>
     <AllowedMethod>GET</AllowedMethod>
     <AllowedMethod>HEAD</AllowedMethod>
@@ -508,13 +595,6 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
 
 </Tab>
 </Tabs>
-
-Replace the example origin with your self-hosted Langfuse origin, or use the exact [Langfuse Cloud region](/security/data-regions) where your project is hosted:
-
-- US: [`https://us.cloud.langfuse.com`](https://us.cloud.langfuse.com)
-- EU: [`https://cloud.langfuse.com`](https://cloud.langfuse.com)
-- Japan: [`https://jp.cloud.langfuse.com`](https://jp.cloud.langfuse.com)
-- HIPAA: [`https://hipaa.cloud.langfuse.com`](https://hipaa.cloud.langfuse.com)
 
 Only allow the origins you use. Do not use a wildcard origin for a bucket that contains private media.
 

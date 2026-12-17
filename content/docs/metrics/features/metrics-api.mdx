@@ -110,6 +110,7 @@ When ordering by an aggregated metric, use the returned metric field name in the
 ### Example: Most expensive models used in observations
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 curl \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -132,6 +133,7 @@ curl \
 The 10 users with the highest LLM cost in production. `userId` is a [high cardinality dimension](#high-cardinality-dimensions), so the query sets `config.row_limit` and orders by `sum_totalCost` descending.
 
 ```bash
+# 🇪🇺 EU region (other regions: 🇺🇸 US https://us.cloud.langfuse.com, 🇯🇵 Japan https://jp.cloud.langfuse.com, ⚕️ HIPAA https://hipaa.cloud.langfuse.com)
 curl \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \

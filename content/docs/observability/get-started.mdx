@@ -345,6 +345,7 @@ or plain `curl`:
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
 export LANGFUSE_HOST="https://cloud.langfuse.com" # EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
 TRACE_ID=$(openssl rand -hex 16)
 SPAN_ID=$(openssl rand -hex 8)
@@ -376,8 +377,7 @@ curl -X POST "$LANGFUSE_HOST/api/public/otel/v1/traces" \
 JSON
 ```
 
-Point `LANGFUSE_HOST` at your [data region](/security/data-regions) or
-self-hosted deployment. See the [OpenTelemetry property
+See the [OpenTelemetry property
 mapping](/integrations/native/opentelemetry#property-mapping) to add model,
 usage, user, session, and other Langfuse attributes.
 

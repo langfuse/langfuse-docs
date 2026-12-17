@@ -451,12 +451,15 @@ from langfuse import Langfuse
 project_a_client = Langfuse(
     public_key="<project-a-id>",
     secret_key="sk-lf-project-a-...",
+    # 🇪🇺 EU region
     base_url="https://cloud.langfuse.com"
+    # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 )
 
 project_b_client = Langfuse(
     public_key="<project-b-id>",
     secret_key="sk-lf-project-b-...",
+    # 🇪🇺 EU region
     base_url="https://cloud.langfuse.com"
 )
 ```
