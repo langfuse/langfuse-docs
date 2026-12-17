@@ -34,8 +34,13 @@ Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/
 
 Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root). Include only the providers you connect in the next step:
 
-```json filename="~/.config/opencode/opencode.json"
+```jsonc filename="~/.config/opencode/opencode.json"
 {
+  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
+  // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+  // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+  // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+  // Self-hosted: the gateway URL of your deployment
   "$schema": "https://opencode.ai/config.json",
   "providers": {
     "anthropic": {
@@ -51,8 +56,6 @@ Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.js
   }
 }
 ```
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 Keep `/v1` in the Anthropic `baseURL`, because OpenCode appends only `/messages`.
 

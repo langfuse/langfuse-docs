@@ -49,8 +49,13 @@ npm install -g @earendil-works/pi-coding-agent
 
 Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/models.json`). `$VAR` interpolation works in `apiKey` and in headers.
 
-```json
+```jsonc
 {
+  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
+  // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+  // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+  // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+  // Self-hosted: the gateway URL of your deployment
   "providers": {
     "langfuse-anthropic": {
       "baseUrl": "https://gateway.cloud.langfuse.com/anthropic",
@@ -92,8 +97,6 @@ Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/mod
   }
 }
 ```
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 ```sh
 pi --provider langfuse-anthropic --model <anthropic-model-id>
