@@ -103,7 +103,7 @@ export const valueProps: GovernmentValueProp[] = [
     ],
   },
   {
-    title: "Built to pass your security review",
+    title: "Built for highest security requirements",
     panel: "review",
     body: [
       "Every component runs ",
@@ -201,7 +201,7 @@ export const gatewayKeys: PanelRow[] = [
   { label: "coding-agents", value: "$200 / month" },
 ];
 
-// What a security review checks, in the "Built to pass" panel.
+// What a security review checks, in the "Built for highest security requirements" panel.
 export const reviewStats = [
   { label: "Telemetry", value: "None" },
   { label: "Vendor access", value: "None" },
