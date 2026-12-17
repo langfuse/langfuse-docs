@@ -95,14 +95,14 @@ const almanacStats = [
   {
     value: "8,761",
     label: "Merged PRs",
-    sub: "9,908 commits, 133 launches",
+    sub: "9,908 commits, 2.2x vs 2025",
     href: "#shipping-velocity",
   },
   {
-    value: "114K/day",
-    label: "Agent doc reads",
-    sub: "23,800 skill downloads",
-    href: "#agents-and-humans",
+    value: "133",
+    label: "Major launches",
+    sub: "1 every 2.6 days, +17% vs 2025",
+    href: "#year-in-ships",
   },
   {
     value: "367",
