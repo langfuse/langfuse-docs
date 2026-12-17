@@ -52,36 +52,34 @@ function CustomerStoryCard({
   const logo = story.frontMatter.customerLogo;
   const logoDark = story.frontMatter.customerLogoDark;
 
+  const logoWrapperClass = quote
+    ? "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 origin-top-left transition-all duration-200 ease-out group-hover:left-4 group-hover:top-4 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:scale-[0.76] group-focus-visible:left-4 group-focus-visible:top-4 group-focus-visible:translate-x-0 group-focus-visible:translate-y-0 group-focus-visible:scale-[0.76]"
+    : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2";
+
   return (
     <Link
       href={story.route}
       aria-label={`${companyName} customer story`}
-      className="group relative flex items-center justify-center p-5 h-[160px] overflow-hidden no-underline transition-colors hover:bg-surface-1/60 focus-visible:bg-surface-1/60"
+      className="group relative block h-[188px] overflow-hidden no-underline transition-colors hover:bg-surface-1/60 focus-visible:bg-surface-1/60"
     >
       {logo && (
-        <div
-          className={
-            quote
-              ? "relative h-7 w-[132px] transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0"
-              : "relative h-7 w-[132px]"
-          }
-        >
+        <div className={logoWrapperClass}>
           {logoDark ? (
             <>
               <Image
                 src={logo}
                 alt={`${companyName} logo`}
-                fill
-                sizes="132px"
-                className="object-contain object-center dark:hidden"
+                width={136}
+                height={28}
+                className="h-7 w-auto max-w-[136px] object-contain object-left dark:hidden"
                 unoptimized
               />
               <Image
                 src={logoDark}
                 alt={`${companyName} logo`}
-                fill
-                sizes="132px"
-                className="hidden object-contain object-center dark:block"
+                width={136}
+                height={28}
+                className="hidden h-7 w-auto max-w-[136px] object-contain object-left dark:block"
                 unoptimized
               />
             </>
@@ -89,9 +87,9 @@ function CustomerStoryCard({
             <Image
               src={logo}
               alt={`${companyName} logo`}
-              fill
-              sizes="132px"
-              className="object-contain object-center dark:invert dark:brightness-0 dark:contrast-200"
+              width={136}
+              height={28}
+              className="h-7 w-auto max-w-[136px] object-contain object-left dark:invert dark:brightness-0 dark:contrast-200"
               unoptimized
             />
           )}
@@ -99,15 +97,15 @@ function CustomerStoryCard({
       )}
 
       {quote && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-2 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+        <div className="pointer-events-none absolute inset-x-4 top-[48px] bottom-4 flex flex-col justify-between gap-2 opacity-0 translate-y-1.5 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
           <blockquote
-            className="text-[13px] leading-[1.45] text-text-primary line-clamp-5"
+            className="text-[12px] leading-[1.42] text-text-primary line-clamp-5"
             title={quote}
           >
             “{quote}”
           </blockquote>
           {(story.frontMatter.quoteAuthor || story.frontMatter.quoteRole) && (
-            <div className="text-[11.5px] leading-tight truncate text-text-secondary">
+            <div className="text-[11px] leading-tight truncate text-text-secondary">
               {story.frontMatter.quoteAuthor && (
                 <span className="font-medium text-text-primary">
                   {story.frontMatter.quoteAuthor}
