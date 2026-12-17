@@ -17,7 +17,6 @@ interface SkillMetric {
   value: string;
   label: string;
   delta: string;
-  previous: string;
   icon: LucideIcon;
 }
 
@@ -26,29 +25,24 @@ const skillMetrics: SkillMetric[] = [
     value: "23,800",
     label: "Official langfuse/skills downloads on skills.sh",
     delta: "New in 2026",
-    previous: "2025: 0 (23,147 on the core langfuse skill)",
     icon: Sparkles,
   },
   {
     value: "114K/day",
     label: "AI agent markdown docs fetches in November",
     delta: "New in 2026",
-    previous:
-      "2025: 0 (9.06M total since Aug, ~80/min in Nov, 6.6x growth Aug to Nov)",
     icon: Bot,
   },
   {
     value: "2,360",
     label: "Langfuse Docs MCP calls on our peak day (Oct 22)",
     delta: "New in 2026",
-    previous: "2025: 0 (259,086 total Docs MCP tool calls in 2026)",
     icon: Terminal,
   },
   {
     value: "30K+",
     label: "Coding-agent onboarding prompts copied",
     delta: "New in 2026",
-    previous: "2025: 0 (33,071 copies tracked since April 2026)",
     icon: FileText,
   },
 ];

@@ -27,7 +27,6 @@ interface VelocityMetric {
   value: string;
   label: string;
   delta: string;
-  previous: string;
   icon: LucideIcon;
   className?: string;
 }
@@ -37,21 +36,18 @@ const velocityMetrics: VelocityMetric[] = [
     value: "8,711",
     label: "Merged PRs across 7 core repos — over 1 every hour",
     delta: "2.2x vs 2025",
-    previous: "2025 full year: 3,981 (25/day vs 11/day in 2025)",
     icon: GitPullRequest,
   },
   {
     value: "9,779",
     label: "Total commits across 7 core repos — 28 every day",
     delta: "1.6x vs 2025",
-    previous: "2025 full year: 6,131 (6,348 in langfuse/langfuse, 2.3x)",
     icon: GitCommitHorizontal,
   },
   {
     value: "133",
     label: "Shipped changelog launches — 1 every 2.6 days",
     delta: "+17% vs 2025",
-    previous: "2025 full year: 114 (239 server releases vs 236)",
     icon: Rocket,
     className: "sm:col-span-2 lg:col-span-1",
   },

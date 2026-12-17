@@ -12,8 +12,6 @@ interface MetricCardProps {
   value: string;
   label: string;
   delta: string;
-  previous: string;
-  detail?: string;
   icon?: LucideIcon;
 }
 
@@ -48,15 +46,12 @@ const adoptionMetrics: MetricCardProps[] = [
     label:
       "SDK downloads across Python and JS/TS — 13.9 downloads every second all year",
     delta: "6.0x vs 2025",
-    previous: "2025 full year: 69.1M (2.2/sec; 53.4M PyPI, 15.6M npm)",
-    detail: "Peaked at 23.3/sec in November (60.3M)",
     icon: Download,
   },
   {
     value: "38,586",
     label: "GitHub stars on langfuse/langfuse — 55 new stars every day",
     delta: "+97% vs 2025",
-    previous: "End of 2025: 19,603 (+18,983 stars added in 2026)",
     icon: Star,
   },
 ];

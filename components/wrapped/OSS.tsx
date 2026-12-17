@@ -80,7 +80,6 @@ interface MetricCardProps {
   value: string;
   label: string;
   delta: string;
-  previous: string;
   icon?: LucideIcon;
 }
 
@@ -229,28 +228,24 @@ const ossMetrics: MetricCardProps[] = [
     value: "359",
     label: "PRs merged by external community contributors",
     delta: "+53% vs 2025",
-    previous: "2025 full year: 235 community PRs (1.5x growth across repos)",
     icon: GitMerge,
   },
   {
     value: Intl.NumberFormat("en-US").format(externalCount),
     label: "External open-source PR contributors",
     delta: "+34% vs 2025",
-    previous: `2025 full year: 171 (${contributors.length} total builders incl. team)`,
     icon: Users,
   },
   {
     value: Intl.NumberFormat("en-US").format(totalParticipantsCount),
     label: "Unique GitHub community participants",
     delta: "PRs, issues, discussions",
-    previous: "1,244 issues (vs 1,368 in 2025) and 901 discussions",
     icon: MessageSquare,
   },
   {
     value: "8,711",
     label: "Total merged PRs across 7 core repos",
     delta: "2.2x vs 2025",
-    previous: "2025 full year: 3,981 (6,150 in langfuse/langfuse)",
     icon: GitPullRequest,
   },
 ];
@@ -271,9 +266,10 @@ export function OSS() {
   );
 
   const normalizedQuery = handleInput.trim().replace(/^@/, "").toLowerCase();
-  const matchedParticipant = normalizedQuery
-    ? (participants[normalizedQuery] ?? null)
-    : null;
+  const matchedParticipant =
+    normalizedQuery && Object.hasOwn(participants, normalizedQuery)
+      ? participants[normalizedQuery]
+      : null;
 
   const badge = matchedParticipant
     ? getContributorTitle(matchedParticipant)

@@ -662,7 +662,7 @@ export function Launches() {
     .changelogPages.filter(
       (page) =>
         page.frontMatter?.date &&
-        new Date(page.frontMatter.date as string).getFullYear() === 2026,
+        new Date(page.frontMatter.date as string).getUTCFullYear() === 2026,
     )
     .sort(
       (a, b) =>
@@ -673,8 +673,8 @@ export function Launches() {
   const launchesByMonth = allPages.reduce(
     (acc, page) => {
       const date = new Date(page.frontMatter?.date as string);
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const key = `${date.getFullYear()}-${month}`;
+      const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const key = `${date.getUTCFullYear()}-${month}`;
 
       if (!acc[key]) {
         acc[key] = [];
