@@ -117,12 +117,6 @@ export function Hero() {
     <WrappedSection id="overview" className="pt-8 sm:pt-12 md:pt-14 pb-6">
       <div className="flex flex-col">
         <CornerBox className="overflow-hidden">
-          <div className="border-b border-line-structure px-5 py-3 sm:px-8 flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-tertiary">
-            <span>Langfuse Annual Review</span>
-            <span>Edition 02 (2026)</span>
-            <span>Open Source Agent Evals &amp; Observability</span>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-line-structure">
             <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
               <div>

@@ -28,7 +28,7 @@ export function SkillAdoption() {
     <WrappedSection>
       <SectionHeading
         id="agents-and-humans"
-        title="For agents and their humans"
+        title="Langfuse for agents and their humans"
         subtitle="Agents installed skills, fetched docs, and called the MCP server alongside their humans."
       >
         <div className="flex items-center gap-2">
