@@ -271,7 +271,7 @@ Treat topics as starting points for investigation. Similar traces can have diffe
 A custom facet asks your own question about each trace. Write one when a built-in facet almost fits your domain, or to track something the built-in facets leave out, such as why the agent handed a conversation to a human.
 
 <Video
-  src="https://static.langfuse.com/changelog-videos/2026-12-17-topics-custom-facets.mp4"
+  src="https://static.langfuse.com/changelog-videos/2026-12-17-topics-custom-facets.mp4?v=2"
   aspectRatio={16 / 9}
   gifStyle
   title="Create a custom facet in Topics"
@@ -347,11 +347,9 @@ You can also add the facet later in **Edit map**, **New live map**, or **New sna
 
 </Steps>
 
-Each custom facet result counts as one [billable unit](#models-and-costs), like a built-in one.
-
 ## Models and costs [#models-and-costs]
 
-Langfuse Cloud counts one [billable unit](/docs/administration/billable-units) for each new facet result the model returns and Langfuse stores. In the flight example, the two new results add **two units**, even though only Intent receives a topic assignment. The Issues result counts when the model finds no issue (`not_applicable`) or too little evidence to decide (`insufficient_input`).
+Langfuse Cloud counts one [billable unit](/docs/administration/billable-units) for each new facet result the model returns and Langfuse stores, for built-in and custom facets alike. In the flight example, the two new results add **two units**, even though only Intent receives a topic assignment. The Issues result counts when the model finds no issue (`not_applicable`) or too little evidence to decide (`insufficient_input`).
 
 Skipping analysis because the transcript is empty or too large adds zero units. Reusing stored results in another map or snapshot and regrouping them into topics also add zero units.
 
