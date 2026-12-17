@@ -296,7 +296,7 @@ export function OSS() {
       <SectionHeading
         id="community-contributions"
         title="Community contributions"
-        subtitle="359 pull requests from people outside the team. A few people also posted about Langfuse online."
+        subtitle="We also saw an uptick in community PRs, many of them written 100% by AI. A few people also posted about Langfuse online."
       />
 
       <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-4">

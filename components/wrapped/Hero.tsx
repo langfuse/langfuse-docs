@@ -101,8 +101,8 @@ export function Hero() {
       >
         2026
       </Heading>
-      <Text className="mx-auto mt-4 max-w-[36ch] text-text-secondary">
-        Coding agents joined the engineering team full force.
+      <Text className="mx-auto mt-4 max-w-[46ch] text-text-secondary">
+        2026 was the year coding agents joined the engineering team full force.
       </Text>
 
       <div className="mx-auto mt-10 max-w-[560px] border border-line-structure bg-surface-beige-accent px-2 py-3 text-left">
