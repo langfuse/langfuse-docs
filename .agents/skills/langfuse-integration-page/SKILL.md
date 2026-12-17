@@ -163,8 +163,6 @@ After running the example, open [Langfuse Cloud](https://langfuse.com/cloud) to 
 <!-- STEPS_END -->
 ```
 
-The trace screenshot and public example trace link are optional. When no live trace is available (for example, when maintaining and running examples against the partner's service isn't practical), omit the screenshot, TODO comment, and example trace link so the step ends with the text paragraph — unless the user explicitly asks for TODO placeholders, in which case pass them in `trace_image_path` / `example_trace_url` (or keep them in the template).
-
 **Last cell — markdown. LearnMore.**
 
 ```markdown
@@ -229,7 +227,7 @@ End your turn with a short summary listing:
 - The notebook path
 - The routes entry you added
 - The logo status (fetched to path / TODO)
-- Placeholders the user still needs to fill (optional trace screenshot URL or example trace link if included, or anything you marked `TODO: confirm`)
+- Placeholders the user still needs to fill (trace screenshot URL, example trace link, anything you marked `TODO: confirm`)
 - The command the user should run when ready: `bash scripts/update_cookbook_docs.sh` (run from the repo root)
 - A reminder to check that the partner's `-U` install line makes sense and to run the notebook end-to-end once before publishing
 

@@ -31,8 +31,8 @@ Spec schema (JSON):
     {"markdown": "### Step 3: ...", "code": "..."},
     {"markdown": "### Step 4: ...", "code": "..."}
   ],
-  "trace_image_path": "https://langfuse.com/images/cookbook/integration-<slug>/trace.png",  # optional; omit if no screenshot is available
-  "example_trace_url": "TODO: paste a public trace URL",  # optional; omit if no example trace URL is available
+  "trace_image_path": "https://langfuse.com/images/cookbook/integration-<slug>/trace.png",
+  "example_trace_url": "TODO: paste a public trace URL",  # or a real URL
   "learn_more_variant": "python"         # "python" (default) or "js"
 }
 
@@ -134,20 +134,22 @@ def _client_init_cells() -> list[dict[str, Any]]:
 
 def _view_traces_cell(spec: dict[str, Any], step_n: int) -> dict[str, Any]:
     title_meta = spec["title_metadata"]
-    img = spec.get("trace_image_path")
-    url = spec.get("example_trace_url")
+    img = spec.get("trace_image_path") or "https://langfuse.com/images/cookbook/integration-SLUG/trace.png"
+    url = spec.get("example_trace_url") or "TODO: paste a public example trace URL from your Langfuse Cloud project"
     partner_short = title_meta.get("sidebarTitle") or title_meta.get("sidebar_title") or "Partner"
-    parts = [
-        f"## Step {step_n}: View Traces in Langfuse",
+    text = (
+        f"## Step {step_n}: View Traces in Langfuse\n"
+        "\n"
         "After running the example, open [Langfuse Cloud](https://langfuse.com/cloud) "
-        "to see the full trace including prompts, completions, tool calls, token usage, and latency.",
-    ]
-    if img:
-        parts.append(f"![Example {partner_short} trace in Langfuse]({img})")
-    if url:
-        parts.append(f"[Example trace in Langfuse]({url})")
-    parts.append("<!-- STEPS_END -->")
-    return _md_cell("\n\n".join(parts))
+        "to see the full trace including prompts, completions, tool calls, token usage, and latency.\n"
+        "\n"
+        f"![Example {partner_short} trace in Langfuse]({img})\n"
+        "\n"
+        f"[Example trace in Langfuse]({url})\n"
+        "\n"
+        "<!-- STEPS_END -->"
+    )
+    return _md_cell(text)
 
 
 def _learn_more_cell(variant: str) -> dict[str, Any]:

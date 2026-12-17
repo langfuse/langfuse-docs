@@ -94,8 +94,6 @@ After running the example, open [Langfuse Cloud](https://langfuse.com/cloud) to 
 <!-- STEPS_END -->
 ```
 
-The trace screenshot and public example trace link are optional — omit both lines when no live trace is available.
-
 **Cell N — markdown (learn more component)**
 
 ```
