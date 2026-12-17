@@ -41,12 +41,8 @@ Copilot CLI reads its BYOK provider from environment variables. See GitHub's [BY
 <Tab>
 
 ```sh
-# 🇪🇺 EU region
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export COPILOT_PROVIDER_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com/anthropic
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com/anthropic
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com/anthropic
-# Self-hosted: <your-gateway-url>/anthropic
 export COPILOT_PROVIDER_TYPE="anthropic"
 export COPILOT_PROVIDER_API_KEY="<your-gateway-key>"
 export COPILOT_MODEL="<model-id>"   # an Anthropic model ID from /models
@@ -57,12 +53,8 @@ copilot
 <Tab>
 
 ```sh
-# 🇪🇺 EU region
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export COPILOT_PROVIDER_BASE_URL="https://gateway.cloud.langfuse.com/openai/v1"
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com/openai/v1
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com/openai/v1
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com/openai/v1
-# Self-hosted: <your-gateway-url>/openai/v1
 export COPILOT_PROVIDER_TYPE="openai"
 export COPILOT_PROVIDER_WIRE_API="responses"
 export COPILOT_PROVIDER_API_KEY="<your-gateway-key>"

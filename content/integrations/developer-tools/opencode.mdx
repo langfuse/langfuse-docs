@@ -76,73 +76,16 @@ Restart OpenCode after changing the config. Plugin version 0.5.0 and newer does 
 
 Create a credentials file at `~/.config/opencode/opencode-langfuse.json`:
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
-<Tab>
-
-```json
+```jsonc
 {
   "publicKey": "<your-project-id>",
   "secretKey": "sk-lf-...",
+  // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
   "baseUrl": "https://cloud.langfuse.com",
   "environment": "development",
   "userId": "your-user-id"
 }
 ```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "publicKey": "<your-project-id>",
-  "secretKey": "sk-lf-...",
-  "baseUrl": "https://us.cloud.langfuse.com",
-  "environment": "development",
-  "userId": "your-user-id"
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "publicKey": "<your-project-id>",
-  "secretKey": "sk-lf-...",
-  "baseUrl": "https://jp.cloud.langfuse.com",
-  "environment": "development",
-  "userId": "your-user-id"
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "publicKey": "<your-project-id>",
-  "secretKey": "sk-lf-...",
-  "baseUrl": "https://hipaa.cloud.langfuse.com",
-  "environment": "development",
-  "userId": "your-user-id"
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "publicKey": "<your-project-id>",
-  "secretKey": "sk-lf-...",
-  "baseUrl": "https://your-domain.com",
-  "environment": "development",
-  "userId": "your-user-id"
-}
-```
-
-</Tab>
-</Tabs>
 
 Only `publicKey` and `secretKey` are required. If `baseUrl` is omitted, the plugin uses `https://cloud.langfuse.com` (EU region); if `environment` is omitted, it uses `development`.
 
@@ -151,9 +94,8 @@ Alternatively, set your credentials with environment variables:
 ```bash
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
-# 🇪🇺 EU region
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 export LANGFUSE_BASEURL="https://cloud.langfuse.com"
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 export LANGFUSE_ENVIRONMENT="development"
 export LANGFUSE_USER_ID="your-user-id"
 ```

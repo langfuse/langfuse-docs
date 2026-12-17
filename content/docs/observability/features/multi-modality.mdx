@@ -469,14 +469,12 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
 <Tabs items={["Amazon S3 (JSON)", "S3-compatible (XML)"]}>
 <Tab>
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
-<Tab>
-
-```json
+```jsonc
 [
   {
     "AllowedHeaders": ["Range"],
     "AllowedMethods": ["GET", "HEAD"],
+    // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted origin
     "AllowedOrigins": ["https://cloud.langfuse.com"],
     "ExposeHeaders": [
       "Accept-Ranges",
@@ -488,89 +486,6 @@ Allow `GET` and `HEAD` requests from your Langfuse origin, including the `Range`
   }
 ]
 ```
-
-</Tab>
-<Tab>
-
-```json
-[
-  {
-    "AllowedHeaders": ["Range"],
-    "AllowedMethods": ["GET", "HEAD"],
-    "AllowedOrigins": ["https://us.cloud.langfuse.com"],
-    "ExposeHeaders": [
-      "Accept-Ranges",
-      "Content-Length",
-      "Content-Range",
-      "ETag"
-    ],
-    "MaxAgeSeconds": 3600
-  }
-]
-```
-
-</Tab>
-<Tab>
-
-```json
-[
-  {
-    "AllowedHeaders": ["Range"],
-    "AllowedMethods": ["GET", "HEAD"],
-    "AllowedOrigins": ["https://jp.cloud.langfuse.com"],
-    "ExposeHeaders": [
-      "Accept-Ranges",
-      "Content-Length",
-      "Content-Range",
-      "ETag"
-    ],
-    "MaxAgeSeconds": 3600
-  }
-]
-```
-
-</Tab>
-<Tab>
-
-```json
-[
-  {
-    "AllowedHeaders": ["Range"],
-    "AllowedMethods": ["GET", "HEAD"],
-    "AllowedOrigins": ["https://hipaa.cloud.langfuse.com"],
-    "ExposeHeaders": [
-      "Accept-Ranges",
-      "Content-Length",
-      "Content-Range",
-      "ETag"
-    ],
-    "MaxAgeSeconds": 3600
-  }
-]
-```
-
-</Tab>
-<Tab>
-
-```json
-[
-  {
-    "AllowedHeaders": ["Range"],
-    "AllowedMethods": ["GET", "HEAD"],
-    "AllowedOrigins": ["https://your-domain.com"],
-    "ExposeHeaders": [
-      "Accept-Ranges",
-      "Content-Length",
-      "Content-Range",
-      "ETag"
-    ],
-    "MaxAgeSeconds": 3600
-  }
-]
-```
-
-</Tab>
-</Tabs>
 
 </Tab>
 <Tab>

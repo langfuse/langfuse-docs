@@ -109,74 +109,21 @@ Tracing stays off until `TRACE_TO_LANGFUSE` is `"true"`, so you opt in explicitl
 export TRACE_TO_LANGFUSE="true"
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 ```
 
 Alternatively, create a JSON config file at `~/.codex/langfuse.json` (global) or `<project>/.codex/langfuse.json` (per-project):
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
-<Tab>
-
-```json
+```jsonc
 {
   "enabled": true,
   "public_key": "<your-project-id>",
   "secret_key": "sk-lf-...",
+  // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
   "base_url": "https://cloud.langfuse.com"
 }
 ```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "enabled": true,
-  "public_key": "<your-project-id>",
-  "secret_key": "sk-lf-...",
-  "base_url": "https://us.cloud.langfuse.com"
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "enabled": true,
-  "public_key": "<your-project-id>",
-  "secret_key": "sk-lf-...",
-  "base_url": "https://jp.cloud.langfuse.com"
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "enabled": true,
-  "public_key": "<your-project-id>",
-  "secret_key": "sk-lf-...",
-  "base_url": "https://hipaa.cloud.langfuse.com"
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "enabled": true,
-  "public_key": "<your-project-id>",
-  "secret_key": "sk-lf-...",
-  "base_url": "https://your-domain.com"
-}
-```
-
-</Tab>
-</Tabs>
 
 Configuration is resolved as defaults, then the global config file, then the project config file, then environment variables, with environment variables taking precedence. `LANGFUSE_CODEX_*` variables override the matching standard `LANGFUSE_*` variables, so you can scope credentials to Codex.
 

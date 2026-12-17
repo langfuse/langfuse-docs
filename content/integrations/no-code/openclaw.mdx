@@ -53,10 +53,7 @@ openclaw plugins install clawhub:openclaw-x-langfuse-plugin
 
 Enable the plugin in `openclaw.json` and provide your Langfuse credentials:
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
-<Tab>
-
-```json
+```jsonc
 {
   "plugins": {
     "allow": ["langfuse-bridge", "...any-other-plugins-you-have..."],
@@ -66,6 +63,7 @@ Enable the plugin in `openclaw.json` and provide your Langfuse credentials:
         "config": {
           "publicKey": "<your-project-id>",
           "secretKey": "sk-lf-...",
+          // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
           "baseUrl": "https://cloud.langfuse.com"
         }
       }
@@ -73,93 +71,6 @@ Enable the plugin in `openclaw.json` and provide your Langfuse credentials:
   }
 }
 ```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "plugins": {
-    "allow": ["langfuse-bridge", "...any-other-plugins-you-have..."],
-    "entries": {
-      "langfuse-bridge": {
-        "enabled": true,
-        "config": {
-          "publicKey": "<your-project-id>",
-          "secretKey": "sk-lf-...",
-          "baseUrl": "https://us.cloud.langfuse.com"
-        }
-      }
-    }
-  }
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "plugins": {
-    "allow": ["langfuse-bridge", "...any-other-plugins-you-have..."],
-    "entries": {
-      "langfuse-bridge": {
-        "enabled": true,
-        "config": {
-          "publicKey": "<your-project-id>",
-          "secretKey": "sk-lf-...",
-          "baseUrl": "https://jp.cloud.langfuse.com"
-        }
-      }
-    }
-  }
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "plugins": {
-    "allow": ["langfuse-bridge", "...any-other-plugins-you-have..."],
-    "entries": {
-      "langfuse-bridge": {
-        "enabled": true,
-        "config": {
-          "publicKey": "<your-project-id>",
-          "secretKey": "sk-lf-...",
-          "baseUrl": "https://hipaa.cloud.langfuse.com"
-        }
-      }
-    }
-  }
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "plugins": {
-    "allow": ["langfuse-bridge", "...any-other-plugins-you-have..."],
-    "entries": {
-      "langfuse-bridge": {
-        "enabled": true,
-        "config": {
-          "publicKey": "<your-project-id>",
-          "secretKey": "sk-lf-...",
-          "baseUrl": "http://localhost:3000"
-        }
-      }
-    }
-  }
-}
-```
-
-</Tab>
-</Tabs>
 
 You can also supply the credentials through the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` environment variables instead of putting them in `openclaw.json`. If the keys are missing, the plugin logs a warning and keeps running — it never blocks the gateway.
 

@@ -33,9 +33,8 @@ Check your deployed version and required workflow before replacing an existing s
 
    ```bash
    ENABLE_TELEMETRY=1
-   # 🇪🇺 EU region
+   # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://cloud.langfuse.com/api/public/otel/v1/traces
-   # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com/api/public/otel/v1/traces, 🇯🇵 Japan: https://jp.cloud.langfuse.com/api/public/otel/v1/traces, ⚕️ HIPAA: https://hipaa.cloud.langfuse.com/api/public/otel/v1/traces, or <your-self-hosted-url>/api/public/otel/v1/traces
    OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
    ```
 

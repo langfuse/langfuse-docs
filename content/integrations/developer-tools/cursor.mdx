@@ -76,8 +76,8 @@ Cloud Agents, and Cursor started from a terminal, can take the same values from 
 ```bash
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # EU. Other hosts are in the table above.
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 ```
 
 Configuration is resolved as defaults, then `~/.cursor/langfuse.json`, then `<project>/.cursor/langfuse.json`, then environment variables. `LANGFUSE_CURSOR_*` overrides the matching `LANGFUSE_*` variable. A project `baseUrl` is used only when that file also supplies both keys and the environment does not override either key.

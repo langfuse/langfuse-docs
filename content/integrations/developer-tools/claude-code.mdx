@@ -921,78 +921,17 @@ This registers the hook globally so it runs for all Claude Code sessions.
 
 Add your Langfuse credentials to Claude Code's per-project settings file at `.claude/settings.json` in the project root. Make sure this file is listed in your project's `.gitignore` so your secret keys aren't committed. Add an `env` block:
 
-<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]} storageKey="cloud-region">
-<Tab>
-
-```json
+```jsonc
 {
   "env": {
     "TRACE_TO_LANGFUSE": "true",
     "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
     "LANGFUSE_SECRET_KEY": "sk-lf-...",
+    // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
     "LANGFUSE_BASE_URL": "https://cloud.langfuse.com"
   }
 }
 ```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "env": {
-    "TRACE_TO_LANGFUSE": "true",
-    "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
-    "LANGFUSE_SECRET_KEY": "sk-lf-...",
-    "LANGFUSE_BASE_URL": "https://us.cloud.langfuse.com"
-  }
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "env": {
-    "TRACE_TO_LANGFUSE": "true",
-    "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
-    "LANGFUSE_SECRET_KEY": "sk-lf-...",
-    "LANGFUSE_BASE_URL": "https://jp.cloud.langfuse.com"
-  }
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "env": {
-    "TRACE_TO_LANGFUSE": "true",
-    "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
-    "LANGFUSE_SECRET_KEY": "sk-lf-...",
-    "LANGFUSE_BASE_URL": "https://hipaa.cloud.langfuse.com"
-  }
-}
-```
-
-</Tab>
-<Tab>
-
-```json
-{
-  "env": {
-    "TRACE_TO_LANGFUSE": "true",
-    "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
-    "LANGFUSE_SECRET_KEY": "sk-lf-...",
-    "LANGFUSE_BASE_URL": "https://your-domain.com"
-  }
-}
-```
-
-</Tab>
-</Tabs>
 
 <Callout type="info">
 Tracing is opt-in per project. The hook runs globally but immediately exits if `TRACE_TO_LANGFUSE` is not set to `"true"` for that project.
