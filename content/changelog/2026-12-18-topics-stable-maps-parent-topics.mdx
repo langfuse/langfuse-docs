@@ -11,11 +11,11 @@ import { Book, Code } from "lucide-react";
 
 <ChangelogHeader />
 
-Large [Topics](/docs/observability/features/topics) maps now keep their topics from one daily refresh to the next and group them under parent topics.
+A [Topics](/docs/observability/features/topics) map with hundreds of topics is now easier to read and to compare from day to day. Maps keep their topics from one daily refresh to the next, merge the ones that repeat, and group the rest under parent topics.
 
 - **Follow a topic over time:** A refresh keeps the map's topics with their names. It adds a topic only for a pattern that none of them covers.
 - **Start from an overview:** Intent, Issues, and other facets without labels get up to 20 parent topics above their topics. Switch between **Grouped** and **Flat** in the groups menu.
-- **Count each pattern once:** After naming, the grouping model merges topics that describe the same thing.
+- **Count each pattern once:** After naming, the grouping model merges topics that describe the same thing, so near-identical topics no longer split a pattern's traces.
 
 Clustering is faster as well. A facet with 10,000 summaries is grouped in less than half the time and with about a quarter of the memory.
 
