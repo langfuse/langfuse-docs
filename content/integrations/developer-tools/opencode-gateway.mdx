@@ -36,12 +36,8 @@ Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.js
 
 ```jsonc filename="~/.config/opencode/opencode.json"
 {
-  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
-  // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-  // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-  // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-  // Self-hosted: the gateway URL of your deployment
   "$schema": "https://opencode.ai/config.json",
+  // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
   "providers": {
     "anthropic": {
       "settings": {
@@ -103,7 +99,7 @@ Add `headers` alongside `settings` for a provider in your existing `opencode.jso
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
+        "baseURL": "<your-gateway-url>/anthropic/v1"
       },
       "headers": {
         "langfuse-tags": "opencode,<team>",

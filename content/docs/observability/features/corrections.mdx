@@ -113,6 +113,7 @@ langfuse.score.create({
 <Tab>
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer sk-lf-..." \
@@ -173,6 +174,7 @@ const corrections = await langfuse.api.scores.getMany({
 <Tab>
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X GET "https://cloud.langfuse.com/api/public/v3/scores?dataType=CORRECTION&fields=subject,details" \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>"

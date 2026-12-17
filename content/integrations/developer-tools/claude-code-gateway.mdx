@@ -94,12 +94,8 @@ An existing Claude login can send both `Authorization` and `x-api-key` credentia
 Set the gateway variables in your shell:
 
 ```sh
-# 🇪🇺 EU region
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export ANTHROPIC_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"   # no /v1: Claude Code appends /v1/messages
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-# Self-hosted: the gateway URL of your deployment
 export ANTHROPIC_AUTH_TOKEN="<your-gateway-key>"                          # sent as Authorization: Bearer
 unset ANTHROPIC_API_KEY                                                    # a different value here causes a 401
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1                        # optional: /model lists gateway models
@@ -112,9 +108,10 @@ To keep the setup across sessions, add the `export` lines to `~/.zshrc`. If `~/.
 
 Alternatively, use `~/.claude/settings.json`:
 
-```json
+```jsonc
 {
   "env": {
+    // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
     "ANTHROPIC_BASE_URL": "https://gateway.cloud.langfuse.com/anthropic",
     "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",

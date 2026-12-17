@@ -22,12 +22,8 @@ Export the key and your region's gateway host in your shell. The setup for each 
 
 ```sh
 export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
-# 🇪🇺 EU region
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export LANGFUSE_GATEWAY_HOST="https://gateway.cloud.langfuse.com"
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-# Self-hosted: the gateway URL of your deployment
 ```
 
 <Callout type="info">
@@ -149,12 +145,8 @@ model_provider = "langfuse"
 
 [model_providers.langfuse]
 name = "Langfuse AI Gateway"
-# 🇪🇺 EU region
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 base_url = "https://gateway.cloud.langfuse.com/openai/v1"
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-# Self-hosted: the gateway URL of your deployment
 env_key = "LANGFUSE_GATEWAY_KEY"   # sent as Authorization: Bearer
 wire_api = "responses"
 ```
@@ -185,15 +177,11 @@ Point OpenCode's Anthropic provider at the gateway in `~/.config/opencode/openco
 
 ```jsonc filename="~/.config/opencode/opencode.json"
 {
-  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
-  // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-  // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-  // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-  // Self-hosted: the gateway URL of your deployment
   "$schema": "https://opencode.ai/config.json",
   "providers": {
     "anthropic": {
       "settings": {
+        // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
         "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
       }
     }
@@ -235,13 +223,9 @@ Add the gateway's Anthropic route as a provider in `~/.pi/agent/models.json`. Se
 
 ```jsonc filename="~/.pi/agent/models.json"
 {
-  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
-  // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-  // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-  // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-  // Self-hosted: the gateway URL of your deployment
   "providers": {
     "langfuse-anthropic": {
+      // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
       "baseUrl": "https://gateway.cloud.langfuse.com/anthropic",
       "api": "anthropic-messages",
       "apiKey": "$LANGFUSE_GATEWAY_KEY",
