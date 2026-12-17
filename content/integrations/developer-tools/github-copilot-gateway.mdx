@@ -41,7 +41,12 @@ Copilot CLI reads its BYOK provider from environment variables. See GitHub's [BY
 <Tab>
 
 ```sh
+# 🇪🇺 EU region
 export COPILOT_PROVIDER_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+# Self-hosted: the gateway URL of your deployment
 export COPILOT_PROVIDER_TYPE="anthropic"
 export COPILOT_PROVIDER_API_KEY="<your-gateway-key>"
 export COPILOT_MODEL="<model-id>"   # an Anthropic model ID from /models
@@ -52,7 +57,12 @@ copilot
 <Tab>
 
 ```sh
+# 🇪🇺 EU region
 export COPILOT_PROVIDER_BASE_URL="https://gateway.cloud.langfuse.com/openai/v1"
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+# Self-hosted: the gateway URL of your deployment
 export COPILOT_PROVIDER_TYPE="openai"
 export COPILOT_PROVIDER_WIRE_API="responses"
 export COPILOT_PROVIDER_API_KEY="<your-gateway-key>"
@@ -62,8 +72,6 @@ copilot
 
 </Tab>
 </Tabs>
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 To keep the setup across sessions, add the `export` lines to `~/.zshrc`.
 
@@ -92,7 +100,7 @@ See GitHub's [guide to adding models to the Copilot app](https://docs.github.com
 
 1. Open **Settings → Model providers**, select **Add provider**, then choose **Custom endpoint**.
 2. Set **Display name** to `Langfuse`.
-3. Set **Base URL** to `https://gateway.cloud.langfuse.com/openai/v1`.
+3. Set **Base URL** to `https://gateway.cloud.langfuse.com/openai/v1` (🇪🇺 EU region; other regions use their [gateway host](/docs/gateway/features/rest-api#gateway-hosts)).
 4. Set **Wire API** to `responses`. With `completions`, requests to OpenAI's GPT-5 models fail.
 5. Paste your gateway key as **API key**. The app stores it in your OS keychain.
 6. Optional: add [request headers](/docs/gateway/features/tracing#request-headers) under **Custom headers**, for example:
@@ -104,8 +112,6 @@ See GitHub's [guide to adding models to the Copilot app](https://docs.github.com
    ```
 
 7. Select **Add provider**. The models of your `OPENAI` provider connection appear in the model picker alongside the GitHub-hosted models. Select one to start a session.
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 ### Verify [#app-verify]
 
