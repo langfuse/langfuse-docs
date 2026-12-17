@@ -115,7 +115,7 @@ claude -p "Reply with: hello gateway"
 _**Requires** a connection that serves the Anthropic Messages API, see [supported providers](/docs/gateway/features/models#supported-providers)._
 
 1. Open **Developer → Configure Third-Party Inference**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and enable Developer Mode.
-2. Under **Connection**, set **Inference provider** to **Gateway** and **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic` (🇪🇺 EU region; other regions use their [gateway host](/docs/gateway/features/rest-api#gateway-hosts)), without `/v1`. Set **Credential kind** to **Static API key**, enter your gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
+2. Under **Connection**, set **Inference provider** to **Gateway** and **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic` (replace URL with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)), without `/v1`. Set **Credential kind** to **Static API key**, enter your gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
 3. Under **Capabilities → General restrictions**, add `*` to **Allowed egress hosts**. Otherwise, Claude can't reach services outside the gateway, such as GitHub.
 4. Select **Apply Changes**, then **Save & Restart**, and send a message in a new session.
 
@@ -185,7 +185,7 @@ Point OpenCode's Anthropic provider at the gateway in `~/.config/opencode/openco
 
 ```jsonc filename="~/.config/opencode/opencode.json"
 {
-  // 🇪🇺 EU region host. For other regions, replace it in every URL below:
+  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
   // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
   // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
   // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
@@ -235,7 +235,7 @@ Add the gateway's Anthropic route as a provider in `~/.pi/agent/models.json`. Se
 
 ```jsonc filename="~/.pi/agent/models.json"
 {
-  // 🇪🇺 EU region host. For other regions, replace it in every URL below:
+  // gateway.cloud.langfuse.com is the EU region host. For other regions, replace it in every URL below:
   // 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
   // 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
   // ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
