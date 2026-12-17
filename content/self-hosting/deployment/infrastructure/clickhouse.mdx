@@ -120,7 +120,13 @@ GRANT ALTER UPDATE, ALTER DELETE ON default.* TO 'user';
 GRANT CREATE, DROP TABLE, DROP VIEW ON default.* TO 'user';
 GRANT ALTER ADD COLUMN, ALTER MODIFY COLUMN, ALTER VIEW MODIFY QUERY ON default.* TO 'user';
 GRANT ALTER ADD INDEX, ALTER DROP INDEX, ALTER MATERIALIZE INDEX ON default.* TO 'user';
+GRANT ALTER SETTINGS, ALTER MATERIALIZE COLUMN ON default.* TO 'user';
+
+-- Rewind the schema with down migrations, for example to roll back to v3
+GRANT ALTER DROP COLUMN ON default.* TO 'user';
 ```
+
+If a migration already failed with `Not enough privileges` and left the schema version dirty, see [handling failed ClickHouse migrations](/faq/all/self-hosting-clickhouse-handling-failed-migrations).
 
 ### System tables [#user-permissions-system-tables]
 

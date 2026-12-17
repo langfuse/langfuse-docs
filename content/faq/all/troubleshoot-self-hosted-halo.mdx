@@ -1,49 +1,99 @@
 ---
 title: How do I troubleshoot the self-hosted Halo?
-description: Resolve common model, MCP, worker, and sandbox setup issues for the self-hosted Halo.
+description: Diagnose model, MCP, SALT, worker, and sandbox setup issues for self-hosted Halo.
 tags: [self-hosting]
 ---
 
-# Troubleshoot the self-hosted Halo
+# Troubleshoot self-hosted Halo
 
-Use these checks when the self-hosted Halo does not start or work as expected. For the complete configuration flow, see [Set up the self-hosted Halo](/self-hosting/configuration/halo).
+Use these checks when self-hosted Halo does not appear, stays queued, or returns an error. For the full setup guide, see [Halo (self-hosted)](/self-hosting/configuration/halo).
+
+## Where Halo reports errors [#where-errors-appear]
+
+Most worker-side setup failures appear in the UI only as `"Halo failed. Send another message to try again."` Check the location matching your failure stage:
+
+| Where to look                                       | What it shows                                                                                                                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chat UI inline error**                            | Web-side checks, such as Langfuse AI not configured (HTTP `412`) or organization AI Features disabled.                                                                                    |
+| **Postgres (`in_app_agent_runs.error_message`)**    | Worker pre-run initialization failures (missing `SALT`, model not configured on worker, missing MCP URL, AI Features off). These are **not** written to worker container logs.            |
+| **Worker container logs**                           | MCP connectivity and `403` errors (`Error initializing agent` / `Failed to initialize Langfuse MCP`), model provider `4xx`/`5xx` errors, sandbox errors, and non-fatal docs MCP warnings. |
+| **Web container logs (`LANGFUSE_LOG_LEVEL=debug`)** | Rejected MCP `Host` header requests (`403 Invalid Host header`), which web logs only at `debug` level.                                                                                    |
+
+To inspect recent failed runs in Postgres:
+
+```sql
+SELECT id, status, error_code, error_message, created_at
+FROM in_app_agent_runs
+ORDER BY created_at DESC
+LIMIT 5;
+```
 
 ## Halo is not visible [#the-assistant-is-not-visible]
 
-Confirm `LANGFUSE_IN_APP_AGENT_ENABLED=true` on both web and worker, then recreate both services. Enabling organization AI Features does not show Halo on its own.
+Launcher visibility in the sidebar is controlled by `LANGFUSE_IN_APP_AGENT_ENABLED=true` on **`langfuse-web`**. Confirm it is set on web and recreate the container (on Docker Compose, run `docker compose up -d --force-recreate`). Enabling organization **AI Features** alone does not show the launcher.
 
-## Runs stay queued or time out
+If web has the flag set but workers do not, Halo is visible in the UI and runs stay queued instead.
 
-Confirm at least one worker is running with `LANGFUSE_IN_APP_AGENT_ENABLED=true` and shares Redis with web. A worker without it does not consume the run queue.
+## The UI says Langfuse AI is not configured [#model-not-configured]
 
-## Runs fail during agent initialization
+This error appears inline after you send a message (HTTP `412`). Confirm:
 
-The worker could not connect to the MCP server. Confirm it can reach `/api/public/mcp` at `LANGFUSE_MCP_BASE_URL` when set, otherwise at `NEXTAUTH_URL`. Add a different internal hostname to `LANGFUSE_MCP_ALLOWED_HOSTS` on web. A `403` with `Invalid Host header` means the hostname is not allowed.
+- `LANGFUSE_AI_PROVIDER` and `LANGFUSE_AI_MODEL` are set on **both** web and worker, and both containers were recreated.
+- `LANGFUSE_AI_API_KEY` is set for `anthropic` or `openai` (omit it for `bedrock` and `vertex`).
+- `LANGFUSE_AI_AWS_BEDROCK_REGION` and `LANGFUSE_AI_VERTEX_LOCATION` contain only lowercase letters, numbers, and hyphens (`^[a-z0-9-]+$`). Any other value silently leaves the model unconfigured.
 
-## The UI reports that the model is not configured
+## Runs show "Halo failed. Send another message to try again." [#runs-fail-init]
 
-Set `LANGFUSE_AI_PROVIDER` and `LANGFUSE_AI_MODEL` on both services. Also set `LANGFUSE_AI_API_KEY` for `anthropic` or `openai`, then recreate both services. Bedrock and Vertex authenticate through the cloud credential chain and do not use `LANGFUSE_AI_API_KEY`.
+Check Postgres `in_app_agent_runs.error_message` first, then worker container logs:
 
-## Bedrock returns access denied or model not found
+- **`SALT is not set` (or MCP `401`):** `SALT` must be set and identical on both `langfuse-web` and `langfuse-worker`. The worker boots without `SALT`, but fails every run when minting the temporary MCP key.
+- **Model not configured on worker:** Confirm `LANGFUSE_AI_*` variables are set on `langfuse-worker`, not only on `langfuse-web`.
+- **Missing MCP base URL:** Set `NEXTAUTH_URL` or `LANGFUSE_MCP_BASE_URL` on the worker.
+- **`Failed to initialize Langfuse MCP` in worker logs:** The worker could not reach `/api/public/mcp` or web rejected its `Host` header. Test from inside the `langfuse-worker` container:
 
-Check the Region, model access, and invoke permissions in [Configure the model](/self-hosting/configuration/halo#configure-the-model). An AWS Marketplace subscription error means an administrator must activate the model for the account first.
+  ```bash
+  curl -i http://langfuse-web:3000/api/public/mcp
+  ```
 
-## Vertex returns permission denied or model not found
+  Expect `401 Unauthorized` (reached web and passed Host validation). If you get `403 Invalid Host header`, add the exact hostname from `LANGFUSE_MCP_BASE_URL` to `LANGFUSE_MCP_ALLOWED_HOSTS` on web. If the request times out or fails to connect, fix network routing or point `LANGFUSE_MCP_BASE_URL` at an internal web URL. See [Worker-to-web MCP connection](/self-hosting/configuration/halo#langfuse-mcp).
 
-Check application default credentials, location, and predict permission in [Configure the model](/self-hosting/configuration/halo#configure-the-model). A partner-model terms error means an administrator must enable the Claude model in Model Garden first. Confirm the Vertex AI API is enabled on the GCP project that the credentials resolve to.
+## Runs stay queued and fail after 5 minutes [#runs-stay-queued]
 
-## An OpenAI-compatible gateway returns 404
+Queued runs time out after 5 minutes (`queue_timeout`) if no worker picks them up. Confirm:
 
-Include `/v1` in `LANGFUSE_AI_BASE_URL`. The endpoint must serve `POST {base}/chat/completions`, or `POST {base}/responses` when `LANGFUSE_AI_USE_RESPONSES_API=true`.
+- At least one worker has `LANGFUSE_IN_APP_AGENT_ENABLED=true`.
+- `QUEUE_CONSUMER_IN_APP_AGENT_RUN_QUEUE_IS_ENABLED` is not set to `false` on all workers.
+- Web and worker connect to the same Redis instance.
 
-## Sandbox tools are missing
+## Claude models return 400 (thinking error) [#claude-adaptive-thinking]
 
-This is expected when `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER` is unset. Configure `lambda-microvm` and all required sandbox variables to add file and code-execution tools.
+Halo enables adaptive thinking for Claude models on Bedrock, Anthropic, and Vertex AI. Older Claude models that do not support adaptive thinking (such as Claude Haiku 4.5) fail with a `400` if set as `LANGFUSE_AI_MODEL`. Use a supported Claude model (such as Claude Opus 5) for `LANGFUSE_AI_MODEL`, and reserve Haiku 4.5 for `LANGFUSE_AI_SMALL_MODEL`.
 
-## File or code-execution tools fail
+## Bedrock returns access denied or model not found [#bedrock-errors]
 
-Confirm `lambda:PassNetworkConnector` covers `HTTP_INGRESS` and the egress connector. Also confirm that the MicroVM image matches the running Langfuse version.
+Check the Region, geo inference profile prefix (`eu.`, `us.`, `apac.`, `global.`), model access, and IAM invoke permissions in [Configure the model](/self-hosting/configuration/halo#configure-the-model). An AWS Marketplace subscription error means an account administrator must activate the model in the Bedrock model catalog first.
 
-## The image build fails
+## Vertex AI returns permission denied or fails in Helm [#vertex-errors]
 
-Confirm Lambda MicroVMs are available in the Region, the AWS CLI supports `lambda-microvms`, the build role can read the artifact, and the caller has `iam:PassRole` on the build role.
+- Check Application Default Credentials, `LANGFUSE_AI_VERTEX_LOCATION`, `GOOGLE_CLOUD_PROJECT`, and `aiplatform.endpoints.predict` permissions in [Configure the model](/self-hosting/configuration/halo#configure-the-model).
+- A partner-model terms error means an administrator must accept Anthropic's Model Garden terms for the GCP project first.
+- **Helm chart rejection:** `langfuse.aiFeatures.provider` accepts `bedrock`, `anthropic`, and `openai` only. Leave `langfuse.aiFeatures` empty and configure Vertex via `langfuse.additionalEnv` (see the [Helm tab](/self-hosting/configuration/halo#deployment-recipes)).
+- **Docker Compose credentials:** The default `docker-compose.yml` does not forward `GOOGLE_APPLICATION_CREDENTIALS` or mount a service account JSON file. Add both to `docker-compose.yml` unless running on GCE with workload metadata.
+
+## An OpenAI-compatible gateway returns 404 [#openai-gateway-404]
+
+Include `/v1` in `LANGFUSE_AI_BASE_URL`. By default, Langfuse calls `POST {base}/responses` when `LANGFUSE_AI_BASE_URL` is unset or `api.openai.com`, and `POST {base}/chat/completions` for other hosts. Set `LANGFUSE_AI_USE_RESPONSES_API` to `true` or `false` if your gateway expects the other API.
+
+## Sandbox tools are missing [#sandbox-tools-missing]
+
+File and code-execution tools (`read`, `write`, `edit`, `bash`) appear only when `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER=lambda-microvm` is set on the worker. If `LANGFUSE_IN_APP_AGENT_SANDBOX_PROVIDER` is unset, the worker boots and runs with Langfuse MCP tools only even if the other `LANGFUSE_IN_APP_AGENT_SANDBOX_*` variables are set.
+
+## File or code-execution tools fail [#sandbox-tools-fail]
+
+- Confirm `lambda:PassNetworkConnector` covers both `HTTP_INGRESS` and your egress network connector ARN.
+- Confirm the MicroVM image was built from the exact Langfuse release version your worker is running.
+- On Helm, confirm `langfuse.aiFeatures.inAppAgent.sandbox.egressNetworkConnectorArn` is set (required by chart validation).
+
+## The MicroVM image build fails [#microvm-image-build-fails]
+
+Confirm Lambda MicroVMs are available in the target commercial AWS Region, your AWS CLI supports `aws lambda-microvms`, the build role can read the S3 artifact and write build logs, and the caller has `iam:PassRole` on `LAMBDA_MICROVM_BUILD_ROLE_ARN`.

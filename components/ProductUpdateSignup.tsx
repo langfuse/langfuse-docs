@@ -11,7 +11,7 @@ export function ProductUpdateSignup(props: {
   small?: boolean;
   compact?: boolean;
   /** Which Loops mailing list to subscribe to. Defaults to the general product update list. */
-  list?: "product" | "oss" | "gateway";
+  list?: "product" | "oss" | "gateway" | "india";
 }) {
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);

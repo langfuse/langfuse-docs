@@ -78,10 +78,10 @@ Two parts of this file are for tracing: `StrandsTelemetry().setup_otlp_exporter(
 
 ### Set the Langfuse API keys
 
-Get a public and a secret key from [API keys](https://cloud.langfuse.com/project/~/settings/api-keys). Set them as one `public-key:secret-key` value in the operator environment, which is the shell that launches Box:
+Get your project ID and a secret key from [API keys](https://cloud.langfuse.com/project/~/settings/api-keys). Set them as one `project-id:secret-key` value in the operator environment, which is the shell that launches Box:
 
 ```bash
-export LANGFUSE_AUTH="pk-lf-...:sk-lf-..."
+export LANGFUSE_AUTH="<your-project-id>:sk-lf-..."
 ```
 
 ### Configure Box export
@@ -104,8 +104,8 @@ Add a Langfuse telemetry target:
 ```toml filename="box.toml"
 [telemetry.langfuse]
 kind = "langfuse"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 destination = "https://cloud.langfuse.com" # 🇪🇺 EU region
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 secret.ref = "env://LANGFUSE_AUTH"
 include = ["trace"]
 ```
@@ -129,8 +129,8 @@ The `langfuse` target is a preset of Box's generic `otlp` target. To set the end
 ```toml filename="box.toml"
 [telemetry.langfuse]
 kind = "otlp"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 destination = "https://cloud.langfuse.com/api/public/otel" # 🇪🇺 EU region
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 secret.ref = "env://LANGFUSE_AUTH"
 secret.placement = "basic_auth"
 headers = { "x-langfuse-ingestion-version" = "4" }
@@ -228,6 +228,7 @@ secret.ref = "env://AWS_BEARER_TOKEN_BEDROCK"
 
 [telemetry.langfuse]
 kind = "langfuse"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 destination = "https://cloud.langfuse.com" # 🇪🇺 EU region
 secret.ref = "env://LANGFUSE_AUTH"
 include = ["trace"]

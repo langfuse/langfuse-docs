@@ -1,19 +1,16 @@
 ---
 title: "Codex with the Langfuse AI Gateway"
 sidebarTitle: Codex (gateway)
-seoTitle: "Trace OpenAI Codex with the Langfuse AI Gateway (beta)"
+seoTitle: "Trace OpenAI Codex with the Langfuse AI Gateway"
 description: Route the OpenAI Codex CLI through the Langfuse AI Gateway to trace every turn, model round, tool call, token, and cost.
 logo: /images/integrations/openai_icon.svg
 logoAppearance: dark
 category: Integrations
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-intro.mdx";
 
 # Codex with the Langfuse AI Gateway
-
-<AiGatewayBetaCallout />
 
 <AiGatewayIntegrationIntro title="What is Codex?">
 [Codex](https://github.com/openai/codex) is OpenAI's agentic coding tool. It runs in your terminal (and IDE), understands your codebase, edits code, runs commands, and can spawn subagents to work on tasks in parallel.
@@ -52,6 +49,7 @@ model_provider = "langfuse"
 
 [model_providers.langfuse]
 name = "Langfuse AI Gateway"
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 base_url = "https://gateway.cloud.langfuse.com/openai/v1"
 env_key = "LANGFUSE_GATEWAY_KEY"   # sent as Authorization: Bearer
 wire_api = "responses"

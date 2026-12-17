@@ -42,9 +42,9 @@ dotenv.load_dotenv()
 
 This guide requires a Cleanlab TLM API key. If you don't have one, you can sign up for a free trial [here](https://tlm.cleanlab.ai/).
 
-This guide requires four API keys:
+This guide requires four credentials:
 
-- [Langfuse Public Key](https://cloud.langfuse.com/) (available in any Langfuse Cloud region: [EU](https://cloud.langfuse.com), [US](https://us.cloud.langfuse.com), [Japan](https://jp.cloud.langfuse.com), or [HIPAA](https://hipaa.cloud.langfuse.com))
+- [Langfuse project ID](https://cloud.langfuse.com/) (available in any Langfuse Cloud region: [EU](https://cloud.langfuse.com), [US](https://us.cloud.langfuse.com), [Japan](https://jp.cloud.langfuse.com), or [HIPAA](https://hipaa.cloud.langfuse.com))
 - Langfuse Secret Key (from the same project)
 - [OpenAI API Key](https://platform.openai.com/api-keys)
 - [Cleanlab TLM API Key](https://tlm.cleanlab.ai/)
@@ -52,7 +52,7 @@ This guide requires four API keys:
 ```python
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
 
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com

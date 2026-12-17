@@ -521,6 +521,18 @@
   }
 }
 
+/* Narrow panels: long target names sit above their bars. */
+@container panel (max-width: 479px) {
+  .appBarsStack {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .appBarsStack > :nth-child(2n + 3) {
+    margin-top: 6px;
+  }
+}
+
 /* Small panels: tighter gutters. */
 @container panel (max-width: 379px) {
   .screen {

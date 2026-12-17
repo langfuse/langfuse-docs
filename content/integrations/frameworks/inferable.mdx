@@ -40,7 +40,7 @@ With the native integration, you can use Inferable to quickly create distributed
 1. Navigate to the Integrations tab of your preferred cluster in Inferable
 2. Add your Langfuse credentials:
    - **Secret API Key**: Your Langfuse Secret API Key
-   - **Public API Key**: Your Langfuse Public API Key
+   - **Public API Key**: Your Langfuse project ID
    - **Base URL**: Your Langfuse Base URL (e.g. `https://cloud.langfuse.com`)
    - **Send Message Payloads**: Whether to send inputs and outputs of LLM calls and function calls to Langfuse
 
@@ -54,7 +54,7 @@ If you're self-hosting Inferable in the headless mode, simply insert the Langfus
 INSERT INTO integrations (cluster_id, langfuse) VALUES
 (
   '<local_cluster_id>',
-  '{"publicKey":"<your_public_api_key>","secretKey":"<your_secret_api_key>","baseUrl":"<your_langfuse_base_url>","sendMessagePayloads":false}'
+  '{"publicKey":"<your-project-id>","secretKey":"<your_secret_api_key>","baseUrl":"<your_langfuse_base_url>","sendMessagePayloads":false}'
 );
 ```
 

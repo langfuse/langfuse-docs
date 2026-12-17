@@ -22,6 +22,9 @@ import { flush } from "@/src/instrumentation";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// Overrides the managed prompt's `model` config key.
+const FAQ_BOT_MODEL = "gpt-6.1-terra";
+
 // Use the same EU prompt project as the example chatbot.
 const langfuseClient = new LangfuseClient({
   baseUrl: process.env.NEXT_PUBLIC_EU_LANGFUSE_BASE_URL,
@@ -38,7 +41,6 @@ const getFaqPrompt = observe(
   { name: "get-faq-prompt" },
 );
 const promptConfigSchema = z.object({
-  model: z.string().min(1),
   reasoningEffort: z.enum(["low", "medium", "high"]),
   textVerbosity: z.enum(["low", "medium", "high"]),
   maxOutputTokens: z.number().int().positive().max(4096),
@@ -154,7 +156,7 @@ export async function POST(req: Request) {
                 throw new Error("Documentation tools unavailable");
               }
               const result = streamText({
-                model: openai(config.model),
+                model: openai(FAQ_BOT_MODEL),
                 instructions,
                 messages,
                 tools,

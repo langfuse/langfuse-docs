@@ -106,7 +106,7 @@ Pass models as a comma-separated list:
 
 ```bash
 pnpm qa-chatbot:sdk-grounding-experiment -- components/qaChatbot/.env_sample_project \
-  --models gpt-5,gpt-5.6-terra,gpt-5.6-sol
+  --models gpt-6.2-sol,gpt-5.6-terra,gpt-5.6-sol
 ```
 
 Compare prompt labels:

@@ -1,6 +1,7 @@
 ---
 title: "Coding agent cost tracking: Claude Code, Codex, GitHub Copilot"
-description: "Track AI coding agent cost across Claude Code, Codex, and GitHub Copilot in one place, per developer, team, model, and session, by routing agents through an AI gateway."
+seoTitle: "Coding agent cost tracking: Claude Code, Codex, Copilot"
+description: "Track Claude Code, Codex, and GitHub Copilot cost in one place, per developer, team, model, and session, by routing agents through an AI gateway."
 tags: [guide, agents]
 ---
 
@@ -61,12 +62,12 @@ Each of these is visible per session in Langfuse, which is why per-session data 
 
 With every agent in one project, the gateway [analytics page](/docs/gateway/features/analytics) and a [custom dashboard](/docs/metrics/features/custom-dashboards) answer the questions platform teams get asked:
 
-| Chart                   | Configuration                                  |
-| ----------------------- | ---------------------------------------------- |
-| Cost per agent per week | Total cost, grouped by trace name              |
-| Cost per developer      | Total cost, grouped by user                    |
-| Cost per team           | Total cost, grouped on the `team` key metadata |
-| Most expensive sessions | Sessions table sorted by cost                  |
+| Chart                   | Configuration                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Cost per agent per week | Total cost, grouped by trace name                                                                                       |
+| Cost per developer      | Total cost, grouped by user                                                                                             |
+| Cost per team           | Total cost, one [filtered series](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown) per `team` value |
+| Most expensive sessions | Sessions table sorted by cost                                                                                           |
 
 Attach `team` and `cost_center` as [key metadata](/docs/gateway/features/api-keys#key-metadata) when a developer's key is created; request headers can't override it. For cost attribution beyond coding agents, see [FinOps for AI](/resources/engineering/finops-for-ai).
 

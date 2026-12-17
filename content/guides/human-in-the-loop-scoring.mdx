@@ -118,8 +118,10 @@ _See the [JS/TS SDK reference](https://js.reference.langfuse.com)._
 <Tab>
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -G https://cloud.langfuse.com/api/public/v2/observations \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   --data-urlencode 'filter=[{"type":"boolean","column":"isRootObservation","operator":"=","value":true},{"type":"string","column":"traceName","operator":"=","value":"support-conversation"},{"type":"datetime","column":"startTime","operator":">=","value":"2026-08-01T00:00:00Z"}]' \
   --data-urlencode "fields=core,basic,io" \
   --data-urlencode "limit=50"
@@ -216,8 +218,10 @@ _See the [JS/TS SDK reference](https://js.reference.langfuse.com)._
 <Tab>
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {

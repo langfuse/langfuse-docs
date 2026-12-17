@@ -7,6 +7,9 @@ interface Window {
     isUserActionCompleted: boolean;
   };
   revisitCkyConsent?: () => void;
+  performBannerAction?: (
+    action: "accept_all" | "accept_partial" | "reject",
+  ) => void;
   Reo?: {
     init: (config: { clientID: string }) => void;
   };
@@ -20,6 +23,10 @@ interface Window {
     identify: (...args: any[]) => void;
     form: (...args: any[]) => void;
   };
+}
+
+interface Navigator {
+  globalPrivacyControl?: boolean;
 }
 
 // TypeScript 7 no longer treats included `.mdx` files as typed modules.

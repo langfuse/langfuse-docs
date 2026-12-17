@@ -117,7 +117,7 @@ If you are certain that **every** project on the instance ingests via OTel only,
 
 ## Increasing Disk Usage
 
-LLM tracing data may contain large payloads due to inputs and outputs being tracked.
+LLM tracing data may contain large payloads due to inputs and outputs being tracked ([large observation fields](#large-observation-fields)).
 In addition, ClickHouse stores observability data within its system tables.
 If you notice that your disk space is increasing significantly on S3/Blob Storage or ClickHouse, we can recommend the following.
 
@@ -130,7 +130,13 @@ For larger deployments where ClickHouse disk growth becomes an operational bottl
 
 </Callout>
 
-### S3 / Blob Storage Disk Usage
+### Large observation fields [#large-observation-fields]
+
+Large observation fields, such as coding-agent traces, are stored in ClickHouse and can fill the disk. From `v4.2.0`, set `LANGFUSE_OBSERVATION_FIELD_OVERFLOW_ENABLED=true` on the worker. Each `input`, `output`, and metadata value whose UTF-8 size is larger than `LANGFUSE_OBSERVATION_FIELD_SIZE_LIMIT_BYTES` (default `2097152`, 2 MiB) is uploaded to `LANGFUSE_S3_MEDIA_UPLOAD_BUCKET` and replaced with a media reference on the `events_full` row. If the bucket is unset or an upload fails, Langfuse keeps the original value. Teams with very large traces can set a lower limit. Both variables are in the [environment variable reference](/self-hosting/configuration).
+
+Overflow runs only on direct writes to `events_full`, on the TypeScript path and the native Rust OpenTelemetry path. It does not run in the `legacy` [write mode](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#step-2). In `dual` mode, the legacy `observations` table and staging-based copies from it still store the full fields. Rows already in ClickHouse are left unchanged. The moved bytes live in the media bucket, so do not expire that bucket with a lifecycle rule ([S3 / Blob Storage Disk Usage](#s3--blob-storage-disk-usage)). Docker Compose already forwards both variables to the worker. On the [Helm chart](/self-hosting/deployment/kubernetes-helm), set them with `langfuse.worker.pod.additionalEnv`.
+
+### S3 / Blob Storage Disk Usage [#s3--blob-storage-disk-usage]
 
 You can implement lifecycle rules to automatically remove old files from your blob storage.
 We recommend to keep events for as long as you want to access them within the UI or you want to update them.

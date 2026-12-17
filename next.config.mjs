@@ -103,6 +103,15 @@ const nextConfig = {
   },
   // Reduce memory usage during build
   productionBrowserSourceMaps: false,
+  // app/api/og/route.tsx reads its background and fonts from disk. Files in
+  // public/ are not part of a route's server trace unless listed here.
+  outputFileTracingIncludes: {
+    "/api/og": [
+      "./public/og-bg.png",
+      "./public/fonts/F37Analog-Medium.ttf",
+      "./public/fonts/Inter-Regular.ttf",
+    ],
+  },
   turbopack: {
     // Fix Turbopack panic when running from a git worktree with multiple lockfiles.
     // Tell Turbopack to use this worktree's directory as the root.
@@ -322,7 +331,7 @@ const nextConfig = {
       // have no mirror either. Advertising a Link that 404s is worse than
       // advertising nothing.
       {
-        source: `/:section(${MIRRORED_URL_PREFIXES.join("|")})/:path((?!.*\\.md$).+)`,
+        source: `/:section(${MIRRORED_URL_PREFIXES.join("|")})/:path((?!.*\\.(?:md|xml)$).+)`,
         headers: [
           {
             key: "Link",

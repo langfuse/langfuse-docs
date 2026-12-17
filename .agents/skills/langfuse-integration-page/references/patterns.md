@@ -139,14 +139,13 @@ Examples: `otel_integration_openlit.ipynb`, `otel_integration_openllmetry.ipynb`
 ```
 
 ```python
-import os, base64
-
-LANGFUSE_AUTH = base64.b64encode(
-    f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
-).decode()
+import os
 
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = os.environ["LANGFUSE_BASE_URL"] + "/api/public/otel"
-os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Basic {LANGFUSE_AUTH}"
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = (
+    f"Authorization=Bearer {os.environ['LANGFUSE_SECRET_KEY']},"
+    f"langfuse-project-id={os.environ['LANGFUSE_PUBLIC_KEY']}"
+)
 ```
 
 Then the partner-specific setup to start emitting (this varies — check the partner's docs).

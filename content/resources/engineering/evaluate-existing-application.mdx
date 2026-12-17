@@ -19,12 +19,13 @@ This example tests a small refund-policy function. The candidate fixes one case 
 Use Langfuse v4 with Python SDK v4 or JS/TS SDK v5. Create a [Cloud project](/cloud) or use your [self-hosted instance](/self-hosting), then get API keys from **Settings → API Keys**.
 
 ```bash
-export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 ```
 
-Use the URL for your [data region](/security/data-regions) or self-hosted instance. These scripts run the application and graders in your process and send test inputs, outputs, and scores to Langfuse.
+These scripts run the application and graders in your process and send test inputs, outputs, and scores to Langfuse.
 
 Already have a local suite? [Keep your JSON cases and grader in Pytest or Vitest](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems). Already have outputs **and** scores? [Publish those saved results](#saved-check-results) without running the application or checks again.
 

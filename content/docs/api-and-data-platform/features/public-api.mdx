@@ -30,13 +30,15 @@ This page covers concepts and workflows. For the complete request and response c
 - OpenAPI spec: https://cloud.langfuse.com/generated/api/openapi.yml (includes the [organization-scoped endpoints](/docs/administration/scim-and-org-api); the self-hosted [Instance Management API](/self-hosting/administration/instance-management-api) has its own spec: https://cloud.langfuse.com/generated/organizations-api/openapi.yml)
 - Self-hosted: every instance running Langfuse v4.36.0 or later serves its own spec at `/api/openapi.yaml` and an interactive reference at `/api/docs`
 
+For dashboard automation, see [Dashboard tools and APIs](/docs/metrics/features/custom-dashboards#manage-dashboards-via-api). REST manages dashboards, placements, and classic single-query widgets; use the UI or [MCP](/docs/api-and-data-platform/features/mcp-server#dashboards) to create or edit multi-query and Markdown widgets.
+
 ## Quickstart [#quickstart]
 
 <Steps>
 
 ### Obtain credentials [#authentication]
 
-The public and secret keys are available in the Langfuse project settings.
+Create a [project or organization API key](/docs/administration/rbac#api-keys). Send its secret key as a Bearer token and the project ID in the `langfuse-project-id` header.
 
 ### Select the regional base URL [#base-urls]
 
@@ -84,7 +86,10 @@ https://hipaa.cloud.langfuse.com/api/public
 Example:
 
 ```bash
-curl -u public-key:secret-key https://cloud.langfuse.com/api/public/projects
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
+curl -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
+  https://cloud.langfuse.com/api/public/projects
 ```
 
 ### Understand the result
@@ -249,7 +254,7 @@ LangfuseClient client = LangfuseClient.builder()
   // .url("https://jp.cloud.langfuse.com") // 🇯🇵 Japan
   // .url("https://hipaa.cloud.langfuse.com") // ⚕️ HIPAA
   // .url("http://localhost:3000") // 🏠 Local deployment
-  .credentials("pk-lf-...", "sk-lf-...")
+  .credentials("<your-project-id>", "sk-lf-...")
   .build();
 
 try {
@@ -416,8 +421,10 @@ Each column accepts only the condition types and value formats below; anything e
 There is no fixed `tags` parameter: filter tags with `{"type":"arrayOptions","column":"tags","operator":"any of","value":["prod"]}`. A filter-bar expression such as _name does not contain "healthcheck"_ translates to:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -G \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations" \
   --data-urlencode 'fromStartTime=2025-12-15T00:00:00Z' \
   --data-urlencode 'toStartTime=2025-12-16T00:00:00Z' \
@@ -450,23 +457,28 @@ On Langfuse Cloud, requests count toward the general per-organization API rate l
 Get observations for a specific trace, then paginate with the returned cursor:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Fetch a page for one trace
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?fields=core,basic,usage&traceId=your-trace-id&limit=100"
 
 # Response includes: "meta": { "cursor": "eyJsYXN0..." }
 # Pass it back to fetch the next page
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?fields=core,basic,usage&traceId=your-trace-id&limit=100&cursor=eyJsYXN0..."
 ```
 
 Filter for logical roots with the first-class query parameter:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v2/observations?isRootObservation=true&fromStartTime=2025-12-15T00:00:00Z&toStartTime=2025-12-16T00:00:00Z"
 ```
 
@@ -553,16 +565,20 @@ Invalid filter combinations are rejected with HTTP 400 rather than silently igno
 Pull failing evals within a numeric range:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v3/scores?name=hallucination,toxicity&dataType=NUMERIC&valueMax=0.5"
 ```
 
 Get scores for specific traces, including what they are attached to:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
-  -H "Authorization: Basic <BASIC AUTH HEADER>" \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   "https://cloud.langfuse.com/api/public/v3/scores?traceId=trace-1,trace-2&fields=details,subject"
 ```
 

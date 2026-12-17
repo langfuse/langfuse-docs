@@ -368,11 +368,37 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     if (lastCapturedPath.current === pathname) return;
     lastCapturedPath.current = pathname;
 
-    if (holdingRef.current) {
-      queueRef.current.push(createQueuedPageView(pathname));
-    } else {
+    if (!holdingRef.current) {
       posthog.capture("$pageview");
+      return;
     }
+
+    const entry = createQueuedPageView(pathname);
+    queueRef.current.push(entry);
+
+    // Next.js App Router updates <title> asynchronously after pathname commits;
+    // keep the queued view's title in sync until it flushes or the route moves on.
+    if (typeof MutationObserver === "undefined" || !document.head) return;
+    const observer = new MutationObserver(() => {
+      if (
+        !holdingRef.current ||
+        pathnameRef.current !== pathname ||
+        window.location.pathname !== entry.properties.$pathname ||
+        !queueRef.current.includes(entry)
+      ) {
+        observer.disconnect();
+        return;
+      }
+      if (document.title) {
+        entry.properties.title = document.title;
+      }
+    });
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => observer.disconnect();
   }, [pathname, ready]);
 
   return (
