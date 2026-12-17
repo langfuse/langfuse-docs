@@ -34,6 +34,9 @@ Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/
 
 Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.json` in your project root). Include only the providers you connect in the next step:
 
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
+
 ```json filename="~/.config/opencode/opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
@@ -52,7 +55,92 @@ Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.js
 }
 ```
 
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
+</Tab>
+<Tab>
+
+```json filename="~/.config/opencode/opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "baseURL": "https://gateway.us.cloud.langfuse.com/anthropic/v1"
+      }
+    },
+    "openai": {
+      "settings": {
+        "baseURL": "https://gateway.us.cloud.langfuse.com/openai/v1"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json filename="~/.config/opencode/opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "baseURL": "https://gateway.jp.cloud.langfuse.com/anthropic/v1"
+      }
+    },
+    "openai": {
+      "settings": {
+        "baseURL": "https://gateway.jp.cloud.langfuse.com/openai/v1"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json filename="~/.config/opencode/opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "baseURL": "https://gateway.hipaa.cloud.langfuse.com/anthropic/v1"
+      }
+    },
+    "openai": {
+      "settings": {
+        "baseURL": "https://gateway.hipaa.cloud.langfuse.com/openai/v1"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json filename="~/.config/opencode/opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "baseURL": "https://<your-gateway-host>/anthropic/v1"
+      }
+    },
+    "openai": {
+      "settings": {
+        "baseURL": "https://<your-gateway-host>/openai/v1"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
 
 Keep `/v1` in the Anthropic `baseURL`, because OpenCode appends only `/messages`.
 
@@ -100,7 +188,7 @@ Add `headers` alongside `settings` for a provider in your existing `opencode.jso
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
+        "baseURL": "https://<your-gateway-host>/anthropic/v1"
       },
       "headers": {
         "langfuse-tags": "opencode,<team>",

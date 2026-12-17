@@ -37,10 +37,8 @@ Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/
 Open **Developer → Configure Third-Party Inference**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and enable Developer Mode. Then, under **Connection**:
 
 - Set **Inference provider** to **Gateway**.
-- Set **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic`. Do not add `/v1`; Claude Desktop appends it.
+- Set **Gateway base URL** to your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) with `/anthropic` appended: `https://gateway.cloud.langfuse.com/anthropic` (EU), `https://gateway.us.cloud.langfuse.com/anthropic` (US), `https://gateway.jp.cloud.langfuse.com/anthropic` (Japan), `https://gateway.hipaa.cloud.langfuse.com/anthropic` (HIPAA), or `<your-gateway-url>/anthropic` (self-hosted). Do not add `/v1`; Claude Desktop appends it.
 - Set **Credential kind** to **Static API key**, enter your Langfuse gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 ### Set capabilities [#desktop-capabilities]
 
@@ -96,7 +94,12 @@ An existing Claude login can send both `Authorization` and `x-api-key` credentia
 Set the gateway variables in your shell:
 
 ```sh
+# 🇪🇺 EU region
 export ANTHROPIC_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"   # no /v1: Claude Code appends /v1/messages
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+# Self-hosted: the gateway URL of your deployment
 export ANTHROPIC_AUTH_TOKEN="<your-gateway-key>"                          # sent as Authorization: Bearer
 unset ANTHROPIC_API_KEY                                                    # a different value here causes a 401
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1                        # optional: /model lists gateway models
@@ -105,11 +108,12 @@ export ANTHROPIC_CUSTOM_HEADERS=$'langfuse-tags: claude-code,<team>\nlangfuse-en
 claude
 ```
 
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
-
 To keep the setup across sessions, add the `export` lines to `~/.zshrc`. If `~/.zshrc` also sets `ANTHROPIC_API_KEY`, remove that line.
 
 Alternatively, use `~/.claude/settings.json`:
+
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
 
 ```json
 {
@@ -121,6 +125,65 @@ Alternatively, use `~/.claude/settings.json`:
   }
 }
 ```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://gateway.us.cloud.langfuse.com/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
+    "ANTHROPIC_CUSTOM_HEADERS": "langfuse-tags: claude-code\nlangfuse-environment: local"
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://gateway.jp.cloud.langfuse.com/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
+    "ANTHROPIC_CUSTOM_HEADERS": "langfuse-tags: claude-code\nlangfuse-environment: local"
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://gateway.hipaa.cloud.langfuse.com/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
+    "ANTHROPIC_CUSTOM_HEADERS": "langfuse-tags: claude-code\nlangfuse-environment: local"
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://<your-gateway-host>/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
+    "ANTHROPIC_CUSTOM_HEADERS": "langfuse-tags: claude-code\nlangfuse-environment: local"
+  }
+}
+```
+
+</Tab>
+</Tabs>
 
 - `ANTHROPIC_CUSTOM_HEADERS` takes newline-separated `Name: value` pairs. See [request headers](/docs/gateway/features/tracing#request-headers).
 - Pick models with `--model` or `/model`, using IDs from [`/models`](/docs/gateway/get-started/first-request#list-models). Bare `claude-…` IDs and `<connection>:<model>` IDs both work, see [model IDs](/docs/gateway/features/models#model-ids).

@@ -49,6 +49,9 @@ npm install -g @earendil-works/pi-coding-agent
 
 Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/models.json`). `$VAR` interpolation works in `apiKey` and in headers.
 
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+<Tab>
+
 ```json
 {
   "providers": {
@@ -93,7 +96,196 @@ Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/mod
 }
 ```
 
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
+</Tab>
+<Tab>
+
+```json
+{
+  "providers": {
+    "langfuse-anthropic": {
+      "baseUrl": "https://gateway.us.cloud.langfuse.com/anthropic",
+      "api": "anthropic-messages",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "compat": { "sendSessionAffinityHeaders": true },
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<anthropic-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 200000,
+          "maxTokens": 64000
+        }
+      ]
+    },
+    "langfuse-openai": {
+      "baseUrl": "https://gateway.us.cloud.langfuse.com/openai/v1",
+      "api": "openai-responses",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<openai-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 400000,
+          "maxTokens": 128000
+        }
+      ]
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "providers": {
+    "langfuse-anthropic": {
+      "baseUrl": "https://gateway.jp.cloud.langfuse.com/anthropic",
+      "api": "anthropic-messages",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "compat": { "sendSessionAffinityHeaders": true },
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<anthropic-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 200000,
+          "maxTokens": 64000
+        }
+      ]
+    },
+    "langfuse-openai": {
+      "baseUrl": "https://gateway.jp.cloud.langfuse.com/openai/v1",
+      "api": "openai-responses",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<openai-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 400000,
+          "maxTokens": 128000
+        }
+      ]
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "providers": {
+    "langfuse-anthropic": {
+      "baseUrl": "https://gateway.hipaa.cloud.langfuse.com/anthropic",
+      "api": "anthropic-messages",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "compat": { "sendSessionAffinityHeaders": true },
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<anthropic-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 200000,
+          "maxTokens": 64000
+        }
+      ]
+    },
+    "langfuse-openai": {
+      "baseUrl": "https://gateway.hipaa.cloud.langfuse.com/openai/v1",
+      "api": "openai-responses",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<openai-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 400000,
+          "maxTokens": 128000
+        }
+      ]
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "providers": {
+    "langfuse-anthropic": {
+      "baseUrl": "https://<your-gateway-host>/anthropic",
+      "api": "anthropic-messages",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "compat": { "sendSessionAffinityHeaders": true },
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<anthropic-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 200000,
+          "maxTokens": 64000
+        }
+      ]
+    },
+    "langfuse-openai": {
+      "baseUrl": "https://<your-gateway-host>/openai/v1",
+      "api": "openai-responses",
+      "apiKey": "$LANGFUSE_GATEWAY_KEY",
+      "headers": {
+        "langfuse-tags": "pi,<team>",
+        "langfuse-environment": "local"
+      },
+      "models": [
+        {
+          "id": "<openai-model-id>",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 400000,
+          "maxTokens": 128000
+        }
+      ]
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
 
 ```sh
 pi --provider langfuse-anthropic --model <anthropic-model-id>

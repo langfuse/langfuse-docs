@@ -49,12 +49,15 @@ model_provider = "langfuse"
 
 [model_providers.langfuse]
 name = "Langfuse AI Gateway"
+# 🇪🇺 EU region
 base_url = "https://gateway.cloud.langfuse.com/openai/v1"
+# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
+# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
+# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
+# Self-hosted: the gateway URL of your deployment
 env_key = "LANGFUSE_GATEWAY_KEY"   # sent as Authorization: Bearer
 wire_api = "responses"
 ```
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 To pick a model, add `model = "<model-id>"` next to `model_provider`, using an ID from [`/models`](/docs/gateway/get-started/first-request#list-models). To add tags or other headers, use `http_headers`. See [request headers](/docs/gateway/features/tracing#request-headers).
 
