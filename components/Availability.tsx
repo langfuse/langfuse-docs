@@ -1,5 +1,3 @@
-import { cn } from "@/lib/utils";
-
 const plans = [
   { id: "hobby", label: "Hobby" },
   { id: "core", label: "Core" },
@@ -44,34 +42,23 @@ export function AvailabilityBanner(props: {
         (availability) => availability.id === props.availability[plan.id],
       ),
     }));
-  const availableOnAllPlans = plans.every(
-    (plan) => props.availability[plan.id] === "full",
-  );
 
   return (
     <div className="my-4 border relative border-line-structure bg-surface-bg">
-      <div
-        className={cn(
-          "flex list-none items-center justify-between gap-4 px-4 py-2 text-text-primary with-stripes",
-          !availableOnAllPlans && "border-b border-line-structure",
-        )}
-      >
+      <div className="flex list-none items-center justify-between px-4 py-2 text-text-primary with-stripes border-b border-line-structure">
         Where is this feature available?
-        {availableOnAllPlans && <span className="font-medium">All plans</span>}
       </div>
-      {!availableOnAllPlans && (
-        <ul className="grid justify-between px-0! my-0! divide-y md:divide-x md:divide-y-0 md:grid-cols-5 grid-cols-1 not-prose">
-          {availablePlans.map((plan) => (
-            <li
-              key={plan.id}
-              className="grid grid-cols-2 md:grid-cols-1 relative px-4 py-2 md:py-4 not-prose items-center md:content-start gap-y-1"
-            >
-              <div className="text-xs font-medium">{plan.label}</div>
-              <span className="text-xs">{plan.availability.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="grid justify-between px-0! my-0! divide-y md:divide-x md:divide-y-0 md:grid-cols-5 grid-cols-1 not-prose">
+        {availablePlans.map((plan) => (
+          <li
+            key={plan.id}
+            className="grid grid-cols-2 md:grid-cols-1 relative px-4 py-2 md:py-4 not-prose items-center md:content-start gap-y-1"
+          >
+            <div className="text-xs font-medium">{plan.label}</div>
+            <span className="text-xs">{plan.availability.label}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
