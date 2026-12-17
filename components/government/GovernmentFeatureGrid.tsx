@@ -4,10 +4,10 @@ import {
   FeatureSketch,
   ProviderSketch,
 } from "@/components/gateway/GatewayFeatureSketch";
-import type { FeatureCard } from "@/components/gateway/content";
 import { ChipCard } from "@/components/ui/chip-card";
 import { cn } from "@/lib/utils";
 import {
+  type SecurityCard,
   airGappedCard,
   featureCardsAccess,
   featureCardsOperate,
@@ -23,7 +23,7 @@ const titleClass = "text-[17px] font-medium leading-[1.3] text-text-primary";
 const descriptionClass =
   "text-[14px] leading-[1.5] tracking-[-0.07px] text-text-tertiary";
 
-function Card({ card }: { card: FeatureCard }) {
+function Card({ card }: { card: SecurityCard }) {
   return (
     <ChipCard
       href={card.href}
@@ -32,8 +32,12 @@ function Card({ card }: { card: FeatureCard }) {
     >
       <div className="flex h-full min-w-0 flex-col gap-1 px-4 pt-4">
         <div className={titleClass}>{card.title}</div>
-        <p className={cn(descriptionClass, "mb-3")}>{card.description}</p>
-        <FeatureSketch sketch={card.sketch} className="-mx-4 mt-auto" />
+        <p className={cn(descriptionClass, card.sketch ? "mb-3" : "pb-4")}>
+          {card.description}
+        </p>
+        {card.sketch && (
+          <FeatureSketch sketch={card.sketch} className="-mx-4 mt-auto" />
+        )}
       </div>
     </ChipCard>
   );

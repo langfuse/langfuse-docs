@@ -12,6 +12,11 @@ import type {
   FeatureSketch,
   ValuePropText,
 } from "@/components/gateway/content";
+
+// A security card; only some carry an illustration.
+export type SecurityCard = Omit<FeatureCard, "sketch"> & {
+  sketch?: FeatureSketch;
+};
 import type { CustomLogo } from "@/components/shared/EnterpriseLogoGrid";
 import type { FAQItem } from "@/components/shared/FAQAccordion";
 import allocoreLogo from "./img/allocore.png";
@@ -231,7 +236,7 @@ export const customerQuote = {
 export const airGappedCard = {
   title: "Air-gapped deployment",
   description:
-    "Install and run with no internet connection. Every component runs in your network, and nothing is sent to Langfuse.",
+    "Install and run with no internet connection. Nothing is sent to Langfuse.",
   href: AIR_GAPPED_HREF,
   hub: "Your network",
   chips: [
@@ -245,11 +250,11 @@ export const airGappedCard = {
 };
 
 // What a security review checks first.
-export const featureCardsReview: FeatureCard[] = [
+export const featureCardsReview: SecurityCard[] = [
   {
     title: "Validated cryptography",
     description:
-      "FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.",
+      "Runs on FIPS 140-3 validated modules, and refuses to start without them.",
     href: "/self-hosting/configuration/fips-mode",
     sketch: {
       kind: "keys",
@@ -265,7 +270,7 @@ export const featureCardsReview: FeatureCard[] = [
   {
     title: "Hardened images",
     description:
-      "Web and worker images are built on Iron Bank-hardened Red Hat UBI 9. Non-root, no package manager, and every package visible to your scanners.",
+      "Iron Bank-hardened Red Hat UBI 9, non-root, no package manager.",
     href: "/self-hosting/configuration/hardening#hardened-images",
     sketch: {
       kind: "keys",
@@ -281,7 +286,7 @@ export const featureCardsReview: FeatureCard[] = [
   {
     title: "Zero telemetry",
     description:
-      "A deployment with a Government license key never sends telemetry. No vendor access, no connection back.",
+      "Government deployments never send telemetry. No vendor access.",
     href: "/self-hosting/security/telemetry#can-i-disable-telemetry",
     sketch: {
       kind: "keys",
@@ -296,89 +301,36 @@ export const featureCardsReview: FeatureCard[] = [
   },
 ];
 
-export const featureCardsAccess: FeatureCard[] = [
+export const featureCardsAccess: SecurityCard[] = [
   {
     title: "Project-level RBAC",
-    description:
-      "Give each member a role per project, from viewer to owner, so teams only see their own traces.",
+    description: "Roles per project, so teams only see their own traces.",
     href: "/docs/administration/rbac",
-    sketch: {
-      kind: "keys",
-      group: "project",
-      heading: "Roles",
-      rows: [
-        { label: "j.rivera", value: "owner", tone: "ok" },
-        { label: "a.chen", value: "member" },
-        { label: "m.okafor", value: "viewer" },
-      ],
-    },
   },
   {
     title: "Audit logs",
-    description:
-      "Record who changed and who read what, including trace access, and export the log for review.",
+    description: "Who changed and who read what, including trace access.",
     href: "/docs/administration/audit-logs",
-    sketch: {
-      kind: "keys",
-      group: "organization",
-      heading: "Audit log",
-      rows: [
-        { label: "prompt.update", value: "j.rivera" },
-        { label: "trace.read", value: "a.chen" },
-        { label: "apiKey.delete", value: "admin" },
-      ],
-    },
   },
   {
     title: "SCIM and IAM auth",
     description:
-      "Provision users and roles from your identity provider, and connect to storage and models with IAM roles instead of keys.",
+      "Users from your identity provider, IAM roles instead of keys.",
     href: "/docs/administration/scim-and-org-api",
-    sketch: {
-      kind: "keys",
-      group: "identity",
-      heading: "Access",
-      rows: [
-        { label: "scim", value: "synced", tone: "ok" },
-        { label: "sso", value: "enforced", tone: "ok" },
-        { label: "s3", value: "iam role", tone: "ok" },
-      ],
-    },
   },
 ];
 
-export const featureCardsOperate: FeatureCard[] = [
+export const featureCardsOperate: SecurityCard[] = [
   {
     title: "Hardening",
     description:
-      "Harden the deployment for your assessment: SSO-only sign-in, session lifetimes, outbound URL allowlists and data retention.",
+      "SSO-only sign-in, session lifetimes, outbound allowlists and retention.",
     href: "/self-hosting/configuration/hardening",
-    sketch: {
-      kind: "keys",
-      group: "langfuse",
-      heading: "Hardening",
-      rows: [
-        { label: "sign-up", value: "disabled", tone: "ok" },
-        { label: "outbound", value: "allowlist", tone: "ok" },
-        { label: "retention", value: "90 days" },
-      ],
-    },
   },
   {
     title: "Support",
-    description:
-      "Named engineers help you deploy and operate Langfuse inside your boundary, in a dedicated Slack or Teams channel.",
+    description: "Named engineers in a dedicated Slack or Teams channel.",
     href: "/support",
-    sketch: {
-      kind: "keys",
-      group: "enterprise",
-      heading: "Support",
-      rows: [
-        { label: "onboarding", value: "included", tone: "ok" },
-        { label: "channel", value: "slack, teams" },
-        { label: "security review", value: "supported", tone: "ok" },
-      ],
-    },
   },
 ];
 

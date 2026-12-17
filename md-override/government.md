@@ -22,15 +22,15 @@ Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary 
 
 ## Enterprise security and compliance
 
-- **[Air-gapped deployment](/resources/engineering/air-gapped-llm-observability):** Install and run with no internet connection. Every component runs in your network, and nothing is sent to Langfuse.
-- **[Validated cryptography](/self-hosting/configuration/fips-mode):** FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.
-- **[Hardened images](/self-hosting/configuration/hardening#hardened-images):** Web and worker images are built on Iron Bank-hardened Red Hat UBI 9. Non-root, no package manager, and every package visible to your scanners.
-- **[Zero telemetry](/self-hosting/security/telemetry#can-i-disable-telemetry):** A deployment with a Government license key never sends telemetry. No vendor access, no connection back.
-- **[Project-level RBAC](/docs/administration/rbac):** Give each member a role per project, from viewer to owner, so teams only see their own traces.
-- **[Audit logs](/docs/administration/audit-logs):** Record who changed and who read what, including trace access, and export the log for review.
-- **[SCIM and IAM auth](/docs/administration/scim-and-org-api):** Provision users and roles from your identity provider, and connect to storage and models with IAM roles instead of keys.
-- **[Hardening](/self-hosting/configuration/hardening):** Harden the deployment for your assessment: SSO-only sign-in, session lifetimes, outbound URL allowlists and data retention.
-- **[Support](/support):** Named engineers help you deploy and operate Langfuse inside your boundary, in a dedicated Slack or Teams channel.
+- **[Air-gapped deployment](/resources/engineering/air-gapped-llm-observability):** Install and run with no internet connection. Nothing is sent to Langfuse.
+- **[Validated cryptography](/self-hosting/configuration/fips-mode):** Runs on FIPS 140-3 validated modules, and refuses to start without them.
+- **[Hardened images](/self-hosting/configuration/hardening#hardened-images):** Iron Bank-hardened Red Hat UBI 9, non-root, no package manager.
+- **[Zero telemetry](/self-hosting/security/telemetry#can-i-disable-telemetry):** Government deployments never send telemetry. No vendor access.
+- **[Project-level RBAC](/docs/administration/rbac):** Roles per project, so teams only see their own traces.
+- **[Audit logs](/docs/administration/audit-logs):** Who changed and who read what, including trace access.
+- **[SCIM and IAM auth](/docs/administration/scim-and-org-api):** Users from your identity provider, IAM roles instead of keys.
+- **[Hardening](/self-hosting/configuration/hardening):** SSO-only sign-in, session lifetimes, outbound allowlists and retention.
+- **[Support](/support):** Named engineers in a dedicated Slack or Teams channel.
 
 ## Self-host Langfuse inside the isolated network
 
