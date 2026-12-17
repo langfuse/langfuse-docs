@@ -7,7 +7,14 @@ import {
 import type { FeatureCard } from "@/components/gateway/content";
 import { ChipCard } from "@/components/ui/chip-card";
 import { cn } from "@/lib/utils";
-import { airGappedCard, featureCardsBottom, featureCardsTop } from "./content";
+import {
+  airGappedCard,
+  featureCardsAccess,
+  featureCardsOperate,
+  featureCardsReview,
+} from "./content";
+
+const rows = [featureCardsReview, featureCardsAccess, featureCardsOperate];
 
 // Security and compliance controls, in the /gateway feature grid layout.
 // Keep the copy in sync with md-override/government.md.
@@ -53,16 +60,19 @@ export function GovernmentFeatureGrid() {
           />
         </div>
       </ChipCard>
-      <div className="grid gap-2 @3xl:grid-cols-3">
-        {featureCardsTop.map((card) => (
-          <Card key={card.title} card={card} />
-        ))}
-      </div>
-      <div className="grid gap-2 @3xl:grid-cols-3">
-        {featureCardsBottom.map((card) => (
-          <Card key={card.title} card={card} />
-        ))}
-      </div>
+      {rows.map((row) => (
+        <div
+          key={row[0].title}
+          className={cn(
+            "grid gap-2",
+            row.length === 2 ? "@3xl:grid-cols-2" : "@3xl:grid-cols-3",
+          )}
+        >
+          {row.map((card) => (
+            <Card key={card.title} card={card} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

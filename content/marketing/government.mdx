@@ -16,7 +16,8 @@ import { GovernmentQuote } from "@/components/government/GovernmentQuote";
 import { GovernmentHero, GovernmentHeroLogos } from "@/components/government/GovernmentHero";
 import { GovernmentSteps } from "@/components/government/GovernmentSteps";
 import { GovernmentValueProps } from "@/components/government/GovernmentValueProps";
-import { newsletterSketch, valueProps } from "@/components/government/content";
+import { faqs, newsletterSketch, valueProps } from "@/components/government/content";
+import { FAQAccordion } from "@/components/shared/FAQAccordion";
 
 <h1 className="sr-only">Govern AI agents inside your walls with Langfuse Government</h1>
 
@@ -65,6 +66,13 @@ import { newsletterSketch, valueProps } from "@/components/government/content";
       </h2>
       <GovernmentSteps />
     </div>
+  </section>
+
+  <section data-use-case-section="faq" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="faq" data-toc-title="FAQ" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"FAQ"}
+    </h2>
+    <FAQAccordion faqs={faqs} askMode="ask-ai" />
   </section>
 
   <GatewayUpdateSignup

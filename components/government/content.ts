@@ -13,6 +13,7 @@ import type {
   ValuePropText,
 } from "@/components/gateway/content";
 import type { CustomLogo } from "@/components/shared/EnterpriseLogoGrid";
+import type { FAQItem } from "@/components/shared/FAQAccordion";
 import allocoreLogo from "./img/allocore.png";
 import asuLogo from "./img/asu.png";
 import californiaOdiLogo from "./img/california-odi.png";
@@ -56,7 +57,7 @@ export type GovernmentValueProp = {
 // "Deploy high-quality AI agents, without data leaving your environment."
 export const valueProps: GovernmentValueProp[] = [
   {
-    title: "Account for every AI call",
+    title: "Account for every AI decision",
     panel: "trace",
     body: [
       "Every model call, agent step and ",
@@ -291,7 +292,59 @@ export const airGappedCard = {
   ],
 };
 
-export const featureCardsTop: FeatureCard[] = [
+// What a security review checks first.
+export const featureCardsReview: FeatureCard[] = [
+  {
+    title: "Validated cryptography",
+    description:
+      "FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.",
+    href: "/self-hosting/configuration/fips-mode",
+    sketch: {
+      kind: "keys",
+      group: "startup",
+      heading: "FIPS check",
+      rows: [
+        { label: "cmvp #5573", value: "approved", tone: "ok" },
+        { label: "cmvp #5247", value: "approved", tone: "ok" },
+        { label: "md5", value: "refused", tone: "error" },
+      ],
+    },
+  },
+  {
+    title: "Hardened images",
+    description:
+      "Web and worker images are built on Iron Bank-hardened Red Hat UBI 9. Non-root, no package manager, and every package visible to your scanners.",
+    href: "/self-hosting/configuration/hardening#hardened-images",
+    sketch: {
+      kind: "keys",
+      group: "registry",
+      heading: "Image",
+      rows: [
+        { label: "base", value: "ubi9, iron bank", tone: "ok" },
+        { label: "user", value: "non-root", tone: "ok" },
+        { label: "package manager", value: "none", tone: "ok" },
+      ],
+    },
+  },
+  {
+    title: "Zero telemetry",
+    description:
+      "A deployment with a Government license key never sends telemetry. No vendor access, no connection back.",
+    href: "/self-hosting/security/telemetry#can-i-disable-telemetry",
+    sketch: {
+      kind: "keys",
+      group: "outbound",
+      heading: "To Langfuse",
+      rows: [
+        { label: "telemetry", value: "never", tone: "ok" },
+        { label: "vendor access", value: "none", tone: "ok" },
+        { label: "connection back", value: "none", tone: "ok" },
+      ],
+    },
+  },
+];
+
+export const featureCardsAccess: FeatureCard[] = [
   {
     title: "Project-level RBAC",
     description:
@@ -342,9 +395,9 @@ export const featureCardsTop: FeatureCard[] = [
   },
 ];
 
-export const featureCardsBottom: FeatureCard[] = [
+export const featureCardsOperate: FeatureCard[] = [
   {
-    title: "NIST hardening",
+    title: "Hardening",
     description:
       "Harden the deployment for your assessment: SSO-only sign-in, session lifetimes, outbound URL allowlists and data retention.",
     href: "/self-hosting/configuration/hardening",
@@ -356,22 +409,6 @@ export const featureCardsBottom: FeatureCard[] = [
         { label: "sign-up", value: "disabled", tone: "ok" },
         { label: "outbound", value: "allowlist", tone: "ok" },
         { label: "retention", value: "90 days" },
-      ],
-    },
-  },
-  {
-    title: "FIPS compliance",
-    description:
-      "FIPS mode runs Langfuse's cryptography on FIPS 140-3 validated modules in approved mode, and refuses to start when it cannot.",
-    href: "/self-hosting/configuration/fips-mode",
-    sketch: {
-      kind: "keys",
-      group: "startup",
-      heading: "FIPS check",
-      rows: [
-        { label: "cmvp #5573", value: "approved", tone: "ok" },
-        { label: "cmvp #5247", value: "approved", tone: "ok" },
-        { label: "md5", value: "refused", tone: "error" },
       ],
     },
   },
@@ -432,6 +469,30 @@ export const deployRows: StepRow[] = [
 export const configureVars: StepRow[] = [
   { label: "LANGFUSE_EE_LICENSE_KEY", value: "lf_gov_••••••••" },
   { label: "LANGFUSE_REQUIRE_FIPS", value: "true" },
+];
+
+// FAQ. Answers support [label](url) links.
+export const faqs: FAQItem[] = [
+  {
+    question: "Is Langfuse FIPS certified?",
+    answer:
+      "The FIPS program validates cryptographic modules, not products. In [FIPS mode](/self-hosting/configuration/fips-mode), Langfuse runs its cryptography on FIPS 140-3 validated modules in approved mode, and checks this at startup.",
+  },
+  {
+    question: "What happens to our data?",
+    answer:
+      "It stays on your infrastructure. Langfuse has no access, and a deployment with a Government license key sends [no telemetry](/self-hosting/security/telemetry#can-i-disable-telemetry).",
+  },
+  {
+    question: "What infrastructure do we have to provide?",
+    answer:
+      "Kubernetes or containers on FIPS-mode hosts, plus Postgres, Redis, ClickHouse and S3-compatible blob storage. See the [requirements](/self-hosting/configuration/fips-mode#fips-requirements).",
+  },
+  {
+    question: "What does it cost?",
+    answer:
+      "Government is its own plan with custom pricing. [Talk to us](/talk-to-us?deployment=self-hosted).",
+  },
 ];
 
 export const newsletterSketch = {
