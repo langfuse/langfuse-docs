@@ -161,8 +161,8 @@ export function Customers() {
     <WrappedSection>
       <SectionHeading
         id="customers"
-        title="Powering the greatest"
-        subtitle="From fast-moving AI teams to enterprise platforms: 14 published customer stories (3.5x vs 4 at the end of 2025) and 70 public adopters running Langfuse in production."
+        title="Customers"
+        subtitle="14 published stories and 70 public adopters."
       />
 
       <div ref={containerRef}>

@@ -19,8 +19,7 @@ export function Outro() {
         </Heading>
         <Text className="mt-4 max-w-xl">
           To every engineer, and every coding agent, who traced an app, ran an
-          eval, installed the skill, or shipped a PR in 2026: thank you. Here is
-          to building even faster in 2027.
+          eval, or shipped a PR: thank you.
         </Text>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button
@@ -42,10 +41,6 @@ export function Outro() {
             Install the Langfuse skill
           </Button>
         </div>
-        <Text size="s" className="mt-10 text-text-tertiary">
-          2026 figures reflect year-to-date data (December ongoing), compared
-          against full-year 2025.
-        </Text>
       </div>
     </WrappedSection>
   );

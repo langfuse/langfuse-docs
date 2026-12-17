@@ -84,13 +84,7 @@ interface MetricCardProps {
   icon?: LucideIcon;
 }
 
-function MetricCard({
-  value,
-  label,
-  delta,
-  previous,
-  icon: Icon,
-}: MetricCardProps) {
+function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
   return (
     <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
       <div>
@@ -111,19 +105,16 @@ function MetricCard({
           <span>{label}</span>
         </div>
       </div>
-      <div className="mt-3 pt-3 border-t border-line-structure text-[12px] text-text-tertiary">
-        {previous}
-      </div>
     </div>
   );
 }
 
 function getTopContributorYoYBadge(c: TopCommunityContributor): string {
-  if (c.prs2025 === 0) return "New in 2026";
+  if (c.prs2025 === 0) return "New";
   if (c.prs2026 >= c.prs2025 * 1.5) {
     return `${(c.prs2026 / c.prs2025).toFixed(1)}x vs 2025`;
   }
-  return `2nd year (${c.prs2025} in 2025)`;
+  return "2nd year";
 }
 
 function getContributorTitle(p: Participant): {
@@ -305,7 +296,7 @@ export function OSS() {
       <SectionHeading
         id="community-contributions"
         title="Community contributions"
-        subtitle={`External open-source builders merged 359 pull requests across Langfuse in 2026 (+53% vs 235 in 2025), with ${externalCount} community PR contributors and ${Intl.NumberFormat("en-US").format(totalParticipantsCount)} people participating across PRs, issues, and discussions.`}
+        subtitle="359 pull requests from people outside the team. A few people also posted about Langfuse online."
       />
 
       <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-4">
@@ -435,8 +426,7 @@ export function OSS() {
                   <div className="text-text-tertiary">
                     <span className="font-medium tabular-nums text-text-primary">
                       {person.prs2026} merged PRs
-                    </span>{" "}
-                    <span>(2025: {person.prs2025})</span>
+                    </span>
                     {extraActivity.length > 0 && (
                       <span>, {extraActivity.join(", ")}</span>
                     )}
@@ -535,12 +525,10 @@ export function OSS() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-4 flex flex-col gap-3">
             <h3 className="text-[22px] sm:text-[26px] font-medium font-analog text-text-primary leading-[115%]">
-              Get your 2026 Contributor Trace
+              Your 2026 card
             </h3>
             <p className="text-[13px] text-text-secondary leading-relaxed">
-              Opened an issue, started a discussion, or shipped a PR across
-              Langfuse in 2026? Enter your GitHub handle to render your year of
-              contributions as a downloadable Langfuse trace card.
+              Enter a GitHub handle to see the year and ships count.
             </p>
             <div className="relative">
               <Search className="w-4 h-4 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

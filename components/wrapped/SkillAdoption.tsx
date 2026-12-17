@@ -136,9 +136,6 @@ export function SkillAdoption() {
                     <span>{metric.label}</span>
                   </div>
                 </div>
-                <div className="mt-3 pt-3 border-t border-line-structure text-[12px] text-text-tertiary">
-                  {metric.previous}
-                </div>
               </div>
             </WrappedGridItem>
           );
@@ -208,8 +205,7 @@ export function SkillAdoption() {
                 Top official skills
               </h3>
               <p className="mt-1.5 text-[13px] text-text-tertiary">
-                Downloads from langfuse/skills on skills.sh (23,800 total across
-                7 skills, vs 0 in 2025; December ongoing).
+                Downloads from langfuse/skills.
               </p>
             </div>
             <div className="flex flex-col divide-y divide-line-structure border-y border-line-structure">
@@ -235,14 +231,6 @@ export function SkillAdoption() {
                 wrapperClassName="w-auto"
               >
                 Agent skill docs
-              </Button>
-              <Button
-                variant="secondary"
-                size="small"
-                href="/docs/docs-mcp"
-                wrapperClassName="w-auto"
-              >
-                Docs MCP
               </Button>
             </div>
           </div>

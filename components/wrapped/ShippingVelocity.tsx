@@ -123,6 +123,16 @@ const prsMonthlyData: PrMonthDatum[] = [
         role: "Backend Engineer",
         image: "/images/people/niklassemmler.jpg",
       },
+      {
+        name: "Doneyli De Jesus",
+        role: "Solution Architect",
+        image: "/images/people/doneylidej.jpg",
+      },
+      {
+        name: "Muhammad Ali",
+        role: "Solution Architect",
+        image: "/images/people/muhammadali.jpg",
+      },
     ],
   },
   {
@@ -189,16 +199,6 @@ const prsMonthlyData: PrMonthDatum[] = [
         name: "Tobias Klesel",
         role: "Product Engineer",
         image: "/images/people/tobiasklesel-avatar.jpg",
-      },
-      {
-        name: "Doneyli De Jesus",
-        role: "Solution Architect",
-        image: "/images/people/doneylidej.jpg",
-      },
-      {
-        name: "Muhammad Ali",
-        role: "Solution Architect",
-        image: "/images/people/muhammadali.jpg",
       },
       {
         name: "Boris Michel",
@@ -511,9 +511,6 @@ export function ShippingVelocity() {
                   <span>{metric.label}</span>
                 </div>
               </div>
-              <div className="mt-3 pt-3 border-t border-line-structure text-[12px] text-text-tertiary">
-                {metric.previous}
-              </div>
             </div>
           </WrappedGridItem>
         );
@@ -527,14 +524,8 @@ export function ShippingVelocity() {
                 PRs merged per month
               </h3>
               <p className="mt-2 text-[13px] text-text-tertiary leading-relaxed">
-                Merged pull requests in langfuse/langfuse: 6,150 in 2026 vs
-                2,583 in 2025 (2.4x), peaking at 1,116 in November (37 every
-                day). *December ongoing.
-              </p>
-              <p className="mt-2.5 text-[12px] text-text-secondary leading-relaxed">
-                Stacked portraits mark the {totalNewJoiners2026} team members
-                who joined Langfuse each month in 2026. Hover any month to see
-                who joined.
+                Merged pull requests in langfuse/langfuse. Portraits mark the{" "}
+                {totalNewJoiners2026} people who joined each month.
               </p>
             </div>
             <SizedChart className="lg:w-3/4">
@@ -588,7 +579,7 @@ export function ShippingVelocity() {
                   +53 new integrations
                 </span>
                 <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
-                  140 total (+60% vs 2025)
+                  +60% vs 2025
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-2 text-[14px] text-text-secondary">
@@ -597,7 +588,7 @@ export function ShippingVelocity() {
                 </div>
                 <span>
                   From coding agents and AI gateways to voice and durable
-                  workflows (up from 88 guides at the end of 2025)
+                  workflows.
                 </span>
               </div>
             </div>

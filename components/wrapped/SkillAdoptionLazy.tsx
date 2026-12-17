@@ -29,7 +29,7 @@ export function SkillAdoption() {
       <SectionHeading
         id="agents-and-humans"
         title="For agents and their humans"
-        subtitle="Teams stopped wiring up observability and evals by hand. Coding agents became first-class Langfuse users in 2026 (0 in 2025), installing skills, fetching markdown docs, calling Docs MCP, and onboarding projects alongside their humans."
+        subtitle="Agents installed skills, fetched docs, and called the MCP server alongside their humans."
       >
         <div className="flex items-center gap-2">
           <code className="rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 text-[12px] text-text-primary">

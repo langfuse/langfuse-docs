@@ -203,9 +203,11 @@ function flatten(
 export function ObservationTree({
   nodes,
   className,
+  variant = "product",
 }: {
   nodes: ObservationNode[];
   className?: string;
+  variant?: "product" | "analog";
 }) {
   const rows: FlatObservation[] = [];
   flatten(nodes, 0, rows);
@@ -226,7 +228,13 @@ export function ObservationTree({
             >
               <ObservationIcon kind={row.node.kind} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium leading-4 text-text-primary">
+                <span
+                  className={cn(
+                    "block truncate text-[13px] font-medium leading-4 text-text-primary",
+                    variant === "analog" &&
+                      "font-analog font-medium text-[16px]",
+                  )}
+                >
                   {row.node.name}
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5">

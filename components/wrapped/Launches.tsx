@@ -32,7 +32,7 @@ const shipHighlights: ShipHighlight[] = [
     tag: "Scale & Architecture",
     title: "Langfuse v4: built to handle data at scale",
     summary:
-      "Our biggest platform rebuild of the year moved Langfuse to an observations-first architecture so large production projects stay fast as trace volumes grow.",
+      "Langfuse v4 moved the platform to an observations-first architecture so large production projects stay fast as trace volumes grow.",
     points: [
       "Millisecond initial table loads and at least 10x faster dashboards on large projects",
       "Unified Events table and v2 Observations API removing separate trace/observation joins",
@@ -48,9 +48,9 @@ const shipHighlights: ShipHighlight[] = [
     shortLabel: "New Eval experience",
     date: "August 2026",
     tag: "Evaluations",
-    title: "A whole new Eval experience",
+    title: "Reusable evaluators",
     summary:
-      "We rebuilt evaluations from the ground up around reusable evaluators, live testing against real data, and rules that score production traffic and experiments consistently.",
+      "Evaluations now use reusable evaluators, live tests against real data, and rules that score production traffic and experiments the same way.",
     points: [
       "Create and iterate on LLM-as-a-Judge and Python or TypeScript code evaluators in one flow",
       "Preview evaluator output on real observations before turning rules live",
@@ -96,6 +96,24 @@ const shipHighlights: ShipHighlight[] = [
     imageAlt: "The official Langfuse Skill for coding agents",
     changelogUrl: "/changelog/2026-05-26-langfuse-agent-skill",
     docsUrl: "/docs/api-and-data-platform/features/agent-skill",
+  },
+  {
+    id: "mcp-server",
+    shortLabel: "MCP server",
+    date: "May 2026",
+    tag: "Coding Agents",
+    title: "Langfuse MCP server",
+    summary:
+      "Agents can read observations, metrics, scores, datasets, and comments through the hosted MCP server.",
+    points: [
+      "Works in tools that cannot install the CLI, such as Claude Desktop",
+      "Read and write access follows the project API key",
+      "The same project tools the Langfuse skill uses, over MCP",
+    ],
+    image: "/images/changelog/2026-05-29-mcp-update.png",
+    imageAlt: "Langfuse MCP server tools for observations, metrics, and scores",
+    changelogUrl: "/changelog/2026-05-29-mcp-update",
+    docsUrl: "/docs/api-and-data-platform/features/mcp-server",
   },
   {
     id: "skill-management",
@@ -690,7 +708,7 @@ export function Launches() {
       <SectionHeading
         id="year-in-ships"
         title="Year in ships"
-        subtitle={`From Langfuse v4 at scale to a rebuilt Eval experience, Halo, the Langfuse Skill, Skill Management, Topics, Jev as a judge, trace-level evals, AI Gateway, and Enterprise governance — flip through the flagship ships or browse all ${allPages.length} launches below.`}
+        subtitle={`Flagship ships, plus all ${allPages.length} launches below.`}
       />
 
       <HighlightsCarousel />

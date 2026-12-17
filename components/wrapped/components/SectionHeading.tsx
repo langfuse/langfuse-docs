@@ -26,7 +26,7 @@ export function SectionHeading({
       )}
     >
       <div className="flex-1 min-w-0">
-        <Heading as="h2" id={id}>
+        <Heading as="h2" id={id} className="scroll-mt-28">
           {title}
         </Heading>
         {subtitle && (

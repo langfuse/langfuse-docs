@@ -17,14 +17,7 @@ interface MetricCardProps {
   icon?: LucideIcon;
 }
 
-function MetricCard({
-  value,
-  label,
-  delta,
-  previous,
-  detail,
-  icon: Icon,
-}: MetricCardProps) {
+function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
   return (
     <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
       <div>
@@ -44,12 +37,6 @@ function MetricCard({
           )}
           <span>{label}</span>
         </div>
-      </div>
-      <div className="mt-4 pt-3 border-t border-line-structure text-[12px] text-text-tertiary flex flex-wrap items-center justify-between gap-1">
-        <span>{previous}</span>
-        {detail && (
-          <span className="font-medium text-text-secondary">{detail}</span>
-        )}
       </div>
     </div>
   );
@@ -182,10 +169,7 @@ export function Metrics() {
                     Monthly SDK downloads
                   </h3>
                   <p className="mt-2 text-[13px] text-text-tertiary leading-relaxed">
-                    PyPI langfuse plus npm langfuse and @langfuse/tracing.
-                    Peaked at 60.3M in November (23.3 downloads per second).
-                    JS/TS grew 10.2x YoY while Python grew 4.8x. *December
-                    ongoing.
+                    PyPI and npm. Peaked at 60.3M in November.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
