@@ -277,7 +277,7 @@ Sentiment and Outcome come with labels:
 | Sentiment | Negative, Positive, Neutral                                                |
 | Outcome   | Completed, Partial, Not completed, Needs input, Unconfirmed, Not supported |
 
-Projects that set up Topics before labels were available keep their earlier Sentiment and Outcome until you apply the update that Topics offers. The update can backfill recent traces and shows a cost estimate first.
+Projects that set up Topics before labels were available keep their earlier Sentiment and Outcome until you apply the update that Topics offers. The update can backfill recent traces and shows the billable units this adds first.
 
 To add labels to a facet of your own, choose **A summary and a label** as its output and list 2 to 20 labels. Describe when each label applies. Every trace gets exactly one label, including a trace that fits none of them, so add a fallback such as Other. Changed labels apply to new traces. Earlier traces keep their label until they are summarized again.
 
@@ -288,7 +288,7 @@ Choose how the topics of a facet with labels are found:
 | Across all labels | Clusters all summaries together, so one topic can span several labels.                                             |
 | Per label         | Clusters the summaries of each label separately. Each label gets its own topics, so small categories stay visible. |
 
-Sentiment and Outcome use **Per label**. A changed grouping takes effect on the next refresh of a map.
+Sentiment and Outcome use **Per label**. With **Per label**, the treemap and the scatter plot group topics under their label. A changed grouping takes effect on the next refresh of a map.
 
 You can also pick a color per label and collapse the labels you rarely open. Neutral and Completed are collapsed by default. These display changes apply right away, also for built-in facets.
 
