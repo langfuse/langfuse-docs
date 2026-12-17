@@ -7,7 +7,7 @@ description: State-of-the-art AI engineering platform that fits your security ne
 
 Langfuse Government (self-hosted)
 
-State-of-the-art AI engineering platform that fits your security needs. Fully air-gapped, on FIPS validated cryptographic modules.
+State-of-the-art AI engineering platform that fits your security needs. Fully air-gapped, used by the most advanced government entities in the world.
 
 [Talk to us](/talk-to-us?deployment=self-hosted), [Read docs](/self-hosting/configuration/hardening#hardening-for-government)
 

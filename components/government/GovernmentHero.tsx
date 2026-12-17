@@ -53,7 +53,8 @@ function HeroCopy() {
       </h2>
       <p className="mt-4 max-w-[46ch] text-[18px] leading-[1.4] text-text-secondary">
         State-of-the-art AI engineering platform that fits your security needs.
-        Fully air-gapped, on FIPS validated cryptographic modules.
+        Fully air-gapped, used by the most advanced government entities in the
+        world.
       </p>
       <div className="-mx-1 -mb-1 mt-6 flex flex-wrap gap-3">
         <Button
