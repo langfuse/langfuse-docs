@@ -50,6 +50,8 @@ A product area's Troubleshooting and FAQ page contains only an optional short in
 
 When the tool already has an integration page for another Langfuse product area, extend that page; one longer page is often the better choice. Add a sibling page only when the two product areas are very different, such as AI Gateway and Prompt Management. For example, `claude-code-gateway.mdx` (AI Gateway) sits next to `claude-code.mdx` (Observability).
 
+A trace screenshot and public example trace link in the final "View Traces in Langfuse" step are optional. Do not flag an integration page for omitting them; a short text step describing what appears in Langfuse is enough when maintaining live example traces against the partner's service isn't practical.
+
 ## Changelog entries [#changelog-entries]
 
 - Title: name the feature or what the user can now do, not an abstract concept. "Filter Observations by Tool Calls" > "Simplify for Scale". A broad qualifier is fine when the title names the feature. Never use the "Feature Name: Rephrasing of Feature Name" format (e.g., "Code-Based Evaluators: Deterministic Evaluation Without LLM Calls"). Keep titles short and punchy — e.g., "Code as a Judge" or "Code-Based Evaluators".
