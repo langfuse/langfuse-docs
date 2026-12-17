@@ -213,7 +213,8 @@ function buildGraticulePaths(centerLon: number, centerLat: number): string[] {
 }
 
 function RegionsGlobePanel() {
-  const clipId = useId();
+  const rawClipId = useId();
+  const clipId = `wrapped-globe-${rawClipId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [selectedRegion, setSelectedRegion] = useState<string>(
     data.regions[0]?.region ?? "Europe",
   );
@@ -632,8 +633,7 @@ function SharedFirstNamesPanel({
             Shared first names
           </h4>
           <p className="mt-1 text-[13px] text-text-tertiary">
-            First names appearing more than once among {data.namedContributors}{" "}
-            named external contributors
+            Most common first names among Langfuse OSS contributors
           </p>
         </div>
         <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
@@ -956,13 +956,13 @@ export function CommunityContributorCharts({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       role="region"
-      aria-label="Community in stats"
+      aria-label="Community in helpful charts"
       className="border border-t-0 border-line-structure bg-surface-bg focus:outline-none focus-visible:border-line-cta"
     >
       <div className="border-b border-line-structure px-5 py-3.5 lg:px-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%] mr-1">
-            Community in stats
+            Community in helpful charts
           </h3>
 
           <div

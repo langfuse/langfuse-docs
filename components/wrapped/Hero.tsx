@@ -62,7 +62,7 @@ const wrappedObservations: ObservationNode[] = [
         id: "community",
         name: "community",
         kind: "generation",
-        meta: "367 PRs",
+        meta: "371 PRs",
         secondaryMeta: "236 builders",
         href: "#community-contributions",
       },
@@ -105,9 +105,9 @@ const almanacStats = [
     href: "#year-in-ships",
   },
   {
-    value: "367",
+    value: "371",
     label: "Community PRs",
-    sub: "+57% vs 2025, 236 builders",
+    sub: "+59% vs 2025, 236 builders",
     href: "#community-contributions",
   },
 ];

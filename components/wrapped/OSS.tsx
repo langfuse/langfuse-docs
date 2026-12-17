@@ -226,9 +226,9 @@ const totalParticipantsCount = Object.keys(participants).length;
 
 const ossMetrics: MetricCardProps[] = [
   {
-    value: "367",
+    value: "371",
     label: "PRs merged by external community contributors",
-    delta: "+57% vs 2025",
+    delta: "+59% vs 2025",
     icon: GitMerge,
   },
   {
@@ -316,7 +316,7 @@ export function OSS() {
       <SectionHeading
         id="community-contributions"
         title="Community contributions"
-        subtitle="367 pull requests from people outside the team. A few people also posted about Langfuse online."
+        subtitle="371 pull requests from people outside the team. A few people also posted about Langfuse online."
       />
 
       <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-4">
