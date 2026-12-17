@@ -1,0 +1,31 @@
+---
+date: 2026-12-18
+title: Group topics by label
+description: A Topics facet can now return a label with its summary, so the map groups topics under categories you define. Sentiment and Outcome come with labels.
+badge: Beta
+author: Lysander Kiesel
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+A [Topics](/docs/observability/features/topics) facet can now return a label with its summary. The treemap and the scatter plot group topics under their label, so you read the map one category at a time.
+
+- **Start from unhappy users:** Sentiment labels each trace Negative, Positive, or Neutral. Open Negative to see what those traces have in common.
+- **See where your agent stops short:** Outcome separates Completed from Partial, Not completed, Needs input, Unconfirmed, and Not supported.
+- **Bring your own categories:** Give a custom facet 2 to 20 labels, each with a note on when it applies.
+
+On the facet page, pick a color per label, collapse the labels you rarely open, and choose whether topics are found within each label or across all traces. Neutral and Completed are collapsed by default.
+
+New projects start with the labeled Sentiment and Outcome. In an existing project, apply the update when Topics offers it. By default it backfills your last 1,000 traces and shows a cost estimate first. The first refresh after the update builds the topics of both facets from scratch.
+
+<Cards num={1}>
+  <Card
+    title="Topics docs"
+    href="/docs/observability/features/topics"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
