@@ -25,7 +25,7 @@ import {
   ContributorTraceCard,
   type TraceContributorExtra,
 } from "./ContributorTraceCard";
-import { ContributorWorldMap } from "./ContributorWorldMap";
+import { CommunityContributorCharts } from "./CommunityContributorCharts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -226,15 +226,15 @@ const totalParticipantsCount = Object.keys(participants).length;
 
 const ossMetrics: MetricCardProps[] = [
   {
-    value: "359",
+    value: "367",
     label: "PRs merged by external community contributors",
-    delta: "+53% vs 2025",
+    delta: "+57% vs 2025",
     icon: GitMerge,
   },
   {
     value: Intl.NumberFormat("en-US").format(externalCount),
     label: "External open-source PR contributors",
-    delta: "+34% vs 2025",
+    delta: "+35% vs 2025",
     icon: Users,
   },
   {
@@ -244,8 +244,8 @@ const ossMetrics: MetricCardProps[] = [
     icon: MessageSquare,
   },
   {
-    value: "8,711",
-    label: "Total merged PRs across 7 core repos",
+    value: "8,761",
+    label: "Total merged PRs across 8 core repos",
     delta: "2.2x vs 2025",
     icon: GitPullRequest,
   },
@@ -316,7 +316,7 @@ export function OSS() {
       <SectionHeading
         id="community-contributions"
         title="Community contributions"
-        subtitle="359 pull requests from people outside the team. A few people also posted about Langfuse online."
+        subtitle="367 pull requests from people outside the team. A few people also posted about Langfuse online."
       />
 
       <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-4">
@@ -327,11 +327,7 @@ export function OSS() {
         ))}
       </WrappedGrid>
 
-      <ContributorWorldMap
-        filter={filter}
-        onFilterChange={setFilter}
-        onSelectContributor={selectForCard}
-      />
+      <CommunityContributorCharts onSelectContributor={selectForCard} />
 
       <div className="border border-t-0 border-line-structure bg-surface-bg px-5 py-4 lg:px-6 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%]">
@@ -473,7 +469,7 @@ export function OSS() {
               Full 2026 contributor wall
             </h3>
             <p className="text-[12px] text-text-tertiary">
-              Every GitHub builder with a merged PR across the 7 core Langfuse
+              Every GitHub builder with a merged PR across the 8 core Langfuse
               repositories in 2026.
             </p>
           </div>

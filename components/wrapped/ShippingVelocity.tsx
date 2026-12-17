@@ -33,14 +33,14 @@ interface VelocityMetric {
 
 const velocityMetrics: VelocityMetric[] = [
   {
-    value: "8,711",
-    label: "Merged PRs across 7 core repos (over 1 every hour)",
+    value: "8,761",
+    label: "Merged PRs across 8 core repos (over 1 every hour)",
     delta: "2.2x vs 2025",
     icon: GitPullRequest,
   },
   {
-    value: "9,779",
-    label: "Total commits across 7 core repos (28 every day)",
+    value: "9,908",
+    label: "Total commits across 8 core repos (28 every day)",
     delta: "1.6x vs 2025",
     icon: GitCommitHorizontal,
   },

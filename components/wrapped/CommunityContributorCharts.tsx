@@ -1,0 +1,902 @@
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Globe, Calendar, Users, UserCircle2 } from "lucide-react";
+import chartsData from "./data/community-charts-2026.json";
+import { getWorldLandRings } from "./data/world-land-paths";
+import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
+import { cn } from "@/lib/utils";
+
+interface RegionDatum {
+  region: string;
+  contributors: number;
+  prs: number;
+  countries: number;
+  center: { lat: number; lon: number };
+}
+
+interface RegionHubDatum {
+  id: string;
+  label: string;
+  region: string;
+  lat: number;
+  lon: number;
+  contributors: number;
+  prs: number;
+}
+
+interface ShippingMonthDatum {
+  month: string;
+  fullMonth: string;
+  prs: number;
+  contributors: number;
+}
+
+interface FirstNameMember {
+  login: string;
+  name: string;
+  avatarUrl: string;
+  prs: number;
+}
+
+interface SharedFirstNameDatum {
+  firstName: string;
+  count: number;
+  totalPrs: number;
+  members: FirstNameMember[];
+}
+
+interface AvatarSample {
+  login: string;
+  avatarUrl: string;
+  prs: number;
+}
+
+interface CommunityChartsData {
+  regions: RegionDatum[];
+  regionHubs: RegionHubDatum[];
+  locatedContributors: number;
+  totalCountries: number;
+  shippingMonths: ShippingMonthDatum[];
+  sharedFirstNames: SharedFirstNameDatum[];
+  namedContributors: number;
+  profilePics: {
+    totalContributors: number;
+    withPhoto: {
+      count: number;
+      prs: number;
+      samples: AvatarSample[];
+    };
+    defaultIdenticon: {
+      count: number;
+      prs: number;
+      top10Count: number;
+      samples: AvatarSample[];
+    };
+  };
+}
+
+const data = chartsData as CommunityChartsData;
+
+const DEG = Math.PI / 180;
+const GLOBE_SIZE = 220;
+const GLOBE_CX = GLOBE_SIZE / 2;
+const GLOBE_CY = GLOBE_SIZE / 2;
+const GLOBE_R = 96;
+
+interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+function projectToSphere(
+  lon: number,
+  lat: number,
+  centerLon: number,
+  centerLat: number,
+): Vec3 {
+  const dLam = (lon - centerLon) * DEG;
+  const phi = lat * DEG;
+  const phi0 = centerLat * DEG;
+  const cosPhi = Math.cos(phi);
+  const sinPhi = Math.sin(phi);
+  const cosPhi0 = Math.cos(phi0);
+  const sinPhi0 = Math.sin(phi0);
+  const cosDLam = Math.cos(dLam);
+  return {
+    x: cosPhi * Math.sin(dLam),
+    y: cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosDLam,
+    z: sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosDLam,
+  };
+}
+
+function projectRingToPath(
+  ring: Array<[number, number]>,
+  centerLon: number,
+  centerLat: number,
+): string | null {
+  const projected = ring.map(([lon, lat]) =>
+    projectToSphere(lon, lat, centerLon, centerLat),
+  );
+  if (!projected.some((p) => p.z > 0)) return null;
+
+  const clipped: Array<{ x: number; y: number; horizon?: boolean }> = [];
+  const n = projected.length;
+  for (let i = 0; i < n; i++) {
+    const a = projected[i];
+    const b = projected[(i + 1) % n];
+    const aIn = a.z >= 0;
+    const bIn = b.z >= 0;
+
+    if (aIn && bIn) {
+      clipped.push({ x: b.x, y: b.y });
+    } else if (aIn && !bIn) {
+      const t = a.z / (a.z - b.z);
+      const ix = a.x + t * (b.x - a.x);
+      const iy = a.y + t * (b.y - a.y);
+      const len = Math.hypot(ix, iy) || 1;
+      clipped.push({ x: ix / len, y: iy / len, horizon: true });
+    } else if (!aIn && bIn) {
+      const t = a.z / (a.z - b.z);
+      const ix = a.x + t * (b.x - a.x);
+      const iy = a.y + t * (b.y - a.y);
+      const len = Math.hypot(ix, iy) || 1;
+      const entry = { x: ix / len, y: iy / len, horizon: true };
+      const prev = clipped[clipped.length - 1];
+      if (prev?.horizon) {
+        const a1 = Math.atan2(prev.y, prev.x);
+        const a2 = Math.atan2(entry.y, entry.x);
+        let diff = a2 - a1;
+        if (diff > Math.PI) diff -= Math.PI * 2;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        const steps = Math.max(1, Math.ceil(Math.abs(diff) / 0.2));
+        for (let s = 1; s < steps; s++) {
+          const ang = a1 + (diff * s) / steps;
+          clipped.push({ x: Math.cos(ang), y: Math.sin(ang) });
+        }
+      }
+      clipped.push(entry);
+      clipped.push({ x: b.x, y: b.y });
+    }
+  }
+
+  if (clipped.length < 3) return null;
+  let d = "";
+  for (let i = 0; i < clipped.length; i++) {
+    const sx = (GLOBE_CX + clipped[i].x * GLOBE_R).toFixed(1);
+    const sy = (GLOBE_CY - clipped[i].y * GLOBE_R).toFixed(1);
+    d += i === 0 ? `M${sx},${sy}` : `L${sx},${sy}`;
+  }
+  return `${d}Z`;
+}
+
+function buildGraticulePaths(centerLon: number, centerLat: number): string[] {
+  const paths: string[] = [];
+
+  const pushPolyline = (points: Array<[number, number]>) => {
+    let seg = "";
+    for (const [lon, lat] of points) {
+      const p = projectToSphere(lon, lat, centerLon, centerLat);
+      if (p.z >= 0) {
+        const sx = (GLOBE_CX + p.x * GLOBE_R).toFixed(1);
+        const sy = (GLOBE_CY - p.y * GLOBE_R).toFixed(1);
+        seg += seg ? `L${sx},${sy}` : `M${sx},${sy}`;
+      } else if (seg) {
+        paths.push(seg);
+        seg = "";
+      }
+    }
+    if (seg) paths.push(seg);
+  };
+
+  for (const lat of [-30, 0, 30, 60]) {
+    const pts: Array<[number, number]> = [];
+    for (let lon = -180; lon <= 180; lon += 10) pts.push([lon, lat]);
+    pushPolyline(pts);
+  }
+  for (let lon = -150; lon <= 180; lon += 30) {
+    const pts: Array<[number, number]> = [];
+    for (let lat = -75; lat <= 75; lat += 10) pts.push([lon, lat]);
+    pushPolyline(pts);
+  }
+  return paths;
+}
+
+function RegionsGlobeCard() {
+  const clipId = useId();
+  const [selectedRegion, setSelectedRegion] = useState<string>(
+    data.regions[0]?.region ?? "Europe",
+  );
+  const initialCenter = data.regions[0]?.center ?? { lat: 46, lon: 14 };
+  const [viewCenter, setViewCenter] = useState(initialCenter);
+  const currentRef = useRef(initialCenter);
+
+  const activeRegion =
+    data.regions.find((r) => r.region === selectedRegion) ?? data.regions[0];
+
+  useEffect(() => {
+    const target = activeRegion.center;
+    const start = { ...currentRef.current };
+    let dLon = target.lon - start.lon;
+    if (dLon > 180) dLon -= 360;
+    if (dLon < -180) dLon += 360;
+    const dLat = target.lat - start.lat;
+    if (Math.abs(dLon) < 0.1 && Math.abs(dLat) < 0.1) return;
+
+    let frameId = 0;
+    const duration = 420;
+    const t0 = performance.now();
+
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const next = {
+        lon: start.lon + dLon * eased,
+        lat: start.lat + dLat * eased,
+      };
+      currentRef.current = next;
+      setViewCenter(next);
+      if (p < 1) frameId = requestAnimationFrame(step);
+    };
+
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [activeRegion.center]);
+
+  const landRings = useMemo(() => getWorldLandRings(), []);
+
+  const landPath = useMemo(() => {
+    const parts: string[] = [];
+    for (const ring of landRings) {
+      const seg = projectRingToPath(ring, viewCenter.lon, viewCenter.lat);
+      if (seg) parts.push(seg);
+    }
+    return parts.join("");
+  }, [landRings, viewCenter.lon, viewCenter.lat]);
+
+  const graticules = useMemo(
+    () => buildGraticulePaths(viewCenter.lon, viewCenter.lat),
+    [viewCenter.lon, viewCenter.lat],
+  );
+
+  const projectedHubs = useMemo(() => {
+    return data.regionHubs
+      .map((hub) => {
+        const p = projectToSphere(
+          hub.lon,
+          hub.lat,
+          viewCenter.lon,
+          viewCenter.lat,
+        );
+        return {
+          ...hub,
+          sx: GLOBE_CX + p.x * GLOBE_R,
+          sy: GLOBE_CY - p.y * GLOBE_R,
+          z: p.z,
+          visible: p.z > 0.22,
+        };
+      })
+      .filter((h) => h.visible);
+  }, [viewCenter.lon, viewCenter.lat]);
+
+  const maxRegionContributors = Math.max(
+    ...data.regions.map((r) => r.contributors),
+    1,
+  );
+
+  return (
+    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-text-tertiary shrink-0" />
+            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
+              Where they ship from
+            </h4>
+          </div>
+          <p className="mt-1 text-[12px] text-text-tertiary">
+            {data.locatedContributors} external builders with public GitHub
+            locations across {data.totalCountries} countries
+          </p>
+        </div>
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+          {activeRegion.contributors} in{" "}
+          {activeRegion.region === "Middle East & Central Asia"
+            ? "MENA & CA"
+            : activeRegion.region}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        <div className="sm:col-span-6 flex items-center justify-center">
+          <svg
+            viewBox={`0 0 ${GLOBE_SIZE} ${GLOBE_SIZE}`}
+            className="w-[224px] h-[224px] sm:w-[244px] sm:h-[244px] select-none"
+            role="img"
+            aria-label={`Globe centered on ${activeRegion.region} showing ${activeRegion.contributors} community contributors`}
+          >
+            <defs>
+              <clipPath id={clipId}>
+                <circle cx={GLOBE_CX} cy={GLOBE_CY} r={GLOBE_R} />
+              </clipPath>
+            </defs>
+
+            <circle
+              cx={GLOBE_CX}
+              cy={GLOBE_CY}
+              r={GLOBE_R}
+              fill="var(--surface-1)"
+              stroke="var(--line-structure)"
+              strokeWidth={1.25}
+            />
+
+            <g clipPath={`url(#${clipId})`}>
+              {graticules.map((d, idx) => (
+                <path
+                  key={idx}
+                  d={d}
+                  fill="none"
+                  stroke="var(--line-structure)"
+                  strokeWidth={0.6}
+                  opacity={0.7}
+                />
+              ))}
+
+              <path
+                d={landPath}
+                fill="var(--surface-bg)"
+                stroke="var(--line-cta)"
+                strokeOpacity={0.38}
+                strokeWidth={0.75}
+                strokeLinejoin="round"
+              />
+
+              {projectedHubs
+                .filter(
+                  (hub) => hub.region === activeRegion.region || hub.z > 0.45,
+                )
+                .map((hub) => {
+                  const inActive = hub.region === activeRegion.region;
+                  const r = Math.min(
+                    2.6 + Math.sqrt(hub.contributors) * 1.35,
+                    7,
+                  );
+                  const limbFade = inActive
+                    ? Math.min(1, (hub.z - 0.22) / 0.25)
+                    : Math.min(0.6, (hub.z - 0.45) / 0.3);
+                  return (
+                    <g key={hub.id} opacity={limbFade.toFixed(2)}>
+                      {inActive && (
+                        <circle
+                          cx={hub.sx.toFixed(1)}
+                          cy={hub.sy.toFixed(1)}
+                          r={(r + 3).toFixed(1)}
+                          fill="var(--text-links)"
+                          opacity={0.18}
+                        />
+                      )}
+                      <circle
+                        cx={hub.sx.toFixed(1)}
+                        cy={hub.sy.toFixed(1)}
+                        r={r.toFixed(1)}
+                        fill={
+                          inActive ? "var(--text-links)" : "var(--line-cta)"
+                        }
+                        fillOpacity={inActive ? 0.92 : 0.4}
+                        stroke="var(--surface-bg)"
+                        strokeWidth={0.9}
+                      />
+                    </g>
+                  );
+                })}
+            </g>
+
+            <circle
+              cx={GLOBE_CX}
+              cy={GLOBE_CY}
+              r={GLOBE_R}
+              fill="none"
+              stroke="var(--line-structure)"
+              strokeWidth={1.25}
+            />
+          </svg>
+        </div>
+
+        <div className="sm:col-span-6 flex flex-col gap-1.5">
+          {data.regions.map((reg) => {
+            const isActive = reg.region === activeRegion.region;
+            const pct = Math.round(
+              (reg.contributors / data.locatedContributors) * 100,
+            );
+            const barPct = (reg.contributors / maxRegionContributors) * 100;
+            return (
+              <button
+                key={reg.region}
+                type="button"
+                onMouseEnter={() => setSelectedRegion(reg.region)}
+                onFocus={() => setSelectedRegion(reg.region)}
+                onClick={() => setSelectedRegion(reg.region)}
+                className={cn(
+                  "text-left rounded-[2px] border px-2.5 py-2 transition-colors cursor-pointer",
+                  isActive
+                    ? "border-line-cta bg-surface-1"
+                    : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
+                )}
+              >
+                <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                  <span
+                    className={cn(
+                      "font-medium truncate",
+                      isActive ? "text-text-primary" : "text-text-secondary",
+                    )}
+                  >
+                    {reg.region}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-text-tertiary shrink-0">
+                    <span className="text-text-primary font-medium">
+                      {reg.contributors}
+                    </span>{" "}
+                    ({pct}%)
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full rounded-[1px] bg-surface-1 overflow-hidden">
+                  <div
+                    className={cn(
+                      "h-full rounded-[1px] transition-all duration-300",
+                      isActive ? "bg-text-links" : "bg-line-cta/50",
+                    )}
+                    style={{ width: `${Math.max(barPct, 4)}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
+        <span>
+          <span className="font-medium text-text-primary">
+            {activeRegion.region}
+          </span>
+          : {activeRegion.contributors} builders across {activeRegion.countries}{" "}
+          {activeRegion.countries === 1 ? "country" : "countries"} (
+          {activeRegion.prs} PRs)
+        </span>
+        <span className="font-mono text-[11px]">Hover or tap a region</span>
+      </div>
+    </div>
+  );
+}
+
+function ShippingMonthsCard() {
+  const maxPrs = Math.max(...data.shippingMonths.map((m) => m.prs), 1);
+  const peakMonths = data.shippingMonths.filter((m) => m.prs === maxPrs);
+  const defaultIdx = data.shippingMonths.findIndex((m) => m.prs === maxPrs);
+  const [activeIdx, setActiveIdx] = useState<number>(
+    defaultIdx >= 0 ? defaultIdx : 0,
+  );
+  const active = data.shippingMonths[activeIdx] ?? data.shippingMonths[0];
+  const chartCeiling = Math.ceil(maxPrs / 10) * 10;
+
+  return (
+    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-text-tertiary shrink-0" />
+            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
+              Favorite shipping months
+            </h4>
+          </div>
+          <p className="mt-1 text-[12px] text-text-tertiary">
+            External community PRs merged each month across 8 core repos
+          </p>
+        </div>
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+          Peak: {peakMonths.map((m) => m.month).join(" & ")} ({maxPrs})
+        </span>
+      </div>
+
+      <div className="pt-4">
+        <div className="relative pl-7 h-[176px]">
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {[chartCeiling, Math.round(chartCeiling / 2), 0].map((tick) => {
+              const bottomPct = (tick / chartCeiling) * 100;
+              return (
+                <div
+                  key={tick}
+                  className="absolute inset-x-0 flex items-center translate-y-1/2"
+                  style={{ bottom: `${bottomPct}%` }}
+                >
+                  <span className="w-5 pr-1.5 text-right font-mono text-[10px] leading-none tabular-nums text-text-tertiary">
+                    {tick}
+                  </span>
+                  <span className="flex-1 border-b border-dashed border-line-structure/80" />
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="relative grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-full">
+            {data.shippingMonths.map((m, idx) => {
+              const isPeak = m.prs === maxPrs;
+              const isActive = idx === activeIdx;
+              const heightPct = (m.prs / chartCeiling) * 100;
+              return (
+                <button
+                  key={m.month}
+                  type="button"
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onFocus={() => setActiveIdx(idx)}
+                  onClick={() => setActiveIdx(idx)}
+                  aria-label={`${m.fullMonth}: ${m.prs} merged PRs by ${m.contributors} contributors`}
+                  className="group relative flex items-end justify-center h-full cursor-pointer focus:outline-none"
+                >
+                  <div
+                    className={cn(
+                      "relative w-full rounded-t-[2px] transition-all duration-200",
+                      isPeak
+                        ? "bg-text-links"
+                        : isActive
+                          ? "bg-text-primary"
+                          : "bg-line-cta/55 group-hover:bg-line-cta",
+                    )}
+                    style={{ height: `${Math.max(heightPct, 3)}%` }}
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none absolute left-1/2 -translate-x-1/2 -top-4 font-mono text-[10px] tabular-nums leading-none transition-opacity",
+                        isActive || isPeak
+                          ? "opacity-100 font-medium text-text-primary"
+                          : "opacity-0 group-hover:opacity-100 text-text-tertiary",
+                      )}
+                    >
+                      {m.prs}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="pl-7 mt-2 grid grid-cols-12 gap-1.5 sm:gap-2">
+          {data.shippingMonths.map((m, idx) => {
+            const isActive = idx === activeIdx;
+            return (
+              <button
+                key={m.month}
+                type="button"
+                onMouseEnter={() => setActiveIdx(idx)}
+                onFocus={() => setActiveIdx(idx)}
+                onClick={() => setActiveIdx(idx)}
+                className={cn(
+                  "text-center font-mono text-[10px] leading-none cursor-pointer",
+                  isActive
+                    ? "text-text-primary font-medium"
+                    : "text-text-tertiary hover:text-text-secondary",
+                )}
+              >
+                {m.month}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
+        <span>
+          <span className="font-medium text-text-primary">
+            {active.fullMonth}
+          </span>
+          : {active.prs} merged PRs by {active.contributors} external builders
+        </span>
+        <span className="font-mono text-[11px]">Dec through Dec 17</span>
+      </div>
+    </div>
+  );
+}
+
+function SharedFirstNamesCard({
+  onSelectContributor,
+}: {
+  onSelectContributor?: (login: string) => void;
+}) {
+  const [selectedName, setSelectedName] = useState<string>(
+    data.sharedFirstNames[0]?.firstName ?? "David",
+  );
+  const maxCount = Math.max(...data.sharedFirstNames.map((n) => n.count), 1);
+  const active =
+    data.sharedFirstNames.find((n) => n.firstName === selectedName) ??
+    data.sharedFirstNames[0];
+
+  return (
+    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-text-tertiary shrink-0" />
+            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
+              Shared first names
+            </h4>
+          </div>
+          <p className="mt-1 text-[12px] text-text-tertiary">
+            First names appearing more than once among {data.namedContributors}{" "}
+            named external contributors
+          </p>
+        </div>
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+          #1 {data.sharedFirstNames[0]?.firstName} (
+          {data.sharedFirstNames[0]?.count})
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        {data.sharedFirstNames.map((entry) => {
+          const isActive = entry.firstName === active.firstName;
+          const widthPct = (entry.count / maxCount) * 100;
+          return (
+            <button
+              key={entry.firstName}
+              type="button"
+              onMouseEnter={() => setSelectedName(entry.firstName)}
+              onFocus={() => setSelectedName(entry.firstName)}
+              onClick={() => setSelectedName(entry.firstName)}
+              className={cn(
+                "grid grid-cols-12 items-center gap-2 rounded-[2px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer",
+                isActive
+                  ? "border-line-cta bg-surface-1"
+                  : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
+              )}
+            >
+              <span
+                className={cn(
+                  "col-span-3 text-[12.5px] font-medium truncate",
+                  isActive ? "text-text-primary" : "text-text-secondary",
+                )}
+              >
+                {entry.firstName}
+              </span>
+              <div className="col-span-5 h-2 rounded-[1px] bg-surface-1 overflow-hidden">
+                <div
+                  className={cn(
+                    "h-full rounded-[1px] transition-all duration-200",
+                    isActive ? "bg-text-links" : "bg-line-cta/55",
+                  )}
+                  style={{ width: `${widthPct}%` }}
+                />
+              </div>
+              <div className="col-span-4 flex items-center justify-end gap-2">
+                <div className="flex -space-x-1.5">
+                  {entry.members.slice(0, 4).map((m) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={m.login}
+                      src={m.avatarUrl}
+                      alt={m.login}
+                      className="h-4.5 w-4.5 rounded-full object-cover border border-surface-bg"
+                      loading="lazy"
+                    />
+                  ))}
+                </div>
+                <span className="font-mono text-[11px] font-medium tabular-nums text-text-primary w-4 text-right">
+                  {entry.count}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-medium text-text-primary">
+            {active.firstName} ({active.totalPrs} PRs):
+          </span>
+          {active.members.map((m) => (
+            <button
+              key={m.login}
+              type="button"
+              onClick={() => onSelectContributor?.(m.login)}
+              className="rounded-[2px] border border-line-structure bg-surface-bg px-1.5 py-0.5 font-mono text-[10.5px] text-text-secondary hover:border-line-cta hover:text-text-primary transition-colors cursor-pointer"
+            >
+              @{m.login}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfilePicCard({
+  onSelectContributor,
+}: {
+  onSelectContributor?: (login: string) => void;
+}) {
+  const { totalContributors, withPhoto, defaultIdenticon } = data.profilePics;
+  const photoPct = ((withPhoto.count / totalContributors) * 100).toFixed(1);
+  const identiconPct = (
+    (defaultIdenticon.count / totalContributors) *
+    100
+  ).toFixed(1);
+  const photoAvg = (withPhoto.prs / withPhoto.count).toFixed(2);
+  const identiconAvg = (defaultIdenticon.prs / defaultIdenticon.count).toFixed(
+    2,
+  );
+
+  return (
+    <div className="p-5 lg:p-6 flex flex-col justify-between gap-4 h-full">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <UserCircle2 className="w-4 h-4 text-text-tertiary shrink-0" />
+            <h4 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-tight">
+              Profile pic vs default identicon
+            </h4>
+          </div>
+          <p className="mt-1 text-[12px] text-text-tertiary">
+            Custom GitHub avatars vs untouched default 5x5 pixel identicons
+          </p>
+        </div>
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+          {identiconPct}% no pic
+        </span>
+      </div>
+
+      <div className="flex-1 flex flex-col justify-center gap-4">
+        <div>
+          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-text-tertiary mb-1.5">
+            <span>Custom avatar ({photoPct}%)</span>
+            <span>Default identicon ({identiconPct}%)</span>
+          </div>
+          <div className="h-3.5 w-full rounded-[2px] border border-line-structure bg-surface-1 overflow-hidden flex">
+            <div
+              className="h-full bg-text-primary transition-all"
+              style={{ width: `${photoPct}%` }}
+            />
+            <div
+              className="h-full bg-text-links transition-all"
+              style={{ width: `${identiconPct}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-4 flex flex-col justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-[12px] font-medium text-text-secondary">
+                <span className="h-2.5 w-2.5 rounded-[1px] bg-text-primary shrink-0" />
+                Has profile pic
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="font-analog font-medium text-[32px] leading-none tabular-nums text-text-primary">
+                  {withPhoto.count}
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-text-tertiary">
+                  {photoPct}%
+                </span>
+              </div>
+              <div className="mt-2 text-[12px] text-text-tertiary tabular-nums">
+                {withPhoto.prs} merged PRs ({photoAvg}/builder)
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10.5px] font-mono text-text-tertiary">
+                Top shippers
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {withPhoto.samples.map((s) => (
+                  <button
+                    key={s.login}
+                    type="button"
+                    onClick={() => onSelectContributor?.(s.login)}
+                    title={`@${s.login} (${s.prs} PRs)`}
+                    className="rounded-full overflow-hidden border border-line-structure hover:border-line-cta transition-colors cursor-pointer"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={s.avatarUrl}
+                      alt={s.login}
+                      className="h-7 w-7 object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-4 flex flex-col justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-[12px] font-medium text-text-secondary">
+                <span className="h-2.5 w-2.5 rounded-[1px] bg-text-links shrink-0" />
+                Default identicon
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="font-analog font-medium text-[32px] leading-none tabular-nums text-text-primary">
+                  {defaultIdenticon.count}
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-text-tertiary">
+                  {identiconPct}%
+                </span>
+              </div>
+              <div className="mt-2 text-[12px] text-text-tertiary tabular-nums">
+                {defaultIdenticon.prs} merged PRs ({identiconAvg}/builder)
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10.5px] font-mono text-text-tertiary">
+                Top shippers
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {defaultIdenticon.samples.map((s) => (
+                  <button
+                    key={s.login}
+                    type="button"
+                    onClick={() => onSelectContributor?.(s.login)}
+                    title={`@${s.login} (${s.prs} PRs)`}
+                    className="rounded-full overflow-hidden border border-line-structure hover:border-line-cta transition-colors cursor-pointer"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={s.avatarUrl}
+                      alt={s.login}
+                      className="h-7 w-7 object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-2.5 border-t border-line-structure text-[11.5px] text-text-tertiary">
+        <span className="font-medium text-text-primary">
+          No photo, still shipping:
+        </span>{" "}
+        {defaultIdenticon.top10Count} of the top 10 community contributors use a
+        default GitHub identicon.
+      </div>
+    </div>
+  );
+}
+
+export function CommunityContributorCharts({
+  onSelectContributor,
+}: {
+  onSelectContributor?: (login: string) => void;
+}) {
+  return (
+    <div>
+      <div className="border border-t-0 border-line-structure bg-surface-bg px-5 py-4 lg:px-6 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%]">
+          Community contributors in charts
+        </h3>
+        <span className="text-[12px] text-text-tertiary">
+          Regions, favorite shipping months, shared first names, and GitHub
+          profile pics across 2026 external builders
+        </span>
+      </div>
+
+      <WrappedGrid className="!grid-cols-1 lg:!grid-cols-2 !border-t-0 -mt-px">
+        <WrappedGridItem hideStars>
+          <RegionsGlobeCard />
+        </WrappedGridItem>
+        <WrappedGridItem hideStars>
+          <ShippingMonthsCard />
+        </WrappedGridItem>
+        <WrappedGridItem hideStars>
+          <SharedFirstNamesCard onSelectContributor={onSelectContributor} />
+        </WrappedGridItem>
+        <WrappedGridItem hideStars>
+          <ProfilePicCard onSelectContributor={onSelectContributor} />
+        </WrappedGridItem>
+      </WrappedGrid>
+    </div>
+  );
+}

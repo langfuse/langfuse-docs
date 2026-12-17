@@ -30,7 +30,7 @@ const wrappedObservations: ObservationNode[] = [
         id: "shipping",
         name: "shipping-velocity",
         kind: "span",
-        meta: "8,711 PRs",
+        meta: "8,761 PRs",
         secondaryMeta: "2.2x",
         href: "#shipping-velocity",
       },
@@ -62,8 +62,8 @@ const wrappedObservations: ObservationNode[] = [
         id: "community",
         name: "community",
         kind: "generation",
-        meta: "359 PRs",
-        secondaryMeta: "234 builders",
+        meta: "367 PRs",
+        secondaryMeta: "236 builders",
         href: "#community-contributions",
       },
       {
@@ -93,9 +93,9 @@ const almanacStats = [
     href: "#adoption",
   },
   {
-    value: "8,711",
+    value: "8,761",
     label: "Merged PRs",
-    sub: "9,779 commits, 133 launches",
+    sub: "9,908 commits, 133 launches",
     href: "#shipping-velocity",
   },
   {
@@ -105,9 +105,9 @@ const almanacStats = [
     href: "#agents-and-humans",
   },
   {
-    value: "359",
+    value: "367",
     label: "Community PRs",
-    sub: "+53% vs 2025, 234 builders",
+    sub: "+57% vs 2025, 236 builders",
     href: "#community-contributions",
   },
 ];

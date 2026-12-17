@@ -25,7 +25,7 @@ export function Wrapped() {
         <SectionHeading
           id="shipping-velocity"
           title="Shipping velocity"
-          subtitle="8,711 merged PRs, 9,779 commits, 133 launches, and 53 new integrations."
+          subtitle="8,761 merged PRs, 9,908 commits, 133 launches, and 53 new integrations."
         />
         <ShippingVelocity />
       </WrappedSection>
