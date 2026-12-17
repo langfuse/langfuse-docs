@@ -392,7 +392,9 @@ async function downloadContributorCard(
 
   // Header strip: Langfuse logo + Wrapped 2026 + standing badge
   try {
-    const logo = await loadImage("/langfuse_logo.svg");
+    const logo = await loadImage(
+      isDark ? "/langfuse_logo_white.svg" : "/langfuse_logo.svg",
+    );
     const logoH = 26;
     const logoW = (logo.width / logo.height) * logoH;
     ctx.drawImage(
@@ -846,7 +848,13 @@ export function ContributorTraceCard({
             <img
               src="/langfuse_logo.svg"
               alt="Langfuse"
-              className="h-5 w-auto"
+              className="h-5 w-auto dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/langfuse_logo_white.svg"
+              alt="Langfuse"
+              className="hidden h-5 w-auto dark:block"
             />
             <span className="h-3.5 w-px bg-line-structure" aria-hidden />
             <span className="text-[12px] text-text-tertiary">Wrapped 2026</span>
