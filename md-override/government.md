@@ -1,23 +1,24 @@
 ---
-title: Langfuse for Government
+title: Langfuse Government
 description: State-of-the-art AI engineering platform that fits your security needs. Self-hosted and fully air-gapped, on FIPS validated cryptographic modules, with no telemetry.
 ---
 
 # Govern AI agents inside your walls
 
-Langfuse for Government (self-hosted)
+Langfuse Government (self-hosted)
 
 State-of-the-art AI engineering platform that fits your security needs. Fully air-gapped, on FIPS validated cryptographic modules.
 
-[Start free](/cloud), [Read docs](/self-hosting/configuration/hardening#hardening-for-government)
+[Talk to us](/talk-to-us?deployment=self-hosted), [Read docs](/self-hosting/configuration/hardening#hardening-for-government)
 
 Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary and the California Office of Data and Innovation.
 
 ## Deploy high-quality AI agents, without data leaving your environment
 
 - **Account for every AI call.** Every model call, agent step and [AI Gateway](/gateway) request is a [trace](/docs/observability/overview): who asked, what happened and why.
-- **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) as [experiments](/docs/evaluation/experiments/experiments-via-ui) on datasets before release, and [score](/docs/evaluation/scores/overview) live traffic after it.
+- **Prove quality before and after release.** Run [evaluations](/docs/evaluation/overview) as [experiments](/docs/evaluation/experiments/experiments-via-ui) on datasets before release, ship prompts behind [protected labels](/docs/prompt-management/features/prompt-version-control#protected-prompt-labels), and [score](/docs/evaluation/scores/overview) live traffic after it.
 - **Find and solve issues in real time.** [Topics](/docs/observability/features/topics) group traces by the problems they share, [dashboards](/docs/metrics/features/custom-dashboards) track them over time, and [alerts](/docs/observability/features/alerts) notify your team when a metric crosses its threshold.
+- **Govern AI at the entry point.** Route every model call from your apps and coding agents through the [AI Gateway](/docs/gateway/overview) on your infrastructure, with per-key [model access](/docs/gateway/features/models), [budgets](/docs/gateway/features/budgets) and [guardrails](/docs/gateway/features/guardrails).
 - **Runs inside your boundary.** Every component runs in your network, [fully air-gapped](/resources/engineering/air-gapped-llm-observability). No telemetry, no connection back.
 - **Open and inspectable.** An [MIT-licensed core](/handbook/chapters/open-source) your assessor can read, built on OpenTelemetry.
 
@@ -62,7 +63,7 @@ The optional [Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) (`lan
 
 1. **Mirror the images.** Copy the hardened web and worker images into your internal registry, or build them from source on Iron Bank base images. [Read the docs](/self-hosting/configuration/hardening#hardened-images)
 2. **Deploy on FIPS-mode hosts.** Use the standard Helm chart. Postgres, ClickHouse, Redis and blob storage run inside your network, on validated modules. [Read the docs](/self-hosting/configuration/fips-mode#fips-requirements)
-3. **Set two variables.** Add your Government license key and turn on FIPS mode. Langfuse checks the modules at startup and fails closed. [Read the docs](/self-hosting/configuration/fips-mode#enable-fips-mode)
+3. **Set two variables.** Add your Government license key and turn on FIPS mode. Langfuse checks the modules at startup and fails closed. [Get a license key](/talk-to-us?deployment=self-hosted), [Read the docs](/self-hosting/configuration/fips-mode#enable-fips-mode)
 
 ```bash
 # web and worker

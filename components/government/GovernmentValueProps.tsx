@@ -31,6 +31,8 @@ import {
   evalRuns,
   evalScores,
   evalStats,
+  gatewayKeys,
+  gatewayStats,
   openRows,
   openStats,
   traceBadges,
@@ -253,6 +255,23 @@ function AlertPanel() {
   );
 }
 
+/** Gateway keys, each with its own monthly budget. */
+function GatewayPanel() {
+  return (
+    <>
+      <ScreenHeader title="Gateway keys" prefix="AI Gateway /">
+        <Chip>self-hosted</Chip>
+      </ScreenHeader>
+      <div className={cn(g.appBody, styles.panelBody)}>
+        <Stats stats={gatewayStats} />
+        <Section title="Keys" note="Per-key budget">
+          <PairTable head={["Key", "Budget"]} rows={gatewayKeys} />
+        </Section>
+      </div>
+    </>
+  );
+}
+
 function BoundaryPanel() {
   return (
     <>
@@ -289,6 +308,7 @@ const panels: Record<GovernmentPanel, () => React.ReactElement> = {
   trace: TracePanel,
   evals: EvalsPanel,
   alert: AlertPanel,
+  gateway: GatewayPanel,
   boundary: BoundaryPanel,
   open: OpenPanel,
 };

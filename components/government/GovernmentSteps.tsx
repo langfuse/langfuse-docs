@@ -72,13 +72,21 @@ function EnvVars({ vars }: { vars: StepRow[] }) {
   );
 }
 
+const stepLink =
+  "whitespace-nowrap text-[13px] text-text-secondary underline decoration-line-structure underline-offset-4 hover:text-text-primary";
+
 function Step({
   number,
   step,
   children,
 }: {
   number: string;
-  step: { title: string; body: string; href: string };
+  step: {
+    title: string;
+    body: string;
+    href: string;
+    cta?: { text: string; href: string };
+  };
   children: ReactNode;
 }) {
   return (
@@ -91,12 +99,16 @@ function Step({
         <p className="text-[14px] leading-[1.5] text-text-secondary">
           {step.body}
         </p>
-        <Link
-          href={step.href}
-          className="mt-1 self-start whitespace-nowrap text-[13px] text-text-secondary underline decoration-line-structure underline-offset-4 hover:text-text-primary"
-        >
-          Read the docs →
-        </Link>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          {step.cta && (
+            <Link href={step.cta.href} className={stepLink}>
+              {step.cta.text}
+            </Link>
+          )}
+          <Link href={step.href} className={stepLink}>
+            Read the docs →
+          </Link>
+        </div>
       </div>
       <div
         aria-hidden

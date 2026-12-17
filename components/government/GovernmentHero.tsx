@@ -9,7 +9,7 @@ import { EnterpriseLogoGrid } from "@/components/shared/EnterpriseLogoGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Highlight } from "./Highlight";
-import { customerLogos, DOCS_HREF, START_FREE_HREF } from "./content";
+import { customerLogos, DOCS_HREF, TALK_TO_US_HREF } from "./content";
 
 // "langfuse Government" lockup with the self-hosted tag.
 // The SVG files are 4676 x 527.
@@ -45,7 +45,7 @@ function HeroCopy() {
       <GovernmentLockup />
       <h2
         id="govern-your-ai"
-        data-toc-title="Langfuse for Government"
+        data-toc-title="Langfuse Government"
         // The offset is taller than the page above the heading, so its "On this page" link returns to the top.
         className="isolate mt-3 max-w-[16ch] scroll-mt-[100vh] text-balance text-[40px] leading-[1.04] tracking-[-0.02em] text-text-primary sm:text-[60px]"
       >
@@ -57,13 +57,13 @@ function HeroCopy() {
       </p>
       <div className="-mx-1 -mb-1 mt-6 flex flex-wrap gap-3">
         <Button
-          href={START_FREE_HREF}
+          href={TALK_TO_US_HREF}
           size="default"
-          shortcutKey="l"
+          shortcutKey="t"
           className="w-auto"
           wrapperClassName="w-fit"
         >
-          Start free
+          Talk to us
         </Button>
         <Button
           href={DOCS_HREF}

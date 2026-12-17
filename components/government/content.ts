@@ -1,4 +1,4 @@
-// Copy and mock data for the Langfuse for Government landing page (/government).
+// Copy and mock data for the Langfuse Government landing page (/government).
 // Markdown for agents and .md consumers lives in md-override/government.md.
 // Keep user-facing copy in both files in sync.
 //
@@ -19,8 +19,8 @@ import californiaOdiLogo from "./img/california-odi.png";
 import govtechLogo from "./img/govtech.png";
 import caryLogo from "./img/town-of-cary.png";
 
-// Same target as the header's "Start free", which shares the L shortcut.
-export const START_FREE_HREF = "/cloud";
+// Government license keys come from the public sector team.
+export const TALK_TO_US_HREF = "/talk-to-us?deployment=self-hosted";
 export const AIR_GAPPED_HREF =
   "/resources/engineering/air-gapped-llm-observability";
 export const DOCS_HREF =
@@ -39,7 +39,13 @@ export const customerLogos: CustomLogo[] = [
   },
 ];
 
-export type GovernmentPanel = "trace" | "evals" | "alert" | "boundary" | "open";
+export type GovernmentPanel =
+  | "trace"
+  | "evals"
+  | "alert"
+  | "gateway"
+  | "boundary"
+  | "open";
 
 export type GovernmentValueProp = {
   title: string;
@@ -71,7 +77,12 @@ export const valueProps: GovernmentValueProp[] = [
         text: "experiments",
         href: "/docs/evaluation/experiments/experiments-via-ui",
       },
-      " on datasets before release, and ",
+      " on datasets before release, ship prompts behind ",
+      {
+        text: "protected labels",
+        href: "/docs/prompt-management/features/prompt-version-control#protected-prompt-labels",
+      },
+      ", and ",
       { text: "score", href: "/docs/evaluation/scores/overview" },
       " live traffic after it.",
     ],
@@ -89,6 +100,21 @@ export const valueProps: GovernmentValueProp[] = [
       " track them over time, and ",
       { text: "alerts", href: "/docs/observability/features/alerts" },
       " notify your team when a metric crosses its threshold.",
+    ],
+  },
+  {
+    title: "Govern AI at the entry point",
+    panel: "gateway",
+    body: [
+      "Route every model call from your apps and coding agents through the ",
+      { text: "AI Gateway", href: "/docs/gateway/overview" },
+      " on your infrastructure, with per-key ",
+      { text: "model access", href: "/docs/gateway/features/models" },
+      ", ",
+      { text: "budgets", href: "/docs/gateway/features/budgets" },
+      " and ",
+      { text: "guardrails", href: "/docs/gateway/features/guardrails" },
+      ".",
     ],
   },
   {
@@ -196,6 +222,19 @@ export const alertChannels: PanelRow[] = [
 ];
 
 export type PanelRow = { label: string; value: string; flag?: boolean };
+
+// Gateway keys: each app or team gets its own key and monthly budget.
+export const gatewayStats = [
+  { label: "Active keys", value: "38" },
+  { label: "Blocked today", value: "12" },
+];
+
+export const gatewayKeys: PanelRow[] = [
+  { label: "eligibility-service", value: "$1,000 / month" },
+  { label: "contractor-temp", value: "revoked", flag: true },
+  { label: "caseworker-app", value: "$500 / month" },
+  { label: "coding-agents", value: "$200 / month" },
+];
 
 export const boundaryStats = [
   { label: "Telemetry", value: "None" },
@@ -370,6 +409,7 @@ export const steps = {
     title: "Set two variables",
     body: "Add your Government license key and turn on FIPS mode. Langfuse checks the modules at startup and fails closed.",
     href: "/self-hosting/configuration/fips-mode#enable-fips-mode",
+    cta: { text: "Get a license key \u2192", href: TALK_TO_US_HREF },
   },
 };
 
