@@ -252,21 +252,39 @@ To investigate a specific period, choose **New snapshot** in the map picker and 
   to see meaningful clusters.
 </Callout>
 
+## Explore your topics [#explore]
+
+Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
+
+**Unassigned** includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content for the selected facet.
+
+Treat topics as starting points for investigation. Similar traces can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
+
+<Callout type="info">
+  The scatter plot represents the traces used in the last grouping.
+  Their distances represent the distances in embedding space.
+  Topic groups and names can change when topics are rebuilt.
+</Callout>
+
 ## Custom facets [#custom-facets]
 
-The built-in facets describe any agent. A custom facet asks the question that matters for yours. Write one when:
+A custom facet asks your own question about each trace. Write one when a built-in facet almost fits your domain, or to track something the built-in facets leave out, such as why the agent handed a conversation to a human.
 
-- **The built-in topics are too broad.** Intent can put most traces of a single-purpose agent into one topic. A facet such as "Which product area is the question about?" splits them the way your team thinks about them.
-- **A built-in facet almost fits.** Duplicate it and change what it focuses on, what it skips, or what counts as success in your domain.
-- **You track something the built-in facets leave out**, such as why the agent handed a conversation to a human.
+<Video
+  src="https://static.langfuse.com/changelog-videos/2026-12-17-topics-custom-facets.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Create a custom facet in Topics"
+  description="From the Topics map, New facet opens the facet page. Instructions asking which product area a request is about are pasted in, tested on a sample trace, and saved as Product area. In the dialog, the live map stays selected with a 1,000-trace backfill, the cost is estimated, and the facet is added to the map. The map then shows the Product area tab with traces grouped into areas such as hotels and payments, flights, and travel documents."
+/>
 
 <Steps>
 
 <Step>
 
-### Start a facet
+### Create a facet
 
-On the Topics page, click **+** next to the facet tabs. To start from a built-in facet, open its tab menu and choose **Duplicate to customize**. On the facet page, **Copy from a facet** loads the instructions of any facet.
+On the Topics page, click **New facet** (**+**) next to the facet tabs. Built-in facets cannot be edited. To adapt one, open its tab menu and choose **Duplicate to customize**, then remove the built-in facet from your map in **Edit map**.
 
 </Step>
 
@@ -274,18 +292,38 @@ On the Topics page, click **+** next to the facet tabs. To start from a built-in
 
 ### Write the instructions
 
-The instructions say what to summarize for each trace. Topics groups the summaries, so describe a pattern, not the individual user or task:
-
-```text
-Describe whether and why the user needed a human, focusing on the root cause.
-```
+Summaries of similar traces need to read alike to land in the same topic. Four rules help, and the [instructions of the built-in facets](#facet-prompts) follow them:
 
 - Ask one question per facet. Two questions produce summaries that cluster by neither.
-- Give the summary a fixed shape, such as `<what went wrong> in <kind of step>`. Similar traces then read alike and land in the same topic.
+- Give the summary a fixed shape, such as `<what went wrong> in <kind of step>`.
 - Name what to leave out, for example customer names, IDs, or auxiliary calls such as routing and guardrails.
 - Say when the facet does not apply. Those traces stay out of its topics.
 
-The [default facet prompts](#facet-prompts) are worked examples.
+For example:
+
+```text
+Describe why the conversation was handed to a human.
+
+Format: "<reason> after <what the agent tried>", such as "Missing permission after a failed refund attempt".
+
+- Name the reason in generic words. Leave out customer names, order numbers, and product names.
+- Ignore routing and guardrail calls.
+- If the conversation was not handed to a human, the facet does not apply.
+```
+
+</Step>
+
+<Step>
+
+### Choose the output
+
+The output decides how the topics of the facet form:
+
+| Output                                           | How topics form                                            | Use when                                          |
+| ------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
+| **A summary** (default)                          | Discovered across all traces                               | You do not know the categories yet                |
+| **A summary and a label**, **Per label**         | Discovered within each of your labels                      | You report on fixed categories                    |
+| **A summary and a label**, **Across all labels** | Discovered across all traces, so one topic can span labels | The label is a second dimension, such as severity |
 
 </Step>
 
@@ -301,7 +339,7 @@ In the test panel, filter to traces you know and run the facet on one. The resul
 
 ### Save and add to maps
 
-Name the facet and save. The name is fixed once saved. Then choose the live maps that should include the facet. To see topics right away, backfill the last 500, 1,000, or 2,000 traces. The dialog shows a cost estimate, because a backfilled trace is summarized for every facet of its map. Paused maps are not backfilled.
+Name the facet and save. The name is fixed once saved. Then choose the live maps that should include the facet. **Also summarize recent traces** is on by default, so topics appear in about an hour without waiting for new traces. The dialog shows the billable units this adds, because each of those traces is summarized for every facet of its map. **Estimate cost** forecasts the model cost.
 
 You can also add the facet later in **Edit map**, **New live map**, or **New snapshot**.
 
@@ -309,21 +347,7 @@ You can also add the facet later in **Edit map**, **New live map**, or **New sna
 
 </Steps>
 
-To change a facet, open its tab menu and edit it. New instructions apply to new traces, and maps update on their next refresh. Each custom facet result counts as one [billable unit](#models-and-costs), like a built-in one.
-
-## Explore your topics [#explore]
-
-Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
-
-**Unassigned** includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content for the selected facet.
-
-Treat topics as starting points for investigation. Similar traces can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
-
-<Callout type="info">
-  The scatter plot represents the traces used in the last grouping.
-  Their distances represent the distances in embedding space.
-  Topic groups and names can change when topics are rebuilt.
-</Callout>
+Each custom facet result counts as one [billable unit](#models-and-costs), like a built-in one.
 
 ## Models and costs [#models-and-costs]
 
@@ -355,7 +379,7 @@ If Topics pauses because of a provider or billing error, resolve the error, then
 <Details id="topics-too-broad">
 <Summary>My topics are too broad or not relevant to my agent. What can I change?</Summary>
 
-Narrow the map first. One map per agent or workflow gives sharper topics than one map for everything. If a facet still groups most traces into one topic, write a [custom facet](#custom-facets) that asks a more specific question.
+Narrow the map first. One map per agent or workflow gives sharper topics than one map for everything. If a facet still groups most traces into one topic, write a [custom facet](#custom-facets) that asks a more specific question, such as "Which product area is the question about?"
 
 </Details>
 
