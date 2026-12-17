@@ -256,6 +256,8 @@ To investigate a specific period, choose **New snapshot** in the map picker and 
 
 Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
 
+Once a facet has six or more topics, the map groups them under up to 20 **parent topics**, each summarizing the topics below it. Traces are assigned to topics, not to parents. Open the groups menu to switch between **Grouped** and **Flat**.
+
 **Unassigned** includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content for the selected facet.
 
 Treat topics as starting points for investigation. Similar traces can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
@@ -263,7 +265,9 @@ Treat topics as starting points for investigation. Similar traces can have diffe
 <Callout type="info">
   The scatter plot represents the traces used in the last grouping.
   Their distances represent the distances in embedding space.
-  Topic groups and names can change when topics are rebuilt.
+  A daily refresh keeps existing topics and their names. It adds a topic
+  for a pattern that none of them covers and merges topics that describe the
+  same thing.
 </Callout>
 
 ## Models and costs [#models-and-costs]
@@ -272,13 +276,13 @@ Langfuse Cloud counts one [billable unit](/docs/administration/billable-units) f
 
 Skipping analysis because the transcript is empty or too large adds zero units. Reusing stored results in another map or snapshot and regrouping them into topics also add zero units.
 
-Your model provider charges separately for summarization, embeddings, and topic naming. During setup, **Estimate cost** forecasts summary and embedding costs for the traces you select. Narrower filters and a lower sampling rate reduce how many new traces you summarize.
+Your model provider charges separately for summarization, embeddings, and the grouping model, which names topics, merges duplicates, and builds parent topics. During setup, **Estimate cost** forecasts summary and embedding costs for the traces you select. Narrower filters and a lower sampling rate reduce how many new traces you summarize.
 
 Open the map picker or a run in **Settings -> History** to see **Estimated costs**, which includes topic naming when pricing is available. Check your provider's invoice for actual charges.
 
 ## Access results via API, MCP, and CLI [#api]
 
-Use the read-only [Topics API](https://api.reference.langfuse.com/#tag/unstabletopics) to retrieve current live-map topics, summaries, and assignments. The [Langfuse CLI](/docs/api-and-data-platform/features/cli) wraps those endpoints, and the [MCP server](/docs/api-and-data-platform/features/mcp-server) exposes them as tools, including to [Halo](/docs/api-and-data-platform/features/halo). Start from the topics, then load full traces only where you need them.
+Use the read-only [Topics API](https://api.reference.langfuse.com/#tag/unstabletopics) to retrieve current live-map topics, summaries, and assignments. The [Langfuse CLI](/docs/api-and-data-platform/features/cli) wraps those endpoints, and the [MCP server](/docs/api-and-data-platform/features/mcp-server) exposes them as tools, including to [Halo](/docs/api-and-data-platform/features/halo). Start from the topics, then load full traces only where you need them. The API and MCP tools return topics, not parent topics.
 
 <Callout type="info">
   These endpoints and MCP tools use the `/api/public/unstable` namespace and may
