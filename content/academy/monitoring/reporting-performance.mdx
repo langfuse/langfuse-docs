@@ -11,11 +11,6 @@ export const references = [
     url: "https://hamel.dev/blog/posts/evals-faq/what-does-a-good-eval-dashboard-look-like.html",
   },
   {
-    id: "google-sre-slos",
-    title: "Implementing SLOs & error budget policies (Google SRE Workbook)",
-    url: "https://sre.google/workbook/implementing-slos/",
-  },
-  {
     id: "google-tricorder",
     title: "Lessons from building static analysis tools at Google (Sadowski et al., CACM)",
     url: "https://cacm.acm.org/research/lessons-from-building-static-analysis-tools-at-google/",
@@ -80,9 +75,7 @@ Engineers see **Activity** and **Output** automatically; product owners, executi
 
 ## Start from the reader's decision [#readers-decision]
 
-When [choosing what evals to set up for your agent](/academy/evaluate/choosing-what-to-evaluate#tie-every-metric-to-a-decision), your main filter for keeping an evaluation metric should be whether an action changes when the number moves. In reporting, you apply that rule to the person reading.<Ref refs={references} id="google-sre-slos" />
-
-Whether communication is good depends on the audience, **different people are looking at the same data to answer different questions**, and your reports should be structured accordingly.
+Whether communication is good depends on the audience. Different people are trying **to answer different questions**, and your reports should be structured accordingly.
 
 **Across different audiences, the underlying body of evidence for a report always stays the same.** Every audience should read views derived from the same data (traces, score definitions, evaluation runs). If the headline shown to executives cannot be traced back to the failure clusters your engineers inspect, the two numbers will eventually contradict each other.
 
