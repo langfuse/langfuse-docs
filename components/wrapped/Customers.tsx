@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRef } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { useWrappedData, type PageData } from "./WrappedDataContext";
 import { useInView, motion } from "framer-motion";
 import { WrappedSection } from "./components/WrappedSection";
@@ -55,18 +56,18 @@ function CustomerStoryCard({
   return (
     <Link
       href={story.route}
-      className="group relative flex flex-col gap-3 p-5 lg:p-6 h-full min-h-[210px] overflow-hidden no-underline"
+      className="group relative flex flex-col gap-2.5 p-4 h-full min-h-[164px] overflow-hidden no-underline"
     >
       {logo && (
-        <div className="flex items-center h-8 shrink-0">
-          <div className="relative h-7 w-[120px]">
+        <div className="flex items-center h-6 shrink-0">
+          <div className="relative h-5 w-[104px]">
             {logoDark ? (
               <>
                 <Image
                   src={logo}
                   alt={`${companyName} logo`}
                   fill
-                  sizes="120px"
+                  sizes="104px"
                   className="object-contain object-left dark:hidden"
                   unoptimized
                 />
@@ -74,7 +75,7 @@ function CustomerStoryCard({
                   src={logoDark}
                   alt={`${companyName} logo`}
                   fill
-                  sizes="120px"
+                  sizes="104px"
                   className="hidden object-contain object-left dark:block"
                   unoptimized
                 />
@@ -84,7 +85,7 @@ function CustomerStoryCard({
                 src={logo}
                 alt={`${companyName} logo`}
                 fill
-                sizes="120px"
+                sizes="104px"
                 className="object-contain object-left dark:invert dark:brightness-0 dark:contrast-200"
                 unoptimized
               />
@@ -95,7 +96,7 @@ function CustomerStoryCard({
 
       {quote && (
         <blockquote
-          className="flex-1 min-h-0 text-[14px] leading-[150%] text-text-secondary line-clamp-4"
+          className="flex-1 min-h-0 text-[13px] leading-[145%] text-text-secondary line-clamp-3"
           title={quote}
         >
           “{quote}”
@@ -105,14 +106,14 @@ function CustomerStoryCard({
       {(story.frontMatter.quoteAuthor ||
         story.frontMatter.quoteRole ||
         story.frontMatter.quoteCompany) && (
-        <div className="flex gap-2.5 items-center mt-auto min-w-0">
+        <div className="flex gap-2 items-center mt-auto pt-1 min-w-0">
           {story.frontMatter.quoteAuthorImage && (
-            <div className="overflow-hidden shrink-0 w-8 h-8 rounded-full">
+            <div className="overflow-hidden shrink-0 w-7 h-7 rounded-full border border-line-structure">
               <Image
                 src={story.frontMatter.quoteAuthorImage}
                 alt=""
-                width={32}
-                height={32}
+                width={28}
+                height={28}
                 className="object-cover w-full h-full"
                 quality={100}
               />
@@ -120,13 +121,13 @@ function CustomerStoryCard({
           )}
           <div className="flex-1 min-w-0">
             {story.frontMatter.quoteAuthor && (
-              <div className="text-[13px] font-medium truncate text-text-primary">
+              <div className="text-[12px] font-medium truncate text-text-primary">
                 {story.frontMatter.quoteAuthor}
               </div>
             )}
             {(story.frontMatter.quoteRole ||
               story.frontMatter.quoteCompany) && (
-              <div className="text-[12px] truncate text-text-tertiary">
+              <div className="text-[11px] truncate text-text-tertiary">
                 {story.frontMatter.quoteRole}
                 {story.frontMatter.quoteRole &&
                   story.frontMatter.quoteCompany && <span> at </span>}
@@ -166,11 +167,11 @@ export function Customers() {
       />
 
       <div ref={containerRef}>
-        <WrappedGrid className="!grid-cols-1 md:!grid-cols-2">
+        <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-3 xl:!grid-cols-4">
           {customerStories.map((story, index) => {
-            const row = Math.floor(index / 2);
-            const col = index % 2;
-            const delay = Math.min((row + col) * 0.05, 0.35);
+            const row = Math.floor(index / 4);
+            const col = index % 4;
+            const delay = Math.min((row + col) * 0.04, 0.3);
 
             return (
               <WrappedGridItem key={`story-${story.route || index}`}>
@@ -194,6 +195,28 @@ export function Customers() {
               </WrappedGridItem>
             );
           })}
+          <WrappedGridItem className="sm:col-span-2 lg:col-span-1 xl:col-span-2 bg-surface-1/40">
+            <Link
+              href="/users"
+              className="group flex flex-col justify-between gap-3 p-4 h-full min-h-[164px] hover:bg-surface-1 transition-colors no-underline"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-analog font-medium text-[26px] sm:text-[30px] leading-none tabular-nums text-text-primary">
+                  70+
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
+              </div>
+              <div>
+                <div className="text-[14px] font-medium text-text-primary">
+                  Explore all public adopters
+                </div>
+                <div className="mt-0.5 text-[12px] text-text-tertiary">
+                  See every customer story and team building with Langfuse in
+                  production.
+                </div>
+              </div>
+            </Link>
+          </WrappedGridItem>
         </WrappedGrid>
       </div>
     </WrappedSection>
