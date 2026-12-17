@@ -6,7 +6,9 @@ sidebarTitle: Messages
 
 # Messages
 
-**Messages** is a processed object that groups a trace's LLM and tool calls and deduplicates repeated history into one sequence of `system`, `user`, `assistant`, and `tool` messages. Langfuse derives it automatically from your observations with no extra instrumentation. You inspect it in a trace's **Messages** tab (and in [Sessions](/docs/observability/features/sessions)), and Langfuse builds [trace evaluations](/docs/evaluation/core-concepts#rules) and [Topics](/docs/observability/features/topics) on top of the same object.
+**Messages** is a processed object that groups a trace's LLM and tool calls and deduplicates repeated history into one sequence of `system`, `user`, `assistant`, and `tool` messages. Langfuse derives it automatically from your observations with no extra instrumentation.
+
+You can see messages in the **Messages** tab (tracing and [session](/docs/observability/features/sessions) views). Other features, like [trace evaluations](/docs/evaluation/core-concepts#rules) and [Topics](/docs/observability/features/topics), use the messages object as input.
 
 <Frame fullWidth>
   ![Messages tab of a trace showing a collapsed system prompt, the user's question, reasoning, three tool calls, and the assistant's answer with a table](/images/docs/observability/messages-view-single-thread.png)
