@@ -1,36 +1,258 @@
 ---
 title: MCP Tracing
-description: End-to-end tracing of MCP clients and servers with Langfuse.
+description: Trace MCP servers and client-to-server workflows with OpenTelemetry and Langfuse.
 sidebarTitle: MCP Tracing
 ---
 
+import EnvJS from "@/components-mdx/env-js.mdx";
+import EnvPython from "@/components-mdx/env-python.mdx";
+
 # MCP Tracing
 
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io/) enables AI agents to interact with external tools and data sources. When tracing MCP applications, client and server operations produce separate traces by default, which can be useful for establishing service boundaries.
+Trace [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers and client-to-server workflows in Langfuse using OpenTelemetry. Every `tools/call` request is recorded as a `TOOL` observation with latency and error status, even when external clients such as Claude, Cursor, or ChatGPT call your server.
 
-However, you can link these traces together by propagating trace metadata from client to server, creating a unified view of the entire request flow.
+## Trace an MCP server [#trace-an-mcp-server]
 
-## Separate vs. Linked Traces
+Official MCP SDK libraries emit OpenTelemetry spans following the [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/). Register Langfuse's OpenTelemetry exporter and each `tools/call` span is exported automatically, while protocol-only spans (`initialize`, `tools/list`) are filtered out by default.
 
-**Separate traces**: MCP client and server generate independent traces. Useful when you need clear service boundaries or when client and server are managed by different teams.
+<Tabs items={["TypeScript", "Python"]}>
 
-**Linked traces**: Propagate trace context from client to server using MCP's `_meta` field. This creates a single, connected trace showing the complete request flow from client through server to external APIs.
+<Tab>
 
-## Propagating Trace Context
+_**Requires** `@modelcontextprotocol/server` v2 or later._
 
-MCP supports context propagation through its `_meta` field convention. By injecting OpenTelemetry context (W3C Trace Context format) into tool calls, you can link client and server traces:
+<Steps>
 
-1. Extract the current trace context on the client side
-2. Inject it into the MCP tool call's `_meta` field
-3. Extract and restore the context on the server side
-4. All server operations inherit the client's trace context
+### Install packages
+
+```bash
+npm install @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" @opentelemetry/api
+```
+
+### Configure credentials
+
+<EnvJS />
+
+### Register the span processor and enable OpenTelemetry
+
+Initialize `NodeSDK` with `LangfuseSpanProcessor` before creating your `McpServer`, then pass `{ openTelemetry: true }`:
+
+```ts filename="server.ts"
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+
+const sdk = new NodeSDK({
+  spanProcessors: [new LangfuseSpanProcessor()],
+});
+sdk.start();
+
+const server = new McpServer(
+  { name: "docs-mcp", version: "1.0.0" },
+  { openTelemetry: true },
+);
+
+server.registerTool(
+  "search_docs",
+  {
+    description: "Search documentation by query.",
+    inputSchema: { query: z.string() },
+  },
+  async ({ query }) => {
+    return {
+      content: [{ type: "text", text: `Results for ${query}` }],
+    };
+  },
+);
+```
+
+</Steps>
+
+</Tab>
+
+<Tab>
+
+_**Requires** `mcp` Python SDK v2 or later (OpenTelemetry is enabled by default)._
+
+<Steps>
+
+### Install packages
+
+```bash
+pip install langfuse
+```
+
+### Configure credentials
+
+<EnvPython />
+
+### Initialize Langfuse before starting your server
+
+Calling `get_client()` registers the Langfuse OpenTelemetry span processor on the global tracer provider. Every `MCPServer` tool call exports automatically:
+
+```python filename="server.py"
+from langfuse import get_client
+from mcp.server import MCPServer
+
+langfuse = get_client()
+
+mcp = MCPServer("docs-mcp")
+
+
+@mcp.tool()
+def search_docs(query: str) -> str:
+    """Search documentation by query."""
+    return f"Found results for {query!r}."
+```
+
+</Steps>
+
+</Tab>
+
+</Tabs>
+
+## Capture tool arguments and results [#capture-tool-io]
+
+Official MCP SDK v2 spans record the tool name, latency, protocol metadata, and error status, but omit tool arguments and results by default to avoid leaking sensitive payloads. Because the MCP server span stays active while your tool handler runs, you can attach `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` directly on the active span. Langfuse maps them to observation `input` and `output`.
+
+<Callout type="info">
+  To scrub PII and secrets before tool payloads leave your server, use `Langfuse(mask_otel_spans=...)` in Python (the legacy `mask` hook does not inspect raw OpenTelemetry attributes), or redact payloads before calling `span.setAttribute(...)` in TypeScript (`LangfuseSpanProcessor`'s `mask` option only runs on `langfuse.*` attributes). See [masking](/docs/observability/features/masking) for examples, including OpenTelemetry Collector redaction.
+</Callout>
+
+<Tabs items={["TypeScript", "Python"]}>
+
+<Tab>
+
+```ts filename="server.ts"
+import { trace } from "@opentelemetry/api";
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+
+const server = new McpServer(
+  { name: "docs-mcp", version: "1.0.0" },
+  { openTelemetry: true },
+);
+
+server.registerTool(
+  "search_docs",
+  {
+    description: "Search documentation by query.",
+    inputSchema: { query: z.string() },
+  },
+  async (args) => {
+    const span = trace.getActiveSpan();
+    span?.setAttribute("gen_ai.tool.call.arguments", JSON.stringify(args));
+
+    const result = {
+      content: [{ type: "text" as const, text: `Results for ${args.query}` }],
+    };
+    span?.setAttribute("gen_ai.tool.call.result", JSON.stringify(result));
+    return result;
+  },
+);
+```
+
+</Tab>
+
+<Tab>
+
+```python filename="server.py"
+import json
+from opentelemetry import trace
+from mcp.server import MCPServer
+
+mcp = MCPServer("docs-mcp")
+
+
+@mcp.tool()
+def search_docs(query: str) -> str:
+    """Search documentation by query."""
+    span = trace.get_current_span()
+    span.set_attribute("gen_ai.tool.call.arguments", json.dumps({"query": query}))
+
+    result = f"Found results for {query!r}."
+    span.set_attribute("gen_ai.tool.call.result", json.dumps(result))
+    return result
+```
+
+</Tab>
+
+</Tabs>
+
+## Manual instrumentation [#manual-instrumentation]
+
+If your server uses an earlier MCP SDK release or a custom JSON-RPC handler without built-in OpenTelemetry spans, wrap tool execution with a `tool` observation directly:
+
+<Tabs items={["TypeScript", "Python"]}>
+
+<Tab>
+
+```ts filename="server.ts"
+import { startActiveObservation } from "@langfuse/tracing";
+
+async function handleSearchDocs(args: { query: string }) {
+  return startActiveObservation(
+    "search_docs",
+    async (observation) => {
+      observation.update({ input: args });
+      const result = {
+        content: [{ type: "text", text: `Results for ${args.query}` }],
+      };
+      observation.update({ output: result });
+      return result;
+    },
+    { asType: "tool" },
+  );
+}
+```
+
+</Tab>
+
+<Tab>
+
+```python filename="server.py"
+from langfuse import get_client
+
+langfuse = get_client()
+
+
+def handle_search_docs(query: str) -> str:
+    with langfuse.start_as_current_observation(
+        as_type="tool",
+        name="search_docs",
+        input={"query": query},
+    ) as observation:
+        result = f"Found results for {query!r}."
+        observation.update(output=result)
+        return result
+```
+
+</Tab>
+
+</Tabs>
+
+## Link client and server traces [#link-client-and-server-traces]
+
+By default, MCP clients and servers create separate traces. When you control both sides and want a single trace spanning the agent turn, the MCP call, and downstream server work, propagate W3C Trace Context through MCP's `_meta` field (`traceparent`, `tracestate`, `baggage` per SEP-414):
+
+- **MCP SDK v2:** Context propagation is automatic when OpenTelemetry is enabled on both client and server.
+- **MCP SDK v1 / custom clients:** Extract the active OpenTelemetry context into `params._meta` on the client and restore it before running the tool handler on the server.
 
 <Frame>
   ![MCP Tracing Screenshot](/images/docs/mcp-server-trace.png)
 </Frame>
 
-[Link to example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/a7706e389c0f8d7f2f71d8d187bdf22c?timestamp=2025-10-15T12%3A32%3A49.362Z&observation=a4a1419ad946722c)
+[View an example linked trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/a7706e389c0f8d7f2f71d8d187bdf22c?timestamp=2025-10-15T12%3A32%3A49.362Z&observation=a4a1419ad946722c) or inspect the end-to-end example in [`langfuse-examples/applications/mcp-tracing`](https://github.com/langfuse/langfuse-examples/tree/main/applications/mcp-tracing).
 
-## Implementation
+## Monitor tool usage and reliability [#monitor-your-mcp-server]
 
-See a complete implementation in the [langfuse-examples repository](https://github.com/langfuse/langfuse-examples/tree/main/applications/mcp-tracing) demonstrating end-to-end MCP tracing with OpenAI, Exa API, and Langfuse.
+Once `tools/call` spans reach Langfuse, each call is ingested with standard attributes you can filter and chart:
+
+- **Observation type and name:** `gen_ai.operation.name = "execute_tool"` maps to `TOOL`, named after `gen_ai.tool.name`.
+- **Error tracking:** JSON-RPC failures and tool results with `isError: true` (`error.type = "tool_error"`) are recorded with `level = ERROR`.
+- **Dashboards and evaluations:** Build [custom dashboards](/docs/metrics/features/custom-dashboards) for per-tool volume, error rate, and p50/p95 latency, or attach observation-level [evaluators](/docs/evaluation/overview) directly to `TOOL` observations.
+
+<Callout type="info">
+  By default, Langfuse exports MCP spans that carry `gen_ai.*` attributes (`tools/call` and `prompts/get`). To also export protocol-only spans such as `resources/read`, pass a custom `shouldExportSpan` predicate as shown in [filtering by instrumentation scope](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope).
+</Callout>
