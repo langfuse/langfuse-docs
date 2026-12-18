@@ -1,0 +1,158 @@
+---
+title: "What we learned improving Topics quality"
+date: 2026/12/11
+description: "We spent weeks trying to make Topics summaries and topic maps better. Tweaking prompt wording moved the needle least. Here is what we measured, what actually worked, and where we were wrong."
+tag: engineering
+author: Lysander
+highlight: true
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+
+<BlogHeader
+  title="What we learned improving Topics quality"
+  description="We spent weeks trying to make Topics summaries and topic maps better. Tweaking prompt wording moved the needle least. Here is what we measured, what actually worked, and where we were wrong."
+  authors={["lysanderkiesel"]}
+  date="December 11, 2026"
+/>
+
+[Topics](/docs/observability/features/topics) reads your production traces and groups them into a map: what users ask for, how they feel about the answer, how the run ended and what went wrong. For every trace, a small model writes one sentence per facet (Intent, Sentiment, Outcome and Issues). Each sentence is embedded, and the embeddings are clustered into named topics.
+
+This post is about making that output good. A topic map is only as useful as the summaries and clusters behind it. If the Issues facet flags runs that were fine, you get a map full of problems you do not have. If the map reshuffles its topics every night, you cannot tell whether an issue is growing or gone.
+
+We went in expecting to tune prompts. We did, across a dozen versions of them, and wording tweaks changed the least. What moved the numbers was what the model got to read, giving the model a fixed decision order instead of more rules, model capability, and fixing clustering rules we had written ourselves.
+
+## Measuring before changing anything
+
+Early on we had evals, but they ran against one shared local database with ad hoc scripts. Every run overwrote the previous one, so we could not compare a candidate against the baseline on the same traces.
+
+We replaced that with two isolated copies of Langfuse on one machine, each with its own Postgres, ClickHouse, Redis and S3 prefix. Both ingest the same public datasets with the same trace IDs and the same Topics configuration. The only difference between them is the code or prompt under test.
+
+The data comes from public, labelled datasets (AgentProcessBench, CodeTraceBench, ISETrace, WildFeedback and SWE-chat) plus a benchmark we built from our own in-app agent with injected faults. Each one goes through an adapter that makes it look like real instrumentation, with generations, tool spans, errors and sessions. Alongside those benchmarks, we validated major prompt changes against an independent, sandboxed set of 180 labelled production traces using hash-verified prompt files.
+
+Three rules turned out to matter more than the harness itself:
+
+- Labels never enter Langfuse. They live in separate files keyed by trace ID. The transcript that the summary model reads includes observation metadata, so a label stored there would leak straight into the input.
+- No single run counts. When we ran the exact same code twice on the same traces, the Issues flag flipped on roughly 23% to 28% of them. A prompt change that moves a score by three points on a single pass is noise. We iterate on a 50/50 stratified dev and held-out split with at least three repeats per variant, and lock pre-agreed ship thresholds before reading the held-out split.
+- Every prompt edit gets an immutable version number and content hash. Early on, two people referred to different texts as "v7" and wasted half a day chasing a ghost regression.
+
+## What the model reads mattered more than what we told it
+
+The summary model originally received a JSON projection of the trace transcript. That works for a single request and response, and breaks on the traces people care most about: long multi-turn agent sessions.
+
+In a session, every turn carries the conversation so far. In the longest sessions we looked at, history made up over 90% of the summary input. The model then described the session instead of the turn. A user correcting the agent got the same Intent as the turn before the correction.
+
+We also found a plain bug in what reached the model. Errors were stored next to every transcript, but the Topics worker never read them. The model was asked to find issues without seeing a single error level or status message.
+
+So we changed the input instead of the prompt. The model now reads a compact plain-text view with tags separating what happened earlier from the run being summarized:
+
+```text
+<run_facts>
+<earlier_conversation>
+  [user] ...
+  [assistant] ...
+<this_run>
+  [user: request] ...
+  [assistant -> tool #1] ...
+  [tool #1 <- error] ...
+  [assistant: reasoning, not shown to the user] ...
+  [assistant] ...
+<end_of_run>
+```
+
+On a replay of real multi-turn traffic, the share of later turns with a correct Intent went from 41% to 90%. Sentiment accuracy went from 89.7% to 94.9%. Cost per 1,000 traces also dropped by about 13% because the rendered text is more compact than JSON.
+
+One subtle lesson came later when we added explicit ending facts to `<end_of_run>` ([PR #20411](https://github.com/langfuse/langfuse/pull/20411)) so Outcome would stop marking runs as "Completed" when the answer sat only inside reasoning. Our first line said `visible reply: none`. On real traffic, a third of those runs were completely healthy: agents paused waiting on a client-side tool or human approval. A rendered fact cannot assert what the user saw if the trace does not know. Changing it to state only what the transcript shows (`reply: none, run waits on a tool call`, in [PR #20815](https://github.com/langfuse/langfuse/pull/20815)) fixed the overclaim.
+
+Switching from JSON to rendered text moved Intent and Sentiment immediately. It did almost nothing for Issues, the facet we were most worried about.
+
+## Benchmarks hid the Issues problem
+
+Our early benchmarks said Issues was in good shape. The datasets carry labels for tool failures and step errors, and the summaries caught most of them.
+
+Those labels only measure recall. They tell you whether a known failure was found, not whether a flagged issue is real, because an unlabelled run is not proof of a clean run.
+
+To measure precision, we built a validated ground-truth set of 747 traces across our benchmarks and added a second judge. A stronger model read each stored trace against the goal of the facet, without seeing the summary prompt, and rated every flagged issue as supported, partial, not a problem, or not visible in the run.
+
+The result was sobering. The original prompt flagged 57% of all traces, with a 62% false-positive rate on healthy runs. When the judge broke down the flagged runs, 38% were fully supported, 24% were partial, 23% described harmless things like an error the agent recovered from, and 15% were not visible in the trace at all.
+
+We rewrote the Issues prompt five times (v2 through v6). One version explained that a recovered error is not an issue. One tightened what counts as unsupported. One asked for the failure mechanism rather than the domain. One told the model to default to no issue unless the outcome changed. Precision stayed stuck between 38% and 40% across all of them.
+
+Two things actually moved the numbers: giving the model an ordered procedure, and giving it more capability.
+
+## An order of checks beat more rules
+
+Adding rules to a small, non-reasoning model rarely worked for us. Telling the model what order to check things in worked on two different facets.
+
+On Sentiment ([PR #20410](https://github.com/langfuse/langfuse/pull/20410)), the model kept missing dissatisfied users, finding only 18 of 26 negative turns on a hand-labelled set of 73 turns. Adding more descriptions of dissatisfaction did nothing, and rewriting them made recall slightly worse. Switching to a fixed procedure (check for negative signals first, then positive, then mixed, and call it neutral only if none apply) raised negative recall from 18 to 23 of 26 and overall accuracy from 62 to 66 of 73.
+
+We applied the same idea to Issues ([PR #20506](https://github.com/langfuse/langfuse/pull/20506)). Instead of listing more failure rules, v7 told the model to start from the result: inspect the final answer against the user's request, return no issue if the result is right even when earlier steps failed and recovered, and only then work backward to the cause. On our held-out split across three runs:
+
+| Issues prompt (held-out, 3 runs) | Precision | Recall | F1  | False-positive rate |
+| -------------------------------- | --------- | ------ | --- | ------------------- |
+| v1 (original built-in)           | 53%       | 88%    | 66% | 62%                 |
+| v7 (result-first decision order) | 62%       | 67%    | 64% | 34%                 |
+
+That was a deliberate trade-off. Starting from the result nearly halved false flags, at the cost of missing roughly one in five real issues (mostly on coding agents). A map where more than half of healthy runs show up as broken is not usable, so we took the trade.
+
+A follow-up pass taught us a useful caution about prompt hygiene. A code review spotted two genuine logic gaps in v7 where an unsupported answer or broken output format could exit early as "no issue." We fixed both in v12 ([PR #20527](https://github.com/langfuse/langfuse/pull/20527)). Across 735 benchmark traces and 8 runs per arm, recall rose by 3.2 points, false positives rose by 3.4 points, and real production traffic showed no F1 gain at all. A logically cleaner prompt is not automatically a better one; only evidence on target traffic decides whether a tweak pays off.
+
+We also hit the ceiling of prompt wording on Outcome. We wanted an honest "this is not supported" reply to land in its own `Not supported` state rather than showing up as an Issue. When the state definitions next to the enum still echoed the old states and contradicted the decision order, the model followed the definitions. Even after aligning definitions and order ([PR #20527](https://github.com/langfuse/langfuse/pull/20527)), a small non-reasoning model caught only about a quarter of clear honest gaps (with zero false positives), because it reads "the user got a correct answer" as `Completed`. Rare states need structure, such as a dedicated binary field, not more prose.
+
+Finally, capability still sets the ceiling on subtle Issues calls:
+
+| Setup, same traces                     | Issues precision |
+| -------------------------------------- | ---------------- |
+| Small model, no reasoning              | 35%              |
+| Small model, low reasoning effort      | 48%              |
+| A stronger model, low reasoning effort | 62%              |
+
+Low reasoning effort added only about 2.5% to cost, though it helped Outcome while slightly hurting Intent. Because Topics runs over every sampled trace, we kept GPT-6 Luna as the fast default and use the stronger model as a ceiling to see how much headroom remains.
+
+## A prompt fix that broke the map
+
+Sentiment maps had a second problem: too many tiny neutral topics. We made neutral summaries terse, hoping they would cluster together.
+
+They landed directly on top of each other. The model started emitting identical strings, one of them 33 times. Identical strings produce identical embeddings, and each repeated string formed its own cluster with a radius of zero. The map got more fragmented, not less.
+
+It also showed that short summaries embed more by the subject of the message than by a prefix label in front of it. Positive and negative turns about the same request ended up inside the same topic. When a facet has categorical labels, you cannot rely on embedding distance alone to keep those categories apart.
+
+## Fixing the map: coverage, names and stability
+
+Even with better summaries, early maps had three big user-facing flaws: too many traces left unassigned, topics renamed with paraphrases every night, and whole maps reshuffling across refits.
+
+To debug clustering without burning LLM calls, we built an offline harness that runs the production fit, assignment and continuity code directly on stored embeddings. It reproduced every production map we tested bit for bit, which let us isolate each failure.
+
+First, coverage. We had assumed HDBSCAN was marking most unassigned traces as noise. It was not. After HDBSCAN seeds the map, each topic gets a centroid and a radius, and incoming traces join a topic only if they fall inside that radius. We had clipped each topic's radius where the nearest rival topic began, trying to stop topics from bleeding into each other. That clip rejected huge numbers of traces that clustering itself had already placed inside the topic, while flattering our purity metrics by keeping only cluster cores. Sizing each radius from its own members only ([PR #20365](https://github.com/langfuse/langfuse/pull/20365)) lifted coverage to 83% to 98% across every map.
+
+Second, nightly name churn. On continued topics, 82% to 90% received a brand-new name every night, mostly trivial paraphrases of the previous name. Skipping naming below a drift threshold looked great on low-drift benchmarks and lost badly to fresh names on real traffic (fresh names won roughly 1.7 to 1 in blind review because drifted topics kept stale names). What worked was always calling the naming model on changed topics while passing its previous name as context with a strict keep rule ([PR #20596](https://github.com/langfuse/langfuse/pull/20596)). Nightly renames dropped to 12%, with naming quality matching fresh names.
+
+Third, map reshuffling. Refitting UMAP and HDBSCAN from scratch every night reshuffles clusters even when the data barely moves: Adjusted Rand Index (ARI) between consecutive days sat around 0.38 to 0.50 at just 5% trace churn. Swapping algorithms from scratch (Leiden, k-means, capped HDBSCAN selection) gave the same reshuffling. What broke through was carrying existing topics forward with a claim rule ([PR #21777](https://github.com/langfuse/langfuse/pull/21777)): only add a new fit cluster when it is genuinely novel and mostly unclaimed by existing topics, and retire a carried topic only after three consecutive fit misses below half its peak share. On our 99,000-summary sliding-window benchmark through the real refit code:
+
+| Sliding 7-day window (real refit code) | Refit from scratch | Claim rule + retire |
+| -------------------------------------- | ------------------ | ------------------- |
+| Day-over-day ARI                       | 0.41 to 0.49       | 0.88 to 0.95        |
+| Stable intents keeping their topic     | 13%                | 94%                 |
+| Shrinking intents tracking true volume | 3 of 6             | 6 of 6              |
+| Refit time                             | ~170 s             | ~78 s               |
+
+Carrying topics forward also cut refit time in half because unchanged topics do not need to be renamed, and moving our native neighbour graph to `f32` cosine kNN ([PR #21776](https://github.com/langfuse/langfuse/pull/21776)) cut 10,000-trace graph construction from 33.6 seconds to 3.9 seconds locally.
+
+## Where we were wrong
+
+Every major mistake we made looked convincing on the first run:
+
+- Our first comparison showed rendered text was 66% cheaper than JSON. Almost all of that saving came from per-block length caps we had added in the same commit, which also made Issues summaries vague. Removing the caps brought the real saving down to 13%.
+- Our first reasoning-effort run jumped Issues precision from 43% to 61%. That was a single run. Repeated offline across three passes, the real gain was 35% to 48%, and on one benchmark part of that came from flagging fewer runs rather than judging more accurately.
+- We briefly thought a baseline was broken when we compared two runs drawn from different mixes of datasets.
+- On 1,000-trace maps, setting HDBSCAN's minimum cluster size relative to the cohort looked like a clean fix for topic sprawl. On 13,761 real WildFeedback traces, the same parameter went erratic, jumping between 30 unstable topics and 4 giant buckets with 89% of traces in one. Small-map clustering wins do not survive scale.
+
+None of these would have been caught without isolated side-by-side stacks, repeated runs and testing at real map sizes.
+
+## What's next
+
+Topics is live in public beta on [Langfuse Cloud](/cloud) and self-hosted Langfuse v4 (`>=v4.86.0`). See the [Topics docs](/docs/observability/features/topics) to set it up on your own traces, or read the [launch announcement](/blog/introducing-topics) for a walkthrough.
+
+Next on the quality roadmap: adding structured category labels and parent topic hierarchies so large maps stay scannable as traffic grows, adding an LLM merge judge to collapse look-alike topics on low-variety facets, and trimming oversized traces dynamically without dropping the step that explains a failure.
+
+If you run Topics on your own traces and a summary or topic looks wrong, tell us in the [feedback discussion](https://github.com/orgs/langfuse/discussions/20801). Real failure cases move quality faster than any synthetic benchmark.
