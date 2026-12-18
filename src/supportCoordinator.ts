@@ -1,3 +1,4 @@
+import type { streamText } from "ai";
 import { startActiveObservation, type LangfuseAgent } from "@langfuse/tracing";
 
 // The coordinator loads the prompt, limits tools and sets the step budget.
@@ -26,4 +27,20 @@ export function startSupportCoordinator<T>(
     },
     { asType: "agent", endOnExit: false },
   );
+}
+
+export async function finishAnswerStream(
+  coordinator: LangfuseAgent,
+  stream: Pick<ReturnType<typeof streamText>, "consumeStream">,
+) {
+  // Next can begin cleanup while the SDK is still delivering its last chunk.
+  // Draining the same stream waits for onFinish and the telemetry callbacks.
+  await stream.consumeStream();
+  if (coordinator.otelSpan.isRecording()) {
+    coordinator.update({
+      level: "ERROR",
+      statusMessage: "Answer stream interrupted",
+    });
+    coordinator.end();
+  }
 }

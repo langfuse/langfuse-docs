@@ -10,7 +10,10 @@ import {
 import { registerTelemetry, simulateReadableStream, streamText } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { AiSdkSpanProcessor } from "./aiSdkSpanProcessor.ts";
-import { startSupportCoordinator } from "./supportCoordinator.ts";
+import {
+  finishAnswerStream,
+  startSupportCoordinator,
+} from "./supportCoordinator.ts";
 
 test("the support coordinator delegates to the named AI SDK agent in the same trace", async (t) => {
   const exporter = new InMemorySpanExporter();
@@ -25,7 +28,7 @@ test("the support coordinator delegates to the named AI SDK agent in the same tr
   registerTelemetry(new LangfuseVercelAiSdkIntegration());
 
   await context.with(ROOT_CONTEXT, () =>
-    startSupportCoordinator("FAQ-bot", async (root) => {
+    startSupportCoordinator("handle-chatbot-message", async (root) => {
       const result = streamText({
         model: new MockLanguageModelV4({
           doStream: async () => ({
@@ -52,10 +55,16 @@ test("the support coordinator delegates to the named AI SDK agent in the same tr
           }),
         }),
         prompt: "Hello",
-        telemetry: { functionId: "faq-answer" },
+        telemetry: { functionId: "qa-chatbot" },
+        onFinish: ({ text }) => {
+          root.update({ output: text });
+          root.end();
+        },
       });
-      assert.equal(await result.text, "hello");
-      root.end();
+      const response = result.toUIMessageStreamResponse();
+      // Cleanup can start before the response has been read.
+      await finishAnswerStream(root, result);
+      assert.match(await response.text(), /hello/);
     }),
   );
 
@@ -63,16 +72,21 @@ test("the support coordinator delegates to the named AI SDK agent in the same tr
   const runs = spans.filter(
     (span) => span.attributes["gen_ai.operation.name"] === "invoke_agent",
   );
-  assert.deepEqual(
-    runs.map((span) => span.attributes["gen_ai.agent.name"]),
-    ["faq-answer", "support-coordinator"],
+  assert.equal(runs.length, 2);
+  const child = runs.find(
+    (span) => span.attributes["gen_ai.agent.name"] === "qa-chatbot",
   );
-  const [child, parent] = runs;
+  const parent = runs.find(
+    (span) => span.attributes["gen_ai.agent.name"] === "support-coordinator",
+  );
+  assert.ok(child && parent);
+  assert.notEqual(parent.attributes["langfuse.observation.level"], "ERROR");
+  assert.equal(parent.attributes["langfuse.observation.output"], "hello");
   assert.equal(parent.parentSpanContext, undefined);
   assert.equal(child.parentSpanContext?.spanId, parent.spanContext().spanId);
   assert.equal(child.spanContext().traceId, parent.spanContext().traceId);
   assert.equal(
     spans.find((span) => span.name === "chat")?.attributes["gen_ai.agent.name"],
-    "faq-answer",
+    "qa-chatbot",
   );
 });

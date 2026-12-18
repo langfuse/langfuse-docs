@@ -13,7 +13,10 @@ import { getActiveTraceId } from "@langfuse/tracing";
 import { after } from "next/server";
 import { flush } from "@/src/instrumentation";
 import { context, ROOT_CONTEXT } from "@opentelemetry/api";
-import { startSupportCoordinator } from "@/src/supportCoordinator";
+import {
+  finishAnswerStream,
+  startSupportCoordinator,
+} from "@/src/supportCoordinator";
 import { rateLimit } from "@/lib/rateLimit";
 import { parseChatRequest, type ChatRequest } from "./chatRequest";
 
@@ -52,6 +55,7 @@ const tracedGetPrompt = observe(
 const handler = async (
   { chatHistory, chatId, userId }: ChatRequest,
   coordinator: LangfuseAgent,
+  abortSignal: AbortSignal,
 ) => {
   const inputText = chatHistory[chatHistory.length - 1].content;
 
@@ -107,16 +111,9 @@ const handler = async (
         },
       );
 
-      // A disconnected stream can skip onFinish. Close the parent before
-      // flushing so a recorded child never points to an unfinished root.
+      let finishStream: (() => Promise<void>) | undefined;
       after(async () => {
-        if (coordinator.otelSpan.isRecording()) {
-          coordinator.update({
-            level: "ERROR",
-            statusMessage: "Answer stream interrupted",
-          });
-          coordinator.end();
-        }
+        await finishStream?.();
         await Promise.allSettled([mcpClient.close(), flush()]);
       });
 
@@ -136,6 +133,7 @@ const handler = async (
 
       const result = streamText({
         model: openai(QA_CHATBOT_MODEL),
+        abortSignal,
         providerOptions: {
           openai: {
             reasoningSummary,
@@ -169,6 +167,7 @@ const handler = async (
         },
       });
 
+      finishStream = () => finishAnswerStream(coordinator, result);
       return result.toUIMessageStreamResponse({
         generateMessageId: () => getActiveTraceId(),
         sendSources: true,
@@ -198,7 +197,7 @@ export const POST = async (req: Request) => {
 
   return context.with(ROOT_CONTEXT, () =>
     startSupportCoordinator("handle-chatbot-message", (coordinator) =>
-      handler(chatRequest, coordinator),
+      handler(chatRequest, coordinator, req.signal),
     ),
   );
 };
