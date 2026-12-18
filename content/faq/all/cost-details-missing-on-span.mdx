@@ -1,0 +1,41 @@
+---
+title: Why is cost missing on my span?
+description: Set cost on span, tool, and agent observations through the OpenTelemetry attribute, and make sure the span is exported.
+tags: [observability, opentelemetry]
+---
+
+# Why is cost missing on my span?
+
+If a span, tool, or agent observation shows no [ingested cost](/docs/observability/features/token-and-cost-tracking#cost-on-non-generation-observations), check the following.
+
+## The Python SDK drops `cost_details` on span-like observations
+
+The Python SDK currently writes `cost_details` only for `generation` and `embedding` observations. On `span`, `agent`, `tool`, `chain`, `retriever`, `evaluator`, and `guardrail` observations, the value is dropped, whether you pass it at creation or to `update()` (checked in 5.3.0; see [#22099](https://github.com/langfuse/langfuse/issues/22099) and [langfuse-python#2233](https://github.com/langfuse/langfuse-python/pull/2233)).
+
+Until that is fixed, set the OpenTelemetry attribute `langfuse.observation.cost_details` on the span directly:
+
+```python
+import json
+from langfuse import get_client
+from opentelemetry import trace
+
+langfuse = get_client()
+
+with langfuse.start_as_current_observation(as_type="span", name="sandbox.execute"):
+    seconds = run_in_sandbox()  # your code; returns the run time
+    cost = seconds * 0.000014  # your provider's price per second
+    trace.get_current_span().set_attribute(
+        "langfuse.observation.cost_details",
+        json.dumps({"sandbox_runtime": cost, "total": cost}),
+    )
+```
+
+In the JS/TS SDK, `costDetails` is not part of a span's TypeScript types, so set the same attribute with `span.otelSpan.setAttribute("langfuse.observation.cost_details", JSON.stringify({ ... }))`.
+
+## The span is filtered out before export
+
+The same attribute works on spans from other OpenTelemetry instrumentation, but only if the span reaches Langfuse. The SDKs' default export filter drops spans that have no `gen_ai.*` attribute and come from a scope outside the allowlist, such as plain HTTP or custom spans. To keep them, [add their instrumentation scope to the export filter](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope), or set the total as `gen_ai.usage.cost`, which the default filter keeps.
+
+## The cost has no `total`
+
+With custom cost keys, include `total` ([why](/docs/observability/features/token-and-cost-tracking#cost-on-non-generation-observations)).
