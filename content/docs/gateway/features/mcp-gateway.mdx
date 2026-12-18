@@ -51,9 +51,9 @@ claude mcp add --transport http <server-name> https://gateway.cloud.langfuse.com
 
 _**Requires** Node.js for `mcp-remote`._
 
-Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**):
+Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**). Replace `gateway.cloud.langfuse.com` (EU) with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) for US, Japan, HIPAA, or self-hosted deployments:
 
-```jsonc filename="claude_desktop_config.json"
+```json filename="claude_desktop_config.json"
 {
   "mcpServers": {
     "<server-name>": {
@@ -61,7 +61,6 @@ Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**)
       "args": [
         "-y",
         "mcp-remote",
-        // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
         "https://gateway.cloud.langfuse.com/mcp/<server-name>",
         "--header",
         "x-api-key:${LANGFUSE_GATEWAY_KEY}"
@@ -78,13 +77,12 @@ Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**)
 
 <Tab>
 
-Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` to share with your team):
+Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` to share with your team). Replace `gateway.cloud.langfuse.com` (EU) with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) for US, Japan, HIPAA, or self-hosted deployments:
 
-```jsonc filename="~/.cursor/mcp.json"
+```json filename="~/.cursor/mcp.json"
 {
   "mcpServers": {
     "<server-name>": {
-      // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
       "url": "https://gateway.cloud.langfuse.com/mcp/<server-name>",
       "headers": {
         "Authorization": "Bearer ${env:LANGFUSE_GATEWAY_KEY}"
