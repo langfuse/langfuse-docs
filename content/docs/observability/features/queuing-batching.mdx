@@ -72,7 +72,7 @@ langfuse.flush()
 
 ```
 
-If you exit the application, use `shutdown` method to make sure all requests are flushed and pending requests are awaited before the process exits. On success of this function, no more events will be sent to Langfuse API.
+On a normal exit, `atexit` already calls `shutdown()`. Call it yourself when that hook does not run. See [client lifecycle and flushing](/docs/observability/sdk/instrumentation#client-lifecycle--flushing).
 
 ```python
 from langfuse import get_client
