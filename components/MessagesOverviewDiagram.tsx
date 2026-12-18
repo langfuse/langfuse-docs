@@ -29,9 +29,9 @@ const consumers = [
 ];
 
 const traceDescription =
-  "Shows every technical detail, structured the way you instrumented it and true to how the run went.";
+  "Shows technical detail, structured the way you instrumented it and true to how the run went";
 const messagesDescription =
-  "Abstracts away technical details and shows the conversation as a person reads it, in one format across providers.";
+  "Abstracts away technical detail, structured how a person reads it, unified format across providers";
 
 const depthMargin = ["", "ml-4", "ml-8"];
 const pairRows = [
@@ -241,7 +241,7 @@ export function MessagesOverviewDiagram() {
         <div>
           <ColumnHeader
             title="Trace"
-            description={`${traceDescription} Shown in the trace tree.`}
+            description={`${traceDescription}. Shown in the trace tree.`}
           />
           <div className={`${boundaryClass} p-3`}>
             <TraceCard observations={traces[0]} />
@@ -250,7 +250,7 @@ export function MessagesOverviewDiagram() {
         <div>
           <ColumnHeader
             title="Messages"
-            description={`${messagesDescription} Shown in the Messages tab.`}
+            description={`${messagesDescription}. Shown in the Messages tab.`}
             highlight
           />
           <div className={`${boundaryClass} p-3`}>
