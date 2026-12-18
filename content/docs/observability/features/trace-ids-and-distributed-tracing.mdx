@@ -53,9 +53,9 @@ const langfuseTraceId = await createTraceId(externalId);
 Use [`getActiveTraceId`](https://langfuse-js-git-main-langfuse.vercel.app/functions/_langfuse_tracing.getActiveTraceId.html) to get the active trace ID and [`getActiveSpanId`](https://langfuse-js-git-main-langfuse.vercel.app/functions/_langfuse_tracing.getActiveSpanId.html) to get the current observation ID.
 
 ```ts /getActiveTraceId/
-import { startObservation, getActiveTraceId } from "@langfuse/tracing";
+import { startActiveObservation, getActiveTraceId } from "@langfuse/tracing";
 
-await startObservation("run", async (span) => {
+await startActiveObservation("run", async (span) => {
   const traceId = getActiveTraceId();
   console.log(`Current trace ID: ${traceId}`);
 });
