@@ -148,7 +148,7 @@ Once you decide what type of page the content should be on, always read the sect
 
 - Keep a sentence only if the reader needs it and can't get it from the UI, the heading, or the previous sentence. Cut:
   - descriptions of what the UI already shows, such as dialog fields, bulk-select buttons, default filter values, or "copy the key, it's shown only once"
-  - implementation details that don't change what the reader does, such as "the key is validated when you save it"
+  - implementation details that change neither what the reader does nor what they should expect to happen, such as "the key is validated when you save it"
   - remarks about the page itself, such as "Complete the steps in order" or "Each tab shows the minimal setup"
   - generic security or best-practice warnings that aren't specific to the feature, such as "never commit keys to a repository"
   - filler words and clauses, such as "also", "without changing any client", or "in the setup guide"
