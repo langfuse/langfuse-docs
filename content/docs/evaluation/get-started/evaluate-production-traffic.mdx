@@ -178,24 +178,6 @@ _[Why is my observation-level evaluator not executing?](/faq/all/observation-eva
 
 _[Why is my trace evaluator not running?](/faq/all/trace-evaluation-not-running)_
 
-### Run batch evaluation on historical observations (optional) [#batch-evaluation]
-
-<span id="backfill-evaluator-scores" />
-
-Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
-
-1. Open the Tracing table.
-2. Filter to the timeframe and observation criteria you want to evaluate.
-3. Select the matching rows.
-4. Click **Actions → Evaluate**.
-5. Choose an evaluator and run it on the selected observations.
-
-<Frame fullWidth>
-  ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
-</Frame>
-
-The resulting scores are attached to the selected observations.
-
 </Steps>
 
 ## Other ways to evaluate production traffic [#other-ways-to-score-live-traffic]
@@ -213,3 +195,4 @@ Automated evaluators are the fastest way to evaluate production traffic continuo
 - [Read the Langfuse Academy evaluation module](/academy/evaluate) to decide what to measure and how to write evaluators you can trust
 - [Set an alert](/docs/observability/features/alerts) when a score drops below a threshold
 - [Analyze quality in custom dashboards](/docs/metrics/features/custom-dashboards)
+- Score historical observations with [batch evaluation](/docs/evaluation/evaluation-methods/llm-as-a-judge#batch-evaluation)
