@@ -69,9 +69,7 @@ Langfuse reads messages from generation input and output in these formats (for O
 | agno and koog          | Agno and koog agent messages                                          |
 | Langfuse agent plugins | Messages from Langfuse plugins for coding agents                      |
 
-Providers without their own format, such as Amazon Bedrock, Mistral, and Cohere, are read by generic detection.
-
-Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first format that recognizes the messages reads them. If none does, a string becomes a text message, and other values are kept as structured data. If messages from your provider or framework don't show correctly, let us know in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21536).
+Langfuse detects formats by the shape of the payload, not by a provider label, so payloads that mix formats still work. The first formatter that recognizes the messages reads them. If messages from your provider or framework don't show correctly, let us know in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21536).
 
 ## Troubleshooting [#troubleshooting]
 
