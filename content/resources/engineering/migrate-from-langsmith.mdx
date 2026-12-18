@@ -138,7 +138,7 @@ Confirm in Langfuse that each request produces one trace: a root span named afte
 </Tab>
 <Tab>
 
-The JS/TS SDK (as of `langsmith` 0.10.x) has [no hybrid mode](https://docs.langchain.com/langsmith/trace-replicas#route-between-langsmith-and-opentelemetry-destinations), so one process sends to one destination: `LANGSMITH_TRACING_MODE` set to `langsmith` (default) or `otel`. The migration adds an OTel bootstrap and flips that variable; the `traceable` and wrapper code stays unchanged, and the switch is reversible.
+The JS/TS SDK (as of `langsmith` 0.10.x) has [no hybrid mode](https://docs.langchain.com/langsmith/log-traces-to-project#route-between-langsmith-and-opentelemetry-destinations), so one process sends to one destination: `LANGSMITH_TRACING_MODE` set to `langsmith` (default) or `otel`. The migration adds an OTel bootstrap and flips that variable; the `traceable` and wrapper code stays unchanged, and the switch is reversible.
 
 Two JS-specific requirements: LangSmith ignores the standard global OTel provider unless you also pass it to `initializeOTEL()`, and in `otel` mode it is the LangSmith client's batch queue that ends and exports the OTel spans, so short-lived scripts must flush the same `Client` instance the traceables use, then [flush the Langfuse span processor](/docs/observability/features/queuing-batching).
 
