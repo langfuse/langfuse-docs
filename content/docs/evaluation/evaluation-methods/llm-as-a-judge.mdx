@@ -122,7 +122,7 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 After saving, you can:
 
 - Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
-- Continue without a rule. Observation evaluators also work in [batch evaluation](#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
@@ -263,24 +263,9 @@ The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) uses 
 
 In Advanced, use the score description and score reasoning fields to give the model more detail about the structured output it should return. This helps the judge return the intended score and explanation.
 
-### Backfill historical observation scores [#batch-evaluation]
+### Backfill historical observation scores
 
-<span id="backfill-evaluator-scores" />
-<span id="backfill-historical-observation-scores" />
-
-Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
-
-1. Open the Tracing table.
-2. Filter to the timeframe and observation criteria you want to evaluate.
-3. Select the matching rows.
-4. Click **Actions → Evaluate**.
-5. Choose an evaluator and run it on the selected observations.
-
-<Frame fullWidth>
-  ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
-</Frame>
-
-The resulting scores are attached to the selected observations.
+Use [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) to run an LLM-as-a-Judge evaluator on selected historical observations.
 
 ## Debug LLM-as-a-Judge executions
 
@@ -344,7 +329,7 @@ Langfuse does not provide a requests-per-minute limit or a time-of-day execution
 2. Inspect executions with errors and open their traces to read the provider error and rendered prompt. A failed attempt may still have a scheduled retry; check whether the evaluation is **Delayed** or has reached terminal **Error** before rerunning it.
 3. Identify the original application data from the execution trace's `target_trace_id` and, for observation-level evaluation, `target_observation_id` metadata. Resolve the provider quota or configuration problem first.
 4. Open the evaluator and check for a blocked status or banner. After fixing the provider problem, **reactivate** the evaluator if it was paused so it can resume evaluating production traffic. See [LLM connection troubleshooting](/faq/all/observation-eval-not-executing#llm-connection).
-5. Return to the original application traces in the Traces table, select the affected rows, and choose **Actions → Evaluate**. Select the evaluator to run a new [batch evaluation](#batch-evaluation) on those observations. For a broader historical backfill, use [Also run on past observations](#backfill-evaluator-scores).
+5. Return to the original application traces in the Traces table, select the affected rows, and choose **Actions → Evaluate**. Select the evaluator to run a new [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) on those observations. For a broader historical backfill, use [Also run on past observations](/docs/evaluation/get-started/evaluate-production-traffic#backfill-evaluator-scores).
 
 <Callout type="info">
 Rerun the original application data, rather than the judge's execution traces. Batch evaluation creates new evaluations and can also score observations that already have scores; select the affected data carefully.

@@ -190,9 +190,26 @@ Automated evaluators are the fastest way to evaluate production traffic continuo
 | Capture thumbs-up/down or other feedback signals from users | [User feedback](/docs/observability/features/user-feedback)                                                                                    |
 | Push scores from your own pipeline or agent                 | [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)                                                                       |
 
+## Run batch evaluation on historical observations [#batch-evaluation]
+
+<span id="backfill-evaluator-scores" />
+
+Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
+
+1. Open the Tracing table.
+2. Filter to the timeframe and observation criteria you want to evaluate.
+3. Select the matching rows.
+4. Click **Actions → Evaluate**.
+5. Choose an evaluator and run it on the selected observations.
+
+<Frame fullWidth>
+  ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
+</Frame>
+
+The resulting scores are attached to the selected observations.
+
 ## Next steps
 
 - [Read the Langfuse Academy evaluation module](/academy/evaluate) to decide what to measure and how to write evaluators you can trust
 - [Set an alert](/docs/observability/features/alerts) when a score drops below a threshold
 - [Analyze quality in custom dashboards](/docs/metrics/features/custom-dashboards)
-- Score historical observations with [batch evaluation](/docs/evaluation/evaluation-methods/llm-as-a-judge#batch-evaluation)

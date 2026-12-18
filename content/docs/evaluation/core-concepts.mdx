@@ -41,7 +41,7 @@ Every score has a **name**, a **value**, and a **data type** (`NUMERIC`, `CATEGO
 
 Langfuse supports three categories of evaluation methods, all of which write [scores](#scores):
 
-- **Managed evaluators** run inside Langfuse. They run automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/evaluation-methods/llm-as-a-judge#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments).
+- **Managed evaluators** run inside Langfuse. They run automatically via [rules](#rules) or on demand via [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and can be reused across rules for both [production traffic](#evaluating-production-traffic) and [experiments](#experiments).
 - **Manual evaluation** lets reviewers inspect and score traces or experiments in the UI through [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues) or [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui).
 - **External evaluation** runs in your own application, CI pipeline, or third-party framework and sends results back to Langfuse as [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
@@ -73,7 +73,7 @@ You pick the **scope (observation or trace)** when testing an evaluator, and any
 <span id="batch-evaluation" />
 <span id="backfill-evaluator-scores" />
 
-To evaluate production traffic continuously, attach managed evaluators to a [rule](#evaluators-and-rules) that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI, or run [batch evaluation](/docs/evaluation/evaluation-methods/llm-as-a-judge#batch-evaluation) on selected historical observations. You can also score live traffic manually in the UI, route items to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), or push [scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
+To evaluate production traffic continuously, attach managed evaluators to a [rule](#evaluators-and-rules) that matches incoming observations or traces. Follow [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) to create an evaluator and attach a rule in the UI, or run [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) on selected historical observations. You can also score live traffic manually in the UI, route items to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), or push [scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
 
 ## Evaluating experiments [#experiments]
 
