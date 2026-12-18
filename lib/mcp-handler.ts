@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { trace } from "@opentelemetry/api";
 import { createMcpHandler } from "mcp-handler";
 import type { McpServerOptions } from "@modelcontextprotocol/server";
 import {
@@ -121,10 +122,32 @@ const MCP_SERVER_INSTRUCTIONS = [
   "If the user wants to provide feedback about Langfuse docs or something is not working well, ask permission and show the exact payload; if they want a reply, include only an email address they explicitly provide in the feedback text; exclude secrets, customer/project data, trace payloads, and unrelated context, then use submitFeedback.",
 ].join("\n");
 
+const recordMcpToolSpan = (
+  args: Record<string, unknown>,
+  result: { content: unknown; isError?: boolean },
+) => {
+  const span = trace.getActiveSpan();
+  if (!span) return;
+  span.setAttribute("langfuse.environment", "docs-mcp");
+  span.setAttribute("gen_ai.tool.call.arguments", JSON.stringify(args));
+  span.setAttribute(
+    "gen_ai.tool.call.result",
+    JSON.stringify({
+      content: result.content,
+      ...(result.isError ? { isError: true } : {}),
+    }),
+  );
+  const userAgent = mcpRequestContextStorage.getStore()?.userAgent;
+  if (userAgent) {
+    span.setAttribute("mcp.client.user_agent", userAgent);
+  }
+};
+
 const mcpServerOptions: McpServerOptions = {
   instructions: MCP_SERVER_INSTRUCTIONS,
   // Docs tools accept at most five flat fields; reject excessive nested input.
   maxToolInputElements: 16,
+  openTelemetry: true,
 };
 
 // The Langfuse Agent Skills (github.com/langfuse/skills, synced at build time
@@ -186,28 +209,32 @@ export const mcpHandler = createMcpHandler(
           trackMcpToolUsage("submitFeedback", "success", {
             target_type: input.targetType,
           });
-          return {
+          const result = {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: `Feedback submitted to the Langfuse team. Reference ID: ${id}`,
               },
             ],
           };
+          recordMcpToolSpan(input, result);
+          return result;
         } catch (error) {
           trackMcpToolUsage("submitFeedback", "error", {
             error_message:
               error instanceof Error ? error.message : "Unknown error",
           });
-          return {
+          const result = {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: "Feedback submission failed. Please try again later.",
               },
             ],
             isError: true,
           };
+          recordMcpToolSpan(input, result);
+          return result;
         }
       },
     );
@@ -228,25 +255,29 @@ export const mcpHandler = createMcpHandler(
             query,
             response_length: inkeepResult.answer.length,
           });
-          return {
-            content: [{ type: "text", text: inkeepResult.answer }],
+          const result = {
+            content: [{ type: "text" as const, text: inkeepResult.answer }],
             _meta: inkeepResult.metadata,
           };
+          recordMcpToolSpan({ query }, result);
+          return result;
         } catch (error) {
           trackMcpToolUsage("searchLangfuseDocs", "error", {
             query,
             error_message:
               error instanceof Error ? error.message : "Unknown error",
           });
-          return {
+          const result = {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: `Error searching documentation: ${error instanceof Error ? error.message : "Unknown error"}`,
               },
             ],
             isError: true,
           };
+          recordMcpToolSpan({ query }, result);
+          return result;
         }
       },
     );
@@ -285,25 +316,29 @@ export const mcpHandler = createMcpHandler(
             length: markdown.length,
           });
 
-          return {
-            content: [{ type: "text", text: markdown }],
+          const result = {
+            content: [{ type: "text" as const, text: markdown }],
             _meta: { url: mdUrl },
           };
+          recordMcpToolSpan({ pathOrUrl }, result);
+          return result;
         } catch (error) {
           trackMcpToolUsage("getLangfuseDocsPage", "error", {
             input: pathOrUrl,
             error_message:
               error instanceof Error ? error.message : "Unknown error",
           });
-          return {
+          const result = {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: `Error fetching docs page markdown: ${error instanceof Error ? error.message : "Unknown error"}`,
               },
             ],
             isError: true,
           };
+          recordMcpToolSpan({ pathOrUrl }, result);
+          return result;
         }
       },
     );
@@ -327,26 +362,32 @@ export const mcpHandler = createMcpHandler(
           trackMcpToolUsage("getLangfuseOverview", "success", {
             content_length: llmsTxtContent.length,
           });
-          return {
-            content: [{ type: "text", text: llmsTxtContent }],
+          const result = {
+            content: [{ type: "text" as const, text: llmsTxtContent }],
           };
+          recordMcpToolSpan({}, result);
+          return result;
         } catch (error) {
           trackMcpToolUsage("getLangfuseOverview", "error", {
             error_message:
               error instanceof Error ? error.message : "Unknown error",
           });
-          return {
+          const result = {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: `Error fetching Langfuse overview: ${error instanceof Error ? error.message : "Unknown error"}`,
               },
             ],
             isError: true,
           };
+          recordMcpToolSpan({}, result);
+          return result;
         }
       },
     );
   },
-  { ...mcpServerOptions, verboseLogs: true },
+  // Disable mcp-handler's own post-hoc spans so @modelcontextprotocol/server's
+  // active OTel spans are the single source of truth without duplicate spans.
+  { ...mcpServerOptions, telemetry: false, verboseLogs: true },
 );

@@ -1,3 +1,5 @@
+import { context, ROOT_CONTEXT } from "@opentelemetry/api";
+import { waitUntil } from "@vercel/functions";
 import { NextRequest } from "next/server";
 import {
   mcpHandler,
@@ -5,6 +7,7 @@ import {
   mcpRequestContextStorage,
   trackMcpInitializeFromRequest,
 } from "@/lib/mcp-handler";
+import { flush } from "@/src/instrumentation";
 
 export const maxDuration = 60;
 
@@ -52,9 +55,10 @@ async function limitRequestBody(request: Request): Promise<Request | Response> {
 
 export async function GET(request: NextRequest) {
   try {
-    return await mcpRequestContextStorage.run(
-      mcpRequestContextFromRequest(request),
-      () => mcpHandler(request),
+    return await context.with(ROOT_CONTEXT, () =>
+      mcpRequestContextStorage.run(mcpRequestContextFromRequest(request), () =>
+        mcpHandler(request),
+      ),
     );
   } catch (error) {
     console.error("MCP Handler Error:", error);
@@ -62,6 +66,8 @@ export async function GET(request: NextRequest) {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
+  } finally {
+    waitUntil(flush());
   }
 }
 
@@ -72,9 +78,11 @@ export async function POST(request: NextRequest) {
     if (boundedRequest instanceof Response) return boundedRequest;
 
     trackMcpInitializeFromRequest(boundedRequest);
-    return await mcpRequestContextStorage.run(
-      mcpRequestContextFromRequest(boundedRequest),
-      () => mcpHandler(boundedRequest),
+    return await context.with(ROOT_CONTEXT, () =>
+      mcpRequestContextStorage.run(
+        mcpRequestContextFromRequest(boundedRequest),
+        () => mcpHandler(boundedRequest),
+      ),
     );
   } catch (error) {
     console.error("MCP Handler Error:", error);
@@ -82,5 +90,7 @@ export async function POST(request: NextRequest) {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
+  } finally {
+    waitUntil(flush());
   }
 }
