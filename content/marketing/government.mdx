@@ -1,0 +1,85 @@
+---
+title: Langfuse Government
+seoTitle: "Langfuse Government: self-hosted, air-gapped AI engineering"
+description: State-of-the-art AI engineering platform that fits your security needs. Self-hosted and fully air-gapped, on FIPS validated cryptographic modules, with no telemetry.
+contentWidth: full
+---
+
+{/* Markdown for agents and .md consumers lives in md-override/government.md. Keep both files in sync. */}
+{/* Claims rules for this page are at the top of components/government/content.ts. */}
+
+import { SelfHostingArchitecture } from "@/components/SelfHostingArchitecture";
+import { GatewayUpdateSignup } from "@/components/gateway/GatewayUpdateSignup";
+import { Highlight } from "@/components/government/Highlight";
+import { GovernmentFeatureGrid } from "@/components/government/GovernmentFeatureGrid";
+import { GovernmentQuote } from "@/components/government/GovernmentQuote";
+import { GovernmentHero, GovernmentHeroLogos } from "@/components/government/GovernmentHero";
+import { GovernmentSteps } from "@/components/government/GovernmentSteps";
+import { GovernmentValueProps } from "@/components/government/GovernmentValueProps";
+import { faqs, newsletterSketch, valueProps } from "@/components/government/content";
+import { FAQAccordion } from "@/components/shared/FAQAccordion";
+
+<h1 className="sr-only">Govern AI agents inside your walls with Langfuse Government</h1>
+
+<GovernmentHero />
+
+<GovernmentHeroLogos />
+
+<div className="@container not-prose mx-auto xl:max-w-[896px]">
+
+  <section data-use-case-section="value" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="value" data-toc-title="Why Langfuse" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Deploy "}<Highlight>{"high-quality AI agents"}</Highlight>{", without compromising on data security."}
+    </h2>
+    <GovernmentValueProps id="value" items={valueProps} />
+  </section>
+
+  <section data-use-case-section="features" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="security" data-toc-title="Security" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Enterprise "}<Highlight>{"security and compliance"}</Highlight>
+    </h2>
+    <GovernmentFeatureGrid />
+  </section>
+
+  <section data-use-case-section="architecture" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="architecture" data-toc-title="Architecture" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      <Highlight>{"Self-host Langfuse"}</Highlight>{" inside the isolated network"}
+    </h2>
+    <div className="mx-auto max-w-[680px]">
+      <SelfHostingArchitecture />
+      <a href="/self-hosting/configuration/hardening#hardening-for-government" className="text-[13px] text-text-secondary underline decoration-line-structure underline-offset-4 hover:text-text-primary">{"Self-hosting for government →"}</a>
+    </div>
+  </section>
+
+  <section data-use-case-section="customers" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="customers" data-toc-title="Customers" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Trusted by "}<Highlight>{"leading government entities"}</Highlight>{" around the world"}
+    </h2>
+    <GovernmentQuote />
+  </section>
+
+  <section data-use-case-section="get_started" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <div className="relative z-10">
+      <p className="text-[13px] text-text-tertiary">{"Get started"}</p>
+      <h2 id="get-started" data-toc-title="Get started" className="isolate scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+        {"Same Helm chart. "}<Highlight>{"Two settings."}</Highlight>
+      </h2>
+      <GovernmentSteps />
+    </div>
+  </section>
+
+  <section data-use-case-section="faq" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="faq" data-toc-title="FAQ" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"FAQ"}
+    </h2>
+    <FAQAccordion faqs={faqs} askMode="ask-ai" />
+  </section>
+
+  <GatewayUpdateSignup
+    list="product"
+    source="government"
+    description="Get the Langfuse newsletter with new features and releases."
+    note="Product updates only, no spam."
+    sketch={newsletterSketch}
+  />
+</div>

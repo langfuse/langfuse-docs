@@ -151,6 +151,7 @@ export const USE_CASE_SECTIONS = new Set<string>([
   "chat-agents",
   "coding-agents",
   "gateway",
+  "government",
   "workflow-automation",
   "financial-services",
   "healthcare",
