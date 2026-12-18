@@ -178,7 +178,19 @@ _[Why is my observation-level evaluator not executing?](/faq/all/observation-eva
 
 _[Why is my trace evaluator not running?](/faq/all/trace-evaluation-not-running)_
 
-### Run batch evaluation on historical observations (optional) [#batch-evaluation]
+</Steps>
+
+## Other ways to evaluate production traffic [#other-ways-to-score-live-traffic]
+
+Automated evaluators are the fastest way to evaluate production traffic continuously. These other methods also attach [scores](/docs/evaluation/scores/overview) to production traces:
+
+| If you want to...                                           | Use                                                                                                                                            |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review a sample of traces manually                          | [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui), [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) |
+| Capture thumbs-up/down or other feedback signals from users | [User feedback](/docs/observability/features/user-feedback)                                                                                    |
+| Push scores from your own pipeline or agent                 | [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)                                                                       |
+
+## Run batch evaluation on historical observations [#batch-evaluation]
 
 <span id="backfill-evaluator-scores" />
 
@@ -195,18 +207,6 @@ Use batch evaluation to score a selected set of historical observations after th
 </Frame>
 
 The resulting scores are attached to the selected observations.
-
-</Steps>
-
-## Other ways to evaluate production traffic [#other-ways-to-score-live-traffic]
-
-Automated evaluators are the fastest way to evaluate production traffic continuously. These other methods also attach [scores](/docs/evaluation/scores/overview) to production traces:
-
-| If you want to...                                           | Use                                                                                                                                            |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review a sample of traces manually                          | [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui), [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) |
-| Capture thumbs-up/down or other feedback signals from users | [User feedback](/docs/observability/features/user-feedback)                                                                                    |
-| Push scores from your own pipeline or agent                 | [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)                                                                       |
 
 ## Next steps
 
