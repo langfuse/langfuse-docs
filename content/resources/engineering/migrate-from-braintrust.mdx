@@ -235,7 +235,7 @@ import { initDataset } from "braintrust";
 import { LangfuseClient } from "@langfuse/client";
 
 const langfuse = new LangfuseClient();
-await langfuse.dataset.create("golden-set");
+await langfuse.api.datasets.create({ name: "golden-set" });
 
 const dataset = initDataset({ project: "my-app", dataset: "golden-set" });
 for await (const row of dataset.fetch()) {
