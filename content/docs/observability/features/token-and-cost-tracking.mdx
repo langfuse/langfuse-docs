@@ -480,25 +480,7 @@ Langfuse stores ingested cost on any observation type, not just generations. Cos
 
 Use your own key name and always include `total`. Langfuse derives the total only when the keys are `input` and/or `output`; with any other key and no `total`, the observation's total cost stays empty and adds nothing to the trace total.
 
-The Python SDK currently drops `cost_details` on span-like observations, whether passed at creation or to `update()` (checked in 5.3.0; see [#22099](https://github.com/langfuse/langfuse/issues/22099) and [langfuse-python#2233](https://github.com/langfuse/langfuse-python/pull/2233)). Until that is fixed, set the OpenTelemetry attribute `langfuse.observation.cost_details` directly:
-
-```python
-import json
-from langfuse import get_client
-from opentelemetry import trace
-
-langfuse = get_client()
-
-with langfuse.start_as_current_observation(as_type="span", name="sandbox.execute"):
-    seconds = run_in_sandbox()  # your code; returns the run time
-    cost = seconds * 0.000014  # your provider's price per second
-    trace.get_current_span().set_attribute(
-        "langfuse.observation.cost_details",
-        json.dumps({"sandbox_runtime": cost, "total": cost}),
-    )
-```
-
-In the JS/TS SDK, set the same attribute with `span.otelSpan.setAttribute(...)`. The attribute works on spans from any OpenTelemetry instrumentation; you can also set the total alone as `gen_ai.usage.cost` (see the [attribute mapping](/integrations/native/opentelemetry#cost)).
+To set cost on a span, set the OpenTelemetry attribute `langfuse.observation.cost_details` (a JSON string) on it, or the total alone as `gen_ai.usage.cost` (see the [attribute mapping](/integrations/native/opentelemetry#cost)). For SDK-specific steps and spans that don't show cost, see [why is cost missing on my span?](/faq/all/cost-details-missing-on-span).
 
 </Details>
 
