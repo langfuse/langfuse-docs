@@ -129,7 +129,7 @@ import { LangfuseClient } from "@langfuse/client";
 
 const langfuse = new LangfuseClient();
 
-await langfuse.dataset.create("support-agent-regression");
+await langfuse.api.datasets.create({ name: "support-agent-regression" });
 
 const testCases = [
   { question: "How do I reset my password?", mustContain: "reset link" },

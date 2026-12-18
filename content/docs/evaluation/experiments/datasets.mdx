@@ -160,13 +160,12 @@ import { LangfuseClient } from "@langfuse/client";
 const langfuse = new LangfuseClient();
 
 const datasetName = "evaluation/qa-dataset";
-const encodedName = encodeURIComponent(datasetName); // "evaluation%2Fqa-dataset"
 
 // When creating a dataset, use the full dataset name
-await langfuse.dataset.create(datasetName);
+await langfuse.api.datasets.create({ name: datasetName });
 
-// When fetching a dataset in a folder, use the encoded name
-await langfuse.dataset.get(encodedName);
+// When fetching a dataset in a folder, use the full dataset name
+await langfuse.dataset.get(datasetName);
 ```
 
 This creates and fetches a dataset named `qa-dataset` in a folder named `evaluation`. The full dataset name remains `evaluation/qa-dataset`.
@@ -181,7 +180,7 @@ In the UI, create a dataset and use a slash (`/`) in the name field to organize 
 
 <Callout type="info">
   **URL Encoding**: When using dataset names with slashes as path parameters in
-  the API or JS/TS SDK, use URL encoding. For example, in TypeScript: `encodeURIComponent(name)`.
+  the API, use URL encoding. For example, in TypeScript: `encodeURIComponent(name)`. The JS/TS SDK encodes the name for you.
 </Callout>
 
 ## Versioning [#versioning]
