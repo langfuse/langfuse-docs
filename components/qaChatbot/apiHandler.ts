@@ -5,14 +5,15 @@ import {
   observe,
   propagateAttributes,
   startActiveObservation,
-  updateActiveObservation,
+  type LangfuseAgent,
 } from "@langfuse/tracing";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp";
 import { LangfuseClient } from "@langfuse/client";
 import { getActiveTraceId } from "@langfuse/tracing";
 import { after } from "next/server";
 import { flush } from "@/src/instrumentation";
-import { trace } from "@opentelemetry/api";
+import { context, ROOT_CONTEXT } from "@opentelemetry/api";
+import { startSupportCoordinator } from "@/src/supportCoordinator";
 import { rateLimit } from "@/lib/rateLimit";
 import { parseChatRequest, type ChatRequest } from "./chatRequest";
 
@@ -48,7 +49,10 @@ const tracedGetPrompt = observe(
   { name: "get-langfuse-prompt" },
 );
 
-const handler = async ({ chatHistory, chatId, userId }: ChatRequest) => {
+const handler = async (
+  { chatHistory, chatId, userId }: ChatRequest,
+  coordinator: LangfuseAgent,
+) => {
   const inputText = chatHistory[chatHistory.length - 1].content;
 
   return propagateAttributes(
@@ -59,7 +63,7 @@ const handler = async ({ chatHistory, chatId, userId }: ChatRequest) => {
       userId,
     },
     async () => {
-      updateActiveObservation({ input: inputText }, { asType: "agent" });
+      coordinator.update({ input: inputText });
 
       const prompt = await tracedGetPrompt("langfuse-docs-assistant-chat", {
         type: "chat",
@@ -103,6 +107,19 @@ const handler = async ({ chatHistory, chatId, userId }: ChatRequest) => {
         },
       );
 
+      // A disconnected stream can skip onFinish. Close the parent before
+      // flushing so a recorded child never points to an unfinished root.
+      after(async () => {
+        if (coordinator.otelSpan.isRecording()) {
+          coordinator.update({
+            level: "ERROR",
+            statusMessage: "Answer stream interrupted",
+          });
+          coordinator.end();
+        }
+        await Promise.allSettled([mcpClient.close(), flush()]);
+      });
+
       const availableTools = await mcpClient.tools();
       const tools = Object.fromEntries(
         DOCS_TOOL_NAMES.flatMap((name) =>
@@ -140,21 +157,17 @@ const handler = async ({ chatHistory, chatId, userId }: ChatRequest) => {
             langfusePrompt: true,
           },
         },
-        onFinish: async (result) => {
-          await mcpClient.close();
-
+        onFinish: (result) => {
           const latestText = Array.isArray((result as any).content)
             ? [...((result as any).content as Array<any>)]
                 .reverse()
                 .find((part: any) => part?.type === "text")?.text
             : (result as any).content;
 
-          updateActiveObservation({ output: latestText }, { asType: "agent" });
-          trace.getActiveSpan()?.end();
+          coordinator.update({ output: latestText });
+          coordinator.end();
         },
       });
-
-      after(async () => await flush());
 
       return result.toUIMessageStreamResponse({
         generateMessageId: () => getActiveTraceId(),
@@ -164,12 +177,6 @@ const handler = async ({ chatHistory, chatId, userId }: ChatRequest) => {
     },
   );
 };
-
-const observedHandler = observe(handler, {
-  name: "handle-chatbot-message",
-  endOnExit: false, // end after stream has finished
-  asType: "agent",
-});
 
 // Requests are rate limited and validated before a trace is started, so
 // rejected requests cost no model call and leave no open observation.
@@ -189,7 +196,11 @@ export const POST = async (req: Request) => {
   const chatRequest = parseChatRequest(body);
   if (typeof chatRequest === "string") return jsonError(chatRequest, 400);
 
-  return observedHandler(chatRequest);
+  return context.with(ROOT_CONTEXT, () =>
+    startSupportCoordinator("handle-chatbot-message", (coordinator) =>
+      handler(chatRequest, coordinator),
+    ),
+  );
 };
 
 export const maxDuration = 30;
