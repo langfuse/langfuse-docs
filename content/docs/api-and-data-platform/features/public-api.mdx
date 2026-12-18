@@ -86,6 +86,7 @@ https://hipaa.cloud.langfuse.com/api/public
 Example:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
   https://cloud.langfuse.com/api/public/projects
@@ -420,6 +421,7 @@ Each column accepts only the condition types and value formats below; anything e
 There is no fixed `tags` parameter: filter tags with `{"type":"arrayOptions","column":"tags","operator":"any of","value":["prod"]}`. A filter-bar expression such as _name does not contain "healthcheck"_ translates to:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -G \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -455,6 +457,7 @@ On Langfuse Cloud, requests count toward the general per-organization API rate l
 Get observations for a specific trace, then paginate with the returned cursor:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 # Fetch a page for one trace
 curl \
   -H "Authorization: Bearer sk-lf-..." \
@@ -472,6 +475,7 @@ curl \
 Filter for logical roots with the first-class query parameter:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -561,6 +565,7 @@ Invalid filter combinations are rejected with HTTP 400 rather than silently igno
 Pull failing evals within a numeric range:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \
@@ -570,6 +575,7 @@ curl \
 Get scores for specific traces, including what they are attached to:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl \
   -H "Authorization: Bearer sk-lf-..." \
   -H "langfuse-project-id: <your-project-id>" \

@@ -181,6 +181,7 @@ jobs:
         with:
           langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
           langfuse_base_url: https://cloud.langfuse.com # or your self-hosted URL
           experiment_path: experiments/regression-gate.py
           dataset_name: support-agent-golden-set

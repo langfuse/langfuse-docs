@@ -1,38 +1,58 @@
 ---
 title: Virtual models
 seoTitle: "AI Gateway virtual models: load balancing and fallbacks"
-description: Route one AI Gateway model name across multiple connections and providers with weighted load balancing and ordered fallback steps.
+description: Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing, ordered fallbacks, and per-target overrides.
 ---
 
 # Virtual models
 
-A virtual model exposes one model ID (`route:<slug>`) to load balance traffic by weight and fall back across models, connections, and providers. Organization owners and admins manage virtual models under **AI Gateway → Connections & Models → Virtual models**; other members with gateway access can view them under **Models** or via the `/models` [REST API](/docs/gateway/features/rest-api#routes).
+A virtual model maps one model ID (`route:<slug>`) to multiple target models that share an [API format](/docs/gateway/concepts#routing):
+
+- **Fallbacks:** If a model, connection, or provider fails, the request moves on to the next one (for example, GPT on OpenAI, then Claude on OpenRouter).
+- **Load balancing:** Split traffic across targets by weight.
+- **Target overrides:** Set or remove request parameters and headers, and tune retries and timeouts per target.
 
 <Frame fullWidth>
-  ![Edit virtual model dialog for route:coding-v2 showing a primary step with a 70/30 weighted split between two models and a fallback step](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
+  ![Edit virtual model dialog for route:coding-v2 splitting gpt-5.4 70/30 across OpenAI and Amazon Bedrock, with anthropic/claude-sonnet-4-5 on OpenRouter as fallback](/images/changelog/2026-12-08-ai-gateway-virtual-models.png)
 </Frame>
 
 ## Create a virtual model [#create-a-virtual-model]
 
 1. Go to **AI Gateway → Connections & Models → Virtual models** and select **Add virtual model**.
-2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters). Clients pass `route:<slug>` as the model ID.
-3. Configure up to **5** ordered routing steps. Each step holds **1 to 5** target models from any of your organization's connections and providers. When a step has multiple models, assign integer weights totaling `100%`.
+2. Enter a slug (lowercase letters, numbers, and hyphens, up to 64 characters).
+3. Configure up to **5** ordered routing steps. Each step holds **1 to 5** models from any of your organization's connections, with integer weights totaling `100%` when a step has multiple models.
 
-All target models in a virtual model must support at least one common [API format](/docs/gateway/concepts#routing). The gateway does not translate between formats.
+The gateway does not translate between API formats. An organization can have up to **200** virtual models, and changes are recorded in the [audit log](/docs/administration/audit-logs).
 
-An organization can have up to **200** virtual models. Creating, editing, and deleting virtual models are recorded in the [audit log](/docs/administration/audit-logs).
+<Callout type="info">
+  Only organization owners and admins can manage virtual models. Other members
+  with gateway access can view them under **Models** or via the `/models` [REST
+  API](/docs/gateway/features/rest-api#routes).
+</Callout>
 
-## Load balancing and fallbacks [#routing]
+## Fallbacks and load balancing [#routing]
 
-- **Weighted load balancing (within a step):** When a step has multiple targets, the gateway picks one by weight. Routing is pinned to the [session ID](/docs/gateway/features/tracing#request-headers), so the model does not switch within a session and prompt caching stays warm.
-- **Ordered fallbacks (across steps):** Steps run in order. If a step's selected target fails with a retryable error, the gateway moves directly to the next step without retrying other targets in the same step.
+- **Ordered fallbacks (across steps):** If a step's selected target fails with a retryable error (after any same-target [retries](#target-overrides)), the gateway moves to the next step without trying other targets in the same step.
 - **Retryable failures:** HTTP `401`, `402`, `403`, `408`, `429`, `5xx`, and upstream transport or timeout errors before response headers arrive (while the request deadline remains and the client is still connected). Non-retryable responses such as `400`, `404`, and `422` are returned directly to the client.
+- **Weighted load balancing (within a step):** Routing is pinned to the [session ID](/docs/gateway/features/tracing#request-headers), so the target stays consistent within a session and prompt caching stays warm.
 
 <Callout type="info">
   Disabled connections, targets whose connection does not support the request's
   API format, and connections whose credential exchange fails are skipped at
   routing time. If no eligible target remains, the request fails.
 </Callout>
+
+## Target overrides [#target-overrides]
+
+Select **Overrides** on any target to customize its request body, headers, retries, and timeout. Each attempt starts from the original caller request, so overrides never leak into later fallback steps.
+
+<Frame fullWidth>
+  ![Edit virtual model dialog for route:coding-agent with target overrides open on the Request body tab, setting reasoning and max_tokens and removing service_tier](/images/changelog/2026-12-16-ai-gateway-virtual-model-overrides.png)
+</Frame>
+
+- **Request body:** Set or remove top-level JSON parameters (for example, `reasoning`, `max_tokens`, or `service_tier`).
+- **Headers:** Set or remove HTTP headers per target (for example, adding `anthropic-beta` on a primary target and removing it on a fallback), with encrypted secret headers for sensitive values.
+- **Retries and timeouts:** Retry transient failures on the same target and cap per-attempt timeouts before falling back to the next step.
 
 ## Access policies, budgets, and pricing [#access-and-budgets]
 
@@ -51,4 +71,32 @@ Every call through a virtual model records the target that handled it (`langfuse
 | `langfuse.gateway.virtual_model`   | The virtual model ID (`route:<slug>`)                         |
 | `langfuse.gateway.routing.attempt` | The 1-based attempt number (`1`, `2`, …) that handled the run |
 
-When an earlier step fails before a fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
+When an earlier attempt fails before a retry or fallback succeeds, each failed attempt is recorded as its own `ERROR` generation under the same trace ID (intermediate failed attempts omit full request input so large payloads aren't duplicated; the final generation carries full input). Response headers (`langfuse-provider`, `langfuse-provider-connection-id`, and `langfuse-observation-id`) reflect the target that served the response.
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="override-order-and-blocked-fields">
+<Summary>Which parameters and headers are blocked, and in what order do overrides apply?</Summary>
+
+- **Request body:** `Set` runs before `Remove`. Reserved keys (`model`, `stream`, `stream_options`, `messages`, `input`, and `prompt`) cannot be changed.
+- **Headers:** Target rules apply after connection extra headers and before provider authentication, so credentials cannot be overwritten. Auth, HTTP framing, forwarding, cloud metadata, and `langfuse-*` headers are blocked.
+
+</Details>
+
+<Details id="secret-headers">
+<Summary>How are secret headers stored and preserved when editing a target?</Summary>
+
+Secret header values are encrypted at rest and redacted after saving (including in audit logs). When editing a virtual model, an existing secret header is kept if you leave its value blank, as long as the target's connection and model stay the same.
+
+</Details>
+
+<Details id="same-target-retries">
+<Summary>Which errors trigger same-target retries vs. immediate fallback?</Summary>
+
+Same-target retries run with exponential backoff on transient failures (`408`, `429`, `5xx`, timeouts, and transport errors), honoring `Retry-After` up to 5 seconds. Auth and billing failures (`401`, `402`, and `403`) skip same-target retries and move directly to the next step. Per-attempt timeouts are clamped to the gateway's execution limit.
+
+</Details>
+
+</FaqDetails>

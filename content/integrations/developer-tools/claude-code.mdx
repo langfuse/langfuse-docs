@@ -921,12 +921,13 @@ This registers the hook globally so it runs for all Claude Code sessions.
 
 Add your Langfuse credentials to Claude Code's per-project settings file at `.claude/settings.json` in the project root. Make sure this file is listed in your project's `.gitignore` so your secret keys aren't committed. Add an `env` block:
 
-```json
+```jsonc
 {
   "env": {
     "TRACE_TO_LANGFUSE": "true",
     "LANGFUSE_PUBLIC_KEY": "<your-project-id>",
     "LANGFUSE_SECRET_KEY": "sk-lf-...",
+    // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
     "LANGFUSE_BASE_URL": "https://cloud.langfuse.com"
   }
 }

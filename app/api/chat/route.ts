@@ -38,10 +38,58 @@ function allowRequest(ip: string): boolean {
   return true;
 }
 
+// Pinned because inkeep-qa-sonnet-5-5 answers Langfuse questions far more
+// accurately than the inkeep-qa-expert alias. Inkeep retires pinned models;
+// when it retired inkeep-qa-sonnet-4 the chat silently returned no answer
+// (see #3114). Requests now fall back to inkeep-qa-expert in that case (see
+// inkeepFetch); move this to the current Sonnet model when that is logged.
+const INKEEP_QA_MODEL = "inkeep-qa-sonnet-5-5";
+
+// Keep this wording in sync with the version that was evaluated; small edits
+// changed how often the model hedges instead of answering.
+const ANSWER_RULES = `Rules for answering:
+- Answer the question directly and completely. Do not ask a question back and do not offer a "general answer".
+- If the sources describe what is supported and the thing asked about is not among it, say plainly that Langfuse does not support it, then give the closest supported alternative. Do not write "I can't confirm".
+- Include what the user needs to act on the answer: required plan or add-on, required SDK or server version, permission or role, limits and numbers, exact names of settings, environment variables, endpoints and methods, and whether the answer differs between Langfuse Cloud and self-hosted.
+- If the question uses a removed or deprecated API, name its current replacement with the import or call.
+- When you do arithmetic, compute each step and check the total.`;
+
+// Inkeep's managed alias, which always routes to a supported model.
+const INKEEP_FALLBACK_MODEL = "inkeep-qa-expert";
+
+// Inkeep answers a retired model with 400 "Invalid model". Retry that request
+// with the managed alias so the chat keeps answering, and log it so the pinned
+// model gets updated.
+const inkeepFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (response.status !== 400 || typeof init?.body !== "string") {
+    return response;
+  }
+  const errorText = await response.clone().text();
+  if (!errorText.includes("Invalid model")) return response;
+
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(init.body);
+  } catch {
+    return response;
+  }
+  if (body.model === INKEEP_FALLBACK_MODEL) return response;
+
+  console.error(
+    `[ask-ai] Inkeep rejected model "${String(body.model)}". Falling back to "${INKEEP_FALLBACK_MODEL}"; update INKEEP_QA_MODEL.`,
+  );
+  return fetch(input, {
+    ...init,
+    body: JSON.stringify({ ...body, model: INKEEP_FALLBACK_MODEL }),
+  });
+};
+
 const inkeep = createOpenAICompatible({
   name: "inkeep",
   apiKey: process.env.INKEEP_BACKEND_API_KEY,
   baseURL: "https://api.inkeep.com/v1",
+  fetch: inkeepFetch,
 });
 
 export async function POST(req: Request) {
@@ -98,9 +146,10 @@ export async function POST(req: Request) {
 
   try {
     const result = streamText({
-      model: inkeep("inkeep-qa-expert") as unknown as Parameters<
+      model: inkeep(INKEEP_QA_MODEL) as unknown as Parameters<
         typeof streamText
       >[0]["model"],
+      system: ANSWER_RULES,
       tools: {
         provideLinks: {
           inputSchema: zodSchema(ProvideLinksToolSchema as any),

@@ -64,9 +64,9 @@ There are five ways to add scores:
 | **Purpose**    | Measure _how good_ something is                                      | Describe _what_ something is                        |
 | **Data**       | Numeric, categorical, boolean, or text value                         | Simple string label                                 |
 | **When added** | Can be added at any time, including long after the trace was created | Set during tracing and cannot be changed afterwards |
-| **Used for**   | Quality measurement, analytics, experiments                          | Filtering, segmentation, organizing                 |
+| **Used for**   | Quality measurement, analytics, experiments                          | Filtering and organizing                            |
 
-As a rule of thumb: if you already know the category at tracing time (e.g. which feature or API endpoint triggered the trace), use a [tag](/docs/observability/features/tags). If you need to classify or evaluate traces later, use a score.
+As a rule of thumb: if you already know the category at tracing time (for example, which feature or API endpoint triggered the trace), use [metadata](/docs/observability/features/metadata), or a [tag](/docs/observability/features/tags) for a small set of independent labels. If you need to classify or evaluate traces later, use a score.
 
 ## Score Comments [#score-comments]
 

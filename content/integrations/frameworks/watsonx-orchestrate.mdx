@@ -23,6 +23,7 @@ Monitor agents and tools built with IBM watsonx Orchestrate ADK in Langfuse. Orc
 Configure Orchestrate to send telemetry to Langfuse. Replace placeholders with your values.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 orchestrate settings observability langfuse configure \
   --url "https://cloud.langfuse.com/api/public/otel" \
   --api-key "sk-lf-0000-0000-0000-0000-0000" \
@@ -44,6 +45,7 @@ spec_version: v1
 kind: langfuse
 project_id: default
 api_key: sk-lf-00000-00000-00000-00000-00000
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 url: https://cloud.langfuse.com/api/public/otel
 host_health_uri: https://cloud.langfuse.com
 config_json:
