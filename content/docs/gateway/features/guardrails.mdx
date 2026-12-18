@@ -64,13 +64,13 @@ Choose what each guardrail inspects under **Runs on**:
 
 ## Built-in rules [#built-in-rules]
 
-| Guardrail                        | Matches                                                                                                     |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **PII**                          | Emails, US SSNs and ITINs, UK NINOs, EU VAT and German tax IDs, phone numbers, cards, IBANs, and IPs        |
-| **Secrets and API keys**         | Provider API keys, tokens, database connection URLs, JWTs, PEM private keys, and up to 20 prefixes          |
-| **Prompt injection (heuristic)** | Instruction override, system prompt extraction, jailbreak phrases, and hidden Unicode (defaults to **Log**) |
-| **Keyword list**                 | Up to 500 ASCII words or phrases (one per line, max 100 chars each), whole-word and case-insensitive        |
-| **Custom regex**                 | Custom Rust regular expressions in ASCII mode (up to 500 chars)                                             |
+| Guardrail                        | Matches                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **PII**                          | Emails, US SSNs and ITINs, UK NINOs, EU VAT and German tax IDs, local formats, phone numbers, cards, IBANs, and IPs |
+| **Secrets and API keys**         | Provider API keys, tokens, database connection URLs, JWTs, PEM private keys, and up to 20 prefixes                  |
+| **Prompt injection (heuristic)** | Instruction override, system prompt extraction, jailbreak phrases, and hidden Unicode (defaults to **Log**)         |
+| **Keyword list**                 | Up to 500 ASCII words or phrases (one per line, max 100 chars each), whole-word and case-insensitive                |
+| **Custom regex**                 | Custom Rust regular expressions in ASCII mode (up to 500 chars)                                                     |
 
 <Callout type="info">
   **Prompt injection (heuristic)** matches common prompt injection phrases
