@@ -49,8 +49,8 @@ import os
 # Get keys for your project from the project settings page: https://langfuse.com/cloud
 os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
-os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");
 
 # <PARTNER> API key
 os.environ.setdefault("<PARTNER>_API_KEY", "...");
@@ -114,7 +114,7 @@ Before considering the notebook done, verify:
 - [ ] `sidebarTitle` is short enough to fit in the nav (≤ ~15 chars is ideal).
 - [ ] `<!-- STEPS_START -->` appears exactly once.
 - [ ] `<!-- STEPS_END -->` appears exactly once, after the final step.
-- [ ] Both Langfuse regions (EU + commented US) appear in the env var cell.
+- [ ] Regional Langfuse URL comment appears on a single line directly above `LANGFUSE_BASE_URL` in the env var cell.
 - [ ] The final markdown cell is the `LearnMore` component.
 - [ ] `cookbook/_routes.json` has a matching entry with `docsPath: "integrations/<category>/<slug>"`.
 - [ ] The slug in `_routes.json` matches the filename and the `logo:` path exactly.
