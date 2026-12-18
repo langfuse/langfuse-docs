@@ -28,6 +28,11 @@ const consumers = [
   { title: "Topics", href: "/docs/observability/features/topics" },
 ];
 
+const traceDescription =
+  "Shows every technical detail, structured the way you instrumented it and true to how the run went.";
+const messagesDescription =
+  "Abstracts away technical details and shows the conversation as a person reads it, in one format across providers.";
+
 const depthMargin = ["", "ml-4", "ml-8"];
 const pairRows = [
   { row: "row-start-2", padding: "pt-4 pb-2" },
@@ -176,15 +181,12 @@ export function MessagesOverviewDiagram() {
     <figure className="not-prose @container my-6" aria-label={ariaLabel}>
       <div className="hidden grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)_36px_minmax(0,0.7fr)] @[600px]:grid">
         <div className="col-start-1 row-start-1">
-          <ColumnHeader
-            title="Trace"
-            description="Every technical detail of the run"
-          />
+          <ColumnHeader title="Trace" description={traceDescription} />
         </div>
         <div className="col-start-3 row-start-1">
           <ColumnHeader
             title="Messages"
-            description="One readable sequence, any provider"
+            description={messagesDescription}
             highlight
           />
         </div>
@@ -239,7 +241,7 @@ export function MessagesOverviewDiagram() {
         <div>
           <ColumnHeader
             title="Trace"
-            description="Every technical detail of the run, shown in the trace tree"
+            description={`${traceDescription} Shown in the trace tree.`}
           />
           <div className={`${boundaryClass} p-3`}>
             <TraceCard observations={traces[0]} />
@@ -248,7 +250,7 @@ export function MessagesOverviewDiagram() {
         <div>
           <ColumnHeader
             title="Messages"
-            description="One readable sequence for any provider, shown in the Messages tab"
+            description={`${messagesDescription} Shown in the Messages tab.`}
             highlight
           />
           <div className={`${boundaryClass} p-3`}>
