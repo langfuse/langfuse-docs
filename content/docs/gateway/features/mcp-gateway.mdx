@@ -1,7 +1,7 @@
 ---
 title: MCP Gateway
-seoTitle: "AI Gateway MCP Gateway: virtual MCP, access policies, OAuth, tracing"
-description: Proxy remote and virtual MCP servers through the Langfuse AI Gateway with centralized credentials, per-user OAuth, tool-level access policies, and native tracing.
+seoTitle: "AI Gateway MCP Gateway: virtual MCP, OAuth, tracing"
+description: Proxy remote and virtual MCP servers through the Langfuse AI Gateway with centralized OAuth, tool access policies, and native tracing.
 ---
 
 # MCP Gateway
@@ -300,9 +300,9 @@ Remote Streamable HTTP over `POST` and `DELETE` (including upstream `text/event-
 </Details>
 
 <Details id="tool-discovery">
-<Summary>How does tool discovery work?</Summary>
+<Summary>Why don't newly added upstream tools appear right away?</Summary>
 
-Open a remote server's **Tools** tab to inspect its tools, input schemas, and **Read-only**, **Write**, or **Destructive** badges derived from MCP tool annotations. Catalogs are cached in Redis for 5 minutes; select **Refresh** to refetch.
+Discovered tool catalogs are cached for 5 minutes. Select **Refresh** on a remote server's **Tools** tab to fetch updates from the upstream server immediately.
 
 </Details>
 
