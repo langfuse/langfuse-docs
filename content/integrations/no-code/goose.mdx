@@ -1,6 +1,6 @@
 ---
 title: Integrating Goose with Langfuse
-description: Learn how to integrate Goose, an open-source AI agent, with Langfuse for enhanced monitoring and automation of engineering tasks.
+description: Trace Goose with Langfuse for observability by sending its OpenTelemetry exporter to the Langfuse OTLP endpoint.
 category: Integrations
 sidebarTitle: Codename Goose
 logo: /images/integrations/goose_icon.png
@@ -39,32 +39,88 @@ GitHub: [https://github.com/block/goose](https://github.com/block/goose)
 
 ## Get Started
 
-This guide will walk you through the steps to integrate Goose with Langfuse.
-
 <Steps>
 
 ### Set up Langfuse
 
-[Sign up for Langfuse Cloud](https://cloud.langfuse.com) or self-host Langfuse [Docker Compose](https://langfuse.com/self-hosting/deployment/docker-compose) to get your Langfuse API keys.
+[Sign up for Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting). Copy the public key (`pk-lf-...`) and secret key (`sk-lf-...`) from **Project settings → API Keys**.
 
-### Configure Goose to Connect to Langfuse
+### Export traces to Langfuse
 
-Set the environment variables so that Goose (written in Rust) can connect to the Langfuse server.
+Goose exports traces with its [OpenTelemetry exporter](https://goose-docs.ai/docs/guides/environment-variables#observability) (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`). It appends `/v1/traces` to that endpoint, so set the [Langfuse OTLP base path](/integrations/native/opentelemetry#opentelemetry-endpoint), `/api/public/otel`.
+
+The `Authorization` header is Basic auth of the public key and secret key (`pk-lf-...:sk-lf-...`), base64-encoded. OpenTelemetry percent-encodes header values, so the space after `Basic` is `%20`.
 
 ```bash
-export LANGFUSE_INIT_PROJECT_PUBLIC_KEY="<your-project-id>"
-export LANGFUSE_INIT_PROJECT_SECRET_KEY=sk-lf-...
-export LANGFUSE_HOST=https://cloud.langfuse.com # EU data region 🇪🇺
-
-# Other Langfuse data regions: https://us.cloud.langfuse.com (🇺🇸 US), https://jp.cloud.langfuse.com (🇯🇵 Japan), https://hipaa.cloud.langfuse.com (⚕️ HIPAA)
-# https://localhost:3000 if you're self-hosting
+AUTH=$(echo -n "pk-lf-...:sk-lf-..." | base64 | tr -d '\n')
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20${AUTH},x-langfuse-ingestion-version=4"
+export OTEL_TRACES_EXPORTER=otlp
+export OTEL_METRICS_EXPORTER=none
+export OTEL_LOGS_EXPORTER=none
 ```
 
-### Run Goose with Langfuse Integration
+`x-langfuse-ingestion-version=4` shows new spans in [real time](/integrations/native/opentelemetry#real-time-ingestion). Langfuse stores traces only, so metrics and logs are set to `none`.
 
-Now, you can run Goose and monitor your AI requests and actions through Langfuse.
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` for your region:
 
-With Goose running and the environment variables set, Langfuse will start capturing traces of your Goose activities.
+<Tabs items={["Cloud EU", "Cloud US", "Cloud Japan", "HIPAA US", "Self-Hosted"]}>
+
+<Tab>
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
+```
+
+</Tab>
+
+<Tab>
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://us.cloud.langfuse.com/api/public/otel"
+```
+
+</Tab>
+
+<Tab>
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://jp.cloud.langfuse.com/api/public/otel"
+```
+
+</Tab>
+
+<Tab>
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://hipaa.cloud.langfuse.com/api/public/otel"
+```
+
+</Tab>
+
+<Tab>
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:3000/api/public/otel" # >= 3.22.0
+# Remote instance: https://your-langfuse-host/api/public/otel
+```
+
+</Tab>
+
+</Tabs>
+
+Set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` to include model messages and tool arguments. Goose omits them unless you set it.
+
+<Callout type="info">
+  Start Goose from the terminal where you exported the variables. Opening the desktop app from the dock starts a process without them. Goose's config file can store the endpoint as `otel_exporter_otlp_endpoint`. The auth header still comes from `OTEL_EXPORTER_OTLP_HEADERS`.
+</Callout>
+
+<Callout type="info">
+  Self-hosted Langfuse needs version 3.22.0 or later for `/api/public/otel`. On v2, and on v3 before 3.22.0, keep `LANGFUSE_PUBLIC_KEY` or `LANGFUSE_INIT_PROJECT_PUBLIC_KEY`, the matching secret, and `LANGFUSE_URL`. That built-in exporter posts to `/api/public/ingestion`. On [Langfuse Cloud](/docs/compatibility) and on self-hosted v4 in [`events_only`](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4), unset those variables. `events_only` rejects the exporter's `trace-create` events.
+</Callout>
+
+### Run Goose
+
+Start Goose with those variables set, then open the project in Langfuse. Each Goose session is a trace.
 
 _[Example trace (public) in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/cea4ed38-0c44-4b0a-8c20-4b0b6b9e8d73?timestamp=2025-01-31T15%3A52%3A30.362Z&observation=7c8e5807-3c29-4c28-9c6f-7d7427be401f)_
 
@@ -92,5 +148,5 @@ Alice (Goose) and Marc (Langfuse) demo how Langfuse enables observability into G
 
 ## References
 
-- **Goose Docs:** [https://block.github.io/goose/docs/category/getting-started](https://block.github.io/goose/docs/category/getting-started)
-- **Langfuse Docs:** [https://langfuse.com/docs](https://langfuse.com/docs)
+- [Goose environment variables](https://goose-docs.ai/docs/guides/environment-variables#observability): OpenTelemetry exporter settings Goose reads
+- [Langfuse OpenTelemetry endpoint](/integrations/native/opentelemetry): Base path, protocols, and the ingestion-version header
