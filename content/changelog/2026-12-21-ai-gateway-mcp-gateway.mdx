@@ -1,9 +1,9 @@
 ---
-date: 2026-12-18
+date: 2026-12-21
 title: Govern and trace MCP servers in the AI Gateway
-description: Proxy remote MCP servers through the Langfuse AI Gateway with centralized credentials, per-user OAuth, tool-level access policies, and native tracing.
+description: Proxy remote MCP servers and virtual MCP servers through the Langfuse AI Gateway with centralized credentials, per-user OAuth, tool-level access policies, and native tracing.
 author: Tobias Wochinger
-ogImage: /images/changelog/2026-12-18-ai-gateway-mcp-gateway.png
+ogImage: /images/changelog/2026-12-21-ai-gateway-mcp-gateway.png
 ---
 
 import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
@@ -11,9 +11,10 @@ import { Book, KeyRound, Plug } from "lucide-react";
 
 <ChangelogHeader />
 
-You can now connect, govern, and trace remote MCP servers through the [MCP Gateway](/docs/gateway/features/mcp-gateway) in the [Langfuse AI Gateway](/docs/gateway/overview).
+You can now connect, govern, and trace remote MCP servers — and bundle curated tools from multiple servers into [virtual MCP servers](/docs/gateway/features/mcp-gateway#virtual-mcp-servers) — through the [MCP Gateway](/docs/gateway/features/mcp-gateway) in the [Langfuse AI Gateway](/docs/gateway/overview).
 
 - **Centralize upstream credentials:** Clients authenticate once with a Langfuse gateway key while the gateway injects shared API keys, shared OAuth client credentials, or per-user OAuth and API key credentials — keeping upstream secrets out of IDE and agent configs.
+- **Bundle tools with virtual MCP servers:** Combine selected tools from up to 10 remote MCP servers behind one endpoint (`/mcp/<name>`) with automatic `<server>__<tool>` namespacing and custom client instructions.
 - **Enforce tool-level access policies:** Control which servers and tools (`<server>:<tool>` patterns with wildcards and `-` exclusions) each group, user, or API key can list and call, and disable **Tools**, **Prompts**, or **Resources** per server.
 - **Trace every tool call natively:** Record `tools/call`, `prompts/get`, and `resources/read` requests alongside your LLM generations in Langfuse, with W3C trace propagation and call volume, error rate, and latency analytics under **AI Gateway → Overview → MCP**.
 
