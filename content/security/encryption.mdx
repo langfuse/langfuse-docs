@@ -11,7 +11,9 @@ This page describes the encryption practices for Langfuse Cloud. For self-hosted
 
 ## Encryption in Transit
 
-All data transferred between your applications, the Langfuse SDKs, and the Langfuse server is encrypted using **TLS 1.2 (Transport Layer Security)**. This ensures that data is protected from eavesdropping or tampering during transmission.
+All data transferred between your applications, the Langfuse SDKs, and the Langfuse server is encrypted using **TLS 1.2 or TLS 1.3 (Transport Layer Security)**. This ensures that data is protected from eavesdropping or tampering during transmission.
+
+Since July 2026, Langfuse Cloud's endpoints in every region also offer hybrid post-quantum key exchange on TLS 1.3 (`X25519MLKEM768` and `SecP256r1MLKEM768`, which combine ML-KEM-768 with a classical curve). Clients that offer one of these groups, such as those built on OpenSSL 3.5+ or Go 1.24+, are protected against "harvest now, decrypt later" attacks; other clients connect with classical key exchange.
 
 ## Encryption at Rest
 

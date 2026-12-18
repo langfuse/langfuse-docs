@@ -76,9 +76,8 @@ Each integration page should follow this specific structure:
 
     os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
     os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
-    os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com" # 🇪🇺 EU region
-
-    # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+    # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+    os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"
 
     # Get your Together.ai API key from the project settings page
 
