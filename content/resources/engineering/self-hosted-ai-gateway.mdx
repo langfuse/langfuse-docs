@@ -1,12 +1,12 @@
 ---
-title: "Self-host an open source AI gateway"
+title: "Self-host Langfuse AI Gateway"
 description: "Run the open source Langfuse AI Gateway in your own infrastructure: what it does, how it fits next to self-hosted Langfuse, sizing, and limits."
 tags: [guide]
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
-# Self-host an open source AI gateway
+# Self-host Langfuse AI Gateway
 
 Some companies can't send prompts, keys, or usage records through a third-party service, even one that only routes requests. For them, an AI gateway has to run in their own network, next to the rest of their infrastructure. The Langfuse AI Gateway ships with open source Langfuse and deploys with the same Helm chart or Docker Compose setup.
 
@@ -37,7 +37,7 @@ Self-hosting adds one ingestion mode that Cloud doesn't have: `NONE`, which rout
 | Langfuse Web                           | Resolves gateway keys, stores encrypted provider connections, ingests generations          | Uses your Postgres            |
 | Langfuse Worker, ClickHouse, Redis, S3 | Store and serve traces, like any other Langfuse trace                                      | Your existing stack           |
 
-The gateway has no Postgres, ClickHouse, or S3 credentials. It talks to Langfuse Web, the providers, and optionally Redis when you use [budgets](/docs/gateway/features/budgets). Keep the connection between gateway and web on a private network or encrypted, because web's responses contain provider API keys.
+The gateway has no Postgres, ClickHouse, or S3 credentials. It talks to Langfuse Web, the providers, and optionally Redis when you use [budgets](/docs/gateway/features/budgets) or [rate limits](/docs/gateway/features/models#rate-limits). Keep the connection between gateway and web on a private network or encrypted, because web's responses contain provider API keys.
 
 ## Requirements [#requirements]
 
