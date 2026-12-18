@@ -1,0 +1,125 @@
+---
+title: "Evaluating agent executions at trace-level"
+date: 2026/12/07
+description: "Up to hundreds of millions of traces a day, and none of them tells us when it's finished. How we decide when a trace is ready, which traces to evaluate, and what the evaluator reads."
+tag: engineering, evaluation
+author: Marlies
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { TraceEvalArchitectureDiagram } from "@/components/blog/TraceEvalArchitectureDiagram";
+
+<BlogHeader
+  title="Evaluating agent executions at trace-level"
+  description="Up to hundreds of millions of traces a day, and none of them tells us when it's finished. How we decide when a trace is ready, which traces to evaluate, and what the evaluator reads."
+  authors={["marliesmayerhofer"]}
+  date="December 7, 2026"
+/>
+
+More and more traces sent to Langfuse aren't a single LLM call. They come from agents: a model plans, calls tools, reads the results, retries, and eventually answers. [Observation-level evaluators](/docs/evaluation/core-concepts#evaluation-targets) score one step at a time. That works for a single answer or a single retrieval, but the questions teams ask about agents are about the whole execution:
+
+- Did the agent repeat the same tool call without getting any new information?
+- Does the final answer claim an action that no tool call completed, or state a fact that the tool outputs contradict?
+- Did a tool fail while the agent carried on as if it hadn't?
+- Did the agent call every required tool, in the expected order?
+
+No single observation holds enough context to answer these. One enterprise team asked us whether an evaluator could check something as basic as the number of tool calls across a trace. With observation-level evaluators, it couldn't.
+
+[Trace-level evaluations](/changelog/2026-12-04-trace-evaluations-beta), now in open beta on Langfuse Cloud, let LLM-as-a-Judge, decision model, and code evaluators score a whole trace. Building them came down to three questions, and this post answers them in order:
+
+1. When is a trace done?
+2. Which traces do we evaluate?
+3. What does the evaluator see?
+
+<TraceEvalArchitectureDiagram />
+
+## The pipeline [#pipeline]
+
+Trace-level evaluations run in three decoupled stages, each with one job:
+
+- **Readiness.** At ingestion, every observation of a sampled trace updates that trace's entry in Redis: the time range it covers, the rules it matched, and when it becomes ready. A dispatcher collects ready traces about once a minute.
+- **Read.** A read job on CPU workers takes a batch of ready traces, reads their observations from ClickHouse, builds each trace's messages, and stores them as one object per trace in blob storage. It makes no model calls.
+- **Evaluate.** For each stored trace, every attached evaluator gets its own job on the existing evaluation queues.
+
+Model calls are the slow and failure-prone part, and they run on each project's own [LLM connections](/docs/administration/llm-connection), so rate limits and outages differ per connection. If one job both read a batch and called the model, a single slow connection would hold up every other trace in that batch. With one job per trace and evaluator, a rate-limited connection cools down and only its own jobs retry with backoff, while other projects' traces keep moving. The readiness and read stages are shared with [Topics](/docs/observability/features/topics), which reads the same stored trace messages.
+
+## What the pipeline has to handle [#constraints]
+
+Three properties of the workload shaped the decisions below.
+
+**Volume.** Langfuse Cloud ingests up to hundreds of millions of traces a day, with peaks of around 1,200 traces per second in the busiest region. Readiness tracking runs inside ingestion, so it has to keep up with those peaks.
+
+**No end signal.** Observations arrive one at a time, out of order, from different services, and sometimes hours after the trace started.
+
+**Unpredictable size.** In a production sample, the median trace was under 2k tokens once assembled, the 99th percentile around 200k, and the largest well over ten million. In one read, a few dozen traces returned about half a gigabyte, and almost all of it came from a single trace. The number of traces in a batch says little about its size. Much of the volume is repetition: about 40% of raw input and output bytes are repeated content, mostly message history that agent frameworks resend with every LLM call.
+
+## A trace is never done, but it can be ready [#readiness]
+
+The first question has no good answer. A trace is an open set of observations. An agent can wait for a human approval and resume an hour later, a background task can report back after the response was sent, and an exporter can flush spans long after they ended. Spans arrive asynchronously and out of order, and nothing marks the last one. Even with perfect instrumentation, "done" is not a property a trace has: any trace can receive another observation.
+
+So we answer a different question: when is a trace **ready** to evaluate? A trace is ready once it goes quiet, meaning no new observation has arrived for the project's idle time. Every new observation pushes readiness back. The idle time defaults to 10 minutes and can be set per project from 60 seconds to 60 minutes. A chat assistant whose traces finish within seconds can use a short idle time and get scores sooner. An agent that waits for callbacks or human input needs a longer one.
+
+Two more decisions follow from readiness:
+
+- **Idle time counts from arrival.** We measure it from when Langfuse receives an observation, not from the observation's own timestamps, so a backdated span still counts as activity.
+- **Late observations open a new revision.** If an observation arrives after the trace was dispatched, while we still retain the trace's bounds (12 hours after its latest activity), the trace becomes pending again. It is then read in full and evaluated again as a new revision.
+
+The cost is latency and duplicates: scores arrive at least one idle time after the last observation, and a trace can be scored more than once. Delivery is at least once. The dispatcher enqueues a trace before it removes the trace from the pending set, so a failure between the two steps dispatches the trace again instead of dropping it.
+
+Other options we considered were an explicit end call from the SDK, treating the end of the root span as the end of the trace, and a fixed delay after the first observation.
+
+### Keeping readiness cheap in Redis [#redis]
+
+Ingestion updates readiness state for every observation of every sampled trace, so it lives in Redis Cluster. At peak volume, Redis CPU, not memory, is the constraint, and our design follows from that:
+
+- **One key per trace, with a native TTL.** Each trace's retained bounds are a small key that Redis expires on its own. Hourly buckets, the alternative, need a cleanup scan, and that scan alone cost about 15% of the write path's Redis CPU. Per-trace keys roughly double the memory per retained trace, which is the right trade on a CPU-bound cluster.
+- **Pending state separate from history.** Traces waiting for dispatch sit in a pending map and a set sorted by due time. Dispatch clears the pending entry and keeps the retained bounds, which is what lets a late observation reopen a trace with its full time range.
+- **Shards placed on purpose.** Readiness state is split across 16 shards. All keys of a shard share one hash tag, so one Lua script can update them atomically. With naively chosen tags, one of three primaries took about half of the load. We pick each tag so that its slot sits in the middle of its shard's share of the slot space, which spreads the shards evenly across primaries.
+- **Fewer, larger calls and bounded reads.** Ingestion updates many traces per Lua call, and the dispatcher reads the due set in bounded pages. An unbounded read took about half a second at a million entries, long enough to stall everything else on that primary.
+
+With readiness tracking turned on for all OpenTelemetry ingestion in two Cloud regions, over more than half a day we saw no recording errors and no traces dropped before dispatch. The oldest ready trace waited less than half a minute for the dispatcher, memory leveled off instead of growing, and recording added about 5% to the median ingestion job.
+
+## One matching observation selects the trace [#selection]
+
+The second question is which traces to evaluate. A trace rule has filters, such as an observation name, an environment, or a metadata value, and a sampling rate. At ingestion we see one observation at a time, never the whole trace. So a trace matches a rule when **one observation** meets all of its filters. A session ID on one observation and a name on another don't combine. This keeps matching a cheap per-observation check, and we know whether to track a trace long before it is ready.
+
+- **Sampling is deterministic per trace ID**, so every observation and every revision of a trace gets the same decision.
+- **Bounds are recorded for every sampled trace**, including observations that match no rule. If the matching observation arrives last, the read still covers everything before it.
+
+## The evaluator reads trace messages, not raw observations [#trace-messages]
+
+The third question is what the evaluator sees. Raw observation input and output doesn't work as is: agent frameworks resend the full message history with every LLM call, so an agent loop with dozens of LLM calls carries dozens of copies of a growing conversation. One team's agent traces outgrew the size limit of the trace view for exactly this reason.
+
+Instead, the read job turns each trace into [trace messages](/docs/observability/features/messages):
+
+- Every generation's input and output is normalized into one message schema with a role and a list of parts, whatever provider or framework format it was logged in.
+- Replayed history is removed. From each generation's input, only messages that haven't appeared yet are added, followed by the generation's output. A long agent loop becomes one thread about the size of its final message list.
+- LLM calls that don't share history, such as a guardrail check or a sub-agent, become [separate threads](/docs/observability/features/messages#multi-threaded).
+
+On average, a trace's messages are about 15× smaller than the raw input, output, and metadata they come from, so each evaluator call sends roughly that much less to the model. LLM-as-a-Judge and decision model evaluators read them as `{{messages}}`, and code evaluators as `ctx.trace.threads`. Normalizing and deduplicating messages across formats is a design problem of its own, and we'll cover it in a dedicated post on trace messages.
+
+{/* Link the upcoming trace messages post here once it is published. */}
+
+## Hard limits instead of truncation [#limits]
+
+Some traces are too large to evaluate. We skip them instead of cutting them:
+
+- A trace whose estimated size exceeds 50 MiB is never read.
+- A trace whose messages exceed 1 million characters, about 250k to 300k tokens, is not evaluated.
+
+A judge that scores a cut-off trace returns a confident score for an execution that never happened, because the missing part might hold the error, the retry, or the final answer. A skipped trace shows up as skipped; a truncated one looks like a real result. We set the character limit high on purpose: at half of it, one project with long agent traces had about 40% of its traces skipped.
+
+Traces without trace messages are skipped, too. In a production sample, about 23% of traces had none, mostly because they contained no generation with input or output. [Why does my trace have no messages?](/faq/all/trace-has-no-messages) lists the causes and fixes.
+
+## What's next [#whats-next]
+
+We've heard strong demand for evaluating at other levels, too. Some questions only make sense across several turns: did the assistant resolve the user's request over the course of a conversation, did the user have to repeat themselves, or did their intent change along the way? We deliberately left these out of trace-level evaluations, because one trace can't answer them. For multi-turn questions like these, evaluating at the conversation or session level makes more sense.
+
+Trace-level evaluations are in open beta on Langfuse Cloud. To try them:
+
+- Follow [Evaluate production traffic](/docs/evaluation/get-started/online#manual-setup) to score your first traces, or go straight to [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), or [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators).
+- Read how [trace messages](/docs/observability/features/messages) are built.
+- If scores don't appear, check [Why is my trace evaluator not running?](/faq/all/trace-evaluation-not-running) and [Why does my trace have no messages?](/faq/all/trace-has-no-messages).
+- See what shipped in the [changelog](/changelog/2026-12-04-trace-evaluations-beta).
+
+Tell us which evaluation levels you need, and where trace-level evaluations fall short, in the [GitHub Discussion](https://github.com/orgs/langfuse/discussions/21450). The pipeline is open source, in [`worker/src/features/traceDispatch`](https://github.com/langfuse/langfuse/tree/main/worker/src/features/traceDispatch) and [`worker/src/features/eventsDispatch`](https://github.com/langfuse/langfuse/tree/main/worker/src/features/eventsDispatch). If you like working on this kind of problem, [we are hiring](/careers).
