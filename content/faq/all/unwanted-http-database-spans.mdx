@@ -19,7 +19,7 @@ You can often recognize these spans by their names: `GET /api/...`, `sql`, `put_
 
 Python SDK **v4+** and JS/TS SDK **v5+** filter out non-LLM spans by default. Most high-volume noise now comes from raw OpenTelemetry senders, third-party exporters such as LiteLLM, or older SDK versions.
 
-To find what is driving usage, check your organization's **Billing** page for the usage-by-project breakdown (observation name and instrumentation scope tables), then open that project's **Observations** table and filter by **Name**.
+To find what is driving usage, check your organization's **Billing** page for the usage-by-project breakdown (observation name and instrumentation scope tables), then open that project's **Observations** table and filter by **Name**. To inspect a single span's instrumentation scope (the label identifying which library created it), open any observation in the Langfuse UI and look for `metadata.scope.name` — exact scope names depend on the libraries you use.
 
 | What you see                                                                                                                                    | Fix                                                                                                               |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -146,6 +146,20 @@ For all SDK filtering helpers and debug logging options, see [Filtering by Instr
 The Langfuse SDKs are built on [OpenTelemetry (OTEL)](https://opentelemetry.io/). The SDK attaches to the [**global TracerProvider**](/faq/all/existing-otel-setup#global-tracer-provider), which is a single hub that all OTEL-instrumented libraries in your app share. Every span from every library flows through every processor attached to that provider.
 
 The Python v3 and JS/TS v4 SDKs have no automatic filtering — Langfuse exports all spans it receives, including HTTP requests, database queries, and framework internals. This issue is resolved in the Python v4+ and JS/TS v5+ SDKs, which apply a [default span filter](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope) that automatically drops non-LLM spans.
+
+```
+┌────────────────────────────────────────────────┐
+│            Global TracerProvider               │
+│                                                │
+│  All spans from all libraries:                 │
+│  ├── LLM calls (OpenAI, Anthropic, ...)    ✅  │
+│  ├── HTTP requests (axios, fetch, ...)     ❌  │
+│  ├── Database queries (SQL, Redis, ...)    ❌  │
+│  └── Framework spans (FastAPI, Express)    ❌  │
+│                                                │
+│  → ALL of these get sent to Langfuse           │
+└────────────────────────────────────────────────┘
+```
 
 On older SDK versions or raw OpenTelemetry setups, this typically happens when:
 
