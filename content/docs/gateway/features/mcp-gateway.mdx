@@ -1,0 +1,167 @@
+---
+title: MCP Gateway
+seoTitle: "AI Gateway MCP Gateway: access policies, OAuth, tracing"
+description: Proxy remote MCP servers through the Langfuse AI Gateway with centralized credentials, per-user OAuth, tool-level access policies, and native tracing.
+---
+
+# MCP Gateway
+
+The MCP Gateway proxies remote Streamable HTTP MCP servers through the Langfuse AI Gateway. Clients authenticate once with a [gateway API key](/docs/gateway/features/api-keys) and never see upstream credentials, while the gateway manages upstream authentication, enforces tool-level access policies, and traces calls in Langfuse.
+
+Organization owners and admins manage servers and policies under **AI Gateway → MCP Gateway**. Other members with gateway access view servers, sign in or add per-user credentials, and connect their clients.
+
+<Frame fullWidth>
+  ![MCP Gateway page showing the 30-day Calls bar chart broken down across sentry, linear, and github above a table of configured MCP servers with their authentication modes and Connect and Authenticate actions](/images/changelog/2026-12-18-ai-gateway-mcp-gateway.png)
+</Frame>
+
+## Add an MCP server [#add-an-mcp-server]
+
+Select **Add MCP server** under **AI Gateway → MCP Gateway** to pick a built-in template, import a client JSON config, or configure a custom remote Streamable HTTP endpoint.
+
+- **Server name and immutability:** The name becomes the URL slug (`/mcp/<name>`, up to 32 characters: letters, numbers, `-`, and `_`, no `__`). Name, server URL, and authentication method cannot be changed after creation; delete and recreate the server to change them.
+- **Capabilities:** Under **Capabilities**, choose whether to expose **Tools**, **Prompts**, and **Resources**. Disabled capabilities are dropped from list responses and blocked on call.
+- **Limits and auditing:** An organization can have up to 100 MCP servers. Creating, updating, and deleting servers are recorded in the [audit log](/docs/administration/audit-logs).
+
+<Callout type="info">
+  On Langfuse Cloud, server URLs must use HTTPS and cannot point to private
+  network addresses. On self-hosted deployments, upstream URLs follow the
+  gateway's [outbound URL
+  allowlists](/self-hosting/configuration/ai-gateway#gateway-to-providers).
+</Callout>
+
+## Upstream authentication [#upstream-authentication]
+
+Clients always send a [gateway API key](/docs/gateway/features/api-keys) to the gateway. The gateway strips it and authenticates to the upstream MCP server using the mode configured on the server:
+
+| Mode                 | Scope        | Credentials                                                                                                  |
+| -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------ |
+| **None**             | Public       | No credentials sent upstream                                                                                 |
+| **Shared API key**   | Organization | One encrypted Bearer token or custom header entered by an admin and injected for all callers                 |
+| **Shared OAuth**     | Organization | OAuth 2.0 client credentials grant (token URL, client ID, client secret) for machine-to-machine tokens       |
+| **Per-user API key** | Per user     | Each user enters their own Bearer token or custom header on the server's **Connect** tab                     |
+| **Per-user OAuth**   | Per user     | Each user signs in via OAuth 2.0 authorization code with PKCE (automatic discovery or pre-registered client) |
+
+Owners and admins can inspect and revoke stored per-user tokens or API keys on a server's **User credentials** tab. Credential updates and revocations are recorded in the [audit log](/docs/administration/audit-logs).
+
+<Callout type="info">
+  **Per-user API key** and **Per-user OAuth** require a [user gateway
+  key](/docs/gateway/features/api-keys#key-types). [Service account
+  keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user and
+  fail with `mcp_user_gateway_key_required`.
+</Callout>
+
+## Connect a client [#connect-a-client]
+
+Every server is exposed at `<gateway-host>/mcp/<server-name>` and accepts a [gateway API key](/docs/gateway/features/api-keys) in `Authorization: Bearer <gateway-key>` or `x-api-key: <gateway-key>`.
+
+Select **Connect** (or **Authenticate** when per-user credentials are missing) on a server row for ready-to-copy configurations for Claude Code, Claude Desktop, Cursor, Codex, VS Code, and generic Streamable HTTP clients:
+
+```sh
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
+curl -X POST "https://gateway.cloud.langfuse.com/mcp/<server-name>" \
+  -H "Authorization: Bearer $LANGFUSE_GATEWAY_KEY" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+<Callout type="info">
+  HTTP `401` is reserved for invalid or missing Langfuse gateway keys. When a
+  caller's upstream credential is missing or rejected by the upstream server,
+  the gateway returns HTTP `200` with an MCP error containing a `setupUrl` to
+  the server's **Connect** tab.
+</Callout>
+
+## Access policies [#access-policies]
+
+Organization owners and admins manage tool access under **AI Gateway → MCP Gateway → Access policies**. An organization can have up to 50 policies, and changes are recorded in the [audit log](/docs/administration/audit-logs).
+
+- **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` (all tools on all servers) for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a matching custom policy with no MCP access.
+- **Custom policies and precedence:** Assign a custom policy under **Applies to** to up to 100 [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
+
+Patterns match `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a leading `-` to exclude. Every policy needs at least one include pattern:
+
+| Patterns                          | The policy allows                                                  |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `github:*`, `linear:*`            | All tools on the `github` and `linear` servers                     |
+| `github:create_*`, `github:get_*` | Tools starting with `create_` or `get_` on `github`                |
+| `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
+
+Policies filter `tools/list` responses in place and reject disallowed `tools/call` calls (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on the server's **Settings** tab.
+
+### Group policies [#group-policies]
+
+<AvailabilityBanner
+  availability={{
+    hobby: "not-available",
+    core: "not-available",
+    pro: "team-add-on",
+    enterprise: "full",
+    selfHosted: "full",
+  }}
+/>
+
+Assigning a policy to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so target them directly or rely on **Everyone (default)**.
+
+## Tracing and analytics [#tracing-and-analytics]
+
+MCP calls are recorded in the gateway's [ingestion project](/docs/gateway/get-started/admin-setup#configure-the-gateway) according to its [ingestion mode](/docs/gateway/features/tracing#ingestion-modes):
+
+- `tools/call` is recorded as a `TOOL` observation (with tool arguments as input and the response as output in `FULL` mode).
+- `prompts/get` and `resources/read` are recorded as `SPAN` observations.
+- Incoming W3C `traceparent`, `tracestate`, and `baggage` headers are forwarded upstream and nest MCP observations inside your existing trace.
+
+Track call volume over time on **AI Gateway → MCP Gateway** (select server rows to filter or break down the **Calls** chart), and monitor total calls, error rate, p95 latency, top servers, and top tools under **AI Gateway → Overview → MCP**.
+
+<Details id="recorded-metadata-and-headers">
+<Summary>Recorded metadata keys and response headers</Summary>
+
+Recorded observations include standard gateway attribution (`langfuse.gateway.api_key.*`, `langfuse.gateway.organization.id`, `langfuse.gateway.request.id`) alongside these MCP metadata keys:
+
+| Metadata key                       | Value                                                           |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `langfuse.gateway.mcp.server.id`   | Configured MCP server ID                                        |
+| `langfuse.gateway.mcp.server.name` | Configured MCP server name                                      |
+| `langfuse.gateway.mcp.method`      | JSON-RPC method (`tools/call`, `prompts/get`, `resources/read`) |
+| `langfuse.gateway.mcp.target`      | Tool, prompt, or resource target name                           |
+| `langfuse.gateway.mcp.http_status` | Upstream HTTP status code                                       |
+| `langfuse.gateway.ingestion.mode`  | Active ingestion mode (`usage` or `full`)                       |
+
+Responses include `langfuse-request-id`, `langfuse-organization-id`, and `langfuse-project-id`, plus `langfuse-trace-id` and `langfuse-observation-id` on traced calls.
+
+</Details>
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="supported-protocols">
+<Summary>Which MCP transports and protocol versions are supported?</Summary>
+
+The gateway supports remote Streamable HTTP MCP servers over `POST` and `DELETE` (including upstream `text/event-stream` responses), with dual-era support for stateless MCP `2026-07-28` and session-based `2025-11-25` (`Mcp-Session-Id`). Standalone `GET` SSE streams and local `stdio` servers are not supported.
+
+</Details>
+
+<Details id="tool-discovery">
+<Summary>How does tool discovery work?</Summary>
+
+Open any server's **Tools** tab to inspect its tools, input schemas, and **Read-only**, **Write**, or **Destructive** badges derived from MCP tool annotations. Discovered catalogs are cached in Redis for 5 minutes; select **Refresh** to refetch.
+
+</Details>
+
+<Details id="size-limits">
+<Summary>What are the size and timeout limits?</Summary>
+
+The gateway proxy accepts request bodies and upstream responses up to 16 MiB, bounded by the gateway's execution and stall timeouts. Control-plane tool discovery caps responses at 2 MiB with a 10-second timeout.
+
+</Details>
+
+<Details id="langfuse-mcp-server">
+<Summary>How does the MCP Gateway relate to the Langfuse MCP server?</Summary>
+
+The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) at `/api/public/mcp` exposes your Langfuse project's traces, prompts, datasets, and scores to AI agents. The MCP Gateway proxies any remote MCP server — including the Langfuse MCP server via its built-in template — behind centralized auth, access policies, and tracing.
+
+</Details>
+
+</FaqDetails>
