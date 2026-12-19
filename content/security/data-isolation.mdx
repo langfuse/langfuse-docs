@@ -23,7 +23,7 @@ Project roles include `OWNER`, `ADMIN`, `MEMBER`, and `VIEWER`, with permissions
 
 Project-scoped API and SDK keys are bound to a project. Requests authenticated with one of these keys operate within that project’s scope rather than selecting an arbitrary project at request time. These keys use Bearer authentication with the secret key for the project’s general API scope; public-key-only authentication is restricted to score submission.
 
-Enterprise organizations can also create [organization-scoped API keys](/docs/administration/scim-and-org-api). These keys can administer projects, users, and memberships, and can use the public API of every project in the organization, selected with the `langfuse-project-id` header. Treat them as privileged credentials.
+Organizations on the Teams add-on or Enterprise can also create [organization-scoped API keys](/docs/administration/scim-and-org-api). These keys can administer projects, users, and memberships, and can use the public API of every project in the organization, selected with the `langfuse-project-id` header. Treat them as privileged credentials.
 
 Keep API keys private and rotate them when they may have been exposed. Give each integration a project key with the narrowest [permissions](/docs/administration/rbac#api-key-permissions) it needs. For additional control, use separate projects and keys for production, staging, development, or different teams.
 
