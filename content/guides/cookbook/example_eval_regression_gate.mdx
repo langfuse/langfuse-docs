@@ -1,0 +1,28 @@
+---
+title: Example - Eval Regression Gate in CI
+description: Run a golden dataset with deterministic checks and an LLM judge, then fail CI when quality drops below threshold.
+category: Evaluation
+---
+
+## Eval Regression Gate in CI
+
+This cookbook shows a release gate for an LLM feature. A golden dataset stores representative inputs and expected facts. Each run scores outputs with a deterministic check first, then an optional LLM judge for correctness. CI fails when the aggregate score misses the threshold.
+
+Use deterministic checks for facts that must be exact, such as order IDs, dates, prices, and required phrases. Use the judge only for semantic correctness, and calibrate it against human labels before trusting it as a gate.
+
+## Steps
+
+1. Create a Langfuse dataset with input, expected facts, and metadata for slice, risk, and owner.
+2. Run the application against every item as an experiment.
+3. Score with code checks plus a judge evaluator that returns a binary verdict and reason.
+4. Aggregate by slice, not only overall, so a small high risk slice cannot hide inside a good average.
+5. Raise a regression error when any gated slice misses its threshold.
+6. Post scores to the pull request and link the Langfuse run for debugging.
+
+## Threshold guidance
+
+Start in report only mode. Set thresholds from a baseline run, then tighten after two stable weeks. Gate high risk slices first, such as refunds, medical, legal, and account changes. Keep a small smoke set for every pull request and the full set for nightly runs.
+
+## Failure triage
+
+When the gate fails, classify each failure as data, prompt, model, tool, or judge error. Add confirmed production failures back to the dataset with expected facts. Remove or fix stale items instead of lowering thresholds to make CI green.
