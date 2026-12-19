@@ -1,274 +1,89 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useInView, useMotionValue, useSpring, motion } from "framer-motion";
-import {
-  ListTree,
-  FileCode,
-  SquareDivide,
-  Users,
-  FolderOpen,
-  Database,
-  type LucideIcon,
-} from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  CartesianGrid,
-  Tooltip,
-  LabelList,
-} from "recharts";
+import { useInView, motion } from "framer-motion";
+import { Download, Star, type LucideIcon } from "lucide-react";
+import { BarChart, Bar, XAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface MetricCardProps {
-  value: number | string;
+  value: string;
   label: string;
-  description?: string;
-  suffix?: string;
-  isFullWidth?: boolean;
-  decimals?: number;
-  ratePerSecond?: number;
+  delta: string;
   icon?: LucideIcon;
 }
 
-function MetricCard({
-  value,
-  label,
-  description,
-  suffix,
-  isFullWidth,
-  decimals,
-  ratePerSecond,
-  icon: Icon,
-}: MetricCardProps) {
-  const isNumeric = typeof value === "number";
-  const hasDecimals = decimals !== undefined && decimals > 0;
-  const isAnimated = ratePerSecond !== undefined && ratePerSecond > 0;
-  const fullLabel = description ? `${label} ${description}` : label;
-
-  const renderStatic = () => {
-    if (!isNumeric) return value;
-    if (hasDecimals)
-      return <StaticDecimalValue value={value} decimals={decimals!} />;
-    if (isFullWidth) return <StaticValue value={value} />;
-    return <StaticShortValue value={value} />;
-  };
-
+function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
   return (
-    <div className="p-5 lg:p-6">
-      <div
-        className={`font-medium font-analog tabular-nums text-text-primary ${
-          isFullWidth
-            ? "text-[28px] sm:text-[36px] lg:text-[44px] leading-[110%]"
-            : "text-[28px] sm:text-[32px] leading-[115%]"
-        }`}
-      >
-        {isNumeric ? (
-          <>
-            {isAnimated ? (
-              <AnimatedMetric
-                startValue={value}
-                ratePerSecond={ratePerSecond}
-                decimals={hasDecimals ? decimals : undefined}
-              />
-            ) : (
-              renderStatic()
-            )}
-            {suffix}
-          </>
-        ) : (
-          value
-        )}
-      </div>
-      <div className="mt-2 flex items-center gap-2 text-[14px] font-normal text-text-secondary">
-        {Icon && (
-          <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
-            <Icon className="w-3.5 h-3.5 text-text-tertiary" />
+    <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="font-medium font-analog tabular-nums text-text-primary text-[32px] sm:text-[40px] lg:text-[46px] leading-[108%]">
+            {value}
           </div>
-        )}
-        <span>{fullLabel}</span>
+          <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
+            {delta}
+          </span>
+        </div>
+        <div className="mt-2.5 flex items-center gap-2 text-[14px] font-normal text-text-secondary">
+          {Icon && (
+            <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
+              <Icon className="w-3.5 h-3.5 text-text-tertiary" />
+            </div>
+          )}
+          <span>{label}</span>
+        </div>
       </div>
     </div>
   );
 }
 
-function StaticValue({ value }: { value: number }) {
-  return (
-    <span className="tabular-nums">
-      {Intl.NumberFormat("en-US").format(value)}
-    </span>
-  );
-}
-
-function StaticShortValue({ value }: { value: number }) {
-  const abs = Math.abs(value);
-  let formatted = value.toString();
-  if (abs >= 1_000_000_000) {
-    formatted = `${Math.floor(value / 1_000_000_000)}B`;
-  } else if (abs >= 1_000_000) {
-    formatted = `${Math.floor(value / 1_000_000)}M`;
-  } else if (abs >= 1_000) {
-    formatted = `${Math.floor(value / 1_000)}K`;
-  }
-  return <span className="tabular-nums">{formatted}</span>;
-}
-
-function StaticDecimalValue({
-  value,
-  decimals,
-}: {
-  value: number;
-  decimals: number;
-}) {
-  return <span className="tabular-nums">{value.toFixed(decimals)}</span>;
-}
-
-function AnimatedMetric({
-  startValue,
-  ratePerSecond,
-  decimals,
-}: {
-  startValue: number;
-  ratePerSecond: number;
-  decimals?: number;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const motionValue = useMotionValue(startValue);
-  const springValue = useSpring(motionValue, {
-    damping: 60,
-    stiffness: 150,
-  });
-  const isInView = useInView(ref, { once: true, margin: "0px" });
-  const startTimeRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (isInView && startTimeRef.current === null) {
-      startTimeRef.current = Date.now();
-      motionValue.set(startValue);
-
-      // Update continuously based on rate
-      const interval = setInterval(() => {
-        if (startTimeRef.current) {
-          const elapsed = (Date.now() - startTimeRef.current) / 1000; // seconds
-          const newValue = startValue + ratePerSecond * elapsed;
-          motionValue.set(newValue);
-        }
-      }, 100); // Update every 100ms
-
-      return () => clearInterval(interval);
-    }
-  }, [isInView, motionValue, startValue, ratePerSecond]);
-
-  useEffect(() => {
-    return springValue.on("change", (latest) => {
-      if (ref.current) {
-        if (decimals !== undefined) {
-          ref.current.textContent = latest.toFixed(decimals);
-        } else {
-          ref.current.textContent = Intl.NumberFormat("en-US").format(
-            Math.floor(latest),
-          );
-        }
-      }
-    });
-  }, [springValue, decimals]);
-
-  return (
-    <span className="inline-block tabular-nums tracking-wider" ref={ref} />
-  );
-}
-
-// Calculate seconds from Jan 1, 2025 00:00:00 to Dec 23, 2025 12:32:00
-// Jan 1 to Dec 23 = 356 full days + 12 hours 32 minutes
-const SECONDS_IN_2025_UNTIL_NOW = 356 * 24 * 60 * 60 + 12 * 60 * 60 + 32 * 60; // 30,803,520 seconds
-
-const metrics = [
+const adoptionMetrics: MetricCardProps[] = [
   {
-    value: 34034881045,
-    label: "Traces & Observations ingested",
-    isFullWidth: true,
-    ratePerSecond: (34000000000 / SECONDS_IN_2025_UNTIL_NOW) * 10,
-    icon: ListTree,
+    value: "417.1M",
+    label:
+      "SDK downloads across Python and JS/TS (13.9 downloads every second all year)",
+    delta: "6.0x vs 2025",
+    icon: Download,
   },
   {
-    value: 99334923,
-    label: "Evals executed",
-    isFullWidth: true,
-    ratePerSecond: (99000000 / SECONDS_IN_2025_UNTIL_NOW) * 10,
-    icon: SquareDivide,
-  },
-  {
-    value: 1436154,
-    label: "Prompts created",
-    isFullWidth: true,
-    ratePerSecond: (1400000 / SECONDS_IN_2025_UNTIL_NOW) * 10,
-    icon: FileCode,
-  },
-  {
-    value: 132695,
-    suffix: "+",
-    label: "Unique Users",
-    icon: Users,
-  },
-  {
-    value: 86034,
-    suffix: "+",
-    label: "Projects created",
-    icon: FolderOpen,
-  },
-  {
-    value: 29.32,
-    suffix: "TB",
-    label: "Peak Tracing data traffic in one day",
-    decimals: 2,
-    icon: Database,
+    value: "38,586",
+    label: "GitHub stars on langfuse/langfuse (55 new stars every day)",
+    delta: "+97% vs 2025",
+    icon: Star,
   },
 ];
 
-// Monthly actual downloads (calculated from cumulative data)
-const downloadData = [
-  { month: "Jan", downloads: 1.38 },
-  { month: "Feb", downloads: 1.4 }, // 2.78 - 1.38
-  { month: "Mar", downloads: 1.6 }, // 4.38 - 2.78
-  { month: "Apr", downloads: 1.6 }, // 5.98 - 4.38
-  { month: "May", downloads: 2.0 }, // 7.98 - 5.98
-  { month: "Jun", downloads: 2.5 }, // 10.48 - 7.98
-  { month: "Jul", downloads: 11.8 }, // 22.28 - 10.48
-  { month: "Aug", downloads: 11.9 }, // 34.18 - 22.28
-  { month: "Sep", downloads: 14.8 }, // 48.98 - 34.18
-  { month: "Oct", downloads: 18.1 }, // 67.08 - 48.98
-  { month: "Nov", downloads: 23.1 }, // 90.18 - 67.08
-  { month: "Dec", downloads: 24.2 }, // 114.38 - 90.18
+// Monthly SDK downloads in millions: PyPI langfuse + npm (langfuse + @langfuse/tracing)
+// Dec 2026 covers Dec 1-13
+const sdkMonthlyData = [
+  { month: "Jan", y2025: 1.9, y2026: 14.78, python2026: 11.75, js2026: 3.03 },
+  { month: "Feb", y2025: 2.23, y2026: 15.87, python2026: 11.76, js2026: 4.11 },
+  { month: "Mar", y2025: 3.0, y2026: 23.11, python2026: 17.26, js2026: 5.85 },
+  { month: "Apr", y2025: 3.54, y2026: 26.88, python2026: 19.75, js2026: 7.13 },
+  { month: "May", y2025: 3.56, y2026: 31.48, python2026: 22.31, js2026: 9.17 },
+  { month: "Jun", y2025: 4.33, y2026: 34.85, python2026: 24.01, js2026: 10.84 },
+  { month: "Jul", y2025: 5.66, y2026: 38.91, python2026: 25.41, js2026: 13.5 },
+  { month: "Aug", y2025: 5.68, y2026: 41.89, python2026: 26.12, js2026: 15.77 },
+  { month: "Sep", y2025: 7.05, y2026: 44.2, python2026: 23.59, js2026: 20.61 },
+  { month: "Oct", y2025: 8.7, y2026: 57.6, python2026: 30.17, js2026: 27.43 },
+  {
+    month: "Nov",
+    y2025: 10.94,
+    y2026: 60.28,
+    python2026: 31.43,
+    js2026: 28.85,
+  },
+  {
+    month: "Dec*",
+    y2025: 12.49,
+    y2026: 27.3,
+    python2026: 14.86,
+    js2026: 12.44,
+  },
 ];
-
-// Relative growth data
-const growthData = [
-  { month: "Jan", growth: 6.15 },
-  { month: "Feb", growth: 6.24 },
-  { month: "Mar", growth: 9.4 },
-  { month: "Apr", growth: 13.25 },
-  { month: "May", growth: 15.66 },
-  { month: "Jun", growth: 19.28 },
-  { month: "Jul", growth: 30.12 },
-  { month: "Aug", growth: 39.76 },
-  { month: "Sep", growth: 57.83 },
-  { month: "Oct", growth: 63.86 },
-  { month: "Nov", growth: 86.75 },
-  { month: "Dec", growth: 100.0 },
-];
-
-const formatDownloads = (value: number) => {
-  if (value >= 1000) {
-    return `${(value / 1000).toFixed(1)}M`;
-  }
-  return `${value.toFixed(1)}M`;
-};
-
-const formatGrowth = (value: number) => {
-  return `${Math.round(value)}%`;
-};
 
 function SizedChart({
   children,
@@ -306,7 +121,7 @@ function SizedChart({
     <div
       ref={ref}
       className={cn(
-        "w-full min-w-0 h-[220px] sm:h-[280px] lg:h-[360px]",
+        "w-full min-w-0 h-[240px] sm:h-[280px] lg:h-[320px]",
         className,
       )}
     >
@@ -317,214 +132,132 @@ function SizedChart({
 
 export function Metrics() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: true, margin: "-100px" });
+  const isInView = useInView(containerRef, { once: true, margin: "-80px" });
+  const [sdkView, setSdkView] = useState<"yoy" | "language">("yoy");
 
   return (
     <div ref={containerRef}>
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-3">
-        {metrics
-          .map((metric, index) => {
-            const delay = index * 0.1; // Stagger delay
-
-            const animationProps = {
-              initial: { opacity: 0, y: 20, scale: 0.95 },
-              animate: isInView
-                ? { opacity: 1, y: 0, scale: 1 }
-                : { opacity: 0, y: 20, scale: 0.95 },
-              transition: {
-                duration: 0.5,
-                delay: delay,
+      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2">
+        {adoptionMetrics.map((metric, index) => (
+          <WrappedGridItem key={metric.label} colSpan={1}>
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+              transition={{
+                duration: 0.4,
+                delay: index * 0.06,
                 ease: [0.22, 1, 0.36, 1],
-              },
-            };
+              }}
+              className="h-full"
+            >
+              <MetricCard {...metric} />
+            </motion.div>
+          </WrappedGridItem>
+        ))}
 
-            const items = [
-              <WrappedGridItem key={index} colSpan={metric.isFullWidth ? 3 : 1}>
-                <motion.div {...animationProps}>
-                  <MetricCard {...metric} />
-                </motion.div>
-              </WrappedGridItem>,
-            ];
-
-            // Insert Consumption graph after Prompts created (index 2)
-            if (index === 2) {
-              const graphAnimationProps = {
-                initial: { opacity: 0, y: 20, scale: 0.95 },
-                animate: isInView
-                  ? { opacity: 1, y: 0, scale: 1 }
-                  : { opacity: 0, y: 20, scale: 0.95 },
-                transition: {
-                  duration: 0.5,
-                  delay: (index + 1) * 0.1,
-                  ease: [0.22, 1, 0.36, 1],
-                },
-              };
-              items.push(
-                <WrappedGridItem key="consumption" colSpan={3}>
-                  <motion.div {...graphAnimationProps}>
-                    <div className="p-6">
-                      <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-                        <div className="w-full lg:w-1/4 mb-4 lg:mb-0">
-                          <h3 className="text-[22px] sm:text-[28px] font-medium font-analog text-text-primary">
-                            Consumption
-                          </h3>
-                          <p className="mt-2 text-[13px] text-text-tertiary">
-                            Consumption between January and December 2025.
-                            Ingestions of traces, observations and evals.
-                          </p>
-                        </div>
-                        <SizedChart className="lg:w-3/4">
-                          {({ width, height }) => (
-                            <BarChart
-                              width={width}
-                              height={height}
-                              data={growthData}
-                              margin={{
-                                top: 5,
-                                right: 30,
-                                left: 20,
-                                bottom: 5,
-                              }}
-                            >
-                              <CartesianGrid
-                                strokeDasharray="3 3"
-                                className="stroke-line-structure"
-                              />
-                              <XAxis
-                                dataKey="month"
-                                className="text-xs"
-                                tick={{ fill: "var(--text-tertiary)" }}
-                              />
-                              <Tooltip
-                                contentStyle={{
-                                  backgroundColor: "var(--surface-bg)",
-                                  border: "1px solid var(--line-structure)",
-                                  borderRadius: "2px",
-                                  padding: "0.5rem",
-                                }}
-                                formatter={(value: number) => [
-                                  `${formatGrowth(value)}`,
-                                  "Traffic relative to Dec 25",
-                                ]}
-                                labelStyle={{
-                                  color: "var(--text-primary)",
-                                }}
-                              />
-                              <Bar
-                                dataKey="growth"
-                                fill="var(--text-primary)"
-                                radius={[2, 2, 0, 0]}
-                              >
-                                <LabelList
-                                  dataKey="growth"
-                                  position="inside"
-                                  formatter={formatGrowth}
-                                  fill="var(--surface-bg)"
-                                  style={{
-                                    fontWeight: 600,
-                                    fontSize: "0.75rem",
-                                  }}
-                                />
-                              </Bar>
-                            </BarChart>
-                          )}
-                        </SizedChart>
-                      </div>
-                    </div>
-                  </motion.div>
-                </WrappedGridItem>,
-              );
-            }
-
-            // Insert Monthly Package Downloads graph after the last 3 metrics (index 5 - Peak Tracing)
-            if (index === 5) {
-              const graphAnimationProps = {
-                initial: { opacity: 0, y: 20, scale: 0.95 },
-                animate: isInView
-                  ? { opacity: 1, y: 0, scale: 1 }
-                  : { opacity: 0, y: 20, scale: 0.95 },
-                transition: {
-                  duration: 0.5,
-                  delay: (index + 1) * 0.1,
-                  ease: [0.22, 1, 0.36, 1],
-                },
-              };
-              items.push(
-                <WrappedGridItem key="downloads" colSpan={3}>
-                  <motion.div {...graphAnimationProps}>
-                    <div className="p-6">
-                      <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-                        <div className="w-full lg:w-1/4 mb-4 lg:mb-0">
-                          <h3 className="text-[22px] sm:text-[28px] font-medium font-analog text-text-primary">
-                            Monthly package downloads
-                          </h3>
-                        </div>
-                        <SizedChart className="lg:w-3/4">
-                          {({ width, height }) => (
-                            <BarChart
-                              width={width}
-                              height={height}
-                              data={downloadData}
-                              margin={{
-                                top: 5,
-                                right: 30,
-                                left: 20,
-                                bottom: 5,
-                              }}
-                            >
-                              <CartesianGrid
-                                strokeDasharray="3 3"
-                                className="stroke-line-structure"
-                              />
-                              <XAxis
-                                dataKey="month"
-                                className="text-xs"
-                                tick={{ fill: "var(--text-tertiary)" }}
-                              />
-                              <Tooltip
-                                contentStyle={{
-                                  backgroundColor: "var(--surface-bg)",
-                                  border: "1px solid var(--line-structure)",
-                                  borderRadius: "2px",
-                                  padding: "0.5rem",
-                                }}
-                                formatter={(value: number) => [
-                                  `${formatDownloads(value)}`,
-                                  "Downloads",
-                                ]}
-                                labelStyle={{
-                                  color: "var(--text-primary)",
-                                }}
-                              />
-                              <Bar
-                                dataKey="downloads"
-                                fill="var(--text-primary)"
-                                radius={[2, 2, 0, 0]}
-                              >
-                                <LabelList
-                                  dataKey="downloads"
-                                  position="inside"
-                                  formatter={formatDownloads}
-                                  fill="var(--surface-bg)"
-                                  style={{
-                                    fontWeight: 600,
-                                    fontSize: "0.75rem",
-                                  }}
-                                />
-                              </Bar>
-                            </BarChart>
-                          )}
-                        </SizedChart>
-                      </div>
-                    </div>
-                  </motion.div>
-                </WrappedGridItem>,
-              );
-            }
-
-            return items;
-          })
-          .flat()}
+        <WrappedGridItem colSpan={2} hideStars>
+          <div className="p-5 lg:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
+              <div className="w-full lg:w-1/4 mb-4 lg:mb-0 flex flex-col gap-3">
+                <div>
+                  <h3 className="text-[22px] sm:text-[26px] font-medium font-analog text-text-primary leading-[115%]">
+                    Monthly SDK downloads
+                  </h3>
+                  <p className="mt-2 text-[13px] text-text-tertiary leading-relaxed">
+                    PyPI and npm. Peaked at 60.3M in November.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant={sdkView === "yoy" ? "primary" : "secondary"}
+                    size="small"
+                    wrapperClassName="w-auto"
+                    onClick={() => setSdkView("yoy")}
+                  >
+                    2026 vs 2025
+                  </Button>
+                  <Button
+                    variant={sdkView === "language" ? "primary" : "secondary"}
+                    size="small"
+                    wrapperClassName="w-auto"
+                    onClick={() => setSdkView("language")}
+                  >
+                    Python vs JS/TS
+                  </Button>
+                </div>
+              </div>
+              <SizedChart className="lg:w-3/4">
+                {({ width, height }) => (
+                  <BarChart
+                    width={width}
+                    height={height}
+                    data={sdkMonthlyData}
+                    margin={{ top: 20, right: 16, left: 0, bottom: 8 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      className="stroke-line-structure"
+                    />
+                    <XAxis
+                      dataKey="month"
+                      className="text-xs"
+                      tick={{ fill: "var(--text-tertiary)" }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--surface-bg)",
+                        border: "1px solid var(--line-structure)",
+                        borderRadius: "2px",
+                        padding: "0.5rem 0.75rem",
+                        fontSize: "12px",
+                      }}
+                      formatter={(value: number, name: string) => [
+                        `${value.toFixed(2)}M`,
+                        name,
+                      ]}
+                      labelStyle={{ color: "var(--text-primary)" }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "12px" }} />
+                    {sdkView === "yoy" ? (
+                      <>
+                        <Bar
+                          dataKey="y2025"
+                          name="2025 total (M)"
+                          fill="var(--text-tertiary)"
+                          fillOpacity={0.45}
+                          radius={[2, 2, 0, 0]}
+                        />
+                        <Bar
+                          dataKey="y2026"
+                          name="2026 total (M)"
+                          fill="var(--text-primary)"
+                          radius={[2, 2, 0, 0]}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Bar
+                          dataKey="python2026"
+                          name="2026 Python (M)"
+                          stackId="sdk"
+                          fill="var(--text-primary)"
+                        />
+                        <Bar
+                          dataKey="js2026"
+                          name="2026 JS/TS (M)"
+                          stackId="sdk"
+                          fill="var(--text-secondary)"
+                          fillOpacity={0.55}
+                          radius={[2, 2, 0, 0]}
+                        />
+                      </>
+                    )}
+                  </BarChart>
+                )}
+              </SizedChart>
+            </div>
+          </div>
+        </WrappedGridItem>
       </WrappedGrid>
     </div>
   );

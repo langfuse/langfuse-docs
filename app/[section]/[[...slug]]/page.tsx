@@ -92,9 +92,11 @@ export default async function SectionDocPage(props: PageProps) {
   // no docs prose chrome, copy toolbar, or extra content-column padding.
   if (isWrapped) {
     return (
-      <DocBodyChrome withProse={false} showCopyButton={false}>
-        {bodyClient}
-      </DocBodyChrome>
+      <div data-content-width="full" className="w-full">
+        <DocBodyChrome withProse={false} showCopyButton={false}>
+          {bodyClient}
+        </DocBodyChrome>
+      </div>
     );
   }
 

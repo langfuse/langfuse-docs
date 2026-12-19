@@ -15,12 +15,13 @@ export function Outro() {
           size="large"
           className="text-balance max-w-3xl text-center"
         >
-          Thank you for being part of this journey
+          Thank you for building with us in 2026
         </Heading>
         <Text className="mt-4 max-w-xl">
-          If there was one thing we could wish for...
+          To every engineer, and every coding agent, who traced an app, ran an
+          eval, or shipped a PR: thank you.
         </Text>
-        <div className="mt-8 flex flex-wrap items-center justify-center">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button
             variant="primary"
             size="default"
@@ -29,7 +30,15 @@ export function Outro() {
             rel="noopener noreferrer"
             wrapperClassName="w-auto"
           >
-            Leave a ⭐ on GitHub
+            Star Langfuse on GitHub
+          </Button>
+          <Button
+            variant="secondary"
+            size="default"
+            href="/docs/api-and-data-platform/features/agent-skill"
+            wrapperClassName="w-auto"
+          >
+            Install the Langfuse skill
           </Button>
         </div>
       </div>

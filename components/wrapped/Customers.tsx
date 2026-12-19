@@ -2,31 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import type { StaticImageData } from "next/image";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useWrappedData, type PageData } from "./WrappedDataContext";
-import { useInView } from "framer-motion";
-import { motion } from "framer-motion";
+import { useInView, motion } from "framer-motion";
 import { WrappedSection } from "./components/WrappedSection";
+import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
 import { SectionHeading } from "./components/SectionHeading";
-import { HoverStars } from "./components/HoverStars";
-import { wordmarkDisplaySize } from "@/components/shared/wordmark";
-import { cn } from "@/lib/utils";
-import canvaLogo from "../home/img/canva.svg";
-import circlebackLogo from "../home/img/circleback.svg";
-import freeeLogo from "../home/img/freee.svg";
-import huggingfaceLogo from "../home/img/huggingface.svg";
-import intuitLogo from "../home/img/intuit.svg";
-import khanacademyLogo from "../home/img/khan.svg";
-import magicPatternsLogo from "../home/img/magic.svg";
-import merckLogo from "../home/img/merck.svg";
-import pigmentLogo from "../home/img/pigment.svg";
-import rampLogo from "../home/img/ramp.svg";
-import rubyLogo from "../home/img/ruby.svg";
-import samsaraLogo from "../home/img/samsara.svg";
-import sumupLogo from "../home/img/sumup.svg";
-import tradeRepublicLogo from "../home/img/trade-republic.svg";
-import twilioLogo from "../home/img/twilio.svg";
 
 interface CustomerStory {
   route: string;
@@ -43,166 +24,104 @@ interface CustomerStory {
   };
 }
 
-const companiesWithStories = [
-  { name: "Ramp", path: "/users/ramp", logo: rampLogo },
-  {
-    name: "Trade Republic",
-    path: "/users/trade-republic",
-    logo: tradeRepublicLogo,
-  },
-  { name: "Canva", path: "/users/canva", logo: canvaLogo },
-  { name: "SumUp", path: "/users/sumup", logo: sumupLogo },
-  {
-    name: "Khan Academy",
-    path: "/users/khan-academy",
-    logo: khanacademyLogo,
-  },
-  {
-    name: "Magic Patterns",
-    path: "/users/magic-patterns-ai-design-tools",
-    logo: magicPatternsLogo,
-  },
-  {
-    name: "Merck",
-    path: "/users/merckgroup",
-    logo: merckLogo,
-  },
-  { name: "Hugging Face", path: "/users/hugging-face", logo: huggingfaceLogo },
-];
-
-const companiesWithoutStories = [
-  { name: "Samsara", logo: samsaraLogo },
-  { name: "Twilio", logo: twilioLogo },
-  { name: "Pigment", logo: pigmentLogo },
-  {
-    name: "Intuit",
-    logo: intuitLogo,
-  },
-  {
-    name: "Circleback",
-    logo: circlebackLogo,
-  },
-  { name: "freee", logo: freeeLogo },
-  { name: "Ruby", logo: rubyLogo },
+const companiesWithStories: Array<{ name: string; path: string }> = [
+  { name: "Ramp", path: "/users/ramp" },
+  { name: "Trade Republic", path: "/users/trade-republic" },
+  { name: "Canva", path: "/users/canva" },
+  { name: "Cresta", path: "/users/cresta" },
+  { name: "Criteo", path: "/users/criteo" },
+  { name: "DKB", path: "/users/dkb" },
+  { name: "Hugging Face", path: "/users/hugging-face" },
+  { name: "Slite", path: "/users/slite" },
+  { name: "Ravenna", path: "/users/ravenna" },
+  { name: "Evolve", path: "/users/evolve" },
+  { name: "SumUp", path: "/users/sumup" },
+  { name: "Khan Academy", path: "/users/khan-academy" },
+  { name: "Merck", path: "/users/merckgroup" },
+  { name: "Magic Patterns", path: "/users/magic-patterns-ai-design-tools" },
 ];
 
 function CustomerStoryCard({
   story,
-  logo,
+  companyName,
 }: {
   story: CustomerStory;
-  logo?: StaticImageData;
+  companyName: string;
 }) {
   const quote = story.frontMatter.customerQuote?.replace(/^"|"$/g, "");
-  const displayLogo = logo ?? story.frontMatter.customerLogo;
-  const wordmarkSize = logo ? wordmarkDisplaySize(logo, 32) : null;
+  const logo = story.frontMatter.customerLogo;
+  const logoDark = story.frontMatter.customerLogoDark;
+
+  const logoWrapperClass = quote
+    ? "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 origin-top-left transition-all duration-200 ease-out group-hover:left-4 group-hover:top-4 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:scale-[0.76] group-focus-visible:left-4 group-focus-visible:top-4 group-focus-visible:translate-x-0 group-focus-visible:translate-y-0 group-focus-visible:scale-[0.76]"
+    : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2";
 
   return (
     <Link
       href={story.route}
-      className="group relative flex flex-col gap-3 p-5 lg:p-6 h-full min-h-[220px] overflow-hidden no-underline"
+      aria-label={`${companyName} customer story`}
+      className="group relative block h-[188px] overflow-hidden no-underline transition-colors hover:bg-surface-1/60 focus-visible:bg-surface-1/60"
     >
-      {displayLogo && (
-        <div className="flex items-center h-8 shrink-0">
-          {logo && wordmarkSize ? (
-            <Image
-              src={logo}
-              alt={`${story.frontMatter.title} logo`}
-              width={logo.width}
-              height={logo.height}
-              unoptimized
-              className="h-auto w-auto object-contain"
-              style={{
-                width: wordmarkSize.width,
-                height: wordmarkSize.height,
-              }}
-              quality={100}
-            />
+      {logo && (
+        <div className={logoWrapperClass}>
+          {logoDark ? (
+            <>
+              <Image
+                src={logo}
+                alt={`${companyName} logo`}
+                width={136}
+                height={28}
+                className="h-7 w-auto max-w-[136px] object-contain object-left dark:hidden"
+                unoptimized
+              />
+              <Image
+                src={logoDark}
+                alt={`${companyName} logo`}
+                width={136}
+                height={28}
+                className="hidden h-7 w-auto max-w-[136px] object-contain object-left dark:block"
+                unoptimized
+              />
+            </>
           ) : (
             <Image
-              src={story.frontMatter.customerLogo!}
-              alt={`${story.frontMatter.title} logo`}
-              width={200}
-              height={60}
-              className="object-contain w-auto max-h-7"
-              quality={100}
+              src={logo}
+              alt={`${companyName} logo`}
+              width={136}
+              height={28}
+              className="h-7 w-auto max-w-[136px] object-contain object-left dark:invert dark:brightness-0 dark:contrast-200"
+              unoptimized
             />
           )}
         </div>
       )}
 
       {quote && (
-        <blockquote
-          className="flex-1 min-h-0 text-[14px] leading-[150%] text-text-secondary line-clamp-4"
-          title={quote}
-        >
-          “{quote}”
-        </blockquote>
-      )}
-
-      {(story.frontMatter.quoteAuthor ||
-        story.frontMatter.quoteRole ||
-        story.frontMatter.quoteCompany) && (
-        <div className="flex gap-2.5 items-center mt-auto min-w-0">
-          {story.frontMatter.quoteAuthorImage && (
-            <div className="overflow-hidden shrink-0 w-8 h-8 rounded-full">
-              <Image
-                src={story.frontMatter.quoteAuthorImage}
-                alt=""
-                width={32}
-                height={32}
-                className="object-cover w-full h-full"
-                quality={100}
-              />
+        <div className="pointer-events-none absolute inset-x-4 top-[48px] bottom-4 flex flex-col justify-between gap-2 opacity-0 translate-y-1.5 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
+          <blockquote
+            className="text-[12px] leading-[1.42] text-text-primary line-clamp-5"
+            title={quote}
+          >
+            “{quote}”
+          </blockquote>
+          {(story.frontMatter.quoteAuthor || story.frontMatter.quoteRole) && (
+            <div className="text-[11px] leading-tight truncate text-text-secondary">
+              {story.frontMatter.quoteAuthor && (
+                <span className="font-medium text-text-primary">
+                  {story.frontMatter.quoteAuthor}
+                </span>
+              )}
+              {story.frontMatter.quoteAuthor && story.frontMatter.quoteRole && (
+                <span>, </span>
+              )}
+              {story.frontMatter.quoteRole}
             </div>
           )}
-          <div className="flex-1 min-w-0">
-            {story.frontMatter.quoteAuthor && (
-              <div className="text-[13px] font-medium truncate text-text-primary">
-                {story.frontMatter.quoteAuthor}
-              </div>
-            )}
-            {(story.frontMatter.quoteRole ||
-              story.frontMatter.quoteCompany) && (
-              <div className="text-[12px] truncate text-text-tertiary">
-                {story.frontMatter.quoteRole}
-                {story.frontMatter.quoteRole &&
-                  story.frontMatter.quoteCompany && <span> at </span>}
-                {story.frontMatter.quoteCompany}
-              </div>
-            )}
-          </div>
         </div>
       )}
     </Link>
   );
 }
-
-function CompanyLogo({ name, logo }: { name: string; logo: StaticImageData }) {
-  const { width, height } = wordmarkDisplaySize(logo, 32);
-
-  return (
-    <div className="p-4 lg:p-5 flex items-center justify-center min-h-[100px]">
-      <Image
-        src={logo}
-        alt={`${name} logo`}
-        width={logo.width}
-        height={logo.height}
-        unoptimized
-        className="h-auto w-auto object-contain"
-        style={{ width, height }}
-        quality={100}
-      />
-    </div>
-  );
-}
-
-type CompanyWithStory = (typeof companiesWithStories)[number];
-
-type CustomerItem =
-  | { type: "story"; story: CustomerStory & { company: CompanyWithStory } }
-  | { type: "logo"; company: (typeof companiesWithoutStories)[0] }
-  | { type: "text"; text: string };
 
 export function Customers() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -221,126 +140,44 @@ export function Customers() {
     })
     .filter((s): s is NonNullable<typeof s> => s !== null);
 
-  const orderedItems = useMemo(() => {
-    const storyMap = new Map(
-      customerStories.map((story) => [story.company.name, story]),
-    );
-    const logoMap = new Map(
-      companiesWithoutStories.map((company) => [company.name, company]),
-    );
-
-    const order: Array<{ type: "story" | "logo" | "text"; name: string }> = [
-      { type: "logo", name: "Intuit" },
-      { type: "story", name: "Ramp" },
-      { type: "story", name: "Trade Republic" },
-      { type: "story", name: "Canva" },
-      { type: "story", name: "SumUp" },
-      { type: "logo", name: "Samsara" },
-      { type: "logo", name: "Twilio" },
-      { type: "story", name: "Hugging Face" },
-      { type: "logo", name: "Pigment" },
-      { type: "logo", name: "freee" },
-      { type: "story", name: "Khan Academy" },
-      { type: "logo", name: "Circleback" },
-      { type: "logo", name: "Ruby" },
-      { type: "text", name: "And thousands more..." },
-      { type: "story", name: "Merck" },
-      { type: "story", name: "Magic Patterns" },
-    ];
-
-    const result: CustomerItem[] = [];
-    for (const { type, name } of order) {
-      if (type === "story") {
-        const story = storyMap.get(name);
-        if (story) {
-          result.push({ type: "story", story });
-        }
-      } else if (type === "logo") {
-        const company = logoMap.get(name);
-        if (company) {
-          result.push({ type: "logo", company });
-        }
-      } else if (type === "text") {
-        result.push({ type: "text", text: name });
-      }
-    }
-
-    return result;
-  }, [customerStories]);
-
   return (
     <WrappedSection>
       <SectionHeading
         id="customers"
-        title="Powering the greatest"
-        subtitle="We couldn't be prouder to work with these companies."
+        title="Customers shipping AI agents to production"
+        subtitle="14 published stories and 70 public adopters."
       />
 
       <div ref={containerRef}>
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-0 -mt-px">
-          {orderedItems.map((item, index) => {
-            const columns = 3;
-            const row = Math.floor(index / columns);
-            const col = index % columns;
-            const delay = (row + col) * 0.08;
+        <WrappedGrid className="!grid-cols-2 sm:!grid-cols-3 lg:!grid-cols-4">
+          {customerStories.map((story, index) => {
+            const row = Math.floor(index / 4);
+            const col = index % 4;
+            const delay = Math.min((row + col) * 0.04, 0.3);
 
-            const animationProps = {
-              initial: { opacity: 0, y: 16 },
-              animate: isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 },
-              transition: {
-                duration: 0.4,
-                delay,
-                ease: [0.22, 1, 0.36, 1],
-              },
-            };
-
-            const cellClass = cn(
-              "relative border border-line-structure bg-surface-bg break-inside-avoid",
-              index === 0 ? "" : "-mt-px -ml-px",
-            );
-
-            if (item.type === "story") {
-              return (
+            return (
+              <WrappedGridItem key={`story-${story.route || index}`} hideStars>
                 <motion.div
-                  key={`story-${item.story.route || index}`}
-                  className={cn(cellClass, "group")}
-                  {...animationProps}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={
+                    isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+                  }
+                  transition={{
+                    duration: 0.35,
+                    delay,
+                    ease: [0.22, 1, 0.36, 1] as const,
+                  }}
+                  className="h-full"
                 >
-                  <HoverStars />
                   <CustomerStoryCard
-                    story={item.story}
-                    logo={item.story.company.logo}
+                    story={story}
+                    companyName={story.company.name}
                   />
                 </motion.div>
-              );
-            } else if (item.type === "logo") {
-              return (
-                <motion.div
-                  key={`logo-${item.company.name || index}`}
-                  className={cn(cellClass, "group")}
-                  {...animationProps}
-                >
-                  <HoverStars />
-                  <CompanyLogo {...item.company} />
-                </motion.div>
-              );
-            } else {
-              return (
-                <motion.div
-                  key={`text-${index}`}
-                  className={cellClass}
-                  {...animationProps}
-                >
-                  <div className="p-4 lg:p-5 flex items-center justify-center min-h-[100px]">
-                    <p className="text-[13px] text-center text-text-tertiary">
-                      {item.text}
-                    </p>
-                  </div>
-                </motion.div>
-              );
-            }
+              </WrappedGridItem>
+            );
           })}
-        </div>
+        </WrappedGrid>
       </div>
     </WrappedSection>
   );
