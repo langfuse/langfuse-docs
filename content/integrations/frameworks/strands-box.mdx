@@ -104,8 +104,8 @@ Add a Langfuse telemetry target:
 ```toml filename="box.toml"
 [telemetry.langfuse]
 kind = "langfuse"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 destination = "https://cloud.langfuse.com" # 🇪🇺 EU region
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 secret.ref = "env://LANGFUSE_AUTH"
 include = ["trace"]
 ```
@@ -129,8 +129,8 @@ The `langfuse` target is a preset of Box's generic `otlp` target. To set the end
 ```toml filename="box.toml"
 [telemetry.langfuse]
 kind = "otlp"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 destination = "https://cloud.langfuse.com/api/public/otel" # 🇪🇺 EU region
-# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 secret.ref = "env://LANGFUSE_AUTH"
 secret.placement = "basic_auth"
 headers = { "x-langfuse-ingestion-version" = "4" }
@@ -228,6 +228,7 @@ secret.ref = "env://AWS_BEARER_TOKEN_BEDROCK"
 
 [telemetry.langfuse]
 kind = "langfuse"
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 destination = "https://cloud.langfuse.com" # 🇪🇺 EU region
 secret.ref = "env://LANGFUSE_AUTH"
 include = ["trace"]

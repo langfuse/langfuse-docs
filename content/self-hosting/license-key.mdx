@@ -28,7 +28,9 @@ Compare plans on the [self-hosted pricing page](/pricing-self-host).
 
 ## Activate your key [#activating-a-license-key]
 
-Set this environment variable on **both the web and worker containers**, then redeploy:
+You can use the same Enterprise or Government license key across all of your self-hosted Langfuse deployments, including different environments and regions.
+
+In each deployment, set `LANGFUSE_EE_LICENSE_KEY` on **both the web and worker containers** before redeploying.
 
 ```bash
 LANGFUSE_EE_LICENSE_KEY=<your-license-key>

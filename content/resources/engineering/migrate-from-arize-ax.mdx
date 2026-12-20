@@ -216,6 +216,7 @@ Worked example: [Tracing using the OpenInference SDK](/integrations/other/openin
 - If you already export with a generic OTLP span exporter, point it at Langfuse:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"  # EU
 OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"

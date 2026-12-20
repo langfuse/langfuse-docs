@@ -61,7 +61,7 @@ The Langfuse AI Gateway routes OpenAI and Anthropic API calls through Langfuse a
 - [Enterprise license keys](/self-hosting/license-key.md): Activation and licensing for self-hosted add-on features.
 - [Security](/security.md): Security controls, compliance, and supporting documentation.
 - [Data regions](/security/data-regions.md): Hosting locations and regional availability.
-- Comparisons: [Arize / Phoenix](/compare/arize-phoenix.md), [Braintrust](/compare/braintrust.md), [Datadog Agent Observability](/compare/datadog.md), [Galileo](/compare/galileo.md), [LangSmith](/compare/langsmith.md), [LiteLLM Lens](/compare/litellm-lens.md), [Logfire](/compare/logfire.md), [MLflow](/compare/mlflow.md), [Raindrop](/compare/raindrop.md), and [Sentry](/compare/sentry.md), with dated competitor sources.
+- Comparisons: [Arize / Phoenix](/compare/arize-phoenix.md), [Braintrust](/compare/braintrust.md), [CloudWatch Omni](/compare/cloudwatch-omni.md), [Datadog Agent Observability](/compare/datadog.md), [Galileo](/compare/galileo.md), [LangSmith](/compare/langsmith.md), [LiteLLM Lens](/compare/litellm-lens.md), [Logfire](/compare/logfire.md), [MLflow](/compare/mlflow.md), [Raindrop](/compare/raindrop.md), and [Sentry](/compare/sentry.md), with dated competitor sources.
 
 ## Markdown Access
 
@@ -88,12 +88,12 @@ Ask specific, self-contained questions in natural language. This is the same sea
 
 ## Agent setup
 
-Install the Langfuse skill before implementing anything with Langfuse. To read or change data in a Langfuse project, use the CLI or the Langfuse MCP server with the user's project API keys.
+Install the Langfuse skill before implementing anything with Langfuse. To read or change data in a Langfuse project, use the Langfuse MCP server or the CLI with the user's project API keys.
 
-- [Langfuse skill](https://github.com/langfuse/skills/tree/main/skills/langfuse): Up-to-date documentation, best-practice workflows for instrumentation and prompt management, and API access through the Langfuse CLI. In a client that supports MCP skills, it also comes [bundled with the Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server.md#bundled-skills).
-- [Langfuse CLI](/docs/api-and-data-platform/features/cli.md): `npx @langfuse/cli api <resource> <action>` covers the full public API. Authenticates with `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL`.
-- [Langfuse Docs MCP server](/docs/docs-mcp.md): `https://langfuse.com/api/mcp` (streamable HTTP, no authentication). Searches the documentation, GitHub issues, and discussions, and fetches docs pages.
+- [Langfuse skill](https://github.com/langfuse/skills/tree/main/skills/langfuse): Up-to-date documentation, best-practice workflows for instrumentation and prompt management, and API access through the Langfuse MCP server or CLI. In a client that supports MCP skills, it also comes [bundled with the Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server.md#bundled-skills).
 - [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server.md): `https://cloud.langfuse.com/api/public/mcp` for Cloud EU; `us.`, `jp.`, and `hipaa.` subdomains for the other regions, `/api/public/mcp` on self-hosted. Reads and writes prompts, datasets, scores, observations, and metrics. Bearer auth with the secret key of an API key.
+- [Langfuse Docs MCP server](/docs/docs-mcp.md): `https://langfuse.com/api/mcp` (streamable HTTP, no authentication). Searches the documentation, GitHub issues, and discussions, and fetches docs pages.
+- [Langfuse CLI](/docs/api-and-data-platform/features/cli.md): `npx @langfuse/cli api <resource> <action>` covers the full public API. Authenticates with `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL`.
 - [Public API](/docs/api-and-data-platform/features/public-api.md): REST API with an [OpenAPI description](/openapi.yml) and an [API reference](https://api.reference.langfuse.com).
 - [Sign up for Langfuse Cloud](https://cloud.langfuse.com/auth/sign-up): The Hobby plan is free and needs no credit card. API keys are under Project settings → API Keys.
 - Discovery documents: [ARD catalog](/.well-known/ard.json), [MCP servers](/.well-known/mcp), [API catalog](/.well-known/api-catalog), and [Agent Skills index](/.well-known/agent-skills/index.json).
@@ -149,7 +149,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Versions & Compatibility](/docs/compatibility.md): How Langfuse server, SDK, and API versions relate across Langfuse Cloud and self-hosted deployments, including the SDK ↔ server compatibility matrix.
 - [Example Project](/docs/demo.md): Try Langfuse in action with a live example project for free. Interact with the chatbot to see new traces and user feedback (👍/👎) in Langfuse. No credit card required.
 - [Langfuse docs MCP server](/docs/docs-mcp.md): The Langfuse Docs MCP server exposes the Langfuse documentation to AI agents and coding assistants. How to connect it and which tools it provides.
-- [Concepts](/docs/evaluation/core-concepts.md): Learn the fundamental concepts behind LLM evaluation in Langfuse - Scores, Evaluation Methods, Targets, Production Traffic, and Experiments.
+- [Concepts](/docs/evaluation/core-concepts.md): Learn the fundamental concepts behind LLM evaluation in Langfuse - Evaluation Methods, Rules, and Scores, Production Traffic, and Experiments.
 - [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues.md): Manage your annotation tasks with ease using our new workflow tooling. Create queues, add traces to them, and get a simple UI to review and label LLM application traces in Langfuse.
 - [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators.md): Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations, traces, and experiments.
 - [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models.md): Use decision models to ask typed questions about observations or traces and write structured evaluation scores.
@@ -165,7 +165,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Experiments via UI](/docs/evaluation/experiments/experiments-via-ui.md): Experiment with different prompt versions and models on a dataset and compare the results side-by-side directly from the Langfuse UI.
 - [Evaluate Experiments](/docs/evaluation/get-started/evaluate-experiments.md): Run your first experiment on a Langfuse dataset, evaluate the outputs, and compare prompt changes.
 - [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic.md): Evaluate production traffic in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
-- [Agentic access](/docs/evaluation/more/agentic-access.md): Let AI agents work with scores, datasets, experiments, evaluators, and annotation queues through the Agent Skill, CLI, or MCP server.
+- [Agentic access](/docs/evaluation/more/agentic-access.md): Let AI agents work with scores, datasets, experiments, evaluators, and annotation queues through the Agent Skill, MCP server, or CLI.
 - [Troubleshooting and FAQ](/docs/evaluation/more/troubleshooting-and-faq.md): Troubleshooting and FAQ for Langfuse Evaluation.
 - [Overview](/docs/evaluation/overview.md): With Langfuse you can capture all your LLM evaluations in one place. You can combine a variety of different evaluation metrics like model-based evaluations (LLM-as-a-Judge), human annotations or fully custom evaluation workflows via API/SDKs. This allows you to measure quality, tonality, factual accuracy, completeness, and other dimensions of your LLM application.
 - [Data Model](/docs/evaluation/scores/data-model.md): Data model for Score and ScoreConfig objects in Langfuse.
@@ -176,13 +176,13 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Authentication](/docs/gateway/features/api-keys.md): Gateway API keys authenticate clients to the Langfuse AI Gateway. User keys vs. service account keys, who can create them, and how they set the trace user.
 - [Budgets](/docs/gateway/features/budgets.md): Cap what each gateway key, user, group, and the whole organization can spend on the Langfuse AI Gateway. Requests are rejected once a budget is reached.
 - [Guardrails](/docs/gateway/features/guardrails.md): Block, redact, or log PII, secrets, prompt injection, and harmful content with built-in rules, external providers, or decision models across AI Gateway requests and responses.
-- [Models and providers](/docs/gateway/features/models.md): See which models the Langfuse AI Gateway can call, control model access with policies, and choose the right model ID for your client.
+- [Models and providers](/docs/gateway/features/models.md): See which models the Langfuse AI Gateway can call, control model access and rate limits, and choose the right model ID for your client.
 - [REST API](/docs/gateway/features/rest-api.md): Base URLs, authentication, and endpoints of the Langfuse AI Gateway: models, Responses, Chat Completions, Decisions, Embeddings, and Anthropic Messages.
 - [Tracing](/docs/gateway/features/tracing.md): What the Langfuse AI Gateway records for each model call, the FULL and USAGE ingestion modes, where traces are stored, and headers that enrich them.
-- [Virtual models](/docs/gateway/features/virtual-models.md): Route one AI Gateway model name across multiple connections and providers with weighted load balancing and ordered fallback steps.
-- [Set up Gateway as an admin](/docs/gateway/get-started/admin-setup.md): Set up the Langfuse AI Gateway for an organization: pick the ingestion project and mode, add provider connections and models, and give your team access.
+- [Virtual models](/docs/gateway/features/virtual-models.md): Route one AI Gateway model ID across different models, connections, and providers with weighted load balancing, ordered fallbacks, and per-target overrides.
+- [Set up the AI Gateway](/docs/gateway/get-started/admin-setup.md): Set up the Langfuse AI Gateway for an organization: pick the ingestion project and mode, add provider connections and models, and give your team access.
 - [Send your first request](/docs/gateway/get-started/first-request.md): Create a personal gateway API key, connect your coding agent, SDK, or app to the Langfuse AI Gateway, and see your first trace.
-- [Langfuse AI Gateway overview](/docs/gateway/overview.md): Send OpenAI and Anthropic API calls through Langfuse to trace every model call, keep provider keys in one place, and track cost, with no SDK or code changes.
+- [Langfuse AI Gateway overview](/docs/gateway/overview.md): Route model calls through one endpoint to trace every call, cap spend, approve models, and apply guardrails, with no SDK or code changes.
 - [Troubleshooting and FAQ](/docs/gateway/troubleshooting-and-faq.md): Fix common Langfuse AI Gateway errors and review known limitations.
 - [Glossary](/docs/glossary.md): A comprehensive glossary of key terms and concepts used in Langfuse documentation.
 - [Local Development](/docs/langfuse-lite.md): langfuse-lite is a local emulator of Langfuse for development and coding agents. One command, no account, no API keys to create, no Docker. Works with the official Langfuse SDKs and OpenTelemetry for tracing, scores, datasets, and experiments.
@@ -192,7 +192,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [What does a good trace look like?](/docs/observability/best-practices.md): Best practices for structuring Langfuse traces — scope, nesting, naming, input/output, and attributes — so that debugging, evaluation, and cost tracking work well.
 - [Concepts](/docs/observability/data-model.md): Langfuse (open source) helps you trace and analyze LLM applications. Learn how traces and observations are structured in Langfuse.
 - [Agent Graphs](/docs/observability/features/agent-graphs.md): Visualize and analyze complex agent workflows with Langfuse's agent graph view — as an aggregated overview or an expanded, as-it-ran DAG.
-- [Agentic access](/docs/observability/features/agentic-access.md): Let AI agents investigate observations, query metrics, and work with your Langfuse observability data through the Agent Skill, CLI, or MCP server.
+- [Agentic access](/docs/observability/features/agentic-access.md): Let AI agents investigate observations, query metrics, and work with your Langfuse observability data through the Agent Skill, MCP server, or CLI.
 - [Alerts](/docs/observability/features/alerts.md): Set threshold-based alerts on your LLM application metrics and route notifications through automations when thresholds are breached.
 - [Comments](/docs/observability/features/comments.md): Add contextual comments to traces, observations, sessions, and prompts in Langfuse for team collaboration.
 - [Corrections](/docs/observability/features/corrections.md): Capture improved versions of LLM outputs directly in traces and observations to build better datasets and drive continuous improvement.
@@ -202,8 +202,8 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Full-Text Search](/docs/observability/features/full-text-search.md): Find content across the inputs, outputs, and metadata of your traces and observations with full-text search in Langfuse.
 - [Log Levels](/docs/observability/features/log-levels.md): Use Log Levels to control the verbosity of your logs and highlight errors and warnings.
 - [Masking](/docs/observability/features/masking.md): Configure masking to redact sensitive information from Langfuse SDK data and OpenTelemetry span attributes before they are sent to Langfuse.
-- [MCP Tracing](/docs/observability/features/mcp-tracing.md): End-to-end tracing of MCP clients and servers with Langfuse.
-- [Messages](/docs/observability/features/messages.md): Read a trace's LLM calls as trace messages, with repeated history removed. Learn how messages and threads are built, which message formats Langfuse reads, and why a trace can have no messages.
+- [MCP Tracing](/docs/observability/features/mcp-tracing.md): Trace MCP servers and client-to-server workflows with OpenTelemetry and Langfuse.
+- [Messages](/docs/observability/features/messages.md): Messages groups and deduplicates a trace's LLM and tool calls into one sequence, powering the Messages view, trace evaluations, and Topics.
 - [Metadata](/docs/observability/features/metadata.md): Add custom metadata to your observations to better understand and correlate your observations
 - [Multi-Modality](/docs/observability/features/multi-modality.md): Langfuse fully supports multi-modal LLM traces, including text, images, audio, and attachments.
 - [Observation Types](/docs/observability/features/observation-types.md): Structured tracing with observation types in Langfuse
@@ -212,7 +212,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Releases & Versioning](/docs/observability/features/releases-and-versioning.md): Langfuse allows for rapid iteration on LLM applications by providing insights into the effect of experiments such as A/B tests on LLM costs, latencies and quality.
 - [Sampling](/docs/observability/features/sampling.md): Configure sampling to control the volume of traces collected by the Langfuse server.
 - [Sessions](/docs/observability/features/sessions.md): Track LLM chat conversations across multiple observations and traces into a single session. Replay the entire interaction to debug or analyze the conversation.
-- [Tags](/docs/observability/features/tags.md): Tags help to filter and organize traces and observations in Langfuse based on use case, functions/apis used, environment and other criteria.
+- [Tags](/docs/observability/features/tags.md): Label and filter traces and observations with a small set of independent labels.
 - [Token & Cost Tracking](/docs/observability/features/token-and-cost-tracking.md): Langfuse tracks usage and cost of LLM generations for various models (incl OpenAI, Anthropic, Google, and more). You can always add your own models.
 - [Topics](/docs/observability/features/topics.md): Continuously surface topics in your traces to understand which traces matter most.
 - [Trace IDs & Distributed Tracing](/docs/observability/features/trace-ids-and-distributed-tracing.md): Use custom trace IDs and tracer IDs for distributed tracing in Langfuse. Link traces across services, use deterministic IDs, and integrate with your existing tracing infrastructure.
@@ -237,7 +237,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Concepts](/docs/prompt-and-skill-management/concepts.md): Core concepts of Langfuse Prompt and Skill Management, including runtime behavior, versioning, labels, structure, and configuration.
 - [Overview](/docs/prompt-and-skill-management/overview.md): Manage and version your prompts and agent skills in Langfuse (open source). Update them without redeploying your application.
 - [A/B Testing](/docs/prompt-management/features/a-b-testing.md): Use Open Source Prompt Management in Langfuse to systematically test and improve your LLM prompts with A/B testing.
-- [Agentic Prompt Management](/docs/prompt-management/features/agentic-access.md): Let AI agents retrieve, create, migrate, and update Langfuse prompts through the Agent Skill, CLI, or MCP server.
+- [Agentic Prompt Management](/docs/prompt-management/features/agentic-access.md): Let AI agents retrieve, create, migrate, and update Langfuse prompts through the Agent Skill, MCP server, or CLI.
 - [Caching](/docs/prompt-management/features/caching.md): Langfuse prompts are cached client-side in the SDKs, so there's no latency impact after the first use.
 - [Prompt Composability](/docs/prompt-management/features/composability.md): Reference other prompts in your prompts using a simple tag format.
 - [Config](/docs/prompt-management/features/config.md): The prompt config in Langfuse is an optional JSON object attached to each prompt that stores structured data such as model parameters (like model name, temperature), function/tool parameters, or JSON schemas.
@@ -369,6 +369,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Trace Mistral models with Langfuse](/integrations/model-providers/mistral-sdk.md): Trace Mistral SDK calls in Python with Langfuse for open source observability of your Mistral models.
 - [Realtime Classification with Morph Reflex Evaluators](/integrations/model-providers/morph.md): Use Morph Reflex classifiers as LLM-as-a-judge evaluators in Langfuse to label your traces with a category in realtime.
 - [Monitor Novita AI with Langfuse](/integrations/model-providers/novitaai.md): Learn how to integrate Novita AI with Langfuse using the OpenAI drop-in replacement.
+- [Observability and Tracing for NVIDIA NIM with Langfuse](/integrations/model-providers/nvidia-nim.md): Add observability to NVIDIA NIM and trace model calls with Langfuse using the OpenAI drop-in replacement to capture inputs, outputs, token usage, and latency.
 - [Ollama Observability and Tracing for local LLMs using Langfuse](/integrations/model-providers/ollama.md): Run Open Source LLMs locally on your machine with Ollama and trace outputs with Langfuse for Open Source LLM Observability
 - [OSS Observability for OpenAI Assistants API](/integrations/model-providers/openai-assistants-api.md): Use of Langfuse decorator to trace calls made to openai assistants
 - [OpenAI SDK with the Langfuse AI Gateway](/integrations/model-providers/openai-gateway.md): Call OpenAI models through the Langfuse AI Gateway with the official OpenAI SDKs for Python and TypeScript, using the Responses or Chat Completions API.
@@ -376,6 +377,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [OpenAI (Python)](/integrations/model-providers/openai-py.md): Open source tracing and observability for the OpenAI Python SDK
 - [Observability for Qwen with Langfuse](/integrations/model-providers/qwen.md): Learn how to use Langfuse to monitor and trace your Qwen LLM applications using the OpenAI SDK integration.
 - [Observability for Sarvam AI with Langfuse](/integrations/model-providers/sarvam.md): Trace Sarvam AI chat, speech-to-text, and text-to-speech calls in Langfuse from Vercel AI SDK apps and LiveKit voice agents.
+- [Observability for Smallest AI with Langfuse](/integrations/model-providers/smallest-ai.md): Open source tracing and observability for Smallest AI. Trace the Electron LLM and voice agents that use Smallest AI speech models.
 - [Monitor Together AI with Langfuse](/integrations/model-providers/togetherai.md): Learn how to integrate Together.ai with Langfuse using the OpenAI drop-in replacement.
 - [Observability for TypeSafe Jev with Langfuse](/integrations/model-providers/typesafe.md): Trace TypeSafe Jev System One decisions with Langfuse using OpenInference auto-instrumentation. No client wrapper required.
 - [Observability for TypeSafe Jev JS/TS with Langfuse](/integrations/model-providers/typesafe-js.md): Trace TypeSafe Jev System One calls from the JavaScript SDK with Langfuse by wrapping systemOne in observe() and exporting spans through LangfuseSpanProcessor.
@@ -399,6 +401,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Observability and Tracing for Ragflow](/integrations/no-code/ragflow.md): Open source observability for Ragflow applications. Automatically capture detailed traces and metrics for every request built with Ragflow.
 - [Open Source Observability for Vapi (Voice AI)](/integrations/no-code/vapi.md): Discover how to integrate Vapi with Langfuse for enhanced voice AI telemetry monitoring, enabling improved performance and reliability of your AI applications.
 - [Zapier Integration with Langfuse](/integrations/no-code/zapier.md): Automate your LLM engineering workflows by integrating Langfuse with Zapier. Use the Langfuse Public API to administer projects and fetch prompts.
+- [Trace Composio Tool Calls with Langfuse](/integrations/other/composio.md): Open source tracing and observability for agents that use Composio tools. See every model call, tool call, and cost, linked to the Composio session.
 - [Monitor Exa AI Search with Langfuse](/integrations/other/exa.md): Learn how to trace Exa AI search operations using Langfuse to capture detailed observability data for your search queries and API calls.
 - [Monitor Firecrawl Scraper with Langfuse](/integrations/other/firecrawl.md): Learn how to trace Firecrawl operations using Langfuse to capture detailed observability data for your web scraping tasks.
 - [Open Source LLM Observability for Gradio](/integrations/other/gradio.md): Build an LLM Chat UI with 🤗 Gradio and trace it with 🪢 Langfuse.

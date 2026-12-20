@@ -76,6 +76,7 @@ Cloud Agents, and Cursor started from a terminal, can take the same values from 
 ```bash
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # EU. Other hosts are in the table above.
 ```
 
@@ -101,11 +102,12 @@ The npm package installs the same hooks without the marketplace. Use it for Clou
 
 ```bash
 npm install -g @langfuse/cursor-observability-plugin
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 langfuse-cursor-hook setup --public-key "<your-project-id>" --secret-key sk-lf-... \
   --base-url https://cloud.langfuse.com --hooks
 ```
 
-`--base-url` is required. Pass the host from the [region table](#set-credentials). For a self-hosted instance, pass your Langfuse v4 URL. Use one install path per machine, so the hooks do not fire twice.
+`--base-url` is required. For a self-hosted instance, pass your Langfuse v4 URL. Use one install path per machine, so the hooks do not fire twice.
 
 `setup` checks the keys with the Langfuse API and names the project. It writes `~/.cursor/langfuse.json` (mode 600) only after the keys and host verify. `--hooks` registers the 18 agent hooks in `~/.cursor/hooks.json` and keeps hooks from other tools. `--project .` writes the repo's `.cursor/hooks.json` instead. Cloud Agents and the CLI read that file. With no keys or host, `setup` prints the region hosts and writes nothing.
 
@@ -166,6 +168,7 @@ To trace Cloud Agents:
 2. Register the project hooks and commit them. The keys file stays local, so do not commit it:
 
    ```bash
+   # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
    langfuse-cursor-hook setup --project . --hooks \
      --public-key "<your-project-id>" --secret-key sk-lf-... \
      --base-url https://cloud.langfuse.com
