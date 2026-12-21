@@ -280,7 +280,7 @@ async def entrypoint(ctx: JobContext):
         await session.start(agent=MyAgent(), room=ctx.room, record={"audio": True})
 ```
 
-The `session-recording` observation shows an audio player in the trace view.
+The `session-recording` observation shows an audio player in the trace view. The [voice agent demo on langfuse.com](https://github.com/langfuse/langfuse-docs/blob/main/components/voiceAgent/livekit-agent/agent.py) is a complete agent that uses this setup.
 
 import LearnMore from "@/components-mdx/integration-learn-more.mdx";
 
