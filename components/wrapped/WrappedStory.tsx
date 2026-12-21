@@ -3,18 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Bot,
-  Calendar,
-  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   GalleryHorizontalEnd,
-  Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pause,
   Play,
   Rows3,
-  Sparkles,
-  Wrench,
 } from "lucide-react";
 import { Hero } from "./Hero";
 import { Metrics } from "./MetricsLazy";
@@ -22,16 +19,24 @@ import { ShippingVelocity } from "./ShippingVelocityLazy";
 import { SkillAdoption } from "./SkillAdoptionLazy";
 import {
   CommunityStatsSection,
+  CommunityChartsSection,
   CommunityBuildersSection,
   ContributorCardSection,
 } from "./OSS";
 import { Outro } from "./Outro";
 import { SectionHeading } from "./components/SectionHeading";
+import {
+  ObservationIcon,
+  ObservationTree,
+  type ObservationKind,
+  type ObservationNode,
+} from "./ObservationTree";
 import { cn } from "@/lib/utils";
 
-const SLIDE_DURATION_MS = 12000;
-
-type TraceSpanKind = "agent" | "span" | "generation" | "tool";
+const SLIDE_DURATION_MS = 7000;
+const DEFAULT_SIDEBAR_WIDTH = 264;
+const MIN_SIDEBAR_WIDTH = 190;
+const MAX_SIDEBAR_WIDTH = 420;
 
 interface StorySpan {
   id: string;
@@ -39,10 +44,7 @@ interface StorySpan {
   name: string;
   shortLabel: string;
   meta: string;
-  kind: TraceSpanKind;
-  depth: 0 | 1 | 2;
-  hasSiblingsBelow?: boolean;
-  parentHasSiblingsBelow?: boolean;
+  kind: ObservationKind;
 }
 
 const TRACE_SPANS: StorySpan[] = [
@@ -53,7 +55,6 @@ const TRACE_SPANS: StorySpan[] = [
     shortLabel: "Overview",
     meta: "365d",
     kind: "agent",
-    depth: 0,
   },
   {
     id: "adoption",
@@ -62,8 +63,6 @@ const TRACE_SPANS: StorySpan[] = [
     shortLabel: "Adoption",
     meta: "417.1M",
     kind: "span",
-    depth: 1,
-    hasSiblingsBelow: true,
   },
   {
     id: "velocity",
@@ -72,8 +71,6 @@ const TRACE_SPANS: StorySpan[] = [
     shortLabel: "Velocity",
     meta: "8,761 PRs",
     kind: "span",
-    depth: 1,
-    hasSiblingsBelow: true,
   },
   {
     id: "agents",
@@ -82,40 +79,38 @@ const TRACE_SPANS: StorySpan[] = [
     shortLabel: "Agents",
     meta: "23.8K skills",
     kind: "agent",
-    depth: 1,
-    hasSiblingsBelow: true,
   },
   {
-    id: "charts",
+    id: "community",
     anchor: "#community-contributions",
     name: "community",
     shortLabel: "Community",
     meta: "371 PRs",
     kind: "generation",
-    depth: 1,
-    hasSiblingsBelow: true,
+  },
+  {
+    id: "charts",
+    anchor: "#community-charts",
+    name: "tool:helpful_charts",
+    shortLabel: "Helpful charts",
+    meta: "4 charts",
+    kind: "tool",
   },
   {
     id: "contributors",
     anchor: "#community-contributors",
-    name: "contributors",
+    name: "tool:contributors",
     shortLabel: "Contributors",
     meta: "Top 10 + wall",
     kind: "tool",
-    depth: 2,
-    hasSiblingsBelow: true,
-    parentHasSiblingsBelow: true,
   },
   {
     id: "card",
     anchor: "#your-contributor-card",
-    name: "your-2026-card",
+    name: "tool:your_2026_card",
     shortLabel: "Your card",
     meta: "trace card",
     kind: "tool",
-    depth: 2,
-    hasSiblingsBelow: false,
-    parentHasSiblingsBelow: true,
   },
   {
     id: "outro",
@@ -124,32 +119,72 @@ const TRACE_SPANS: StorySpan[] = [
     shortLabel: "Thank you",
     meta: "14 customers",
     kind: "span",
-    depth: 1,
-    hasSiblingsBelow: false,
   },
 ];
 
-function SpanIcon({ kind }: { kind: TraceSpanKind }) {
-  switch (kind) {
-    case "agent":
-      return (
-        <Bot className="w-3.5 h-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
-      );
-    case "generation":
-      return (
-        <Sparkles className="w-3.5 h-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
-      );
-    case "tool":
-      return (
-        <Wrench className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-      );
-    case "span":
-    default:
-      return (
-        <Layers className="w-3.5 h-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-      );
-  }
-}
+const TRACE_TREE_NODES: ObservationNode[] = [
+  {
+    id: "intro",
+    name: "langfuse-wrapped-2026",
+    kind: "agent",
+    meta: "365d",
+    children: [
+      {
+        id: "adoption",
+        name: "adoption",
+        kind: "span",
+        meta: "417.1M",
+        secondaryMeta: "13.9/s",
+      },
+      {
+        id: "velocity",
+        name: "shipping-velocity",
+        kind: "span",
+        meta: "8,761 PRs",
+        secondaryMeta: "2.2x",
+      },
+      {
+        id: "agents",
+        name: "agents-and-humans",
+        kind: "agent",
+        meta: "23,800 skills",
+      },
+      {
+        id: "community",
+        name: "community",
+        kind: "generation",
+        meta: "371 PRs",
+        secondaryMeta: "236 builders",
+        children: [
+          {
+            id: "charts",
+            name: "tool:helpful_charts",
+            kind: "tool",
+            meta: "4 charts",
+          },
+          {
+            id: "contributors",
+            name: "tool:contributors",
+            kind: "tool",
+            meta: "Top 10 + wall",
+          },
+          {
+            id: "card",
+            name: "tool:your_2026_card",
+            kind: "tool",
+            meta: "trace card",
+          },
+        ],
+      },
+      {
+        id: "outro",
+        name: "thank-you",
+        kind: "span",
+        meta: "14 customers",
+      },
+    ],
+  },
+];
 
 export function WrappedStory({
   onSwitchToScroll,
@@ -159,12 +194,15 @@ export function WrappedStory({
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [handleInput, setHandleInput] = useState("DavidTraina");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
 
   const progressRef = useRef(0);
   const lastFrameRef = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; width: number } | null>(null);
   const total = TRACE_SPANS.length;
   const activeSpan = TRACE_SPANS[activeIndex];
   const isLastSlide = activeIndex === total - 1;
@@ -196,6 +234,16 @@ export function WrappedStory({
     }
   }, [activeIndex, total, goToSlide]);
 
+  const handleSelectNodeId = useCallback(
+    (id: string) => {
+      const idx = TRACE_SPANS.findIndex((s) => s.id === id);
+      if (idx >= 0) {
+        goToSlide(idx);
+      }
+    },
+    [goToSlide],
+  );
+
   const handleNavigateAnchor = useCallback(
     (href: string) => {
       const idx = TRACE_SPANS.findIndex((s) => s.anchor === href);
@@ -226,8 +274,9 @@ export function WrappedStory({
     setIsPlaying(true);
   }, []);
 
+  // Countdown auto-advance (no hover-hold; runs cleanly unless paused or on final span)
   useEffect(() => {
-    if (!isPlaying || isHoverPaused || isLastSlide) {
+    if (!isPlaying || isLastSlide) {
       lastFrameRef.current = null;
       return;
     }
@@ -257,7 +306,41 @@ export function WrappedStory({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, isHoverPaused, isLastSlide, activeIndex, total]);
+  }, [isPlaying, isLastSlide, activeIndex, total]);
+
+  // Drag-resize handlers for the trace sidebar
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragStartRef.current) return;
+      const next =
+        dragStartRef.current.width + (e.clientX - dragStartRef.current.x);
+      setSidebarWidth(
+        Math.max(
+          MIN_SIDEBAR_WIDTH,
+          Math.min(MAX_SIDEBAR_WIDTH, Math.round(next)),
+        ),
+      );
+    };
+
+    const onPointerUp = () => {
+      dragStartRef.current = null;
+      setIsResizing(false);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [isResizing]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -284,33 +367,59 @@ export function WrappedStory({
         target?.tagName !== "A"
       ) {
         e.preventDefault();
-        setIsPlaying((p) => !p);
+        if (isLastSlide) {
+          handleReplay();
+        } else {
+          setIsPlaying((p) => !p);
+        }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [goNext, goPrev]);
+  }, [goNext, goPrev, handleReplay, isLastSlide]);
+
+  const remainingSeconds = Math.max(
+    1,
+    Math.ceil(((1 - progress) * SLIDE_DURATION_MS) / 1000),
+  );
+  const countdownText =
+    isPlaying && !isLastSlide ? `${remainingSeconds}s` : undefined;
 
   const statusLabel = isLastSlide
     ? "Trace complete"
     : !isPlaying
       ? "Paused"
-      : isHoverPaused
-        ? "Holding"
-        : "Running trace";
+      : `${remainingSeconds}s`;
+
+  const playbackAriaLabel = isLastSlide
+    ? "Replay trace"
+    : isPlaying
+      ? "Pause trace"
+      : "Play trace";
 
   return (
     <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 md:px-8 pt-2 pb-4">
       <div className="border border-line-structure bg-surface-bg">
         {/* Compact trace inspector chrome bar */}
-        <div className="px-3.5 py-2 border-b border-line-structure bg-surface-1/40 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg px-2 py-0.5 font-mono text-[11px] text-text-primary shrink-0">
+        <div className="px-3.5 py-2 border-b border-line-structure bg-surface-1/35 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {!sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Expand trace sidebar"
+                title="Show trace sidebar"
+                className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-line-structure bg-surface-bg text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer shrink-0"
+              >
+                <PanelLeftOpen className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg px-2 py-0.5 font-mono text-[11px] tabular-nums text-text-primary shrink-0">
               <span
                 className={cn(
                   "h-1.5 w-1.5 rounded-full",
-                  isPlaying && !isHoverPaused && !isLastSlide
+                  isPlaying && !isLastSlide
                     ? "bg-text-links animate-pulse"
                     : "bg-text-tertiary",
                 )}
@@ -329,21 +438,19 @@ export function WrappedStory({
             <button
               type="button"
               onClick={() => {
-                if (isLastSlide && !isPlaying) {
-                  handleReplay();
-                } else if (isLastSlide) {
+                if (isLastSlide) {
                   handleReplay();
                 } else {
                   setIsPlaying((p) => !p);
                 }
               }}
-              aria-label={isPlaying ? "Pause trace" : "Play trace"}
+              aria-label={playbackAriaLabel}
               className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[2px] border border-line-structure bg-surface-bg text-[11.5px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer"
             >
               {isPlaying && !isLastSlide ? (
                 <>
                   <Pause className="w-3 h-3" />
-                  <span>{isHoverPaused ? "Holding" : "Pause"}</span>
+                  <span>Pause</span>
                 </>
               ) : (
                 <>
@@ -404,14 +511,11 @@ export function WrappedStory({
           <div className="flex items-center gap-1.5 min-w-max">
             {TRACE_SPANS.map((span, idx) => {
               const isActive = idx === activeIndex;
-              const isDone = idx < activeIndex;
-              const pct = isDone
-                ? 100
-                : isActive
-                  ? isLastSlide
-                    ? 100
-                    : Math.round(progress * 1000) / 10
-                  : 0;
+              const pct = isActive
+                ? isLastSlide
+                  ? 100
+                  : Math.round(progress * 1000) / 10
+                : 0;
               return (
                 <button
                   key={span.id}
@@ -425,7 +529,7 @@ export function WrappedStory({
                       : "border-line-structure/70 bg-surface-bg/60 text-text-tertiary hover:text-text-primary",
                   )}
                 >
-                  <SpanIcon kind={span.kind} />
+                  <ObservationIcon kind={span.kind} />
                   <span>{span.shortLabel}</span>
                   {isActive && (
                     <span
@@ -439,149 +543,93 @@ export function WrappedStory({
           </div>
         </div>
 
-        {/* Split trace sidebar + live span detail pane */}
-        <div className="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)]">
-          {/* Desktop left live ObservationTree rail */}
-          <aside
-            aria-label="Wrapped 2026 trace spans"
-            className="hidden lg:flex flex-col justify-between border-r border-line-structure bg-surface-1/30 lg:h-[692px]"
-          >
-            <div className="p-2.5 flex flex-col gap-0.5 overflow-y-auto">
-              <div className="px-2 pb-1.5 mb-1 border-b border-line-structure/80 flex items-center justify-between text-[10.5px] font-mono text-text-tertiary">
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
-                  <span>Trace timeline</span>
+        {/* Split resizable + collapsible Langfuse Trace Tree + right detail pane */}
+        <div className="flex flex-col lg:flex-row">
+          {sidebarOpen && (
+            <aside
+              aria-label="Wrapped 2026 trace tree"
+              style={{ width: sidebarWidth }}
+              className="hidden lg:flex relative shrink-0 flex-col bg-surface-bg border-r border-line-structure lg:h-[692px]"
+            >
+              {/* Authentic Langfuse Trace Tree header */}
+              <div className="h-10 px-2.5 border-b border-line-structure flex items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label="Collapse trace sidebar"
+                  title="Collapse trace sidebar"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+                <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-line-structure bg-surface-bg px-2.5 py-1 text-[12px] font-medium text-text-primary select-none">
+                  <span>Tree</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-text-tertiary" />
                 </span>
-                <span className="tabular-nums">2026</span>
               </div>
 
-              {TRACE_SPANS.map((span, idx) => {
-                const isActive = idx === activeIndex;
-                const isDone = idx < activeIndex;
-                const fillPct = isDone
-                  ? 100
-                  : isActive
-                    ? isLastSlide
-                      ? 100
-                      : Math.round(progress * 1000) / 10
-                    : 0;
+              {/* Authentic ObservationTree */}
+              <div className="flex-1 overflow-y-auto pt-1">
+                <ObservationTree
+                  nodes={TRACE_TREE_NODES}
+                  activeId={activeSpan.id}
+                  activeProgress={isLastSlide ? 1 : progress}
+                  activeCountdown={countdownText}
+                  onSelectNode={handleSelectNodeId}
+                />
+              </div>
 
-                return (
-                  <div key={span.id} className="relative flex items-stretch">
-                    {/* Depth 1 tree rail */}
-                    {span.depth >= 1 && (
-                      <div
-                        className="relative shrink-0 w-4 select-none"
-                        aria-hidden
-                      >
-                        <span
-                          className={cn(
-                            "absolute left-[7px] top-0 w-px bg-line-structure",
-                            span.depth === 1
-                              ? span.hasSiblingsBelow
-                                ? "bottom-0"
-                                : "h-[18px]"
-                              : span.parentHasSiblingsBelow
-                                ? "bottom-0"
-                                : "h-0",
-                          )}
-                        />
-                        {span.depth === 1 && (
-                          <span className="absolute left-[7px] top-[18px] w-2.5 h-px bg-line-structure" />
-                        )}
-                      </div>
-                    )}
-
-                    {/* Depth 2 tree rail */}
-                    {span.depth === 2 && (
-                      <div
-                        className="relative shrink-0 w-4 select-none"
-                        aria-hidden
-                      >
-                        <span
-                          className={cn(
-                            "absolute left-[7px] top-0 w-px bg-line-structure",
-                            span.hasSiblingsBelow ? "bottom-0" : "h-[18px]",
-                          )}
-                        />
-                        <span className="absolute left-[7px] top-[18px] w-2.5 h-px bg-line-structure" />
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => goToSlide(idx)}
-                      aria-current={isActive ? "step" : undefined}
-                      className={cn(
-                        "relative flex-1 min-w-0 overflow-hidden rounded-[2px] border px-2 py-2 text-left transition-colors cursor-pointer group",
-                        isActive
-                          ? "border-line-cta bg-surface-bg text-text-primary"
-                          : "border-transparent hover:border-line-structure hover:bg-surface-bg/70 text-text-secondary",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <SpanIcon kind={span.kind} />
-                          <span
-                            className={cn(
-                              "font-mono text-[11.5px] truncate leading-tight",
-                              isActive
-                                ? "font-medium text-text-primary"
-                                : "text-text-secondary group-hover:text-text-primary",
-                            )}
-                          >
-                            {span.name}
-                          </span>
-                        </div>
-                        {isDone && (
-                          <Check className="w-3 h-3 shrink-0 text-text-tertiary" />
-                        )}
-                      </div>
-
-                      <div className="mt-1 pl-5 flex items-center justify-between gap-2 font-mono text-[10px] text-text-tertiary tabular-nums">
-                        <span className="truncate">{span.meta}</span>
-                        {isActive && !isLastSlide && (
-                          <span className="text-text-links shrink-0">
-                            {Math.round(fillPct)}%
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Live execution progress bar along active span */}
-                      {isActive && (
-                        <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-line-structure/45">
-                          <div
-                            className={cn(
-                              "h-full transition-colors",
-                              isPlaying && !isHoverPaused && !isLastSlide
-                                ? "bg-text-links"
-                                : "bg-text-primary/65",
-                            )}
-                            style={{ width: `${fillPct}%` }}
-                          />
-                        </div>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="px-3 py-2 border-t border-line-structure bg-surface-1/35 text-[10.5px] font-mono text-text-tertiary leading-snug">
-              Click any span to inspect, hover panel to hold, or use arrow keys.
-            </div>
-          </aside>
+              {/* Draggable resize handle on right border */}
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize trace sidebar"
+                aria-valuenow={sidebarWidth}
+                aria-valuemin={MIN_SIDEBAR_WIDTH}
+                aria-valuemax={MAX_SIDEBAR_WIDTH}
+                tabIndex={0}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  dragStartRef.current = {
+                    x: e.clientX,
+                    width: sidebarWidth,
+                  };
+                  setIsResizing(true);
+                }}
+                onDoubleClick={() => setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    setSidebarWidth((w) => Math.max(MIN_SIDEBAR_WIDTH, w - 16));
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    setSidebarWidth((w) => Math.min(MAX_SIDEBAR_WIDTH, w + 16));
+                  }
+                }}
+                className={cn(
+                  "absolute top-0 bottom-0 -right-[3px] w-[7px] cursor-col-resize z-10 group",
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute inset-y-0 left-[3px] w-[2px] transition-colors",
+                    isResizing
+                      ? "bg-text-links"
+                      : "bg-transparent group-hover:bg-text-links/60",
+                  )}
+                />
+              </div>
+            </aside>
+          )}
 
           {/* Right active observation detail panel */}
           <div
-            onMouseEnter={() => setIsHoverPaused(true)}
-            onMouseLeave={() => setIsHoverPaused(false)}
             onFocusCapture={(e) => {
               if ((e.target as HTMLElement)?.tagName === "INPUT") {
                 setIsPlaying(false);
               }
             }}
-            className="min-w-0 px-5 py-4 lg:px-6 lg:py-4 lg:h-[692px] lg:overflow-y-auto flex flex-col justify-center overflow-x-clip"
+            className="flex-1 min-w-0 px-5 py-4 lg:px-6 lg:py-4 lg:h-[692px] lg:overflow-y-auto flex flex-col justify-center overflow-x-clip"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -620,8 +668,15 @@ export function WrappedStory({
 
                 {activeSpan.id === "agents" && <SkillAdoption inStory />}
 
-                {activeSpan.id === "charts" && (
+                {activeSpan.id === "community" && (
                   <CommunityStatsSection
+                    inStory
+                    onNavigateSection={handleNavigateAnchor}
+                  />
+                )}
+
+                {activeSpan.id === "charts" && (
+                  <CommunityChartsSection
                     inStory
                     onSelectContributor={handleSelectContributor}
                   />

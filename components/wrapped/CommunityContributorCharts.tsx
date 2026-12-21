@@ -931,8 +931,10 @@ const STAT_TABS: StatTab[] = [
 
 export function CommunityContributorCharts({
   onSelectContributor,
+  standalone = false,
 }: {
   onSelectContributor?: (login: string) => void;
+  standalone?: boolean;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -969,13 +971,18 @@ export function CommunityContributorCharts({
     <div
       role="region"
       aria-label="Community in helpful charts"
-      className="border border-t-0 border-line-structure bg-surface-bg"
+      className={cn(
+        "border border-line-structure bg-surface-bg",
+        !standalone && "border-t-0",
+      )}
     >
       <div className="border-b border-line-structure px-4 py-2.5 lg:px-5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-[120%] mr-1">
-            Community in helpful charts
-          </h3>
+          {!standalone && (
+            <h3 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-[120%] mr-1">
+              Community in helpful charts
+            </h3>
+          )}
 
           <div
             role="tablist"
@@ -1047,7 +1054,10 @@ export function CommunityContributorCharts({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -10 }}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:h-[404px] flex flex-col overflow-hidden"
+          className={cn(
+            "flex flex-col overflow-hidden",
+            standalone ? "lg:h-[440px]" : "lg:h-[404px]",
+          )}
         >
           {activeTab.id === "regions" && <RegionsGlobePanel />}
           {activeTab.id === "months" && <ShippingMonthsPanel />}

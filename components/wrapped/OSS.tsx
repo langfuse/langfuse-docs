@@ -83,31 +83,6 @@ interface MetricCardProps {
   icon?: LucideIcon;
 }
 
-function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
-  return (
-    <div className="p-3.5 lg:p-4 flex flex-col justify-between h-full">
-      <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-medium font-analog text-[24px] sm:text-[26px] tabular-nums text-text-primary leading-none">
-            {value}
-          </div>
-          <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-primary">
-            {delta}
-          </span>
-        </div>
-        <div className="mt-1.5 flex items-center gap-2 text-[12.5px] font-normal text-text-secondary">
-          {Icon && (
-            <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
-              <Icon className="w-3 h-3 text-text-tertiary" />
-            </div>
-          )}
-          <span>{label}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function getTopContributorYoYBadge(c: TopCommunityContributor): string {
   if (c.prs2025 === 0) return "New";
   if (c.prs2026 >= c.prs2025 * 1.5) {
@@ -245,6 +220,101 @@ const ossMetrics: MetricCardProps[] = [
 ];
 
 export function CommunityStatsSection({
+  inStory = false,
+  onNavigateSection,
+}: {
+  inStory?: boolean;
+  onNavigateSection?: (href: string) => void;
+}) {
+  const inner = (
+    <>
+      <SectionHeading
+        id="community-contributions"
+        title="Community contributions"
+        subtitle="371 merged pull requests from people outside the team across 8 core repos."
+      />
+
+      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-3">
+        {ossMetrics.map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <WrappedGridItem key={metric.label}>
+              <div
+                className={cn(
+                  "flex flex-col justify-between h-full",
+                  inStory ? "p-6 lg:p-8 min-h-[210px]" : "p-4 lg:p-5",
+                )}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div
+                    className={cn(
+                      "font-medium font-analog tabular-nums text-text-primary leading-none",
+                      inStory
+                        ? "text-[44px] sm:text-[52px]"
+                        : "text-[26px] sm:text-[30px]",
+                    )}
+                  >
+                    {metric.value}
+                  </div>
+                  <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-primary">
+                    {metric.delta}
+                  </span>
+                </div>
+                <div
+                  className={cn(
+                    "flex items-center gap-2.5 text-text-secondary",
+                    inStory ? "mt-6 text-[14px]" : "mt-2 text-[13px]",
+                  )}
+                >
+                  {Icon && (
+                    <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
+                      <Icon className="w-3.5 h-3.5 text-text-tertiary" />
+                    </div>
+                  )}
+                  <span>{metric.label}</span>
+                </div>
+              </div>
+            </WrappedGridItem>
+          );
+        })}
+      </WrappedGrid>
+
+      {inStory && onNavigateSection && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            size="small"
+            onClick={() => onNavigateSection("#community-charts")}
+            wrapperClassName="w-auto"
+          >
+            Explore helpful charts
+          </Button>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={() => onNavigateSection("#community-contributors")}
+            wrapperClassName="w-auto"
+          >
+            Top contributors
+          </Button>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={() => onNavigateSection("#your-contributor-card")}
+            wrapperClassName="w-auto"
+          >
+            Your 2026 card
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  if (inStory) return <div>{inner}</div>;
+  return <WrappedSection>{inner}</WrappedSection>;
+}
+
+export function CommunityChartsSection({
   onSelectContributor,
   inStory = false,
 }: {
@@ -254,20 +324,14 @@ export function CommunityStatsSection({
   const inner = (
     <>
       <SectionHeading
-        id="community-contributions"
-        title="Community contributions"
-        subtitle="371 pull requests from people outside the team across 8 core repos."
+        id="community-charts"
+        title="Community in helpful charts"
+        subtitle="Where builders ship from, peak shipping months, shared first names, and default identicons."
       />
-
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-3">
-        {ossMetrics.map((metric) => (
-          <WrappedGridItem key={metric.label}>
-            <MetricCard {...metric} />
-          </WrappedGridItem>
-        ))}
-      </WrappedGrid>
-
-      <CommunityContributorCharts onSelectContributor={onSelectContributor} />
+      <CommunityContributorCharts
+        standalone
+        onSelectContributor={onSelectContributor}
+      />
     </>
   );
 
@@ -647,7 +711,8 @@ export function OSS() {
 
   return (
     <>
-      <CommunityStatsSection onSelectContributor={selectForCard} />
+      <CommunityStatsSection />
+      <CommunityChartsSection onSelectContributor={selectForCard} />
       <CommunityBuildersSection onSelectContributor={selectForCard} />
       <ContributorCardSection
         handleInput={handleInput}

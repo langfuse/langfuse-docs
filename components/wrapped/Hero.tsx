@@ -51,15 +51,22 @@ const wrappedObservations: ObservationNode[] = [
         href: "#community-contributions",
         children: [
           {
+            id: "helpful-charts",
+            name: "tool:helpful_charts",
+            kind: "tool",
+            meta: "4 charts",
+            href: "#community-charts",
+          },
+          {
             id: "contributors",
-            name: "contributors",
+            name: "tool:contributors",
             kind: "tool",
             meta: "Top 10 + wall",
             href: "#community-contributors",
           },
           {
             id: "your-card",
-            name: "your-2026-card",
+            name: "tool:your_2026_card",
             kind: "tool",
             meta: "trace card",
             href: "#your-contributor-card",
@@ -181,12 +188,10 @@ export function Hero({
               <Button
                 variant="secondary"
                 size="small"
-                href={
-                  onNavigateSection ? undefined : "#community-contributions"
-                }
+                href={onNavigateSection ? undefined : "#community-charts"}
                 onClick={
                   onNavigateSection
-                    ? () => onNavigateSection("#community-contributions")
+                    ? () => onNavigateSection("#community-charts")
                     : undefined
                 }
                 wrapperClassName="w-auto"
@@ -298,7 +303,7 @@ export function Hero({
               <Button
                 variant="secondary"
                 size="small"
-                onClick={() => onNavigateSection?.("#community-contributions")}
+                onClick={() => onNavigateSection?.("#community-charts")}
                 wrapperClassName="w-auto"
               >
                 Community charts

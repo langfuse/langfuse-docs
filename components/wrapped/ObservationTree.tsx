@@ -234,10 +234,18 @@ export function ObservationTree({
   nodes,
   className,
   onSelectHref,
+  activeId,
+  activeProgress,
+  activeCountdown,
+  onSelectNode,
 }: {
   nodes: ObservationNode[];
   className?: string;
   onSelectHref?: (href: string) => void;
+  activeId?: string;
+  activeProgress?: number;
+  activeCountdown?: string;
+  onSelectNode?: (id: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 
@@ -259,9 +267,15 @@ export function ObservationTree({
   return (
     <div className={cn("pb-1 text-left", className)}>
       {rows.map((row, index) => {
+        const isActive = activeId
+          ? row.node.id === activeId
+          : Boolean(row.node.selected);
+        const showProgress =
+          isActive && typeof activeProgress === "number" && activeProgress > 0;
         const hasMetaRow =
           Boolean(row.node.meta) ||
           Boolean(row.node.secondaryMeta) ||
+          Boolean(isActive && activeCountdown) ||
           Boolean(row.node.chips && row.node.chips.length > 0);
         const content = (
           <>
@@ -282,6 +296,11 @@ export function ObservationTree({
                       {row.node.secondaryMeta}
                     </span>
                   ) : null}
+                  {isActive && activeCountdown ? (
+                    <span className="font-mono text-[11px] leading-4 tabular-nums text-text-links">
+                      {activeCountdown}
+                    </span>
+                  ) : null}
                   {(row.node.chips ?? []).map((chip) => (
                     <ScoreChip key={chip.label} label={chip.label} />
                   ))}
@@ -292,7 +311,7 @@ export function ObservationTree({
         );
 
         const contentClass = cn(
-          "flex min-w-0 flex-1 items-start gap-2 pb-2 no-underline",
+          "flex min-w-0 flex-1 items-start gap-2 pb-2 no-underline text-left",
           row.hasChildren ? "pr-1" : "pr-3",
         );
 
@@ -304,13 +323,23 @@ export function ObservationTree({
         return (
           <div
             key={row.node.id}
+            aria-current={isActive ? "step" : undefined}
             className={cn(
               "relative flex items-start transition-colors hover:bg-surface-1",
-              row.node.selected && "bg-surface-1",
+              isActive && "bg-surface-1",
             )}
           >
             <TreeGuides depth={row.depth} rails={rails[index] ?? []} />
-            {row.node.href ? (
+            {onSelectNode ? (
+              <button
+                type="button"
+                onClick={() => onSelectNode(row.node.id)}
+                className={cn(contentClass, "cursor-pointer")}
+                style={contentStyle}
+              >
+                {content}
+              </button>
+            ) : row.node.href ? (
               <a
                 href={row.node.href}
                 onClick={(e) => {
@@ -347,6 +376,19 @@ export function ObservationTree({
                   <ChevronDown className="h-3.5 w-3.5" />
                 )}
               </button>
+            ) : null}
+            {showProgress ? (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-line-structure/40"
+              >
+                <span
+                  className="block h-full bg-text-links"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, activeProgress * 100))}%`,
+                  }}
+                />
+              </span>
             ) : null}
           </div>
         );
