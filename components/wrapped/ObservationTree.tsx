@@ -412,10 +412,10 @@ export function ObservationTree({
             {showProgress ? (
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-line-structure/40"
+                className="pointer-events-none absolute inset-x-2.5 bottom-1 h-[1.5px] overflow-hidden rounded-full bg-line-structure/50"
               >
                 <span
-                  className="block h-full bg-text-primary"
+                  className="block h-full bg-text-primary/70"
                   style={{
                     width: `${Math.min(100, Math.max(0, activeProgress * 100))}%`,
                   }}

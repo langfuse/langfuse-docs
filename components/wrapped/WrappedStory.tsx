@@ -587,7 +587,7 @@ export function WrappedStory() {
                 <ObservationTree
                   nodes={TRACE_TREE_NODES}
                   activeId={activeSpan.id}
-                  activeProgress={isLastSlide ? 1 : progress}
+                  activeProgress={isLastSlide ? 0 : progress}
                   onSelectNode={handleSelectNodeId}
                 />
               </div>

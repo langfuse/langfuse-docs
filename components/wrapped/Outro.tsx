@@ -11,7 +11,7 @@ import { CustomerLogosWall } from "./Customers";
 export function Outro({ inStory = false }: { inStory?: boolean }) {
   const inner = (
     <div className="flex flex-col items-start text-left">
-      <div className="grid w-full grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+      <div className="grid w-full grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         <div className="lg:col-span-6 flex flex-col items-start">
           <SectionHeading
             id="thank-you"
