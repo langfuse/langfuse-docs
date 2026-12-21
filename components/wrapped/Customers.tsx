@@ -86,8 +86,8 @@ export function CustomerLogosWall() {
               className={cn(
                 "group relative flex items-center justify-center h-[84px] px-4 border-b border-line-structure lg:border-r lg:[&:nth-child(7n)]:border-r-0 transition-colors no-underline",
                 isActive
-                  ? "bg-surface-1"
-                  : "bg-surface-bg hover:bg-surface-1/60",
+                  ? "bg-surface-1 corner-box-corners-flush"
+                  : "bg-surface-bg hover:bg-surface-1/60 corner-box-corners--hover",
               )}
             >
               {isHuggingFace ? (
@@ -97,7 +97,7 @@ export function CustomerLogosWall() {
                   width={112}
                   height={24}
                   className={cn(
-                    "h-5 w-auto max-w-[112px] object-contain grayscale brightness-[0.38] contrast-150 transition-opacity dark:invert dark:brightness-125",
+                    "h-5 w-auto max-w-[112px] object-contain grayscale brightness-[0.38] contrast-150 transition-opacity dark:brightness-125 dark:contrast-100",
                     isActive
                       ? "opacity-95"
                       : "opacity-80 group-hover:opacity-95",

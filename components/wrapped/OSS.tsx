@@ -207,7 +207,7 @@ export function CommunityStatsSection({
       <SectionHeading
         id="community-contributions"
         title="Community contributions"
-        subtitle="371 merged pull requests from people outside the team across 8 core repos."
+        subtitle="371 merged pull requests from Langfuse OSS contributors across 8 core repos."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
@@ -649,7 +649,7 @@ export function ContributorCardSection({
             <div className="border border-line-structure bg-surface-1 p-6 text-[13px] text-text-secondary">
               No 2026 PR, issue, or discussion found for{" "}
               <span className="font-mono text-text-primary">
-                @{normalizedQuery || "..."}
+                @{normalizedQuery || "…"}
               </span>{" "}
               so far. Try one of the handles on the left, or open a PR before
               Dec 31 to make the final cut.

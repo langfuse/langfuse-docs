@@ -541,7 +541,7 @@ async function downloadContributorCard(
       ctx.stroke();
     }
     ctx.fillStyle = textPrimary;
-    ctx.font = `500 40px ${analogFont}`;
+    ctx.font = `600 40px ${sansFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillText(cell.value, cx + 20, stripY + 58);
@@ -901,7 +901,7 @@ export function ContributorTraceCard({
             >
               {stats.map((cell) => (
                 <div key={cell.label} className="px-2.5 py-3 sm:px-4 sm:py-3.5">
-                  <div className="font-analog text-[22px] sm:text-[28px] font-medium leading-none tabular-nums text-text-primary">
+                  <div className="font-sans text-[22px] sm:text-[28px] font-semibold leading-none tracking-tight tabular-nums text-text-primary">
                     {cell.value}
                   </div>
                   <div className="mt-1.5 text-[11px] sm:text-[12px] leading-tight text-text-tertiary">
@@ -950,7 +950,7 @@ export function ContributorTraceCard({
             disabled={downloading}
             icon={<Download className="w-3 h-3" />}
           >
-            {downloading ? "Exporting..." : "Download PNG"}
+            {downloading ? "Exporting…" : "Download PNG"}
           </Button>
           <Button
             variant="secondary"

@@ -254,7 +254,6 @@ export function ObservationTree({
   onSelectHref,
   activeId,
   activeProgress,
-  activeCountdown,
   onSelectNode,
 }: {
   nodes: ObservationNode[];
@@ -262,7 +261,6 @@ export function ObservationTree({
   onSelectHref?: (href: string) => void;
   activeId?: string;
   activeProgress?: number;
-  activeCountdown?: string;
   onSelectNode?: (id: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -307,7 +305,6 @@ export function ObservationTree({
         const hasMetaRow =
           Boolean(row.node.meta) ||
           Boolean(row.node.secondaryMeta) ||
-          Boolean(isActive && activeCountdown) ||
           Boolean(row.node.chips && row.node.chips.length > 0);
         const content = (
           <>
@@ -317,20 +314,15 @@ export function ObservationTree({
                 {row.node.name}
               </span>
               {hasMetaRow ? (
-                <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="mt-1 flex flex-nowrap items-center gap-x-2 overflow-hidden">
                   {row.node.meta ? (
-                    <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
+                    <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary truncate">
                       {row.node.meta}
                     </span>
                   ) : null}
                   {row.node.secondaryMeta ? (
-                    <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary">
+                    <span className="font-mono text-[12px] leading-4 tabular-nums text-text-tertiary shrink-0 whitespace-nowrap">
                       {row.node.secondaryMeta}
-                    </span>
-                  ) : null}
-                  {isActive && activeCountdown ? (
-                    <span className="font-mono text-[11px] leading-4 tabular-nums text-text-links">
-                      {activeCountdown}
                     </span>
                   ) : null}
                   {(row.node.chips ?? []).map((chip) => (
@@ -357,8 +349,10 @@ export function ObservationTree({
             key={row.node.id}
             aria-current={isActive ? "step" : undefined}
             className={cn(
-              "relative mx-1.5 flex items-start overflow-hidden rounded-[4px] transition-colors hover:bg-surface-1",
-              isActive && "bg-surface-1 ring-1 ring-inset ring-line-structure",
+              "relative mx-1.5 flex items-start rounded-[2px] transition-colors",
+              isActive
+                ? "bg-surface-1 corner-box-corners-flush"
+                : "hover:bg-surface-1/60 corner-box-corners--hover",
             )}
           >
             <TreeGuides depth={row.depth} rails={rails[index] ?? []} />
@@ -421,7 +415,7 @@ export function ObservationTree({
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-line-structure/40"
               >
                 <span
-                  className="block h-full bg-text-links"
+                  className="block h-full bg-text-primary"
                   style={{
                     width: `${Math.min(100, Math.max(0, activeProgress * 100))}%`,
                   }}

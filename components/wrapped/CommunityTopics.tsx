@@ -1,18 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import topicsData from "./data/community-topics-2026.json";
 import { cn } from "@/lib/utils";
-
-interface TopicExample {
-  title: string;
-  url: string;
-  kind: "issue" | "discussion";
-  repo: string;
-  number: number;
-}
 
 interface TopicCategory {
   id: string;
@@ -22,7 +12,6 @@ interface TopicCategory {
   issues: number;
   discussions: number;
   sharePct: number;
-  examples: TopicExample[];
 }
 
 interface CommunityTopicsData {
@@ -158,10 +147,10 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 pt-3.5 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 pt-4 items-center">
         {/* Interactive donut pie chart */}
-        <div className="lg:col-span-3 flex items-center justify-center min-w-0">
-          <div className="relative w-full max-w-[196px] aspect-square">
+        <div className="lg:col-span-5 flex items-center justify-center min-w-0">
+          <div className="relative w-full max-w-[216px] aspect-square">
             <svg
               viewBox="0 0 220 220"
               className="w-full h-full overflow-visible"
@@ -202,10 +191,10 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
 
             {activeCategory && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                <span className="font-analog font-medium text-[19px] xl:text-[24px] leading-none tabular-nums text-text-primary">
+                <span className="font-sans font-semibold text-[22px] xl:text-[26px] leading-none tracking-tight tabular-nums text-text-primary">
                   {activeCategory.sharePct.toFixed(1)}%
                 </span>
-                <span className="mt-1 font-mono text-[9.5px] xl:text-[10.5px] tabular-nums text-text-tertiary">
+                <span className="mt-1 font-mono text-[10px] xl:text-[11px] tabular-nums text-text-tertiary">
                   {activeCategory.total} threads
                 </span>
               </div>
@@ -213,10 +202,10 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
           </div>
         </div>
 
-        {/* Interactive legend / category tablist */}
+        {/* Interactive legend / category list */}
         <div
-          className="lg:col-span-4 flex flex-col divide-y divide-line-structure/60"
-          role="tablist"
+          className="lg:col-span-7 flex flex-col divide-y divide-line-structure/60"
+          role="listbox"
           aria-orientation="vertical"
           aria-label="Community issue and discussion categories"
         >
@@ -230,19 +219,19 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
                   tabRefs.current[index] = el;
                 }}
                 type="button"
-                role="tab"
-                id={`community-topic-tab-${cat.id}`}
+                role="option"
                 aria-selected={isSelected}
-                aria-controls={`community-topic-panel-${cat.id}`}
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setSelectedId(cat.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={cn(
-                  "group w-full text-left py-1.5 px-2 -mx-2 rounded-[2px] transition-colors cursor-pointer flex items-center justify-between gap-2.5",
-                  isSelected ? "bg-surface-1/85" : "hover:bg-surface-1/45",
+                  "group relative w-full text-left py-2 px-2.5 rounded-[2px] transition-colors cursor-pointer flex items-center justify-between gap-2.5",
+                  isSelected
+                    ? "bg-surface-1/85 corner-box-corners-flush"
+                    : "hover:bg-surface-1/45 corner-box-corners--hover",
                 )}
               >
-                <span className="flex items-center gap-2 min-w-0">
+                <span className="flex items-center gap-2.5 min-w-0">
                   <span
                     className="h-2.5 w-2.5 rounded-[2px] shrink-0"
                     style={{
@@ -253,7 +242,7 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
                   />
                   <span
                     className={cn(
-                      "text-[12.5px] truncate transition-colors",
+                      "text-[13px] truncate transition-colors",
                       isSelected
                         ? "font-medium text-text-primary"
                         : "text-text-secondary group-hover:text-text-primary",
@@ -263,7 +252,7 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
                   </span>
                 </span>
 
-                <span className="flex items-baseline gap-2 font-mono text-[11px] tabular-nums shrink-0">
+                <span className="flex items-baseline gap-2.5 font-mono text-[11.5px] tabular-nums shrink-0">
                   <span
                     className={cn(
                       isSelected
@@ -273,7 +262,7 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
                   >
                     {cat.total}
                   </span>
-                  <span className="text-text-tertiary w-[40px] text-right">
+                  <span className="text-text-tertiary w-[44px] text-right">
                     {cat.sharePct.toFixed(1)}%
                   </span>
                 </span>
@@ -281,57 +270,6 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
             );
           })}
         </div>
-
-        {/* Selected category detail panel */}
-        {activeCategory && (
-          <div
-            id={`community-topic-panel-${activeCategory.id}`}
-            className="lg:col-span-5 lg:border-l lg:border-line-structure lg:pl-5 flex flex-col justify-start self-stretch"
-            role="tabpanel"
-            aria-labelledby={`community-topic-tab-${activeCategory.id}`}
-          >
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-[14px] font-medium text-text-primary">
-                  {activeCategory.label}
-                </h4>
-                <span className="font-mono text-[11px] tabular-nums text-text-tertiary">
-                  {activeCategory.issues} issues, {activeCategory.discussions}{" "}
-                  disc.
-                </span>
-              </div>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-text-secondary">
-                {activeCategory.summary}
-              </p>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-line-structure">
-              <div className="text-[11px] font-medium text-text-tertiary mb-1.5">
-                Example 2026 threads
-              </div>
-              <ul className="flex flex-col gap-1.5">
-                {activeCategory.examples.map((ex) => (
-                  <li key={ex.url}>
-                    <Link
-                      href={ex.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-start justify-between gap-2 text-[12px] leading-snug text-text-secondary hover:text-text-primary transition-colors no-underline"
-                    >
-                      <span className="line-clamp-1 group-hover:underline underline-offset-2">
-                        <span className="font-mono text-[10.5px] text-text-tertiary mr-1.5">
-                          #{ex.number}
-                        </span>
-                        {ex.title}
-                      </span>
-                      <ExternalLink className="w-3 h-3 shrink-0 mt-0.5 text-text-tertiary group-hover:text-text-primary" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

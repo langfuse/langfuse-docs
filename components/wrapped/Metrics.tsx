@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useInView, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Download, Star, type LucideIcon } from "lucide-react";
-import { BarChart, Bar, XAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import {
+  BarChart,
+  Bar,
+  Cell,
+  XAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { WrappedStatTile } from "./components/WrappedStatTile";
 import { cn } from "@/lib/utils";
@@ -109,29 +117,22 @@ function SizedChart({
 }
 
 export function Metrics() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: true, margin: "-80px" });
   const [sdkView, setSdkView] = useState<"yoy" | "language">("yoy");
 
   return (
-    <div ref={containerRef} className="flex flex-col">
-      <div className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
-        {adoptionMetrics.map((metric, index) => (
-          <motion.div
-            key={metric.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-            transition={{
-              duration: 0.35,
-              delay: index * 0.06,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="sm:first:pr-6 sm:last:pl-6 h-full"
-          >
+    <div className="flex flex-col">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure"
+      >
+        {adoptionMetrics.map((metric) => (
+          <div key={metric.label} className="sm:first:pr-6 sm:last:pl-6 h-full">
             <WrappedStatTile {...metric} />
-          </motion.div>
+          </div>
         ))}
-      </div>
+      </motion.div>
 
       <div className="pt-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
@@ -171,6 +172,44 @@ export function Metrics() {
               data={sdkMonthlyData}
               margin={{ top: 12, right: 12, left: 0, bottom: 8 }}
             >
+              <defs>
+                <pattern
+                  id="sdk-dec-partial-hatch"
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <rect width="6" height="6" fill="var(--surface-bg)" />
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="6"
+                    stroke="var(--text-primary)"
+                    strokeWidth="2"
+                    strokeOpacity="0.45"
+                  />
+                </pattern>
+                <pattern
+                  id="sdk-dec-partial-hatch-secondary"
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <rect width="6" height="6" fill="var(--surface-bg)" />
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="6"
+                    stroke="var(--text-secondary)"
+                    strokeWidth="2"
+                    strokeOpacity="0.45"
+                  />
+                </pattern>
+              </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
                 className="stroke-line-structure"
@@ -200,8 +239,8 @@ export function Metrics() {
                   <Bar
                     dataKey="y2025"
                     name="2025 total (M)"
-                    fill="var(--text-tertiary)"
-                    fillOpacity={0.45}
+                    fill="var(--text-secondary)"
+                    fillOpacity={0.78}
                     radius={[2, 2, 0, 0]}
                     isAnimationActive={false}
                   />
@@ -211,7 +250,24 @@ export function Metrics() {
                     fill="var(--text-primary)"
                     radius={[2, 2, 0, 0]}
                     isAnimationActive={false}
-                  />
+                  >
+                    {sdkMonthlyData.map((entry) => {
+                      const isPartial = entry.month.endsWith("*");
+                      return (
+                        <Cell
+                          key={entry.month}
+                          fill={
+                            isPartial
+                              ? "url(#sdk-dec-partial-hatch)"
+                              : "var(--text-primary)"
+                          }
+                          stroke={isPartial ? "var(--text-primary)" : undefined}
+                          strokeWidth={isPartial ? 1.5 : 0}
+                          strokeDasharray={isPartial ? "3 2" : undefined}
+                        />
+                      );
+                    })}
+                  </Bar>
                 </>
               ) : (
                 <>
@@ -221,16 +277,53 @@ export function Metrics() {
                     stackId="sdk"
                     fill="var(--text-primary)"
                     isAnimationActive={false}
-                  />
+                  >
+                    {sdkMonthlyData.map((entry) => {
+                      const isPartial = entry.month.endsWith("*");
+                      return (
+                        <Cell
+                          key={entry.month}
+                          fill={
+                            isPartial
+                              ? "url(#sdk-dec-partial-hatch)"
+                              : "var(--text-primary)"
+                          }
+                          stroke={isPartial ? "var(--text-primary)" : undefined}
+                          strokeWidth={isPartial ? 1.5 : 0}
+                          strokeDasharray={isPartial ? "3 2" : undefined}
+                        />
+                      );
+                    })}
+                  </Bar>
                   <Bar
                     dataKey="js2026"
                     name="2026 JS/TS (M)"
                     stackId="sdk"
                     fill="var(--text-secondary)"
-                    fillOpacity={0.55}
+                    fillOpacity={0.65}
                     radius={[2, 2, 0, 0]}
                     isAnimationActive={false}
-                  />
+                  >
+                    {sdkMonthlyData.map((entry) => {
+                      const isPartial = entry.month.endsWith("*");
+                      return (
+                        <Cell
+                          key={entry.month}
+                          fill={
+                            isPartial
+                              ? "url(#sdk-dec-partial-hatch-secondary)"
+                              : "var(--text-secondary)"
+                          }
+                          fillOpacity={isPartial ? 1 : 0.65}
+                          stroke={
+                            isPartial ? "var(--text-secondary)" : undefined
+                          }
+                          strokeWidth={isPartial ? 1.5 : 0}
+                          strokeDasharray={isPartial ? "3 2" : undefined}
+                        />
+                      );
+                    })}
+                  </Bar>
                 </>
               )}
             </BarChart>

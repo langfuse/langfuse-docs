@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, Terminal, type LucideIcon } from "lucide-react";
-import { BarChart, Bar, XAxis, CartesianGrid, Tooltip } from "recharts";
+import { BarChart, Bar, Cell, XAxis, CartesianGrid, Tooltip } from "recharts";
 import { Button } from "@/components/ui/button";
 import { WrappedStatTile } from "./components/WrappedStatTile";
 import { cn } from "@/lib/utils";
@@ -16,16 +16,16 @@ interface SkillMetric {
 
 const skillMetrics: SkillMetric[] = [
   {
-    value: "24.7K",
-    label: "Official langfuse/skills installs via skills.sh",
+    value: "2.14M",
+    label: "Langfuse CLI downloads on npm (langfuse-cli + @langfuse/cli)",
     delta: "New in 2026",
-    icon: Sparkles,
+    icon: Terminal,
   },
   {
     value: "2,360",
     label: "Langfuse Docs MCP calls on our peak day (Oct 22)",
     delta: "New in 2026",
-    icon: Terminal,
+    icon: Sparkles,
   },
 ];
 
@@ -126,6 +126,26 @@ export function SkillAdoption() {
                 data={agentFetchMonthly}
                 margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
               >
+                <defs>
+                  <pattern
+                    id="agent-dec-partial-hatch"
+                    width="6"
+                    height="6"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <rect width="6" height="6" fill="var(--surface-bg)" />
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="6"
+                      stroke="var(--text-primary)"
+                      strokeWidth="2"
+                      strokeOpacity="0.45"
+                    />
+                  </pattern>
+                </defs>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   className="stroke-line-structure"
@@ -154,7 +174,24 @@ export function SkillAdoption() {
                   fill="var(--text-primary)"
                   radius={[2, 2, 0, 0]}
                   isAnimationActive={false}
-                />
+                >
+                  {agentFetchMonthly.map((entry) => {
+                    const isPartial = entry.month.endsWith("*");
+                    return (
+                      <Cell
+                        key={entry.month}
+                        fill={
+                          isPartial
+                            ? "url(#agent-dec-partial-hatch)"
+                            : "var(--text-primary)"
+                        }
+                        stroke={isPartial ? "var(--text-primary)" : undefined}
+                        strokeWidth={isPartial ? 1.5 : 0}
+                        strokeDasharray={isPartial ? "3 2" : undefined}
+                      />
+                    );
+                  })}
+                </Bar>
               </BarChart>
             )}
           </SizedChart>
@@ -166,7 +203,7 @@ export function SkillAdoption() {
               Top official skills
             </h3>
             <p className="mt-1 text-[12.5px] text-text-tertiary">
-              Downloads from langfuse/skills.
+              24.7K installs from langfuse/skills on skills.sh.
             </p>
           </div>
           <div className="flex flex-col divide-y divide-line-structure border-y border-line-structure">

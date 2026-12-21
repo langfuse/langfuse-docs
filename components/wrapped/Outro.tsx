@@ -1,18 +1,11 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WrappedSection } from "./components/WrappedSection";
 import { SectionHeading } from "./components/SectionHeading";
 import { CustomerLogosWall } from "./Customers";
 
-export function Outro({
-  inStory = false,
-  onReplay,
-}: {
-  inStory?: boolean;
-  onReplay?: () => void;
-}) {
+export function Outro({ inStory = false }: { inStory?: boolean }) {
   const inner = (
     <div className="flex flex-col items-start text-left">
       <SectionHeading
@@ -30,27 +23,16 @@ export function Outro({
           rel="noopener noreferrer"
           wrapperClassName="w-auto"
         >
-          Star Langfuse on GitHub
+          Star on GitHub
         </Button>
         <Button
           variant="secondary"
           size="small"
-          href="/docs/api-and-data-platform/features/agent-skill"
+          href="/cloud"
           wrapperClassName="w-auto"
         >
-          Install the Langfuse skill
+          Start free
         </Button>
-        {onReplay && (
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={onReplay}
-            wrapperClassName="w-auto"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Replay trace
-          </Button>
-        )}
       </div>
 
       <div className="mt-8 w-full">

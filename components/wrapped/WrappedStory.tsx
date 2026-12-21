@@ -5,12 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
-  GalleryHorizontalEnd,
   PanelLeftClose,
   PanelLeftOpen,
   Pause,
   Play,
-  Rows3,
 } from "lucide-react";
 import { Hero } from "./Hero";
 import { Metrics } from "./MetricsLazy";
@@ -76,7 +74,7 @@ const TRACE_SPANS: StorySpan[] = [
     anchor: "#agents-and-humans",
     name: "agents and their humans",
     shortLabel: "Agents",
-    meta: "24.7K skills",
+    meta: "2.14M CLI",
     kind: "agent",
   },
   {
@@ -146,7 +144,7 @@ const TRACE_TREE_NODES: ObservationNode[] = [
         id: "agents",
         name: "agents and their humans",
         kind: "agent",
-        meta: "24.7K skills",
+        meta: "2.14M CLI",
       },
       {
         id: "community",
@@ -185,14 +183,11 @@ const TRACE_TREE_NODES: ObservationNode[] = [
   },
 ];
 
-export function WrappedStory({
-  onSwitchToScroll,
-}: {
-  onSwitchToScroll: () => void;
-}) {
+export function WrappedStory() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [handleInput, setHandleInput] = useState("DavidTraina");
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -273,9 +268,9 @@ export function WrappedStory({
     setIsPlaying(true);
   }, []);
 
-  // Countdown auto-advance (no hover-hold; runs cleanly unless paused or on final span)
+  // Countdown auto-advance (pauses while hovering the main detail pane or manually paused)
   useEffect(() => {
-    if (!isPlaying || isLastSlide) {
+    if (!isPlaying || isHoverPaused || isLastSlide) {
       lastFrameRef.current = null;
       return;
     }
@@ -305,7 +300,7 @@ export function WrappedStory({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, isLastSlide, activeIndex, total]);
+  }, [isPlaying, isHoverPaused, isLastSlide, activeIndex, total]);
 
   // Drag-resize handlers for the trace sidebar
   useEffect(() => {
@@ -383,12 +378,9 @@ export function WrappedStory({
     1,
     Math.ceil(((1 - progress) * SLIDE_DURATION_MS) / 1000),
   );
-  const countdownText =
-    isPlaying && !isLastSlide ? `${remainingSeconds}s` : undefined;
-
   const statusLabel = isLastSlide
     ? "Trace complete"
-    : !isPlaying
+    : !isPlaying || isHoverPaused
       ? "Paused"
       : `${remainingSeconds}s`;
 
@@ -410,7 +402,9 @@ export function WrappedStory({
     ? "Replay"
     : !isPlaying
       ? "Play"
-      : `${remainingSeconds}s`;
+      : isHoverPaused
+        ? "Paused"
+        : `${remainingSeconds}s`;
 
   const showSidebarPlayLabel = sidebarWidth >= 232;
 
@@ -475,25 +469,6 @@ export function WrappedStory({
             >
               <ChevronRight className="w-4 h-4" />
             </button>
-
-            <div className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 p-0.5 ml-1">
-              <button
-                type="button"
-                onClick={onSwitchToScroll}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11.5px] font-medium text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-              >
-                <Rows3 className="w-3 h-3" />
-                <span className="hidden sm:inline">Scroll</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed="true"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-surface-bg border border-line-structure text-[11.5px] font-medium text-text-primary"
-              >
-                <GalleryHorizontalEnd className="w-3 h-3" />
-                <span className="hidden sm:inline">Trace</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -514,17 +489,17 @@ export function WrappedStory({
                   onClick={() => goToSlide(idx)}
                   aria-current={isActive ? "step" : undefined}
                   className={cn(
-                    "relative overflow-hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border text-[11.5px] font-mono transition-colors cursor-pointer",
+                    "relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border text-[11.5px] font-mono transition-colors cursor-pointer",
                     isActive
-                      ? "border-line-cta bg-surface-bg text-text-primary"
-                      : "border-line-structure/70 bg-surface-bg/60 text-text-tertiary hover:text-text-primary",
+                      ? "border-line-structure bg-surface-bg text-text-primary corner-box-corners"
+                      : "border-line-structure/70 bg-surface-bg/60 text-text-tertiary hover:text-text-primary corner-box-corners--hover",
                   )}
                 >
                   <ObservationIcon kind={span.kind} />
                   <span>{span.shortLabel}</span>
                   {isActive && (
                     <span
-                      className="absolute left-0 bottom-0 h-[2px] bg-text-links"
+                      className="absolute left-0 bottom-0 h-[2px] bg-text-primary"
                       style={{ width: `${pct}%` }}
                     />
                   )}
@@ -605,40 +580,13 @@ export function WrappedStory({
               </div>
 
               {/* Authentic ObservationTree */}
-              <div className="flex-1 overflow-y-auto pt-1">
+              <div className="flex-1 overflow-y-auto pt-1 pb-2">
                 <ObservationTree
                   nodes={TRACE_TREE_NODES}
                   activeId={activeSpan.id}
                   activeProgress={isLastSlide ? 1 : progress}
-                  activeCountdown={countdownText}
                   onSelectNode={handleSelectNodeId}
                 />
-              </div>
-
-              {/* View mode switch tucked cleanly at bottom of sidebar */}
-              <div className="p-2 border-t border-line-structure shrink-0">
-                <div
-                  role="group"
-                  aria-label="Wrapped layout mode"
-                  className="grid grid-cols-2 rounded-[2px] border border-line-structure bg-surface-1 p-0.5"
-                >
-                  <button
-                    type="button"
-                    onClick={onSwitchToScroll}
-                    className="inline-flex items-center justify-center gap-1.5 py-1 rounded-[2px] text-[11.5px] font-medium text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-                  >
-                    <Rows3 className="w-3 h-3 shrink-0" />
-                    <span>Scroll</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed="true"
-                    className="inline-flex items-center justify-center gap-1.5 py-1 rounded-[2px] bg-surface-bg border border-line-structure text-[11.5px] font-medium text-text-primary"
-                  >
-                    <GalleryHorizontalEnd className="w-3 h-3 shrink-0" />
-                    <span>Trace</span>
-                  </button>
-                </div>
               </div>
 
               {/* Draggable resize handle on right border */}
@@ -678,8 +626,8 @@ export function WrappedStory({
                   className={cn(
                     "absolute inset-y-0 left-[3px] w-[2px] transition-colors",
                     isResizing
-                      ? "bg-text-links"
-                      : "bg-transparent group-hover:bg-text-links/60",
+                      ? "bg-line-cta"
+                      : "bg-transparent group-hover:bg-line-cta/60",
                   )}
                 />
               </div>
@@ -688,6 +636,8 @@ export function WrappedStory({
 
           {/* Right active observation detail panel */}
           <div
+            onMouseEnter={() => setIsHoverPaused(true)}
+            onMouseLeave={() => setIsHoverPaused(false)}
             onFocusCapture={(e) => {
               if ((e.target as HTMLElement)?.tagName === "INPUT") {
                 setIsPlaying(false);
@@ -708,14 +658,14 @@ export function WrappedStory({
                 className="w-full pb-2"
               >
                 {activeSpan.id === "intro" && (
-                  <Hero inStory onNavigateSection={handleNavigateAnchor} />
+                  <Hero onNavigateSection={handleNavigateAnchor} />
                 )}
 
                 {activeSpan.id === "adoption" && (
                   <div>
                     <SectionHeading
                       id="adoption"
-                      title="You've been busy..."
+                      title="You've been busy…"
                       subtitle="SDK downloads climbed 6x year over year to 13.9 every second all year, peaking at 23.3 per second in November. GitHub stars nearly doubled."
                     />
                     <Metrics />
@@ -764,9 +714,7 @@ export function WrappedStory({
                   />
                 )}
 
-                {activeSpan.id === "outro" && (
-                  <Outro inStory onReplay={handleReplay} />
-                )}
+                {activeSpan.id === "outro" && <Outro inStory />}
               </motion.div>
             </AnimatePresence>
           </div>

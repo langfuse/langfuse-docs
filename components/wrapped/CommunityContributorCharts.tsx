@@ -379,8 +379,8 @@ function RegionsGlobePanel() {
                           cx={hub.sx.toFixed(1)}
                           cy={hub.sy.toFixed(1)}
                           r={(r + 3.2).toFixed(1)}
-                          fill="var(--text-links)"
-                          opacity={0.18}
+                          fill="var(--text-primary)"
+                          opacity={0.16}
                         />
                       )}
                       <circle
@@ -388,9 +388,9 @@ function RegionsGlobePanel() {
                         cy={hub.sy.toFixed(1)}
                         r={r.toFixed(1)}
                         fill={
-                          inActive ? "var(--text-links)" : "var(--line-cta)"
+                          inActive ? "var(--text-primary)" : "var(--line-cta)"
                         }
-                        fillOpacity={inActive ? 0.92 : 0.4}
+                        fillOpacity={inActive ? 0.92 : 0.35}
                         stroke="var(--surface-bg)"
                         strokeWidth={0.9}
                       />
@@ -425,10 +425,10 @@ function RegionsGlobePanel() {
                 onFocus={() => setSelectedRegion(reg.region)}
                 onClick={() => setSelectedRegion(reg.region)}
                 className={cn(
-                  "text-left rounded-[2px] border px-3 py-1.5 transition-colors cursor-pointer",
+                  "relative text-left rounded-[2px] border px-3 py-1.5 transition-colors cursor-pointer",
                   isActive
-                    ? "border-line-cta bg-surface-1"
-                    : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
+                    ? "border-line-structure bg-surface-1 corner-box-corners"
+                    : "border-transparent hover:border-line-structure hover:bg-surface-1/50 corner-box-corners--hover",
                 )}
               >
                 <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
@@ -458,7 +458,7 @@ function RegionsGlobePanel() {
                   <div
                     className={cn(
                       "h-full rounded-[1px] transition-all duration-300",
-                      isActive ? "bg-text-links" : "bg-line-cta/50",
+                      isActive ? "bg-text-primary" : "bg-line-cta/45",
                     )}
                     style={{ width: `${Math.max(barPct, 4)}%` }}
                   />
@@ -550,11 +550,9 @@ function ShippingMonthsPanel() {
                   <div
                     className={cn(
                       "relative w-full max-w-[44px] rounded-t-[2px] transition-all duration-200",
-                      isPeak
-                        ? "bg-text-links"
-                        : isActive
-                          ? "bg-text-primary"
-                          : "bg-line-cta/55 group-hover:bg-line-cta",
+                      isActive || isPeak
+                        ? "bg-text-primary"
+                        : "bg-line-cta/45 group-hover:bg-text-secondary",
                     )}
                     style={{ height: `${Math.max(heightPct, 3)}%` }}
                   >
@@ -654,10 +652,10 @@ function SharedFirstNamesPanel({
                 onFocus={() => setSelectedName(entry.firstName)}
                 onClick={() => setSelectedName(entry.firstName)}
                 className={cn(
-                  "grid grid-cols-12 items-center gap-2 rounded-[2px] border px-2.5 py-1 text-left transition-colors cursor-pointer",
+                  "relative grid grid-cols-12 items-center gap-2 rounded-[2px] border px-2.5 py-1 text-left transition-colors cursor-pointer",
                   isActive
-                    ? "border-line-cta bg-surface-1"
-                    : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
+                    ? "border-line-structure bg-surface-1 corner-box-corners"
+                    : "border-transparent hover:border-line-structure hover:bg-surface-1/50 corner-box-corners--hover",
                 )}
               >
                 <span
@@ -672,7 +670,7 @@ function SharedFirstNamesPanel({
                   <div
                     className={cn(
                       "h-full rounded-[1px] transition-all duration-200",
-                      isActive ? "bg-text-links" : "bg-line-cta/55",
+                      isActive ? "bg-text-primary" : "bg-line-cta/45",
                     )}
                     style={{ width: `${widthPct}%` }}
                   />
@@ -802,7 +800,7 @@ function ProfilePicPanel({
               style={{ width: `${photoPct}%` }}
             />
             <div
-              className="h-full bg-text-links transition-all"
+              className="h-full bg-text-secondary/50 transition-all"
               style={{ width: `${identiconPct}%` }}
             />
           </div>
@@ -816,7 +814,7 @@ function ProfilePicPanel({
                 Has profile pic
               </div>
               <div className="mt-2 flex items-baseline gap-2.5">
-                <span className="font-analog font-medium text-[30px] leading-none tabular-nums text-text-primary">
+                <span className="font-sans font-semibold text-[30px] leading-none tracking-tight tabular-nums text-text-primary">
                   {withPhoto.count}
                 </span>
                 <span className="font-mono text-[11.5px] tabular-nums text-text-tertiary">
@@ -859,11 +857,11 @@ function ProfilePicPanel({
           <div className="rounded-[2px] bg-surface-1/60 p-3.5 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-text-secondary">
-                <span className="h-2.5 w-2.5 rounded-[1px] bg-text-links shrink-0" />
+                <span className="h-2.5 w-2.5 rounded-[1px] bg-text-secondary/50 shrink-0" />
                 Default identicon
               </div>
               <div className="mt-2 flex items-baseline gap-2.5">
-                <span className="font-analog font-medium text-[30px] leading-none tabular-nums text-text-primary">
+                <span className="font-sans font-semibold text-[30px] leading-none tracking-tight tabular-nums text-text-primary">
                   {defaultIdenticon.count}
                 </span>
                 <span className="font-mono text-[11.5px] tabular-nums text-text-tertiary">
@@ -1004,10 +1002,10 @@ export function CommunityContributorCharts({
                   id={`community-stat-tab-${tab.id}`}
                   onClick={() => selectTab(idx)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] border text-[11.5px] font-medium transition-colors cursor-pointer",
+                    "relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border text-[11.5px] font-medium transition-colors cursor-pointer",
                     isActive
-                      ? "border-line-cta bg-surface-1 text-text-primary"
-                      : "border-line-structure bg-surface-bg text-text-tertiary hover:text-text-primary hover:bg-surface-1",
+                      ? "border-line-structure bg-surface-1 text-text-primary corner-box-corners"
+                      : "border-line-structure bg-surface-bg text-text-tertiary hover:text-text-primary hover:bg-surface-1 corner-box-corners--hover",
                   )}
                 >
                   <Icon className="w-3 h-3 shrink-0" />

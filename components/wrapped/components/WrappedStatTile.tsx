@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, type LucideIcon } from "lucide-react";
+import { type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface WrappedStatTileProps {
@@ -23,16 +23,13 @@ export function WrappedStatTile({
 }: WrappedStatTileProps) {
   const inner = (
     <div className="flex flex-col justify-between gap-2.5 h-full">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-analog font-medium text-[28px] sm:text-[32px] leading-none tabular-nums text-text-primary">
+      <div className="flex flex-col gap-1.5">
+        <span className="font-sans font-semibold text-[28px] sm:text-[32px] leading-none tracking-tight tabular-nums text-text-primary">
           {value}
         </span>
-        {(delta || href) && (
-          <span className="inline-flex items-center gap-1 font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary shrink-0">
-            {delta && <span>{delta}</span>}
-            {href && (
-              <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
-            )}
+        {delta && (
+          <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
+            {delta}
           </span>
         )}
       </div>
@@ -52,7 +49,7 @@ export function WrappedStatTile({
           href={href}
           onClick={onClick}
           className={cn(
-            "group block py-4 sm:py-5 hover:bg-surface-1/50 transition-colors no-underline h-full",
+            "group relative block py-4 sm:py-5 hover:bg-surface-1/50 corner-box-corners--hover transition-colors no-underline h-full",
             className,
           )}
         >
@@ -64,7 +61,7 @@ export function WrappedStatTile({
       <Link
         href={href}
         className={cn(
-          "group block py-4 sm:py-5 hover:bg-surface-1/50 transition-colors no-underline h-full",
+          "group relative block py-4 sm:py-5 hover:bg-surface-1/50 corner-box-corners--hover transition-colors no-underline h-full",
           className,
         )}
       >

@@ -562,7 +562,7 @@ export function ShippingVelocity() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Plug className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
-            <span className="font-medium font-analog text-[18px] sm:text-[20px] leading-none tabular-nums text-text-primary">
+            <span className="font-sans font-semibold text-[18px] sm:text-[20px] leading-none tracking-tight tabular-nums text-text-primary">
               +53 new integrations
             </span>
             <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
