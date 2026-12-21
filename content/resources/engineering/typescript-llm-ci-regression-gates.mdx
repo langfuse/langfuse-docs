@@ -1,0 +1,337 @@
+---
+title: "TypeScript LLM CI regression gates on Langfuse v4"
+description: "Build an LLM regression gate for TypeScript and Next.js pull requests on Langfuse v4 with langfuse/experiment-action, RunnerContext, and RegressionError."
+tags: [guide, evaluation]
+---
+
+# TypeScript LLM CI regression gates on Langfuse v4
+
+Langfuse v4 deprecated the legacy dataset-run REST routes, and JS/TS SDK v6 removed `item.link()`. Neither change removed CI regression gating. On Langfuse v4, a pull request gate runs through the experiment runner in `@langfuse/client` and the `langfuse/experiment-action` GitHub Action. This guide builds that gate for a Next.js and TypeScript codebase that already traces with Langfuse.
+
+**TL;DR:**
+
+- Langfuse v4 supports CI regression gates through the experiment runner SDK, `langfuse/experiment-action`, and the `GET /api/public/experiments` and `GET /api/public/experiment-items` read APIs.
+- A gate script exports `experiment(context: RunnerContext)` and throws `RegressionError` when an aggregate score or an approved baseline case fails.
+- A Next.js app that already traces with Langfuse reuses its project and API keys. Keep `@langfuse/client` on the same major version as `@langfuse/tracing` and `@langfuse/otel`.
+- Next.js does not run `instrumentation.ts` for standalone `tsx` scripts or Vitest, so a local experiment script starts its own `NodeSDK` with `LangfuseSpanProcessor` and shuts it down before exit.
+
+## What changed for dataset runs in Langfuse v4 [#dataset-run-changes]
+
+Langfuse v4 records experiment membership as OpenTelemetry attributes on observations, so the routes that wrote and read dataset runs separately are deprecated. The experiment runner replaces the write path, and two read endpoints replace the old run endpoints:
+
+| Deprecated route or JS/TS v5 call                   | Replacement on Langfuse v4 and JS/TS SDK v6                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `POST /api/public/dataset-run-items`, `item.link()` | `context.runExperiment(...)`, `dataset.runExperiment(...)`                         |
+| `GET /api/public/datasets/{name}/runs`              | `langfuse.api.experiments.list({ datasetId, fromStartTime })`                      |
+| `GET /api/public/dataset-run-items`                 | `langfuse.api.experiments.listItems({ datasetId, experimentName, fromStartTime })` |
+| `DELETE /api/public/datasets/{name}/runs/{runName}` | No direct replacement; delete the underlying traces                                |
+
+The [deprecated API migration guide](/faq/all/deprecated-api-migration#dataset-runs) has the full parameter mapping, and the JS/TS v5 to v6 upgrade guide shows the [`item.link()` replacement](/docs/observability/sdk/upgrade-path/js-v5-to-v6#dataset-item-link-removed). A gate built on the experiment runner calls none of the deprecated routes on JS/TS SDK v6.
+
+## Set up the gate in a Next.js and TypeScript repository [#setup]
+
+JS/TS SDK v6 needs Node.js 22+ and Langfuse Cloud or self-hosted Langfuse v4.59.0 or later. On self-hosted Langfuse v3, stay on v5 of all three packages; the action requires `@langfuse/client` v5.3.0 or later.
+
+```bash
+npm install @langfuse/client@6 @langfuse/tracing@6 @langfuse/otel@6 @opentelemetry/sdk-node
+npm install --save-dev tsx
+```
+
+Two conventions keep the gate close to production behavior:
+
+- **The gate imports your agent logic directly.** Keep prompts and model calls in a framework-free module such as `src/lib/support-agent.ts`, so Route Handlers and the gate script run the same code without booting Next.js.
+- **CI installs the SDK from your lockfile.** The action installs the latest `@langfuse/client` by default. Set `should_skip_sdk_installation: true` and run `npm ci` first, so the gate runs the SDK version your application uses.
+
+## Write the TypeScript regression gate [#gate-script]
+
+The action calls the `experiment(context)` function exported by your script. `RunnerContext` initializes the Langfuse client, loads the dataset configured in the workflow, and attaches CI metadata such as commit SHA, branch, job URL, and actor to the experiment.
+
+The script below combines three checks: a deterministic item evaluator (`policy_pass`), a run-level average (`avg_policy_pass`) with a threshold, and a comparison against a reviewed baseline file. An average alone can hide a newly failing case when other cases improve, which is why the baseline check runs per case. Each dataset item needs a stable `case_id` in its metadata.
+
+```typescript title="experiments/support-agent-gate.ts"
+import { readFileSync } from "node:fs";
+import {
+  RegressionError,
+  type Evaluation,
+  type ExperimentResult,
+  type ExperimentTaskParams,
+  type RunnerContext,
+} from "@langfuse/client";
+import { runSupportAgent } from "../src/lib/support-agent";
+
+const MIN_POLICY_PASS = 0.9;
+const EVALUATOR_VERSION = "support-policy-v1";
+// Must match dataset_version in the workflow and in approved-baseline.json.
+const DATASET_VERSION = "2026-07-01T00:00:00Z";
+
+async function supportAgentTask(item: ExperimentTaskParams): Promise<string> {
+  const { question, context } = item.input as {
+    question: string;
+    context: string;
+  };
+  return await runSupportAgent(question, context);
+}
+
+async function policyCheck({
+  output,
+  expectedOutput,
+}: {
+  output: unknown;
+  expectedOutput?: unknown;
+}): Promise<Evaluation> {
+  const text = String(output ?? "");
+  const expected = expectedOutput as
+    | { requiredPhrase: string; mustCiteSource: boolean }
+    | undefined;
+  if (!expected?.requiredPhrase) {
+    throw new Error("Dataset item missing expectedOutput.requiredPhrase");
+  }
+  const hasPhrase = text
+    .toLowerCase()
+    .includes(expected.requiredPhrase.toLowerCase());
+  const hasCitation = !expected.mustCiteSource || /\[source:\d+\]/i.test(text);
+  return { name: "policy_pass", value: hasPhrase && hasCitation ? 1 : 0 };
+}
+
+async function averagePolicyPass({
+  itemResults,
+}: {
+  itemResults: Array<{ evaluations: Evaluation[] }>;
+}): Promise<Evaluation> {
+  const values = itemResults
+    .flatMap((row) => row.evaluations)
+    .filter((ev) => ev.name === "policy_pass")
+    .map((ev) => Number(ev.value))
+    .filter((val) => Number.isFinite(val));
+  // A failed evaluator must not drop out of the denominator.
+  if (values.length !== itemResults.length || values.length === 0) {
+    throw new Error("Incomplete policy_pass evaluations");
+  }
+  return {
+    name: "avg_policy_pass",
+    value: values.reduce((sum, val) => sum + val, 0) / values.length,
+  };
+}
+
+function checkApprovedBaseline(
+  result: ExperimentResult,
+  datasetVersion: string,
+): void {
+  const baseline = JSON.parse(
+    readFileSync("experiments/approved-baseline.json", "utf8"),
+  ) as {
+    dataset_version: string;
+    evaluator_version: string;
+    cases: Record<string, boolean>;
+  };
+
+  if (
+    Date.parse(baseline.dataset_version) !== Date.parse(datasetVersion) ||
+    baseline.evaluator_version !== EVALUATOR_VERSION
+  ) {
+    throw new Error("Baseline dataset_version or evaluator_version mismatch");
+  }
+
+  const current = new Map<string, boolean>();
+  for (const row of result.itemResults) {
+    const caseId = (row.item.metadata as { case_id?: unknown } | undefined)
+      ?.case_id;
+    const scores = row.evaluations.filter((ev) => ev.name === "policy_pass");
+    if (
+      typeof caseId !== "string" ||
+      current.has(caseId) ||
+      scores.length !== 1
+    ) {
+      throw new Error("Incomplete or duplicate case result");
+    }
+    current.set(caseId, scores[0].value === 1);
+  }
+  if (
+    current.size !== Object.keys(baseline.cases).length ||
+    Object.keys(baseline.cases).some((id) => !current.has(id))
+  ) {
+    throw new Error("Candidate and baseline contain different cases");
+  }
+
+  const regressions = Object.keys(baseline.cases).filter(
+    (id) => baseline.cases[id] && !current.get(id),
+  );
+  if (regressions.length > 0) {
+    console.error("Newly failing cases:", regressions.join(", "));
+    throw new RegressionError({
+      result,
+      metric: "newly_failing_cases",
+      value: regressions.length,
+      threshold: 0,
+    });
+  }
+}
+
+export async function experiment(context: RunnerContext) {
+  const result = await context.runExperiment({
+    name: "PR gate: support agent",
+    task: supportAgentTask,
+    evaluators: [policyCheck],
+    runEvaluators: [averagePolicyPass],
+    maxConcurrency: 5,
+  });
+
+  const avgScore = result.runEvaluations.find(
+    (ev) => ev.name === "avg_policy_pass",
+  )?.value;
+  if (typeof avgScore !== "number" || avgScore < MIN_POLICY_PASS) {
+    throw new RegressionError({
+      // Attach the result so the PR comment includes scores.
+      result,
+      metric: "avg_policy_pass",
+      value: typeof avgScore === "number" ? avgScore : 0,
+      threshold: MIN_POLICY_PASS,
+    });
+  }
+
+  checkApprovedBaseline(result, DATASET_VERSION);
+  return result;
+}
+```
+
+The baseline file is a reviewed artifact in your repository. Its format and review rules are described in [Compare against an approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline).
+
+## Run the gate in GitHub Actions [#github-actions]
+
+The workflow below runs the gate on pull requests that touch the agent, its prompts, or the experiment scripts. `dataset_version` pins the dataset to a timestamp, so reruns of the same pull request score the same items.
+
+```yaml title=".github/workflows/llm-regression-gate.yml"
+name: LLM regression gate
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/support-agent.ts"
+      - "prompts/**"
+      - "experiments/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+jobs:
+  regression-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
+
+      - uses: langfuse/experiment-action@<release tag>
+        id: langfuse_gate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        with:
+          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+          langfuse_base_url: https://cloud.langfuse.com
+          experiment_path: experiments/support-agent-gate.ts
+          dataset_name: support-agent-regression-set
+          dataset_version: "2026-07-01T00:00:00Z"
+          should_skip_sdk_installation: true
+          github_token: ${{ github.token }}
+```
+
+Pin the action to a release from the [`langfuse/experiment-action` releases](https://github.com/langfuse/experiment-action/releases). The action posts a pull request comment with the scores and a link to the experiment comparison in Langfuse, and it fails the job when the script throws `RegressionError` or crashes. All inputs and outputs are listed in [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd).
+
+## Run the same experiment outside the action [#local-run]
+
+Next.js loads `instrumentation.ts` only inside its server runtime. A standalone `tsx` script or a Vitest suite therefore has no OpenTelemetry setup, and the experiment produces no traces unless the script starts its own `NodeSDK`. Inside the action, the gate script needs no OpenTelemetry setup.
+
+```typescript title="scripts/run-local-experiment.ts"
+import { LangfuseClient, type ExperimentTaskParams } from "@langfuse/client";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { runSupportAgent } from "../src/lib/support-agent";
+
+const otel = new NodeSDK({ spanProcessors: [new LangfuseSpanProcessor()] });
+otel.start();
+
+async function main() {
+  const langfuse = new LangfuseClient();
+  const dataset = await langfuse.dataset.get("support-agent-regression-set", {
+    version: "2026-07-01T00:00:00Z",
+  });
+  const result = await dataset.runExperiment({
+    name: "Local support agent check",
+    task: async (item: ExperimentTaskParams) => {
+      const { question, context } = item.input as {
+        question: string;
+        context: string;
+      };
+      return await runSupportAgent(question, context);
+    },
+  });
+  console.log(await result.format());
+}
+
+// Shutting down flushes pending spans before the process exits.
+main().finally(() => otel.shutdown());
+```
+
+Run it with `npx tsx scripts/run-local-experiment.ts` and the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` environment variables set. For a gate in Vitest or in a CI system other than GitHub Actions, see [other CI/CD systems](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems).
+
+## Langfuse, Braintrust, and Promptfoo for CI gates [#comparison]
+
+All three tools can fail a pull request on an eval regression. They differ in where results live and how the tool is hosted. Braintrust facts were checked in December 2026 and Promptfoo facts in July 2026.
+
+| Dimension           | Langfuse                                            | Braintrust                                           | Promptfoo                             |
+| ------------------- | --------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- |
+| GitHub Actions gate | `langfuse/experiment-action` with `RegressionError` | `bt eval` CLI                                        | `promptfoo/promptfoo-action`          |
+| Where results live  | Same project as production traces and prompts       | Braintrust project                                   | Local output files and results viewer |
+| License and hosting | MIT core; Cloud or full self-hosting                | Proprietary; customer-cloud data plane on Enterprise | MIT CLI; runs locally                 |
+| Result history      | 3 years of data access on Cloud Pro                 | 180 days on Pro                                      | Kept in your own files                |
+| `autoevals` scorers | Supported through `createEvaluatorFromAutoevals`    | Native                                               | Not applicable                        |
+
+Promptfoo fits teams that want a local, config-driven prompt test with no backend. Braintrust fits teams that want a vendor-managed eval workbench. Langfuse fits teams that already trace with it or want eval history next to production traces, including when self-hosted. Details are in the [Braintrust comparison](/compare/braintrust) and the guide to [migrating from Promptfoo](/resources/engineering/migrate-from-promptfoo).
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="did-v4-deprecate-ci-gates">
+<Summary>Did Langfuse v4 deprecate CI regression gates or dataset experiments?</Summary>
+
+No. Langfuse v4 deprecated the legacy dataset-run routes such as `POST /api/public/dataset-run-items`, and JS/TS SDK v6 removed `item.link()`. Experiments on datasets and CI gates run on the [experiment runner SDK](/docs/evaluation/experiments/experiments-via-sdk) and `langfuse/experiment-action`.
+
+</Details>
+
+<Details id="missing-traces-standalone-scripts">
+<Summary>Why does a standalone TypeScript or Vitest experiment script produce no traces?</Summary>
+
+Next.js runs `instrumentation.ts` only inside its server runtime. A standalone script or Vitest suite must start a `NodeSDK` with `LangfuseSpanProcessor` and call `await otel.shutdown()` before the process exits.
+
+</Details>
+
+<Details id="skip-sdk-installation">
+<Summary>When should I set should_skip_sdk_installation on langfuse/experiment-action?</Summary>
+
+Set it to `true` when CI installs `@langfuse/client`, `@langfuse/tracing`, `@langfuse/otel`, `@opentelemetry/sdk-node`, and `tsx` from your lockfile. The gate then runs the SDK version your application uses instead of the latest release.
+
+</Details>
+
+<Details id="average-hides-failing-case">
+<Summary>How do I stop a higher average score from hiding a newly failing case?</Summary>
+
+Pair the aggregate threshold with a reviewed baseline file that stores a pass or fail verdict per case, pinned to a dataset version and an evaluator version. The gate throws `RegressionError` when a case that passed in the baseline now fails.
+
+</Details>
+
+<Details id="reuse-autoevals-scorers">
+<Summary>Can I reuse autoevals scorers in a Langfuse TypeScript CI gate?</Summary>
+
+Yes. `@langfuse/client` exports `createEvaluatorFromAutoevals`, which runs `autoevals` scorers such as `Factuality` as Langfuse evaluators. The [Braintrust migration guide](/resources/engineering/migrate-from-braintrust#experiments) has an example.
+
+</Details>
+
+</FaqDetails>
