@@ -101,11 +101,11 @@ The gateway checks explicit request parameters only; requests that omit fast mod
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "full",
+    selfHosted: "ee",
   }}
 />
 
-Assigning a policy to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group policies don't apply to them; target the service account key directly or rely on **Everyone (default)**.
+Assigning a policy to an [organization group](/docs/administration/rbac#groups) applies it to all user keys of its members. Groups can be synced via [SCIM](/docs/administration/scim-and-org-api#scim-groups) or created in Langfuse under **Organization Settings → Groups**. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group policies don't apply to them; target the service account key directly or rely on **Everyone (default)**.
 
 ## Rate limits [#rate-limits]
 
@@ -132,11 +132,11 @@ Organization owners and admins can cap requests per minute (RPM) under **AI Gate
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "full",
+    selfHosted: "ee",
   }}
 />
 
-Assigning a rate limit to an [organization group](/docs/administration/scim-and-org-api#scim-groups) or counting per **Each group** applies across the user keys of group members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so target them directly or use an **Everyone (default)** rule.
+Assigning a rate limit to an [organization group](/docs/administration/rbac#groups) or counting per **Each group** applies across the user keys of group members. Groups can be synced via [SCIM](/docs/administration/scim-and-org-api#scim-groups) or created in Langfuse under **Organization Settings → Groups**. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so target them directly or use an **Everyone (default)** rule.
 
 ## Model IDs [#model-ids]
 

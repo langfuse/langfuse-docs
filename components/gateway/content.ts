@@ -102,7 +102,9 @@ export const valueProps: ValueProp[] = [
         text: "Revoke keys",
         href: "/docs/gateway/features/api-keys#key-types",
       },
-      " instantly, and add ",
+      " instantly, route ",
+      { text: "MCP servers", href: "/docs/gateway/features/mcp-gateway" },
+      " with centralized OAuth and tool policies, and add ",
       { text: "guardrails", href: "/docs/gateway/features/guardrails" },
       " for PII and secrets.",
     ],
@@ -414,6 +416,22 @@ export const featureCardsBottom: FeatureCard[] = [
         { label: "openai:*", on: true },
         { label: "anthropic:*", on: true },
         { label: "openrouter:*", on: false },
+      ],
+    },
+  },
+  {
+    title: "MCP Gateway",
+    description:
+      "Route and govern MCP servers with centralized OAuth, virtual MCP servers, tool-level access policies, and native tracing.",
+    href: "/docs/gateway/features/mcp-gateway",
+    sketch: {
+      kind: "keys",
+      group: "organization",
+      heading: "MCP Gateway",
+      rows: [
+        { label: "github", value: "oauth", tone: "ok" },
+        { label: "linear", value: "policy", tone: "ok" },
+        { label: "eng-bundle", value: "virtual" },
       ],
     },
   },

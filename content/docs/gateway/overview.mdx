@@ -36,8 +36,9 @@ If you have feedback, questions, or feature requests, please [share them on GitH
 Most gateways tell you what AI costs. Because every call through the **Langfuse AI Gateway** becomes a full Langfuse trace, it's more powerful than that.
 
 - **See and cap your spend.** Track cost and usage in the [AI spend dashboard](/docs/gateway/features/analytics) and set [budgets](/docs/gateway/features/budgets) per key, user, [group](/docs/gateway/features/budgets#group-budgets), or organization.
-- **Control model usage.** [Approve models](/docs/gateway/features/models) centrally, so expensive or unvetted ones don't creep in unnoticed, and [cap reasoning effort or disallow fast mode](/docs/gateway/features/models#request-options) per policy.
+- **Control model usage.** [Approve models](/docs/gateway/features/models) centrally, so expensive or unvetted ones don't creep in unnoticed, [cap reasoning effort or disallow fast mode](/docs/gateway/features/models#request-options) per policy, and [limit requests per minute](/docs/gateway/features/models#rate-limits) per key, user, group, or model.
 - **Enforce guardrails.** Block, redact, or log PII, secrets, prompt injection, and custom patterns on requests and responses with [guardrails](/docs/gateway/features/guardrails).
+- **Govern MCP servers.** Route and trace MCP servers through the [MCP Gateway](/docs/gateway/features/mcp-gateway) with centralized OAuth and API keys, [virtual MCP servers](/docs/gateway/features/mcp-gateway#virtual-mcp-servers), and tool-level [access policies](/docs/gateway/features/mcp-gateway#access-policies).
 - **Observe usage.** Log every call as a [complete trace](/docs/gateway/features/tracing) you can extend with [OpenTelemetry](/integrations/native/opentelemetry), use Langfuse as memory for agents via [MCP](/docs/api-and-data-platform/features/mcp-server) and the [CLI](/docs/api-and-data-platform/features/cli), and [export metrics and raw logs](/docs/api-and-data-platform/features/export-to-blob-storage) to a data lake.
 
 ## Features [#sidebar-folder-docs-gateway-features]
