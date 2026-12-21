@@ -265,13 +265,15 @@ The Postgres, ClickHouse, and MinIO volumes hold all Langfuse data. To back them
 mkdir -p backups && cp .env backups/
 docker compose stop
 for store in postgres clickhouse minio; do
-  docker run --rm -v "langfuse_langfuse_${store}_data:/source:ro" -v "$PWD/backups:/backup" \
+  volume="langfuse_langfuse_${store}_data"
+  docker volume inspect "$volume" > /dev/null || break
+  docker run --rm -v "${volume}:/source:ro" -v "$PWD/backups:/backup" \
     alpine tar czf "/backup/${store}-$(date +%F).tar.gz" -C /source .
 done
 docker compose start
 ```
 
-The volume names start with the name of the folder that contains `docker-compose.yml`, here `langfuse`; check them with `docker volume ls`. To restore, extract each archive into an empty volume of the same name before you start the stack. For backups without downtime, see the [backup guide](/self-hosting/configuration/backups).
+The volume names start with the name of the folder that contains `docker-compose.yml`, here `langfuse`. If the loop stops with `no such volume`, look up the names with `docker volume ls` and adjust `volume`. To restore, extract each archive into an empty volume of the same name before you start the stack. For backups without downtime, see the [backup guide](/self-hosting/configuration/backups).
 
 ## AI Gateway [#ai-gateway]
 
