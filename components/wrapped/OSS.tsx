@@ -371,7 +371,7 @@ export function CommunityBuildersSection({
                     className={cn(
                       "flex items-baseline gap-2 min-w-0 transition-transform duration-150",
                       person.highlightPr &&
-                        "sm:translate-y-[7px] sm:group-hover:translate-y-0 sm:group-focus-within:translate-y-0",
+                        "sm:[@media(hover:hover)]:translate-y-[7px] sm:[@media(hover:hover)]:group-hover:translate-y-0 sm:[@media(hover:hover)]:group-focus-within:translate-y-0",
                     )}
                   >
                     <Link
@@ -382,7 +382,7 @@ export function CommunityBuildersSection({
                     >
                       {person.name}
                     </Link>
-                    <span className="hidden sm:inline text-[11.5px] font-mono text-text-tertiary truncate opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+                    <span className="hidden sm:inline text-[11.5px] font-mono text-text-tertiary truncate [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity duration-150">
                       @{person.login}
                     </span>
                   </div>
@@ -391,7 +391,7 @@ export function CommunityBuildersSection({
                       href={person.highlightPr.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hidden sm:block text-[11px] text-text-tertiary hover:text-text-primary hover:underline underline-offset-2 truncate no-underline opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150"
+                      className="hidden sm:block text-[11px] text-text-tertiary hover:text-text-primary hover:underline underline-offset-2 truncate no-underline [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto transition-opacity duration-150"
                     >
                       <span className="font-mono text-text-secondary mr-1.5">
                         {person.highlightPr.repo}#{person.highlightPr.number}
@@ -402,7 +402,7 @@ export function CommunityBuildersSection({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150">
+              <div className="flex items-center gap-3 shrink-0 sm:[@media(hover:hover)]:opacity-0 sm:[@media(hover:hover)]:pointer-events-none sm:[@media(hover:hover)]:group-hover:opacity-100 sm:[@media(hover:hover)]:group-hover:pointer-events-auto sm:[@media(hover:hover)]:group-focus-within:opacity-100 sm:[@media(hover:hover)]:group-focus-within:pointer-events-auto transition-opacity duration-150">
                 <div className="text-right leading-tight">
                   <span className="font-mono text-[12px] font-medium tabular-nums text-text-primary">
                     {person.prs2026} PRs
