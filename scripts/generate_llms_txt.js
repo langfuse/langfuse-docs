@@ -38,7 +38,7 @@ const SECTION_CONFIG = {
     heading: "Docs",
     subFileHeading: "Langfuse Docs",
     description:
-      "Product documentation: tracing, evaluation, experiments and datasets, prompt management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.",
+      "Product documentation: tracing, evaluation, experiments and datasets, prompt and skill management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.",
   },
   integrations: {
     file: "llms-integrations.txt",
@@ -343,6 +343,7 @@ async function generateLLMsList() {
     markdownContent += `- [Evaluation](https://langfuse.com/docs/evaluation/overview.md): Score production traces and experiments with LLM-as-a-judge, code evaluators, human annotation queues, or scores from your own pipelines.\n`;
     markdownContent += `- [Experiments and datasets](https://langfuse.com/docs/evaluation/experiments/datasets.md): Compare prompts, models, and agent versions on datasets from the SDK, in CI, or in the UI.\n`;
     markdownContent += `- [Prompt management](https://langfuse.com/docs/prompt-management/overview.md): Version, label, and cache prompts, and link each prompt version to the traces that used it.\n`;
+    markdownContent += `- [Skill management](https://langfuse.com/docs/skill-management/overview.md): Version agent skills (a \`SKILL.md\` file with supporting files), promote versions with labels, and [trace which skill versions an agent loaded](https://langfuse.com/docs/skill-management/tracing.md).\n`;
     markdownContent += `- [Self-hosting](https://langfuse.com/self-hosting.md): Keep data in your own infrastructure. The core platform is MIT-licensed and runs on Docker or Kubernetes; Langfuse Cloud is available in EU, US, Japan, and HIPAA regions.\n\n`;
 
     // Listed before any API guidance so agents see it before writing a public

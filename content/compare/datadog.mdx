@@ -174,6 +174,21 @@ langfuse = Langfuse()
 
 To keep Langfuse spans out of Datadog, pass an [isolated TracerProvider](/docs/observability/sdk/advanced-features#isolated-tracer-provider). JS/TS still registers a `LangfuseSpanProcessor` on your `NodeSDK`. A collector can also fan out one export to both backends.
 
+### Node.js services with `dd-trace` [#dd-trace]
+
+When `dd-trace` [registers its own TracerProvider](https://docs.datadoghq.com/opentelemetry/instrument/api_support/nodejs/) with the OpenTelemetry API, it holds the global provider. Give Langfuse a separate `NodeTracerProvider` that is not registered globally, so Datadog APM keeps its traces and Langfuse receives only its own spans.
+
+```ts
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { setLangfuseTracerProvider } from "@langfuse/tracing";
+
+const langfuseTracerProvider = new NodeTracerProvider({
+  spanProcessors: [new LangfuseSpanProcessor()],
+});
+setLangfuseTracerProvider(langfuseTracerProvider);
+```
+
 ---
 
 ## Which should you choose [#which-should-you-choose]
