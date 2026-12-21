@@ -1,0 +1,193 @@
+---
+title: "Self-host Langfuse: single VM, ECS, and your own data stores"
+seoTitle: "Self-Host Langfuse on a Single VM, ECS, or Your Own ClickHouse"
+description: "Self-host Langfuse on a single Docker Compose VM, on AWS ECS, or on Kubernetes with your existing ClickHouse, Postgres, Redis, and S3: sizing, config, backups."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# Self-host Langfuse: single VM, ECS, and your own data stores
+
+Teams that evaluate self-hosted LLM observability usually start from one of two places: they want the smallest setup that runs on one VM, or they already operate ClickHouse, Postgres, Redis, and S3 and only want to add the application containers. Langfuse covers both with the same open source software that runs Langfuse Cloud.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** For an evaluation or a pilot, Docker Compose runs everything on one VM with 4 cores, 16 GiB of memory, and 100 GiB of disk. It has no high availability and no backups, so add your own backups if the data matters. For production, run the two stateless Langfuse containers on Kubernetes or another container platform such as AWS ECS, and connect them to PostgreSQL 15 or later, ClickHouse 25.12 or later, Redis 7 or Valkey 8 or later, and S3-compatible storage. With every data store set to `deploy: false`, the Helm chart deploys only the Langfuse containers and needs no ClickHouse operator.
+
+## Three ways to deploy [#topologies]
+
+Every deployment has the same parts: two stateless containers (web and worker) and four data stores. The topologies differ in where the data stores run and who operates them.
+
+| Topology                      | What you run                                                    | Minimum size                                           | Fits                                  |
+| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------- |
+| Single VM with Docker Compose | All 7 services on one machine                                   | 4 cores, 16 GiB memory, 100 GiB disk                   | Local development, evaluation, pilots |
+| Containers on AWS ECS         | Web and worker as ECS services, data stores as managed services | 2 CPU and 4 GiB per container, 2 or more web instances | AWS teams that don't run Kubernetes   |
+| Kubernetes with Helm          | Web and worker, plus bundled or external data stores            | 2 CPU and 4 GiB per container, plus the data stores    | Teams that already run Kubernetes     |
+
+The per-service minimums are on the [scaling page](/self-hosting/configuration/scaling#minimum-infrastructure-requirements).
+
+## Single VM with Docker Compose [#single-vm]
+
+The [Docker Compose guide](/self-hosting/deployment/docker-compose) starts web, worker, the AI Gateway, ClickHouse, Postgres, Redis, and MinIO on one machine in a few minutes. Langfuse documents this setup for local use and for a single test VM, not as a production deployment: one disk failure loses all data, and an upgrade restarts everything at once.
+
+If you keep a pilot on one VM for a while, three things prevent most incidents:
+
+**1.** Back up Postgres, ClickHouse, and MinIO to storage outside the VM, and test a restore. Run these from the `langfuse` folder, with the `CLICKHOUSE_PASSWORD` and `MINIO_ROOT_PASSWORD` from your `.env`:
+
+```bash
+# Postgres: users, projects, API keys, prompts, datasets
+docker compose exec -T postgres pg_dump -U postgres postgres \
+  | gzip > "/backups/langfuse-postgres-$(date +%Y%m%d).sql.gz"
+
+# ClickHouse: traces, observations, scores
+docker compose exec -T clickhouse clickhouse-client \
+  --user clickhouse --password "$CLICKHOUSE_PASSWORD" --query \
+  "BACKUP DATABASE default TO S3('https://s3.eu-west-1.amazonaws.com/my-backup-bucket/clickhouse-$(date +%Y%m%d)', '$AWS_ACCESS_KEY_ID', '$AWS_SECRET_ACCESS_KEY')"
+
+# MinIO: raw events and media files
+mc alias set localminio http://127.0.0.1:9090 minio "$MINIO_ROOT_PASSWORD"
+mc alias set s3backup https://s3.eu-west-1.amazonaws.com "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY"
+mc mirror localminio/langfuse "s3backup/my-backup-bucket/minio-$(date +%Y%m%d)"
+```
+
+The [backup strategies](/self-hosting/configuration/backups) page covers volume-level backups as an alternative.
+
+**2.** Configure [Docker log rotation](/self-hosting/deployment/docker-compose). Docker's default log driver does not rotate logs.
+
+**3.** Disable or cap the [ClickHouse system log tables](/self-hosting/configuration/scaling#clickhouse-system-log-tables). They have no TTL by default and can fill a 100 GiB disk before your traces do.
+
+Move off the single VM when you need upgrades without downtime, point-in-time recovery, or more ClickHouse capacity than one disk provides.
+
+## Containers on AWS ECS [#ecs]
+
+Langfuse has no ECS-specific module or guide. The [AWS Terraform module](/self-hosting/deployment/aws) deploys to EKS. ECS still works, because web and worker are plain stateless containers that only need to reach the four data stores. A typical setup pairs them with RDS or Aurora for Postgres, ElastiCache for Redis or Valkey, S3, and ClickHouse Cloud or BYOC.
+
+These settings differ from a Kubernetes deployment:
+
+- **Images and environment:** run `langfuse/langfuse` and `langfuse/langfuse-worker` with the variables from the [application containers](/self-hosting/deployment/infrastructure/containers) page and the [configuration reference](/self-hosting/configuration).
+- **Memory:** Node.js caps its heap at about 1.7 GiB by default. Set `NODE_OPTIONS=--max-old-space-size` to match the task memory on both containers.
+- **Health checks:** the images include `wget` but not `curl`. Probe `http://127.0.0.1:3000/api/public/health` on web and `http://127.0.0.1:3030/api/health` on worker, as shown under [health and readiness endpoints](/self-hosting/configuration/health-readiness-endpoints).
+- **S3 access:** attach an IAM role to the task instead of static access keys. See [blob storage](/self-hosting/deployment/infrastructure/blobstorage).
+- **Redis:** set `maxmemory-policy=noeviction` in the ElastiCache parameter group so queue jobs aren't evicted.
+- **First setup:** [headless initialization](/self-hosting/administration/headless-initialization) creates the organization, project, and API keys from environment variables.
+
+## Kubernetes with your own data stores [#byo-stores]
+
+The [Helm chart](/self-hosting/deployment/kubernetes-helm) deploys bundled data stores by default, which requires cert-manager and the ClickHouse Kubernetes Operator in the cluster. If every data store points at an external service, neither is needed and the chart deploys only web and worker.
+
+This `values.yaml` connects Langfuse to existing stores and reads all passwords from Kubernetes Secrets you create:
+
+```yaml filename="values.yaml"
+langfuse:
+  nextauth:
+    url: https://langfuse.example.com
+  web:
+    replicas: 2
+    resources:
+      requests: { cpu: "2", memory: 4Gi }
+      limits: { memory: 4Gi }
+  worker:
+    replicas: 2
+    resources:
+      requests: { cpu: "2", memory: 4Gi }
+      limits: { memory: 4Gi }
+
+postgresql:
+  deploy: false
+  host: pg.internal.example.com
+  auth:
+    username: langfuse
+    database: langfuse
+    existingSecret: langfuse-postgres
+    secretKeys:
+      userPasswordKey: password
+
+clickhouse:
+  deploy: false
+  # ClickHouse Cloud: HTTPS endpoint, secure ports, SSL for migrations
+  host: https://<identifier>.<region>.aws.clickhouse.cloud
+  httpPort: 8443
+  nativePort: 9440
+  auth:
+    username: default
+    existingSecret: langfuse-clickhouse
+    existingSecretKey: password
+  migration:
+    ssl: true
+
+redis:
+  deploy: false
+  host: redis.internal.example.com
+  tls:
+    enabled: true
+  auth:
+    existingSecret: langfuse-redis
+    existingSecretPasswordKey: password
+
+s3:
+  deploy: false
+  bucket: my-langfuse-bucket
+  region: eu-west-1
+  forcePathStyle: false
+  eventUpload:
+    prefix: events/
+  mediaUpload:
+    prefix: media/
+  batchExport:
+    prefix: exports/
+```
+
+```bash
+helm repo add langfuse https://langfuse.github.io/langfuse-k8s
+helm install langfuse langfuse/langfuse -n langfuse --create-namespace -f values.yaml
+```
+
+For a self-managed ClickHouse, use its hostname and the default ports, and set `clickhouse.cluster.enabled: false` if it is a single node. The [chart Readme](/self-hosting/deployment/kubernetes-helm#readme) lists all values.
+
+Check four things on stores you bring yourself:
+
+- **Versions:** PostgreSQL 15 or later, ClickHouse 25.12 or later on a release that still gets security patches, and Redis 7 or Valkey 8 or later.
+- **Redis eviction:** `maxmemory-policy=noeviction`. See [cache](/self-hosting/deployment/infrastructure/cache).
+- **Timezone:** Postgres and ClickHouse must run in UTC. See [timezones](/self-hosting/deployment/infrastructure/clickhouse#timezones).
+- **ClickHouse grants:** the Langfuse user needs the grants listed under [user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions).
+
+[ClickHouse for self-hosted Langfuse](/resources/engineering/clickhouse-for-self-hosted-langfuse) covers sizing and disk growth, and the [production checklist](/resources/engineering/self-hosted-langfuse-production-checklist) covers what to verify before go-live.
+
+## Compared to single-container tools [#single-container-tools]
+
+Tools that run as one container on SQLite or Postgres, such as Arize Phoenix, start with fewer moving parts. Langfuse stores traces in ClickHouse because agent traces are an analytical workload: deep span trees, large payloads, and filters across high-cardinality metadata. The cost is a larger minimum footprint, which is the 16 GiB VM above or two containers plus stores you already run. [Langfuse vs. Arize Phoenix](/compare/arize-phoenix) compares licensing, storage, and scale in detail.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="postgres-only">
+<Summary>Can I self-host Langfuse with only Postgres and no ClickHouse?</Summary>
+
+No. ClickHouse stores traces, observations, and scores, and Langfuse v4 needs version 25.12 or later. If you don't want to operate ClickHouse, set `clickhouse.deploy: false` and connect to ClickHouse Cloud or BYOC.
+
+</Details>
+
+<Details id="ecs-fargate">
+<Summary>Can I run self-hosted Langfuse on AWS ECS or Fargate?</Summary>
+
+Yes. Run web and worker as ECS services with at least 2 CPU and 4 GiB each and connect them to managed Postgres, Redis or Valkey, S3, and ClickHouse. There is no official ECS module, so you write the task definitions yourself. See [containers on AWS ECS](#ecs).
+
+</Details>
+
+<Details id="operator-required">
+<Summary>Do I need the ClickHouse Kubernetes Operator if I bring my own ClickHouse?</Summary>
+
+No. The operator and cert-manager are only required when the chart deploys ClickHouse (`clickhouse.deploy: true`, the default). With all data stores external, the chart deploys only the Langfuse containers.
+
+</Details>
+
+<Details id="single-vm-production">
+<Summary>Can a small team run production on one VM?</Summary>
+
+It runs, but Docker Compose on one VM has no redundancy, and backups are yours to build. Use it for evaluation and pilots, and move to managed data stores before you depend on the data.
+
+</Details>
+
+</FaqDetails>
