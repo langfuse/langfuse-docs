@@ -34,49 +34,31 @@ const almanacStats = [
   },
 ];
 
-// Anchor points along langfuse/langfuse's GitHub star trajectory (May 2023 = 0, Dec 2026 = 43)
-// Verified milestones: Oct 2023 (1K), Apr 2025 (10K), End 2025 (~19.6K), Dec 2026 (38,586, +97% YoY)
-const STAR_ANCHORS: Array<{ month: number; stars: number }> = [
-  { month: 0, stars: 80 },
-  { month: 5, stars: 1000 },
-  { month: 8, stars: 1900 },
-  { month: 14, stars: 4300 },
-  { month: 19, stars: 7200 },
-  { month: 23, stars: 10000 },
-  { month: 27, stars: 14500 },
-  { month: 31, stars: 19587 },
-  { month: 34, stars: 24200 },
-  { month: 37, stars: 29100 },
-  { month: 40, stars: 34000 },
-  { month: 43, stars: 38586 },
-];
-
-const MAX_MONTH = 43;
+// 2026 GitHub star growth trajectory on langfuse/langfuse (Jan 2026 = 0, Dec 2026 = 11)
+// Verified endpoints: 19,587 entering 2026 -> 38,586 in Dec 2026 (+97% YoY, ~55 stars/day)
+const STAR_2026_START = 19587;
+const STAR_2026_END = 38586;
 const MAX_STARS = 42000;
-const YEAR_2026_START = 31;
-const YEAR_MARKERS = [
-  { label: "2023", month: 0 },
-  { label: "2024", month: 7.5 },
-  { label: "2025", month: 19.5 },
-  { label: "2026", month: YEAR_2026_START },
+const MONTHS_2026 = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
-function interpolateStars(month: number): number {
-  if (month <= STAR_ANCHORS[0].month) return STAR_ANCHORS[0].stars;
-  const last = STAR_ANCHORS[STAR_ANCHORS.length - 1];
-  if (month >= last.month) return last.stars;
-
-  for (let i = 0; i < STAR_ANCHORS.length - 1; i++) {
-    const a = STAR_ANCHORS[i];
-    const b = STAR_ANCHORS[i + 1];
-    if (month >= a.month && month <= b.month) {
-      const t = (month - a.month) / (b.month - a.month);
-      // Smoothstep easing between anchor milestones for a continuous curve
-      const eased = t * t * (3 - 2 * t);
-      return a.stars + (b.stars - a.stars) * (0.35 * eased + 0.65 * t);
-    }
-  }
-  return last.stars;
+function starsAtMonth2026(t: number): number {
+  // Smooth organic acceleration across 2026 (0 = Jan, 1 = Dec)
+  const clamped = Math.max(0, Math.min(1, t));
+  const curve = 0.78 * clamped + 0.22 * Math.pow(clamped, 1.85);
+  return STAR_2026_START + (STAR_2026_END - STAR_2026_START) * curve;
 }
 
 function AbstractStarGrowthGraph() {
@@ -86,27 +68,27 @@ function AbstractStarGrowthGraph() {
 
   const W = 960;
   const H = 192;
-  const padLeft = 14;
-  const padRight = 18;
+  const padLeft = 18;
+  const padRight = 22;
   const padTop = 26;
   const padBottom = 26;
   const plotW = W - padLeft - padRight;
   const plotH = H - padTop - padBottom;
   const baseY = H - padBottom;
 
-  const xOf = (m: number) => padLeft + (m / MAX_MONTH) * plotW;
+  const xOf = (t: number) => padLeft + t * plotW;
   const yOf = (s: number) => baseY - (s / MAX_STARS) * plotH;
+  const start2026Y = yOf(STAR_2026_START);
 
-  // Dense samples for a clean curve and abstract vertical bars
-  const barCount = 52;
+  // Dense samples across 2026 for a crisp curve and abstract vertical telemetry bars
+  const barCount = 56;
   const bars = Array.from({ length: barCount }, (_, i) => {
-    const m = (i / (barCount - 1)) * MAX_MONTH;
-    const s = interpolateStars(m);
+    const t = i / (barCount - 1);
+    const s = starsAtMonth2026(t);
     return {
-      month: m,
-      x: xOf(m),
+      t,
+      x: xOf(t),
       y: yOf(s),
-      is2026: m >= YEAR_2026_START,
     };
   });
 
@@ -118,23 +100,11 @@ function AbstractStarGrowthGraph() {
 
   const fullAreaPath = `${linePath} L ${bars[bars.length - 1].x.toFixed(1)} ${baseY} L ${bars[0].x.toFixed(1)} ${baseY} Z`;
 
-  const pts2026 = bars.filter((b) => b.month >= YEAR_2026_START);
-  const start2026X = xOf(YEAR_2026_START);
-  const start2026Y = yOf(interpolateStars(YEAR_2026_START));
-  const area2026Path = [
-    `M ${start2026X.toFixed(1)} ${start2026Y.toFixed(1)}`,
-    ...pts2026.map((pt) => `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`),
-    `L ${xOf(MAX_MONTH).toFixed(1)} ${baseY}`,
-    `L ${start2026X.toFixed(1)} ${baseY}`,
-    "Z",
-  ].join(" ");
+  // Hatched band representing new stars gained during 2026 (above the 19.6K start-of-year line)
+  const growth2026Path = `${linePath} L ${bars[bars.length - 1].x.toFixed(1)} ${start2026Y.toFixed(1)} L ${bars[0].x.toFixed(1)} ${start2026Y.toFixed(1)} Z`;
 
-  const milestones = [
-    { month: 5, stars: 1000, label: "1K", dx: 0, dy: -11 },
-    { month: 23, stars: 10000, label: "10K", dx: 0, dy: -11 },
-    { month: 31, stars: 19587, label: "19.6K", dx: -4, dy: -12 },
-    { month: 43, stars: 38586, label: "38.6K", dx: -20, dy: -12, peak: true },
-  ];
+  const startPt = bars[0];
+  const endPt = bars[bars.length - 1];
 
   return (
     <figure className="mt-7 m-0 w-full">
@@ -142,7 +112,7 @@ function AbstractStarGrowthGraph() {
         <div className="flex items-center gap-1.5 text-[12px] text-text-secondary">
           <Star className="w-3.5 h-3.5 text-text-tertiary" />
           <span className="font-medium text-text-primary">
-            GitHub star growth
+            GitHub star growth in 2026
           </span>
           <span className="text-text-tertiary">langfuse/langfuse</span>
         </div>
@@ -150,7 +120,7 @@ function AbstractStarGrowthGraph() {
           <span className="font-sans font-semibold tabular-nums text-text-primary">
             38,586
           </span>
-          <span className="text-text-tertiary">+97% in 2026</span>
+          <span className="text-text-tertiary">+97% vs 2025</span>
         </div>
       </div>
 
@@ -159,14 +129,14 @@ function AbstractStarGrowthGraph() {
           viewBox={`0 0 ${W} ${H}`}
           className="block w-full h-auto"
           role="img"
-          aria-label="Abstract graph of Langfuse GitHub star growth from launch in 2023 to 38,586 stars in 2026"
+          aria-label="Abstract graph of Langfuse GitHub star growth across 2026 from 19.6K to 38,586 stars (+97%)"
         >
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="0%"
                 stopColor="var(--text-primary)"
-                stopOpacity="0.1"
+                stopOpacity="0.08"
               />
               <stop
                 offset="100%"
@@ -206,60 +176,92 @@ function AbstractStarGrowthGraph() {
                 stroke="var(--line-structure)"
                 strokeWidth="1"
                 strokeDasharray="2 4"
-                strokeOpacity="0.65"
+                strokeOpacity="0.55"
               />
             );
           })}
 
-          {/* Year boundary vertical hairlines */}
-          {YEAR_MARKERS.map((ym) => {
-            const x = xOf(ym.month);
-            const is2026 = ym.label === "2026";
+          {/* Monthly grid hairlines and labels across 2026 */}
+          {MONTHS_2026.map((label, idx) => {
+            const x = xOf(idx / (MONTHS_2026.length - 1));
+            const isQuarter = idx % 3 === 0 || idx === MONTHS_2026.length - 1;
             return (
-              <g key={ym.label}>
+              <g key={label}>
                 <line
                   x1={x}
-                  y1={padTop - 8}
+                  y1={padTop - 6}
                   x2={x}
                   y2={baseY}
-                  stroke={
-                    is2026 ? "var(--text-secondary)" : "var(--line-structure)"
-                  }
+                  stroke="var(--line-structure)"
                   strokeWidth="1"
-                  strokeDasharray={is2026 ? "3 3" : undefined}
-                  strokeOpacity={is2026 ? 0.55 : 0.75}
+                  strokeOpacity={isQuarter ? 0.65 : 0.35}
                 />
                 <text
-                  x={x + 5}
+                  x={x}
                   y={H - 8}
-                  fill={is2026 ? "var(--text-primary)" : "var(--text-tertiary)"}
+                  textAnchor={
+                    idx === 0
+                      ? "start"
+                      : idx === MONTHS_2026.length - 1
+                        ? "end"
+                        : "middle"
+                  }
+                  fill={
+                    idx === MONTHS_2026.length - 1
+                      ? "var(--text-primary)"
+                      : "var(--text-tertiary)"
+                  }
                   fontSize="11"
-                  fontWeight={is2026 ? 600 : 400}
-                  style={{ fontVariantNumeric: "tabular-nums" }}
+                  fontWeight={idx === MONTHS_2026.length - 1 ? 600 : 400}
                 >
-                  {ym.label}
+                  {label}
                 </text>
               </g>
             );
           })}
 
-          {/* Subtle area wash + 2026 diagonal hatch accent */}
+          {/* Subtle full-height wash + diagonal hatch highlighting 2026 growth above 19.6K */}
           <path d={fullAreaPath} fill={`url(#${gradId})`} />
-          <path d={area2026Path} fill={`url(#${hatchId})`} />
+          <path d={growth2026Path} fill={`url(#${hatchId})`} />
 
-          {/* Abstract vertical telemetry bars rising to the curve */}
+          {/* Start-of-2026 reference line (19.6K) */}
+          <line
+            x1={padLeft}
+            y1={start2026Y}
+            x2={W - padRight}
+            y2={start2026Y}
+            stroke="var(--text-secondary)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+            strokeOpacity="0.45"
+          />
+
+          {/* Abstract vertical telemetry bars: subtle base + crisp 2026 growth segments */}
           {bars.map((bar, idx) => (
-            <line
-              key={idx}
-              x1={bar.x}
-              y1={baseY}
-              x2={bar.x}
-              y2={bar.y + 3}
-              stroke="var(--text-primary)"
-              strokeWidth={bar.is2026 ? 2 : 1.25}
-              strokeOpacity={bar.is2026 ? 0.24 : 0.1}
-              strokeLinecap="round"
-            />
+            <g key={idx}>
+              <line
+                x1={bar.x}
+                y1={baseY}
+                x2={bar.x}
+                y2={start2026Y}
+                stroke="var(--text-primary)"
+                strokeWidth="1.25"
+                strokeOpacity="0.08"
+                strokeLinecap="round"
+              />
+              {bar.y < start2026Y - 2 ? (
+                <line
+                  x1={bar.x}
+                  y1={start2026Y}
+                  x2={bar.x}
+                  y2={bar.y + 3}
+                  stroke="var(--text-primary)"
+                  strokeWidth="2"
+                  strokeOpacity="0.26"
+                  strokeLinecap="round"
+                />
+              ) : null}
+            </g>
           ))}
 
           {/* Baseline */}
@@ -272,7 +274,7 @@ function AbstractStarGrowthGraph() {
             strokeWidth="1"
           />
 
-          {/* Primary growth curve */}
+          {/* Primary 2026 growth curve */}
           <path
             d={linePath}
             fill="none"
@@ -282,54 +284,56 @@ function AbstractStarGrowthGraph() {
             strokeLinejoin="round"
           />
 
-          {/* Milestone markers */}
-          {milestones.map((ms) => {
-            const cx = xOf(ms.month);
-            const cy = yOf(ms.stars);
-            return (
-              <g key={ms.label}>
-                {ms.peak ? (
-                  <>
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r="7"
-                      fill="var(--text-primary)"
-                      fillOpacity="0.14"
-                    />
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r="3.5"
-                      fill="var(--text-primary)"
-                    />
-                  </>
-                ) : (
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r="2.8"
-                    fill="var(--surface-bg)"
-                    stroke="var(--text-primary)"
-                    strokeWidth="1.5"
-                  />
-                )}
-                <text
-                  x={cx + ms.dx}
-                  y={cy + ms.dy}
-                  textAnchor={ms.peak ? "end" : "middle"}
-                  fill={
-                    ms.peak ? "var(--text-primary)" : "var(--text-secondary)"
-                  }
-                  fontSize="11"
-                  fontWeight={ms.peak ? 600 : 500}
-                  style={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  {ms.label}
-                </text>
-              </g>
-            );
-          })}
+          {/* Start of 2026 anchor */}
+          <g>
+            <circle
+              cx={startPt.x}
+              cy={startPt.y}
+              r="3"
+              fill="var(--surface-bg)"
+              stroke="var(--text-primary)"
+              strokeWidth="1.5"
+            />
+            <text
+              x={startPt.x + 6}
+              y={startPt.y - 10}
+              textAnchor="start"
+              fill="var(--text-secondary)"
+              fontSize="11"
+              fontWeight={500}
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              19.6K
+            </text>
+          </g>
+
+          {/* End of 2026 peak */}
+          <g>
+            <circle
+              cx={endPt.x}
+              cy={endPt.y}
+              r="7"
+              fill="var(--text-primary)"
+              fillOpacity="0.14"
+            />
+            <circle
+              cx={endPt.x}
+              cy={endPt.y}
+              r="3.5"
+              fill="var(--text-primary)"
+            />
+            <text
+              x={endPt.x - 10}
+              y={endPt.y - 10}
+              textAnchor="end"
+              fill="var(--text-primary)"
+              fontSize="11"
+              fontWeight={600}
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              38.6K (+19K)
+            </text>
+          </g>
         </svg>
       </div>
     </figure>
