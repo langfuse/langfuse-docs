@@ -35,7 +35,7 @@ const wrappedObservations: ObservationNode[] = [
       },
       {
         id: "agents",
-        name: "agents-and-humans",
+        name: "agents and their humans",
         kind: "agent",
         meta: "24.7K skills",
         secondaryMeta: "2,360 MCP/d",

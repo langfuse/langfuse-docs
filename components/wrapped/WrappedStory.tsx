@@ -75,7 +75,7 @@ const TRACE_SPANS: StorySpan[] = [
   {
     id: "agents",
     anchor: "#agents-and-humans",
-    name: "agents-and-humans",
+    name: "agents and their humans",
     shortLabel: "Agents",
     meta: "24.7K skills",
     kind: "agent",
@@ -145,7 +145,7 @@ const TRACE_TREE_NODES: ObservationNode[] = [
       },
       {
         id: "agents",
-        name: "agents-and-humans",
+        name: "agents and their humans",
         kind: "agent",
         meta: "24.7K skills",
       },
