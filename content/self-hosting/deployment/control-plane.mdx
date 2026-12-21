@@ -1,0 +1,42 @@
+---
+title: Deploy Langfuse v4 on Control Plane
+description: Use this guide to deploy Langfuse v4 on Control Plane with an open-source Helm template.
+label: "Version: v4"
+sidebarTitle: "Control Plane"
+---
+
+# Control Plane
+
+import SelfHostCommunityDeployment from "@/components-mdx/self-host-community-deployment.mdx";
+
+<SelfHostCommunityDeployment />
+
+You can run Langfuse v4 on [Control Plane](https://controlplane.com/) with an open-source Helm template.
+The template runs the `langfuse/langfuse` web and `langfuse/langfuse-worker` images as separate workloads.
+See the [architecture overview](/self-hosting#architecture) for more details.
+
+## Deploy
+
+[![Deploy on Control Plane](https://docs.controlplane.com/images/deploy-on-controlplane.svg)](https://docs.controlplane.com/template-catalog/templates/langfuse?utm_source=langfuse.com&utm_medium=docs&utm_campaign=upstream-langfuse)
+
+Install the template from the Control Plane Console or with `cpln helm install`, following the [template guide](https://docs.controlplane.com/template-catalog/templates/langfuse?utm_source=langfuse.com&utm_medium=docs&utm_campaign=upstream-langfuse). It creates:
+
+- Langfuse v4 web (2 to 5 replicas, scaled on CPU) and worker workloads
+- PostgreSQL on a persistent volume
+- Redis for the queue and cache
+- ClickHouse, with its data parts in your bucket
+
+First create an S3 or GCS bucket and the secrets the template guide lists. Sign-up is off, and the first admin account comes from your secret.
+
+Turn on PostgreSQL backups before production use.
+
+For more details, see the [template source](https://github.com/controlplane-com/templates/tree/main/langfuse).
+
+## Features
+
+Langfuse supports many configuration options and self-hosted features.
+For more details, see the [configuration guide](/self-hosting/configuration).
+
+import SelfHostFeatures from "@/components-mdx/self-host-features.mdx";
+
+<SelfHostFeatures />
