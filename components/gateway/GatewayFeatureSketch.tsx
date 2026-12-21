@@ -839,7 +839,7 @@ function draw(s: Scene, sketch: FeatureSketchData): View {
   }
 }
 
-/** Gateway button with the providers hanging off its trunk, two per row, then a row for the rest. */
+/** Gateway button with its providers or MCP servers hanging off the trunk, one or more per row, then a row for the rest. */
 const drawProviders: Draw<"providers"> = (s, d) => {
   const y = (i: number) => FIRST_ROW + i * PITCH;
   s.line(`M${TX} ${BLOCK_H}V${y(d.rows.length) + 18}`);

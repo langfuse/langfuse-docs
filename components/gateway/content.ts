@@ -365,17 +365,17 @@ export const featureCards: FeatureCard[] = [
   {
     title: "MCP Gateway",
     description:
-      "Give agents one endpoint for your MCP servers. Decide which tools each team can call and trace every tool call.",
+      "Decide which tools each team can call and trace every tool call. Give agents one endpoint for your MCP servers.",
     href: "/docs/gateway/features/mcp-gateway",
     sketch: {
-      kind: "keys",
-      group: "virtual mcp",
-      heading: "eng-bundle",
+      kind: "providers",
+      hub: "MCP Gateway",
       rows: [
-        { label: "create_pr", value: "allowed", tone: "ok" },
-        { label: "get_issue", value: "allowed", tone: "ok" },
-        { label: "delete_repo", value: "blocked", tone: "error" },
+        [{ name: "GitHub", icon: "/images/integrations/github_icon.svg" }],
+        [{ name: "Linear", icon: "/images/integrations/linear_icon.svg" }],
+        [{ name: "Sentry", icon: "/images/integrations/sentry_icon.svg" }],
       ],
+      more: "and more",
     },
   },
   {
