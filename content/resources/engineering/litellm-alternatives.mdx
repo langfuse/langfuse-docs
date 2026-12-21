@@ -30,18 +30,18 @@ For licenses and paid tiers of each, see [open source LLM gateways compared](/re
 
 ## Langfuse AI Gateway compared with the LiteLLM proxy [#langfuse-vs-litellm]
 
-|                             | LiteLLM proxy                                                          | Langfuse AI Gateway                                                                                                               |
-| --------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| License                     | MIT, enterprise directory separately licensed                          | Open source                                                                                                                       |
-| Deployment                  | Self-hosted; Postgres for keys and spend, Redis for multiple instances | Langfuse Cloud, or a stateless container next to self-hosted Langfuse                                                             |
-| Client APIs                 | OpenAI format and Anthropic Messages, translated to any provider       | Native OpenAI and Anthropic APIs, passed through unchanged                                                                        |
-| Providers                   | 100+                                                                   | [Supported providers](/docs/gateway/features/models#supported-providers), including OpenRouter and Vercel AI Gateway as upstreams |
-| Keys                        | Virtual keys, users, teams                                             | [User and service account keys](/docs/gateway/features/api-keys), key metadata                                                    |
-| Budgets                     | Per key, user, and team                                                | [Per key, user, group, and organization](/docs/gateway/features/budgets)                                                          |
-| Model access                | Per key and team                                                       | [Access policies](/docs/gateway/features/models#model-access-policies) and per-key patterns                                       |
-| Guardrails                  | Custom and Presidio; several providers need Enterprise                 | [Block, redact, or log](/docs/gateway/features/guardrails) PII, secrets, prompt injection, and custom patterns                    |
-| Routing, fallbacks, caching | Retries, fallbacks, load balancing, caching                            | [Weighted load balancing and ordered fallbacks](/docs/gateway/features/virtual-models) via virtual models; no response caching    |
-| Observability               | Logging callbacks to external tools, including Langfuse                | Every call is a Langfuse trace, with evaluations and dashboards in the same product                                               |
+|                             | LiteLLM proxy                                                          | Langfuse AI Gateway                                                                                                                                 |
+| --------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| License                     | MIT, enterprise directory separately licensed                          | Open source                                                                                                                                         |
+| Deployment                  | Self-hosted; Postgres for keys and spend, Redis for multiple instances | Langfuse Cloud, or a stateless container next to self-hosted Langfuse                                                                               |
+| Client APIs                 | OpenAI format and Anthropic Messages, translated to any provider       | Native OpenAI and Anthropic APIs, passed through unchanged                                                                                          |
+| Providers                   | 100+                                                                   | [Supported providers](/docs/gateway/features/models#supported-providers), including OpenRouter and Vercel AI Gateway as upstreams                   |
+| Keys                        | Virtual keys, users, teams                                             | [User and service account keys](/docs/gateway/features/api-keys), key metadata                                                                      |
+| Budgets                     | Per key, user, and team                                                | [Per key, user, group, and organization](/docs/gateway/features/budgets)                                                                            |
+| Model access                | Per key and team                                                       | [Access policies](/docs/gateway/features/models#model-access-policies) and per-key patterns                                                         |
+| Guardrails                  | Custom and Presidio; several providers need Enterprise                 | [Block, redact, or log](/docs/gateway/features/guardrails) PII, secrets, prompt injection, and custom patterns                                      |
+| Routing, fallbacks, caching | Retries, fallbacks, load balancing, caching                            | [Weighted load balancing, per-target retries, and ordered fallbacks](/docs/gateway/features/virtual-models) via virtual models; no response caching |
+| Observability               | Logging callbacks to external tools, including Langfuse                | Every call is a Langfuse trace, with evaluations and dashboards in the same product                                                                 |
 
 LiteLLM details are from its repository and docs, checked December 2026.
 
