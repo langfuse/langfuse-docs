@@ -834,44 +834,28 @@ function draw(s: Scene, sketch: FeatureSketchData): View {
       return drawTracing(s, sketch);
     case "hosting":
       return drawHosting(s, sketch);
+    case "providers":
+      return drawProviders(s, sketch);
   }
 }
 
-/** Three providers on the first row under the gateway button, two on each row after. */
-function providerRows(providers: string[]) {
-  const rows = [providers.slice(0, 3)];
-  for (let i = 3; i < providers.length; i += 2) {
-    rows.push(providers.slice(i, i + 2));
-  }
-  return rows;
-}
-
-/** Gateway button with the providers hanging off its trunk, wrapped into rows. */
-function drawProviders(
-  s: Scene,
-  hub: string,
-  providers: string[],
-  icons?: Record<string, string>,
-): View {
-  const rows = providerRows(providers);
-  s.line(`M${TX} ${BLOCK_H}V${FIRST_ROW + (rows.length - 1) * PITCH + 18}`);
-  rows.forEach((names, i) => {
-    const y = FIRST_ROW + i * PITCH;
+/** Gateway button with the providers hanging off its trunk, two per row, then a row for the rest. */
+const drawProviders: Draw<"providers"> = (s, d) => {
+  const y = (i: number) => FIRST_ROW + i * PITCH;
+  s.line(`M${TX} ${BLOCK_H}V${y(d.rows.length) + 18}`);
+  d.rows.forEach((providers, i) => {
     let x = IND;
-    s.branch(TX, y + 18, x);
-    names.forEach((name, j) => {
-      if (j) s.line(`M${x - 18} ${y + 18}H${x}`);
-      const logo = icons?.[name];
-      x +=
-        s.row(x, y, [
-          ...(logo ? [{ icon: logo }] : []),
-          { t: name, fill: C.mid },
-        ]) + 18;
+    s.branch(TX, y(i) + 18, x);
+    providers.forEach(({ name, icon }, j) => {
+      if (j) s.line(`M${x - 18} ${y(i) + 18}H${x}`);
+      x += s.row(x, y(i), [{ icon }, { t: name, fill: C.mid }]) + 18;
     });
   });
-  s.block(0, 0, [{ t: hub, fill: C.ink }], { w: 180, center: true });
-  return { px: 280, rx: 440, ry: 300 };
-}
+  s.branch(TX, y(d.rows.length) + 18, IND);
+  s.row(IND, y(d.rows.length), [{ t: d.more }]);
+  s.block(0, 0, [{ t: d.hub, fill: C.ink }], { w: 180, center: true });
+  return {};
+};
 
 const DEFAULT_PX = 232;
 
@@ -982,31 +966,6 @@ export function FeatureSketch({
     <div
       className={cn(styles.sketch, regularMono.className, className)}
       style={{ height: view.px || DEFAULT_PX }}
-      aria-hidden
-    >
-      <Drawing scene={scene} view={view} />
-    </div>
-  );
-}
-
-export function ProviderSketch({
-  hub,
-  providers,
-  icons,
-  className,
-}: {
-  hub: string;
-  providers: string[];
-  /** Logo file per provider name; a provider without one shows its name only. */
-  icons?: Record<string, string>;
-  className?: string;
-}) {
-  const scene = new Scene(useSceneId());
-  const view = drawProviders(scene, hub, providers, icons);
-  return (
-    <div
-      className={cn(styles.wideSketch, regularMono.className, className)}
-      style={{ height: view.px }}
       aria-hidden
     >
       <Drawing scene={scene} view={view} />

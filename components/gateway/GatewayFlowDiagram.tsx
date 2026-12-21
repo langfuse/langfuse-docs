@@ -73,7 +73,7 @@ function IconTile({
 function ClientsPanel() {
   return (
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
-      <MonoLabel className="lowercase">{CLIENTS_CAPTION}</MonoLabel>
+      <MonoLabel>{CLIENTS_CAPTION}</MonoLabel>
       <ul className="flex flex-wrap gap-1.5">
         {clients.map((client) => (
           <li
@@ -91,7 +91,7 @@ function ClientsPanel() {
 function ProvidersPanel() {
   return (
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
-      <MonoLabel className="lowercase">{PROVIDERS_CAPTION}</MonoLabel>
+      <MonoLabel>{PROVIDERS_CAPTION}</MonoLabel>
       {/* One provider per row in the wide layout, two columns when stacked. */}
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[600px]/flow:grid-cols-1">
         {providers.map((provider) => (
@@ -116,7 +116,6 @@ function ProvidersPanel() {
 function McpServersPanel() {
   return (
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
-      {/* Not lowercased like the other captions: MCP is an acronym. */}
       <MonoLabel>{MCP_CAPTION}</MonoLabel>
       {/* Same rows as the provider list: one per row when wide, two columns when stacked. */}
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[600px]/flow:grid-cols-1">
