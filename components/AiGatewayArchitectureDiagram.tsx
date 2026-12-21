@@ -1,9 +1,9 @@
 // AI Gateway architecture: clients call the gateway inside Langfuse with a
-// gateway key, the gateway calls the external model provider, and the call is
-// traced in Langfuse. Used on /docs/gateway/concepts. Colors and fonts come
-// from the design tokens in style.css so the figure follows light and dark
-// mode. Keep the labels in sync with renderAiGatewayArchitectureDiagram in
-// lib/markdown-component-renderers.js.
+// gateway key, the gateway calls external model providers or upstream MCP
+// servers, and the call is traced in Langfuse. Used on /docs/gateway/concepts.
+// Colors and fonts come from the design tokens in style.css so the figure
+// follows light and dark mode. Keep the labels in sync with
+// renderAiGatewayArchitectureDiagram in lib/markdown-component-renderers.js.
 
 import type { CSSProperties } from "react";
 import {
@@ -55,14 +55,16 @@ const cardShadow =
 const REQUESTS: Array<[number, number, number, number]> = [
   [137, 160, 305, 160],
   [137, 264, 305, 264],
-  [509, 204, 661, 204],
+  [509, 148, 661, 148],
+  [509, 260, 661, 260],
   [408, 325, 408, 367],
 ];
 
 const RESPONSES: Array<[number, number, number, number]> = [
   [306, 178, 139, 178],
   [306, 282, 139, 282],
-  [662, 240, 511, 240],
+  [662, 174, 511, 174],
+  [662, 286, 511, 286],
 ];
 
 /** Lines of wrapped SVG text, one baseline every 18px. */
@@ -89,7 +91,7 @@ function Lines({
 }
 
 const ARIA_LABEL =
-  "AI Gateway architecture. Coding agents and AI applications authenticate with a gateway key and send the model name and URL along with the request body to the AI gateway, which runs in Langfuse. The gateway authorizes the user with the gateway key, maps the model name and URL to a valid model provider request, sends the API request to the external model provider (OpenAI or Anthropic), and returns the response. Langfuse tracing captures the request data, with different tracing options.";
+  "AI Gateway architecture. Coding agents and AI applications authenticate with a gateway key and send model or MCP requests to the AI gateway, which runs in Langfuse. The gateway authorizes the user with the gateway key, routes requests with upstream credentials to external model providers (OpenAI, Anthropic, and more) or upstream MCP servers (GitHub, Linear, custom servers, and more), and returns the response. Langfuse tracing captures the request data, with different tracing options.";
 
 export function AiGatewayArchitectureDiagram() {
   return (
@@ -220,7 +222,7 @@ export function AiGatewayArchitectureDiagram() {
           <Lines
             x={164}
             y={84}
-            lines={["Send model name", "and URL along", "request body"]}
+            lines={["Send model or", "MCP request"]}
             style={bodyStyle}
           />
 
@@ -262,9 +264,10 @@ export function AiGatewayArchitectureDiagram() {
             x={338}
             y={222.5}
             lines={[
-              "Map model name and",
-              "URL to valid model",
-              "provider request",
+              "Route to model",
+              "provider or MCP",
+              "server with upstream",
+              "credentials",
             ]}
             style={bodyStyle}
           />
@@ -297,36 +300,57 @@ export function AiGatewayArchitectureDiagram() {
             style={bodyStyle}
           />
 
-          {/* Provider call */}
-          <Lines
-            x={540}
-            y={177.5}
-            lines={["API request to", "model provider"]}
-            style={bodyStyle}
-          />
-          <text x="540" y="261.5" style={bodyStyle}>
+          {/* Model provider call */}
+          <text x="528" y="139" style={bodyStyle}>
+            Model API request
+          </text>
+          <text x="528" y="192" style={bodyStyle}>
             Response
           </text>
 
-          {/* External model provider */}
+          {/* Model providers */}
           <rect
             x="664.5"
-            y="175.5"
+            y="114.5"
             width="135"
-            height="111"
+            height="92"
             rx="2"
             style={boxStyle}
           />
+          <text x="680" y="144" style={titleStyle}>
+            Model providers
+          </text>
           <Lines
             x={680}
-            y={208}
-            lines={["External model", "provider"]}
-            style={titleStyle}
+            y={168}
+            lines={["OpenAI,", "Anthropic, …"]}
+            style={{ ...bodyStyle, fill: "var(--text-tertiary)" }}
           />
+
+          {/* MCP server call */}
+          <text x="528" y="251" style={bodyStyle}>
+            MCP tool call
+          </text>
+          <text x="528" y="304" style={bodyStyle}>
+            Tool result
+          </text>
+
+          {/* Upstream MCP servers */}
+          <rect
+            x="664.5"
+            y="226.5"
+            width="135"
+            height="92"
+            rx="2"
+            style={boxStyle}
+          />
+          <text x="680" y="256" style={titleStyle}>
+            MCP servers
+          </text>
           <Lines
             x={680}
-            y={245.5}
-            lines={["OpenAI,", "Anthropic"]}
+            y={280}
+            lines={["GitHub, Linear,", "custom, …"]}
             style={{ ...bodyStyle, fill: "var(--text-tertiary)" }}
           />
         </svg>
