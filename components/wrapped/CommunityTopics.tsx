@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import topicsData from "./data/community-topics-2026.json";
@@ -47,9 +47,38 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
   const [selectedId, setSelectedId] = useState<string>(
     data.categories[0]?.id ?? "",
   );
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeCategory =
     data.categories.find((c) => c.id === selectedId) ?? data.categories[0];
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    const count = data.categories.length;
+    if (count === 0) return;
+
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      nextIndex = (index + 1) % count;
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      nextIndex = (index - 1 + count) % count;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = count - 1;
+    }
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      const nextCategory = data.categories[nextIndex];
+      if (nextCategory) {
+        setSelectedId(nextCategory.id);
+        tabRefs.current[nextIndex]?.focus();
+      }
+    }
+  };
 
   return (
     <div className={cn(inStory ? "mt-5" : "mt-7")}>
@@ -75,9 +104,10 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
         <div
           className="lg:col-span-7 flex flex-col divide-y divide-line-structure/60"
           role="tablist"
+          aria-orientation="vertical"
           aria-label="Community issue and discussion categories"
         >
-          {data.categories.map((cat) => {
+          {data.categories.map((cat, index) => {
             const isSelected = cat.id === activeCategory?.id;
             const barWidth = Math.max(
               8,
@@ -87,11 +117,17 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
             return (
               <button
                 key={cat.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
                 type="button"
                 role="tab"
+                id={`community-topic-tab-${cat.id}`}
                 aria-selected={isSelected}
+                aria-controls={`community-topic-panel-${cat.id}`}
+                tabIndex={isSelected ? 0 : -1}
                 onClick={() => setSelectedId(cat.id)}
-                onMouseEnter={() => setSelectedId(cat.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={cn(
                   "group w-full text-left py-2 px-1.5 -mx-1.5 rounded-[2px] transition-colors cursor-pointer",
                   isSelected ? "bg-surface-1/80" : "hover:bg-surface-1/40",
@@ -143,9 +179,10 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
 
         {activeCategory && (
           <div
+            id={`community-topic-panel-${activeCategory.id}`}
             className="lg:col-span-5 lg:border-l lg:border-line-structure lg:pl-5 flex flex-col justify-between"
             role="tabpanel"
-            aria-label={activeCategory.label}
+            aria-labelledby={`community-topic-tab-${activeCategory.id}`}
           >
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
