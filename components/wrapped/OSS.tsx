@@ -320,7 +320,7 @@ export function CommunityBuildersSection({
       <SectionHeading
         id="community-contributors"
         title="Community contributors"
-        subtitle="Top 5 external builders in 2026, followed by everyone who lent us their tokens this year."
+        subtitle="Top 5 external builders in 2026, and everyone who put their tokens to work this year."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 items-stretch border-t border-line-structure">
