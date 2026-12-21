@@ -1,4 +1,26 @@
-export const langfusePartnerProfiles = [
+export type PartnerProfile = {
+  name: string;
+  url: string;
+  logo?: {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    /** Set for a symbol-only mark so the partner name renders beside it. */
+    showName?: boolean;
+  };
+  country?: string;
+  /** Broad service regions used by the directory filters. */
+  regions: readonly string[];
+  capabilities: readonly string[];
+  summary: string;
+};
+
+export function getPartnerLocations({ country, regions }: PartnerProfile) {
+  return country ? [country, ...regions] : regions;
+}
+
+export const langfusePartnerProfiles: readonly PartnerProfile[] = [
   {
     name: "GAO",
     url: "https://www.gao-ai.com/",
@@ -8,7 +30,8 @@ export const langfusePartnerProfiles = [
       width: 326,
       height: 120,
     },
-    regions: ["Japan", "APAC"],
+    country: "Japan",
+    regions: ["APAC"],
     capabilities: [
       "AI agent implementation",
       "Langfuse professional services",
@@ -66,7 +89,8 @@ export const langfusePartnerProfiles = [
       width: 842,
       height: 253,
     },
-    regions: ["Portugal HQ", "EMEA"],
+    country: "Portugal",
+    regions: ["EMEA"],
     capabilities: [
       "AI agent implementation",
       "Langfuse evaluations",
@@ -78,7 +102,8 @@ export const langfusePartnerProfiles = [
   {
     name: "Movens",
     url: "https://www.movens.ai",
-    regions: ["France HQ", "EMEA"],
+    country: "France",
+    regions: ["EMEA"],
     capabilities: [
       "AI agent implementation",
       "Langfuse evaluations",
