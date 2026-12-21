@@ -187,7 +187,7 @@ export function WrappedStory() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [handleInput, setHandleInput] = useState("DavidTraina");
+  const [handleInput, setHandleInput] = useState("marcklingen");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [isResizing, setIsResizing] = useState(false);

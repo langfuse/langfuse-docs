@@ -13,6 +13,7 @@ import Link from "next/link";
 import contributorsData from "./data/oss-contributors-2026.json";
 import participantsData from "./data/community-participants-2026.json";
 import topCommunityData from "./data/top-community-contributors-2026.json";
+import authorsData from "@/data/authors.json";
 import { WrappedSection } from "./components/WrappedSection";
 import { SectionHeading } from "./components/SectionHeading";
 import { WrappedStatTile } from "./components/WrappedStatTile";
@@ -152,6 +153,16 @@ const topCommunityByLogin = new Map<
   ]),
 );
 
+const teamNameByLogin = new Map<string, string>(
+  Object.values(
+    authorsData as Record<string, { name?: string; github?: string }>,
+  )
+    .filter((author): author is { name: string; github: string } =>
+      Boolean(author.github && author.name),
+    )
+    .map((author) => [author.github.toLowerCase(), author.name]),
+);
+
 function getParticipantExtra(p: Participant): TraceContributorExtra {
   const topMatch = topCommunityByLogin.get(p.login.toLowerCase());
   if (topMatch) {
@@ -161,14 +172,18 @@ function getParticipantExtra(p: Participant): TraceContributorExtra {
       highlightPr: topMatch.person.highlightPr,
     };
   }
+  const teamName = teamNameByLogin.get(p.login.toLowerCase());
+  if (teamName) {
+    return { name: teamName };
+  }
   return {};
 }
 
 const sampleHandles = [
-  "DavidTraina",
-  "coffee4tw",
-  "toyayuto",
-  "Harsh23Kashyap",
+  "marcklingen",
+  "maxdeichmann",
+  "marliessophie",
+  "hassiebp",
 ];
 
 const externalCount = contributors.filter((c) => !c.isTeam).length;
@@ -665,7 +680,7 @@ export function ContributorCardSection({
 }
 
 export function OSS() {
-  const [handleInput, setHandleInput] = useState("DavidTraina");
+  const [handleInput, setHandleInput] = useState("marcklingen");
 
   const selectForCard = (login: string) => {
     setHandleInput(login);
