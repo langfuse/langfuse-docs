@@ -1,0 +1,203 @@
+---
+title: "Run Langfuse alongside Datadog APM for Amazon Bedrock"
+seoTitle: "Langfuse with Datadog APM and Amazon Bedrock"
+description: "Keep dd-trace for APM and trace Amazon Bedrock Converse calls in Langfuse from TypeScript, with an isolated TracerProvider so prompts stay out of Datadog."
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# Run Langfuse alongside Datadog APM for Amazon Bedrock
+
+Teams that call Amazon Bedrock from a Node.js service often already run Datadog APM for service maps, logs, and alerts. You can keep `dd-trace` as it is and add Langfuse for LLM tracing, prompt management, and evaluations. This guide shows the setup in TypeScript.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:**
+
+- Give Langfuse its own `NodeTracerProvider` and pass it to `setLangfuseTracerProvider()`. Langfuse observations then go only to Langfuse, and `dd-trace` keeps tracing HTTP, database, and service calls.
+- Wrap `ConverseCommand` in a Langfuse generation and pass `response.usage` into `usageDetails`, because Langfuse calculates cost from submitted token usage.
+- Store the Datadog trace ID as Langfuse metadata to move between the two tools during an incident.
+- Self-host Langfuse in your AWS VPC if prompts and completions must not leave it.
+
+## Why teams run both [#why-both]
+
+SREs use Datadog for service health across the stack. AI engineers need the raw prompts and completions months later, to debug a conversation, build datasets from production traces, and run evaluations. Two differences matter for Bedrock teams with compliance requirements. [Langfuse vs. Datadog](/compare/datadog) has the full comparison.
+
+|                   | Langfuse                                                                               | Datadog Agent Observability                                    |
+| ----------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Raw trace history | 3 years on Cloud Pro and Enterprise; your own storage when self-hosted                 | 15 days; paid add-on up to 90 days                             |
+| Hosting           | Cloud (EU, US, Japan, HIPAA) or [self-hosted](/self-hosting) in your VPC, MIT-licensed | SaaS only                                                      |
+| Stack correlation | Datadog trace ID stored as [trace metadata](#trace-converse)                           | Native correlation with Datadog APM, logs, infrastructure, RUM |
+
+## Isolate Langfuse from dd-trace [#isolate]
+
+The Langfuse JS/TS SDK creates OpenTelemetry spans. If those spans go through a TracerProvider that other tools share, every span processor on that provider sees them, prompts included. An [isolated TracerProvider](/docs/observability/sdk/advanced-features#isolated-tracer-provider) that only holds the `LangfuseSpanProcessor` avoids this.
+
+```bash
+npm install dd-trace @aws-sdk/client-bedrock-runtime \
+  @langfuse/tracing @langfuse/otel \
+  @opentelemetry/api @opentelemetry/context-async-hooks @opentelemetry/sdk-trace-node
+```
+
+```ts filename="src/telemetry/init.ts"
+import tracer from "dd-trace";
+import { context } from "@opentelemetry/api";
+import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { setLangfuseTracerProvider } from "@langfuse/tracing";
+
+// 1. Datadog APM keeps tracing HTTP, database, and service calls.
+tracer.init({ service: "bedrock-assistant-api" });
+
+// 2. Langfuse observations need an OpenTelemetry context manager to nest.
+context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+
+// 3. A separate TracerProvider for Langfuse. Do not call .register() on it.
+export const langfuseTracerProvider = new NodeTracerProvider({
+  spanProcessors: [
+    new LangfuseSpanProcessor({
+      publicKey: process.env.LANGFUSE_PUBLIC_KEY,
+      secretKey: process.env.LANGFUSE_SECRET_KEY,
+      // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+      baseUrl: process.env.LANGFUSE_BASE_URL ?? "https://cloud.langfuse.com",
+    }),
+  ],
+});
+
+setLangfuseTracerProvider(langfuseTracerProvider);
+
+process.on("SIGTERM", async () => {
+  await langfuseTracerProvider.shutdown();
+});
+```
+
+Import this file before any other application code.
+
+<Callout type="info">
+  If your service already registers a global OpenTelemetry TracerProvider, for
+  example `NodeSDK` or the `dd-trace` OpenTelemetry bridge, skip step 2: it has
+  already set a context manager. Isolated providers share that context, so a
+  Langfuse observation can get a parent span that only exists in Datadog. See
+  [orphaned traces](/faq/all/existing-otel-setup#orphaned-traces).
+</Callout>
+
+## Trace Bedrock Converse calls [#trace-converse]
+
+Wrap the `ConverseCommand` call in a generation. Langfuse [does not estimate token counts](/changelog/2026-11-06-retiring-tokenization), so pass the usage that Bedrock returns.
+
+```ts filename="src/llm/bedrock-converse.ts"
+import tracer from "dd-trace";
+import {
+  BedrockRuntimeClient,
+  ConverseCommand,
+  type ConverseCommandInput,
+  type ConverseCommandOutput,
+} from "@aws-sdk/client-bedrock-runtime";
+import { propagateAttributes, startActiveObservation } from "@langfuse/tracing";
+
+const bedrockClient = new BedrockRuntimeClient({
+  region: process.env.AWS_REGION ?? "eu-central-1",
+});
+
+export async function invokeBedrockConverse(
+  params: ConverseCommandInput,
+  traceContext: { userId: string; sessionId: string },
+): Promise<ConverseCommandOutput> {
+  // Store the Datadog trace ID in Langfuse to move between the two tools.
+  const ddTraceId = tracer.scope().active()?.context().toTraceId();
+
+  return propagateAttributes(
+    {
+      userId: traceContext.userId,
+      sessionId: traceContext.sessionId,
+      metadata: ddTraceId ? { datadog_trace_id: ddTraceId } : undefined,
+    },
+    () =>
+      startActiveObservation(
+        "bedrock-converse",
+        async (generation) => {
+          generation.update({
+            model: params.modelId,
+            input: { system: params.system, messages: params.messages },
+          });
+
+          const response = await bedrockClient.send(
+            new ConverseCommand(params),
+          );
+          const usage = response.usage;
+
+          generation.update({
+            output: response.output?.message,
+            usageDetails: {
+              input: usage?.inputTokens ?? 0,
+              output: usage?.outputTokens ?? 0,
+              cache_read_input_tokens: usage?.cacheReadInputTokens ?? 0,
+              cache_write_input_tokens: usage?.cacheWriteInputTokens ?? 0,
+            },
+          });
+
+          return response;
+        },
+        { asType: "generation" },
+      ),
+  );
+}
+```
+
+With this setup, each tool receives the following for one Bedrock call:
+
+- **Langfuse** receives the generation with input, output, model, token usage, user, session, and the Datadog trace ID.
+- **Datadog APM** receives its usual spans, including an `aws.request` span for the Converse call with the model ID and token counts. Prompt and completion text are not on that span as long as Datadog LLM Observability is disabled.
+
+If a generation shows usage but no cost, the model ID has no matching price. Add a [custom model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions) for it, for example for a Bedrock inference profile ID or negotiated rates. To redact PII before it leaves the process, add a [`mask` function](/docs/observability/features/masking) to the `LangfuseSpanProcessor`.
+
+For Python, see the [Amazon Bedrock integration](/integrations/model-providers/amazon-bedrock).
+
+## Keep transcripts in your AWS VPC [#self-host]
+
+Langfuse Cloud stores traces in the region you choose. If prompts and completions must stay inside your own VPC, self-host Langfuse on EKS with the [Helm chart](/self-hosting/deployment/kubernetes-helm) or the [AWS Terraform module](/self-hosting/deployment/aws), and point `LANGFUSE_BASE_URL` at it. The code above stays the same.
+
+Self-hosted Langfuse stores traces in ClickHouse that you operate, so retention is limited by your storage. See [how to self-host Langfuse](/resources/engineering/how-to-self-host-langfuse) and [ClickHouse for self-hosted Langfuse](/resources/engineering/clickhouse-for-self-hosted-langfuse).
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="prompts-in-datadog">
+<Summary>Does this setup send prompts to Datadog?</Summary>
+
+No. Langfuse observations are created on the isolated TracerProvider and exported only to Langfuse. `dd-trace` still records the Bedrock request as an `aws.request` span with the model ID and token counts, without prompt or completion text, unless you enable Datadog LLM Observability.
+
+</Details>
+
+<Details id="apm-spans-in-langfuse">
+<Summary>Do HTTP and database spans show up in Langfuse?</Summary>
+
+No. The isolated TracerProvider only receives spans created through the Langfuse SDK.
+
+</Details>
+
+<Details id="correlate-traces">
+<Summary>How do I get from a Langfuse trace to the Datadog trace?</Summary>
+
+The example stores the active Datadog trace ID as `datadog_trace_id` in the Langfuse trace metadata. Copy it from the trace in Langfuse and open that trace in Datadog APM.
+
+</Details>
+
+<Details id="retention">
+<Summary>How long does Langfuse keep Bedrock traces?</Summary>
+
+On Langfuse Cloud, traces are accessible for 30 days on Hobby, 90 days on Core, and 3 years on Pro and Enterprise. See [data access vs. data retention](/faq/all/data-access-vs-data-retention). Self-hosted deployments keep traces for as long as your ClickHouse storage allows.
+
+</Details>
+
+<Details id="python">
+<Summary>Does this work in Python?</Summary>
+
+Yes. Pass a separate `TracerProvider` to the Langfuse client as shown under [isolated TracerProvider](/docs/observability/sdk/advanced-features#isolated-tracer-provider).
+
+</Details>
+
+</FaqDetails>
