@@ -17,9 +17,7 @@ import contributorsData from "./data/oss-contributors-2026.json";
 import participantsData from "./data/community-participants-2026.json";
 import topCommunityData from "./data/top-community-contributors-2026.json";
 import { WrappedSection } from "./components/WrappedSection";
-import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
 import { SectionHeading } from "./components/SectionHeading";
-import { HoverStars } from "./components/HoverStars";
 import {
   ContributorTraceCard,
   type TraceContributorExtra,
@@ -217,50 +215,47 @@ export function CommunityStatsSection({
         subtitle="371 merged pull requests from people outside the team across 8 core repos."
       />
 
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
         {ossMetrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <WrappedGridItem key={metric.label}>
-              <div
-                className={cn(
-                  "flex flex-col justify-between h-full",
-                  inStory ? "p-6 lg:p-8 min-h-[210px]" : "p-4 lg:p-5",
-                )}
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div
-                    className={cn(
-                      "font-medium font-analog tabular-nums text-text-primary leading-none",
-                      inStory
-                        ? "text-[44px] sm:text-[52px]"
-                        : "text-[26px] sm:text-[30px]",
-                    )}
-                  >
-                    {metric.value}
-                  </div>
-                  <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-primary">
-                    {metric.delta}
-                  </span>
-                </div>
+            <div
+              key={metric.label}
+              className={cn(
+                "flex flex-col justify-between h-full sm:px-6 sm:first:pl-0 sm:last:pr-0",
+                inStory ? "py-7 lg:py-9 min-h-[195px]" : "py-4 lg:py-5",
+              )}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div
                   className={cn(
-                    "flex items-center gap-2.5 text-text-secondary",
-                    inStory ? "mt-6 text-[14px]" : "mt-2 text-[13px]",
+                    "font-medium font-analog tabular-nums text-text-primary leading-none",
+                    inStory
+                      ? "text-[46px] sm:text-[54px]"
+                      : "text-[28px] sm:text-[32px]",
                   )}
                 >
-                  {Icon && (
-                    <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
-                      <Icon className="w-3.5 h-3.5 text-text-tertiary" />
-                    </div>
-                  )}
-                  <span>{metric.label}</span>
+                  {metric.value}
                 </div>
+                <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
+                  {metric.delta}
+                </span>
               </div>
-            </WrappedGridItem>
+              <div
+                className={cn(
+                  "flex items-center gap-2 text-text-secondary",
+                  inStory ? "mt-6 text-[14px]" : "mt-2 text-[13px]",
+                )}
+              >
+                {Icon && (
+                  <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                )}
+                <span>{metric.label}</span>
+              </div>
+            </div>
           );
         })}
-      </WrappedGrid>
+      </div>
 
       {inStory && onNavigateSection && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -349,7 +344,7 @@ export function CommunityBuildersSection({
         subtitle="These people lent us their tokens this year."
       />
 
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 xl:!grid-cols-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 border-t border-line-structure">
         {topCommunity.map((person, index) => {
           const yoyBadge = getTopContributorYoYBadge(person);
           const extraActivity: string[] = [];
@@ -363,119 +358,116 @@ export function CommunityBuildersSection({
           }
 
           return (
-            <WrappedGridItem key={person.login}>
-              <div className="p-2.5 lg:p-3 flex flex-col gap-2 h-full">
-                <div className="flex items-start justify-between gap-1.5 min-h-[34px]">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Link
-                      href={person.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="shrink-0"
-                    >
-                      <img
-                        src={person.avatarUrl}
-                        alt={person.name}
-                        className="h-7 w-7 rounded-full object-cover border border-line-structure"
-                        loading="lazy"
-                      />
-                    </Link>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1 min-w-0">
-                        <span className="text-[10.5px] font-mono text-text-tertiary tabular-nums">
-                          #{index + 1}
-                        </span>
-                        <Link
-                          href={person.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[13px] font-medium text-text-primary hover:underline truncate no-underline"
-                        >
-                          {person.name}
-                        </Link>
-                      </div>
+            <div
+              key={person.login}
+              className="border-b border-line-structure xl:border-r xl:[&:nth-child(5n)]:border-r-0 p-2.5 lg:p-3 flex flex-col gap-2 h-full"
+            >
+              <div className="flex items-start justify-between gap-1.5 min-h-[34px]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Link
+                    href={person.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0"
+                  >
+                    <img
+                      src={person.avatarUrl}
+                      alt={person.name}
+                      className="h-7 w-7 rounded-full object-cover border border-line-structure"
+                      loading="lazy"
+                    />
+                  </Link>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className="text-[10.5px] font-mono text-text-tertiary tabular-nums">
+                        #{index + 1}
+                      </span>
                       <Link
                         href={person.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-text-primary no-underline max-w-full"
+                        className="text-[13px] font-medium text-text-primary hover:underline truncate no-underline"
                       >
-                        <span className="truncate">@{person.login}</span>
-                        <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
+                        {person.name}
                       </Link>
                     </div>
+                    <Link
+                      href={person.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-text-primary no-underline max-w-full"
+                    >
+                      <span className="truncate">@{person.login}</span>
+                      <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
+                    </Link>
                   </div>
-                  <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-text-primary">
-                    {yoyBadge}
-                  </span>
                 </div>
-
-                <div
-                  className="h-4 flex items-center gap-x-2 text-[10.5px] text-text-tertiary overflow-hidden"
-                  aria-hidden={
-                    !person.company && !person.location ? true : undefined
-                  }
-                >
-                  {person.company && (
-                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                      <Building2 className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">{person.company}</span>
-                    </span>
-                  )}
-                  {person.location && (
-                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                      <MapPin className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">{person.location}</span>
-                    </span>
-                  )}
-                </div>
-
-                {person.highlightPr ? (
-                  <Link
-                    href={person.highlightPr.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 flex flex-col justify-start rounded-[2px] border border-line-structure bg-surface-1 px-2 py-1.5 text-[10.5px] text-text-secondary hover:text-text-primary transition-colors no-underline"
-                  >
-                    <span className="font-mono text-text-tertiary truncate">
-                      {person.highlightPr.repo}#{person.highlightPr.number}
-                    </span>
-                    <span className="line-clamp-2 text-text-secondary mt-0.5 leading-snug">
-                      {person.highlightPr.title}
-                    </span>
-                  </Link>
-                ) : (
-                  <div className="flex-1" aria-hidden="true" />
-                )}
-
-                <div className="pt-1.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
-                  <div className="text-text-tertiary">
-                    <span className="font-medium tabular-nums text-text-primary">
-                      {person.prs2026} PRs
-                    </span>
-                    {extraActivity.length > 0 && (
-                      <span>, {extraActivity.join(", ")}</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectContributor?.(person.login)}
-                    className="text-[10.5px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
-                  >
-                    View card
-                  </button>
-                </div>
+                <span className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-text-tertiary">
+                  {yoyBadge}
+                </span>
               </div>
-            </WrappedGridItem>
+
+              <div
+                className="h-4 flex items-center gap-x-2 text-[10.5px] text-text-tertiary overflow-hidden"
+                aria-hidden={
+                  !person.company && !person.location ? true : undefined
+                }
+              >
+                {person.company && (
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <Building2 className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate">{person.company}</span>
+                  </span>
+                )}
+                {person.location && (
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <MapPin className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate">{person.location}</span>
+                  </span>
+                )}
+              </div>
+
+              {person.highlightPr ? (
+                <Link
+                  href={person.highlightPr.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex flex-col justify-start rounded-[2px] bg-surface-1/70 hover:bg-surface-1 px-2 py-1.5 text-[10.5px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                >
+                  <span className="font-mono text-text-tertiary truncate">
+                    {person.highlightPr.repo}#{person.highlightPr.number}
+                  </span>
+                  <span className="line-clamp-2 text-text-secondary mt-0.5 leading-snug">
+                    {person.highlightPr.title}
+                  </span>
+                </Link>
+              ) : (
+                <div className="flex-1" aria-hidden="true" />
+              )}
+
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+                <div className="text-text-tertiary">
+                  <span className="font-medium tabular-nums text-text-primary">
+                    {person.prs2026} PRs
+                  </span>
+                  {extraActivity.length > 0 && (
+                    <span>, {extraActivity.join(", ")}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onSelectContributor?.(person.login)}
+                  className="text-[10.5px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
+                >
+                  View card
+                </button>
+              </div>
+            </div>
           );
         })}
-      </WrappedGrid>
+      </div>
 
-      <div
-        ref={containerRef}
-        className="relative group border border-t-0 border-line-structure bg-surface-bg p-3.5 lg:p-4"
-      >
-        <HoverStars />
+      <div ref={containerRef} className="pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <h3 className="text-[15px] font-medium font-analog text-text-primary">

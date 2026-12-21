@@ -66,7 +66,7 @@ export function CustomerLogosWall() {
 
   return (
     <div className="w-full text-left">
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 border-l border-t border-line-structure">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 border-t border-line-structure">
         {customerStories.map((story) => {
           const logo = story.frontMatter.customerLogo;
           const logoDark = story.frontMatter.customerLogoDark;
@@ -80,7 +80,7 @@ export function CustomerLogosWall() {
               onMouseEnter={() => setActiveRoute(story.route)}
               onFocus={() => setActiveRoute(story.route)}
               className={cn(
-                "group relative flex items-center justify-center h-[84px] px-4 border-r border-b border-line-structure transition-colors no-underline",
+                "group relative flex items-center justify-center h-[84px] px-4 border-b border-line-structure lg:border-r lg:[&:nth-child(7n)]:border-r-0 transition-colors no-underline",
                 isActive
                   ? "bg-surface-1"
                   : "bg-surface-bg hover:bg-surface-1/60",
@@ -122,7 +122,7 @@ export function CustomerLogosWall() {
       </div>
 
       {activeStory && activeQuote && (
-        <div className="border-x border-b border-line-structure bg-surface-1/40 px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="pt-3.5 px-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] leading-snug text-text-primary">
               “{activeQuote}”

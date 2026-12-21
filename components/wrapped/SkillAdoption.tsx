@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, Terminal, type LucideIcon } from "lucide-react";
 import { BarChart, Bar, XAxis, CartesianGrid, Tooltip } from "recharts";
-import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -89,128 +88,123 @@ function SizedChart({
 
 export function SkillAdoption() {
   return (
-    <div>
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2">
+    <div className="flex flex-col">
+      <div className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
         {skillMetrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <WrappedGridItem key={metric.label}>
-              <div className="p-4 lg:p-5 flex flex-col justify-between h-full">
-                <div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="font-medium font-analog text-[28px] sm:text-[34px] leading-[112%] tabular-nums text-text-primary">
-                      {metric.value}
-                    </div>
-                    <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium text-text-primary">
-                      {metric.delta}
-                    </span>
+            <div
+              key={metric.label}
+              className="py-4 sm:py-5 sm:first:pr-6 sm:last:pl-6 flex flex-col justify-between h-full"
+            >
+              <div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="font-medium font-analog text-[30px] sm:text-[36px] leading-[112%] tabular-nums text-text-primary">
+                    {metric.value}
                   </div>
-                  <div className="mt-2 flex items-center gap-2 text-[13.5px] text-text-secondary">
-                    <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
-                      <Icon className="w-3.5 h-3.5 text-text-tertiary" />
-                    </div>
-                    <span>{metric.label}</span>
-                  </div>
+                  <span className="font-mono text-[12px] font-medium text-text-tertiary">
+                    {metric.delta}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center gap-2 text-[13.5px] text-text-secondary">
+                  <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                  <span>{metric.label}</span>
                 </div>
               </div>
-            </WrappedGridItem>
+            </div>
           );
         })}
-      </WrappedGrid>
+      </div>
 
-      <WrappedGrid className="!grid-cols-1 lg:!grid-cols-3 !border-t-0 -mt-px">
-        <WrappedGridItem colSpan={1} className="lg:col-span-2" hideStars>
-          <div className="p-4 lg:p-5 h-full flex flex-col justify-between gap-3">
-            <div>
-              <h3 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-[115%]">
-                AI agent markdown doc fetches (millions)
-              </h3>
-              <p className="mt-1 text-[12.5px] text-text-tertiary">
-                Markdown docs fetched directly by coding agents, peaking at
-                3.43M in November (tracked since Aug 2026). *December ongoing.
-              </p>
-            </div>
-
-            <SizedChart>
-              {({ width, height }) => (
-                <BarChart
-                  width={width}
-                  height={height}
-                  data={agentFetchMonthly}
-                  margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    className="stroke-line-structure"
-                  />
-                  <XAxis
-                    dataKey="month"
-                    className="text-xs"
-                    tick={{ fill: "var(--text-tertiary)" }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--surface-bg)",
-                      border: "1px solid var(--line-structure)",
-                      borderRadius: "2px",
-                      padding: "0.5rem 0.75rem",
-                      fontSize: "12px",
-                    }}
-                    formatter={(value: number) => [
-                      `${value.toFixed(2)}M fetches`,
-                      "Agent markdown fetches",
-                    ]}
-                    labelStyle={{ color: "var(--text-primary)" }}
-                  />
-                  <Bar
-                    dataKey="value"
-                    fill="var(--text-primary)"
-                    radius={[2, 2, 0, 0]}
-                  />
-                </BarChart>
-              )}
-            </SizedChart>
+      <div className="pt-5 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-0 lg:divide-x divide-line-structure">
+        <div className="lg:col-span-2 lg:pr-6 flex flex-col justify-between gap-3">
+          <div>
+            <h3 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-[115%]">
+              AI agent markdown doc fetches (millions)
+            </h3>
+            <p className="mt-1 text-[12.5px] text-text-tertiary">
+              Markdown docs fetched directly by coding agents, peaking at 3.43M
+              in November (tracked since Aug 2026). *December ongoing.
+            </p>
           </div>
-        </WrappedGridItem>
 
-        <WrappedGridItem colSpan={1} hideStars>
-          <div className="p-4 lg:p-5 h-full flex flex-col justify-between gap-3">
-            <div>
-              <h3 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-[115%]">
-                Top official skills
-              </h3>
-              <p className="mt-1 text-[12.5px] text-text-tertiary">
-                Downloads from langfuse/skills.
-              </p>
-            </div>
-            <div className="flex flex-col divide-y divide-line-structure border-y border-line-structure">
-              {topSkills.map((skill) => (
-                <div
-                  key={skill.name}
-                  className="py-2 flex items-center justify-between gap-3 text-[12.5px]"
-                >
-                  <span className="font-mono text-text-primary truncate">
-                    {skill.name}
-                  </span>
-                  <span className="tabular-nums text-text-secondary shrink-0">
-                    {Intl.NumberFormat("en-US").format(skill.installs)}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                size="small"
-                href="/docs/api-and-data-platform/features/agent-skill"
-                wrapperClassName="w-auto"
+          <SizedChart>
+            {({ width, height }) => (
+              <BarChart
+                width={width}
+                height={height}
+                data={agentFetchMonthly}
+                margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
               >
-                Agent skill docs
-              </Button>
-            </div>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  className="stroke-line-structure"
+                />
+                <XAxis
+                  dataKey="month"
+                  className="text-xs"
+                  tick={{ fill: "var(--text-tertiary)" }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--surface-bg)",
+                    border: "1px solid var(--line-structure)",
+                    borderRadius: "2px",
+                    padding: "0.5rem 0.75rem",
+                    fontSize: "12px",
+                  }}
+                  formatter={(value: number) => [
+                    `${value.toFixed(2)}M fetches`,
+                    "Agent markdown fetches",
+                  ]}
+                  labelStyle={{ color: "var(--text-primary)" }}
+                />
+                <Bar
+                  dataKey="value"
+                  fill="var(--text-primary)"
+                  radius={[2, 2, 0, 0]}
+                />
+              </BarChart>
+            )}
+          </SizedChart>
+        </div>
+
+        <div className="lg:col-span-1 lg:pl-6 flex flex-col justify-between gap-3">
+          <div>
+            <h3 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-[115%]">
+              Top official skills
+            </h3>
+            <p className="mt-1 text-[12.5px] text-text-tertiary">
+              Downloads from langfuse/skills.
+            </p>
           </div>
-        </WrappedGridItem>
-      </WrappedGrid>
+          <div className="flex flex-col divide-y divide-line-structure border-y border-line-structure">
+            {topSkills.map((skill) => (
+              <div
+                key={skill.name}
+                className="py-2 flex items-center justify-between gap-3 text-[12.5px]"
+              >
+                <span className="font-mono text-text-primary truncate">
+                  {skill.name}
+                </span>
+                <span className="tabular-nums text-text-secondary shrink-0">
+                  {Intl.NumberFormat("en-US").format(skill.installs)}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="small"
+              href="/docs/api-and-data-platform/features/agent-skill"
+              wrapperClassName="w-auto"
+            >
+              Agent skill docs
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

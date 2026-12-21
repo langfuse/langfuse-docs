@@ -296,7 +296,7 @@ function RegionsGlobePanel() {
   );
 
   return (
-    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+    <div className="py-4 flex-1 flex flex-col justify-between gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
@@ -497,7 +497,7 @@ function ShippingMonthsPanel() {
   const chartCeiling = Math.ceil(maxPrs / 10) * 10;
 
   return (
-    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+    <div className="py-4 flex-1 flex flex-col justify-between gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
@@ -626,7 +626,7 @@ function SharedFirstNamesPanel({
     data.sharedFirstNames[0];
 
   return (
-    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+    <div className="py-4 flex-1 flex flex-col justify-between gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
@@ -699,7 +699,7 @@ function SharedFirstNamesPanel({
           })}
         </div>
 
-        <div className="lg:col-span-5 rounded-[2px] border border-line-structure bg-surface-1/50 p-3 flex flex-col gap-2">
+        <div className="lg:col-span-5 rounded-[2px] bg-surface-1/60 p-3 flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-line-structure">
             <span className="font-analog text-[16px] font-medium text-text-primary">
               Team {active.firstName}
@@ -774,7 +774,7 @@ function ProfilePicPanel({
   );
 
   return (
-    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+    <div className="py-4 flex-1 flex flex-col justify-between gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
@@ -809,7 +809,7 @@ function ProfilePicPanel({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-3.5 flex flex-col justify-between gap-3">
+          <div className="rounded-[2px] bg-surface-1/60 p-3.5 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-text-secondary">
                 <span className="h-2.5 w-2.5 rounded-[1px] bg-text-primary shrink-0" />
@@ -856,7 +856,7 @@ function ProfilePicPanel({
             </div>
           </div>
 
-          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-3.5 flex flex-col justify-between gap-3">
+          <div className="rounded-[2px] bg-surface-1/60 p-3.5 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-[12.5px] font-medium text-text-secondary">
                 <span className="h-2.5 w-2.5 rounded-[1px] bg-text-links shrink-0" />
@@ -971,12 +971,9 @@ export function CommunityContributorCharts({
     <div
       role="region"
       aria-label="Community in helpful charts"
-      className={cn(
-        "border border-line-structure bg-surface-bg",
-        !standalone && "border-t-0",
-      )}
+      className="flex flex-col"
     >
-      <div className="border-b border-line-structure px-4 py-2.5 lg:px-5 flex flex-wrap items-center justify-between gap-2">
+      <div className="border-y border-line-structure py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {!standalone && (
             <h3 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-[120%] mr-1">

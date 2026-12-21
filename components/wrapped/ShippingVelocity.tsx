@@ -20,7 +20,6 @@ import {
   Legend,
   LabelList,
 } from "recharts";
-import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -484,167 +483,163 @@ function SizedChart({
 
 export function ShippingVelocity() {
   return (
-    <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-3">
-      {velocityMetrics.map((metric) => {
-        const Icon = metric.icon;
-        const cardInner = (
-          <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="font-medium font-analog text-[24px] sm:text-[26px] leading-[112%] tabular-nums text-text-primary">
-                {metric.value}
-              </div>
-              <div className="inline-flex items-center gap-1.5">
-                <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-primary">
-                  {metric.delta}
-                </span>
-                {metric.href && (
-                  <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover/link:text-text-primary transition-colors shrink-0" />
-                )}
-              </div>
-            </div>
-            <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-text-secondary">
-              <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
-                <Icon className="w-3 h-3 text-text-tertiary" />
-              </div>
-              <span
-                className={cn(
-                  metric.href &&
-                    "group-hover/link:text-text-primary transition-colors",
-                )}
-              >
-                {metric.label}
-              </span>
-            </div>
-          </div>
-        );
-
-        return (
-          <WrappedGridItem
-            key={metric.label}
-            colSpan={1}
-            className={metric.className}
-          >
-            {metric.href ? (
-              <Link
-                href={metric.href}
-                className="group/link p-3.5 lg:p-4 flex flex-col justify-between h-full no-underline hover:bg-surface-1/50 transition-colors"
-              >
-                {cardInner}
-              </Link>
-            ) : (
-              <div className="p-3.5 lg:p-4 flex flex-col justify-between h-full">
-                {cardInner}
-              </div>
-            )}
-          </WrappedGridItem>
-        );
-      })}
-
-      <WrappedGridItem colSpan={3} hideStars>
-        <div className="p-3.5 lg:p-4">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:gap-5">
-            <div className="w-full lg:w-1/4 mb-2.5 lg:mb-0">
-              <h3 className="text-[19px] sm:text-[20px] font-medium font-analog text-text-primary leading-[115%]">
-                PRs merged per month
-              </h3>
-              <p className="mt-1 text-[12px] text-text-tertiary leading-relaxed">
-                Merged pull requests in langfuse/langfuse. Portraits mark the{" "}
-                {totalNewJoiners2026} people who joined each month.
-              </p>
-            </div>
-            <SizedChart className="lg:w-3/4">
-              {({ width, height }) => (
-                <BarChart
-                  width={width}
-                  height={height}
-                  data={prsMonthlyData}
-                  margin={{ top: 20, right: 12, left: 0, bottom: 2 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    className="stroke-line-structure"
-                  />
-                  <XAxis
-                    dataKey="month"
-                    className="text-xs"
-                    tick={{ fill: "var(--text-tertiary)" }}
-                  />
-                  <YAxis hide domain={[0, 1450]} />
-                  <Tooltip content={<PrMonthlyTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar
-                    dataKey="y2025"
-                    name="2025 merged PRs"
-                    fill="var(--text-tertiary)"
-                    fillOpacity={0.45}
-                    radius={[2, 2, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="y2026"
-                    name="2026 merged PRs"
-                    fill="var(--text-primary)"
-                    radius={[2, 2, 0, 0]}
-                  >
-                    <LabelList dataKey="month" content={renderStackedJoiners} />
-                  </Bar>
-                </BarChart>
-              )}
-            </SizedChart>
-          </div>
-        </div>
-      </WrappedGridItem>
-
-      <WrappedGridItem colSpan={3} hideStars>
-        <div className="p-3.5 lg:p-4 flex flex-col gap-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
-                <Plug className="w-3 h-3 text-text-tertiary" />
-              </div>
-              <span className="font-medium font-analog text-[18px] sm:text-[20px] leading-none tabular-nums text-text-primary">
-                +53 new integrations
-              </span>
-              <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-primary">
-                +60% vs 2025
-              </span>
-              <span className="text-[12px] text-text-tertiary hidden md:inline">
-                Coding agents, AI gateways, voice, and durable workflows
-              </span>
-            </div>
-            <Button
-              variant="secondary"
-              size="small"
-              href="/integrations"
-              wrapperClassName="w-auto shrink-0"
-            >
-              All integrations
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
-            {highlightIntegrations.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className="flex items-center gap-2 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1.5 text-[12px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors no-underline"
-              >
-                <div className="h-4 w-4 shrink-0 flex items-center justify-center">
-                  <img
-                    src={item.logo}
-                    alt={item.name}
-                    className={cn(
-                      "max-h-4 max-w-4 object-contain",
-                      item.invertInDark && "dark:invert",
-                    )}
-                    loading="lazy"
-                  />
+    <div className="flex flex-col">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-y border-line-structure divide-y sm:divide-y-0 lg:divide-x divide-line-structure">
+        {velocityMetrics.map((metric) => {
+          const Icon = metric.icon;
+          const cardInner = (
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="font-medium font-analog text-[26px] sm:text-[28px] leading-[112%] tabular-nums text-text-primary">
+                  {metric.value}
                 </div>
-                <span className="truncate">{item.name}</span>
-              </Link>
-            ))}
+                <div className="inline-flex items-center gap-1.5">
+                  <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
+                    {metric.delta}
+                  </span>
+                  {metric.href && (
+                    <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover/link:text-text-primary transition-colors shrink-0" />
+                  )}
+                </div>
+              </div>
+              <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-text-secondary">
+                <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                <span
+                  className={cn(
+                    metric.href &&
+                      "group-hover/link:text-text-primary transition-colors",
+                  )}
+                >
+                  {metric.label}
+                </span>
+              </div>
+            </div>
+          );
+
+          return metric.href ? (
+            <Link
+              key={metric.label}
+              href={metric.href}
+              className={cn(
+                "group/link py-3.5 lg:py-4 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full no-underline hover:bg-surface-1/50 transition-colors",
+                metric.className,
+              )}
+            >
+              {cardInner}
+            </Link>
+          ) : (
+            <div
+              key={metric.label}
+              className={cn(
+                "py-3.5 lg:py-4 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full",
+                metric.className,
+              )}
+            >
+              {cardInner}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="py-4 border-b border-line-structure">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:gap-5">
+          <div className="w-full lg:w-1/4 mb-2.5 lg:mb-0">
+            <h3 className="text-[19px] sm:text-[20px] font-medium font-analog text-text-primary leading-[115%]">
+              PRs merged per month
+            </h3>
+            <p className="mt-1 text-[12px] text-text-tertiary leading-relaxed">
+              Merged pull requests in langfuse/langfuse. Portraits mark the{" "}
+              {totalNewJoiners2026} people who joined each month.
+            </p>
           </div>
+          <SizedChart className="lg:w-3/4">
+            {({ width, height }) => (
+              <BarChart
+                width={width}
+                height={height}
+                data={prsMonthlyData}
+                margin={{ top: 20, right: 12, left: 0, bottom: 2 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  className="stroke-line-structure"
+                />
+                <XAxis
+                  dataKey="month"
+                  className="text-xs"
+                  tick={{ fill: "var(--text-tertiary)" }}
+                />
+                <YAxis hide domain={[0, 1450]} />
+                <Tooltip content={<PrMonthlyTooltip />} />
+                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                <Bar
+                  dataKey="y2025"
+                  name="2025 merged PRs"
+                  fill="var(--text-tertiary)"
+                  fillOpacity={0.45}
+                  radius={[2, 2, 0, 0]}
+                />
+                <Bar
+                  dataKey="y2026"
+                  name="2026 merged PRs"
+                  fill="var(--text-primary)"
+                  radius={[2, 2, 0, 0]}
+                >
+                  <LabelList dataKey="month" content={renderStackedJoiners} />
+                </Bar>
+              </BarChart>
+            )}
+          </SizedChart>
         </div>
-      </WrappedGridItem>
-    </WrappedGrid>
+      </div>
+
+      <div className="pt-4 flex flex-col gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Plug className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+            <span className="font-medium font-analog text-[18px] sm:text-[20px] leading-none tabular-nums text-text-primary">
+              +53 new integrations
+            </span>
+            <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
+              +60% vs 2025
+            </span>
+            <span className="text-[12px] text-text-tertiary hidden md:inline">
+              Coding agents, AI gateways, voice, and durable workflows
+            </span>
+          </div>
+          <Button
+            variant="secondary"
+            size="small"
+            href="/integrations"
+            wrapperClassName="w-auto shrink-0"
+          >
+            All integrations
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+          {highlightIntegrations.map((item) => (
+            <Link
+              key={item.name}
+              href={item.href}
+              className="flex items-center gap-2 rounded-[2px] bg-surface-1/70 hover:bg-surface-1 px-2.5 py-1.5 text-[12px] font-medium text-text-secondary hover:text-text-primary transition-colors no-underline"
+            >
+              <div className="h-4 w-4 shrink-0 flex items-center justify-center">
+                <img
+                  src={item.logo}
+                  alt={item.name}
+                  className={cn(
+                    "max-h-4 max-w-4 object-contain",
+                    item.invertInDark && "dark:invert",
+                  )}
+                  loading="lazy"
+                />
+              </div>
+              <span className="truncate">{item.name}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
