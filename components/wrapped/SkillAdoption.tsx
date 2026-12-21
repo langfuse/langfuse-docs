@@ -11,6 +11,7 @@ interface SkillMetric {
   value: string;
   label: string;
   delta: string;
+  hoverFact?: string;
   icon: LucideIcon;
 }
 
@@ -19,12 +20,14 @@ const skillMetrics: SkillMetric[] = [
     value: "2.14M",
     label: "Langfuse CLI downloads on npm (langfuse-cli + @langfuse/cli)",
     delta: "New in 2026",
+    hoverFact: "Over 7,000 CLI installs every day since launch!",
     icon: Terminal,
   },
   {
     value: "2,360",
     label: "Langfuse Docs MCP calls on our peak day (Oct 22)",
     delta: "New in 2026",
+    hoverFact: "Nearly 100 agent doc lookups every hour!",
     icon: Sparkles,
   },
 ];
@@ -100,8 +103,9 @@ export function SkillAdoption() {
             value={metric.value}
             delta={metric.delta}
             label={metric.label}
+            hoverFact={metric.hoverFact}
             icon={metric.icon}
-            className="sm:first:pr-6 sm:last:pl-6"
+            className="px-4 sm:px-5"
           />
         ))}
       </div>

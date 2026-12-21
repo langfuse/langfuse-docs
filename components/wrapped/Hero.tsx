@@ -12,24 +12,28 @@ const almanacStats = [
     value: "417.1M",
     delta: "6.0x vs 2025",
     label: "SDK downloads (PyPI + npm)",
+    hoverFact: "That's 13.9 downloads per second!",
     href: "#adoption",
   },
   {
     value: "8,761",
     delta: "2.2x vs 2025",
     label: "Merged PRs across 8 repos",
+    hoverFact: "Over 1 merged PR every hour of the year!",
     href: "#shipping-velocity",
   },
   {
     value: "135",
     delta: "+17% vs 2025",
     label: "Shipped changelog launches",
+    hoverFact: "A new launch every 2.6 days!",
     href: "#shipping-velocity",
   },
   {
     value: "371",
     delta: "+59% vs 2025",
     label: "Community PRs (236 builders)",
+    hoverFact: "More than 1 community PR every day!",
     href: "#community-contributions",
   },
 ];
@@ -394,9 +398,10 @@ export function Hero({
             value={stat.value}
             delta={stat.delta}
             label={stat.label}
+            hoverFact={stat.hoverFact}
             href={stat.href}
             onClick={(e) => handleAnchorClick(e, stat.href)}
-            className="sm:px-4 lg:px-5 lg:first:pl-0 lg:last:pr-0"
+            className="px-4 sm:px-5"
           />
         ))}
       </div>

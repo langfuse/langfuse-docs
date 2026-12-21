@@ -74,6 +74,7 @@ interface MetricCardProps {
   value: string;
   label: string;
   delta: string;
+  hoverFact?: string;
   icon?: LucideIcon;
 }
 
@@ -194,18 +195,21 @@ const ossMetrics: MetricCardProps[] = [
     value: "371",
     label: "PRs merged by external community contributors",
     delta: "+59% vs 2025",
+    hoverFact: "More than 1 community PR merged every day!",
     icon: GitMerge,
   },
   {
     value: Intl.NumberFormat("en-US").format(externalCount),
     label: "External open-source PR contributors",
     delta: "+35% vs 2025",
+    hoverFact: "Almost 5 external builders shipping every week!",
     icon: Users,
   },
   {
     value: Intl.NumberFormat("en-US").format(totalParticipantsCount),
     label: "Unique GitHub community participants",
     delta: "PRs, issues, discussions",
+    hoverFact: "Over 4 community builders pitching in every day!",
     icon: MessageSquare,
   },
 ];
@@ -232,8 +236,9 @@ export function CommunityStatsSection({
             value={metric.value}
             delta={metric.delta}
             label={metric.label}
+            hoverFact={metric.hoverFact}
             icon={metric.icon}
-            className="sm:px-6 sm:first:pl-0 sm:last:pr-0"
+            className="px-4 sm:px-5"
           />
         ))}
       </div>

@@ -27,6 +27,7 @@ interface VelocityMetric {
   value: string;
   label: string;
   delta: string;
+  hoverFact?: string;
   icon: LucideIcon;
   href?: string;
   className?: string;
@@ -35,20 +36,23 @@ interface VelocityMetric {
 const velocityMetrics: VelocityMetric[] = [
   {
     value: "8,761",
-    label: "Merged PRs across 8 core repos (over 1 every hour)",
+    label: "Merged PRs across 8 core repos",
     delta: "2.2x vs 2025",
+    hoverFact: "Over 1 merged PR every hour of the year!",
     icon: GitPullRequest,
   },
   {
     value: "9,908",
-    label: "Total commits across 8 core repos (28 every day)",
+    label: "Total commits across 8 core repos",
     delta: "1.6x vs 2025",
+    hoverFact: "That's 28 commits shipped every single day!",
     icon: GitCommitHorizontal,
   },
   {
     value: "135",
-    label: "Shipped changelog launches (1 every 2.6 days)",
+    label: "Shipped changelog launches",
     delta: "+17% vs 2025",
+    hoverFact: "A new changelog launch every 2.6 days!",
     icon: Rocket,
     href: "/changelog",
     className: "sm:col-span-2 lg:col-span-1",
@@ -494,12 +498,10 @@ export function ShippingVelocity() {
             value={metric.value}
             delta={metric.delta}
             label={metric.label}
+            hoverFact={metric.hoverFact}
             icon={metric.icon}
             href={metric.href}
-            className={cn(
-              "lg:px-5 lg:first:pl-0 lg:last:pr-0",
-              metric.className,
-            )}
+            className={cn("px-4 sm:px-5", metric.className)}
           />
         ))}
       </div>
