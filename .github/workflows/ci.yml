@@ -10,9 +10,16 @@ on:
       - main
   workflow_dispatch:
 
+# A new push to a pull request cancels its previous run. Other events get a unique group and never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  # Add pre-job to skip duplicate actions in merge queues
+  # Skips push runs on main whose tree already passed in the merge queue. It never skips other events,
+  # so it only runs on push to spare pull requests and the merge queue a second wait for a runner.
   pre-job:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       should_skip: ${{ steps.skip_check.outputs.should_skip }}
@@ -27,7 +34,7 @@ jobs:
   check_h1:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -46,7 +53,7 @@ jobs:
   check_middle_dot:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -65,7 +72,7 @@ jobs:
   format:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -78,6 +85,7 @@ jobs:
         with:
           runtime: node@24
           cache: true
+          save-cache: false
           require-lockfile: true
 
       - name: Check Prettier formatting
@@ -122,7 +130,7 @@ jobs:
   build-and-check-links:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -137,6 +145,7 @@ jobs:
         with:
           runtime: node@24
           cache: true
+          save-cache: false
           require-lockfile: true
 
       - name: Run link checker and workshop sync unit tests
@@ -161,7 +170,7 @@ jobs:
   check-sitemap-links:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -176,6 +185,7 @@ jobs:
         with:
           runtime: node@24
           cache: true
+          save-cache: false
           require-lockfile: true
 
       - name: Run sitemap checker unit tests
