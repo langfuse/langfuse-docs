@@ -42,6 +42,7 @@ When you download the profile right after creating a key, both your region's [ga
 - **Models**: `modelDiscoveryEnabled: true` (loads available models from `/v1/models` at launch) and `defaultModelEffort: "medium"`.
 - **Egress**: `coworkEgressAllowedHosts: ["*"]` so Claude can reach services outside the gateway, such as GitHub (otherwise outbound access is blocked without prompting).
 - **Session import**: `claudeAiImport: { "enabled": true }` to enable **Settings → Import & export** (`enabled` is `false` by default).
+- **MCP servers**: `managedMcpServers` connects your accessible [MCP Gateway](/docs/gateway/features/mcp-gateway) servers over Streamable HTTP (`transport: "http"`) with your gateway key as a Bearer token, when your organization has MCP servers configured.
 
 See Anthropic's [configuration reference](https://claude.com/docs/third-party/claude-desktop/configuration) for all supported keys, including optional `inferenceCustomHeaders` for Langfuse [request headers](/docs/gateway/features/tracing#request-headers).
 
@@ -62,10 +63,11 @@ Start a new session so the egress settings apply. See Anthropic's [in-app config
 </Callout>
 
 <Callout type="warning">
-  MCP servers connected through Claude Desktop are associated with your
-  claude.ai subscription. They are unavailable while Claude Desktop uses
-  third-party gateway credentials. Switch back to your Claude account to use
-  those subscription-backed connectors.
+  MCP connectors associated with your `claude.ai` subscription are unavailable
+  while Claude Desktop uses third-party gateway credentials. Use [MCP
+  Gateway](/docs/gateway/features/mcp-gateway) servers included in the profile
+  instead, or switch back to your Claude account for subscription-backed
+  connectors.
 </Callout>
 
 ### Import existing sessions (optional) [#desktop-import-sessions]
