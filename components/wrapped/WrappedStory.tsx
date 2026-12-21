@@ -638,8 +638,16 @@ export function WrappedStory() {
 
           {/* Right active observation detail panel */}
           <div
-            onMouseEnter={() => setIsHoverPaused(true)}
-            onMouseLeave={() => setIsHoverPaused(false)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") {
+                setIsHoverPaused(true);
+              }
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") {
+                setIsHoverPaused(false);
+              }
+            }}
             onFocusCapture={(e) => {
               if ((e.target as HTMLElement)?.tagName === "INPUT") {
                 setIsPlaying(false);
