@@ -716,7 +716,7 @@ async function downloadContributorCard(
       stripY + 88,
     );
   });
-  drawCornerBrackets(ctx, leftX, stripY, cellW, stripH, 8, lineCta);
+  drawCornerBrackets(ctx, leftX, stripY, leftInnerW, stripH, 8, lineCta);
 
   // Right column: Langfuse Contributor Observation Tree panel
   const rightPad = 24;
