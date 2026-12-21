@@ -19,9 +19,12 @@ const moreProviders: ProviderIcon[] = [
   heroProviders[4],
   ...heroMoreProviders.slice(0, 2),
 ];
+const MCP_CAPTION = "MCP servers";
+const mcpServers = ["GitHub", "Linear", "Sentry"];
 const gatewaySteps = [
   "Authorizes the gateway key",
   "Maps the model to a provider",
+  "Routes tool calls to MCP servers",
 ];
 
 function Title({ children }: { children: ReactNode }) {
@@ -97,6 +100,28 @@ function ProvidersPanel() {
           {moreProviders.map((provider) => (
             <IconTile key={provider.name} provider={provider} />
           ))}
+          <MonoLabel className="ml-0.5 whitespace-nowrap">and more</MonoLabel>
+        </li>
+      </ul>
+    </CornerBox>
+  );
+}
+
+function McpServersPanel() {
+  return (
+    <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
+      {/* Not lowercased like the other captions: MCP is an acronym. */}
+      <MonoLabel>{MCP_CAPTION}</MonoLabel>
+      <ul className="flex flex-wrap items-center gap-1.5">
+        {mcpServers.map((server) => (
+          <li
+            key={server}
+            className="block border border-line-structure px-2 py-1 text-[13px] leading-none text-text-secondary"
+          >
+            {server}
+          </li>
+        ))}
+        <li className="flex">
           <MonoLabel className="ml-0.5 whitespace-nowrap">and more</MonoLabel>
         </li>
       </ul>
@@ -215,7 +240,8 @@ function LangfusePanel() {
   );
 }
 
-// The three panels and both arrows center on one line.
+// Clients and the Langfuse panel center on one line. Model providers and MCP
+// servers stack on the right, each with its own connector from the Langfuse panel.
 function WideFlow() {
   return (
     <div
@@ -225,8 +251,12 @@ function WideFlow() {
       <ClientsPanel />
       <PanelArrow />
       <LangfusePanel />
-      <PanelArrow />
-      <ProvidersPanel />
+      <div className="col-span-2 grid grid-cols-subgrid gap-y-3">
+        <PanelArrow />
+        <ProvidersPanel />
+        <PanelArrow />
+        <McpServersPanel />
+      </div>
     </div>
   );
 }
@@ -249,7 +279,10 @@ function CompactFlow() {
       <DownArrow />
       <LangfusePanel />
       <DownArrow />
-      <ProvidersPanel />
+      <div className="flex flex-col gap-2">
+        <ProvidersPanel />
+        <McpServersPanel />
+      </div>
     </div>
   );
 }
@@ -263,10 +296,11 @@ export function GatewayFlowDiagram() {
         <figcaption className="sr-only">
           Coding agents such as Claude Code, Codex and OpenCode, and your own
           apps, send requests to the AI Gateway inside Langfuse. The gateway
-          authorizes the gateway key, maps the model to a provider and calls the
-          model provider, such as Anthropic, OpenAI, Google AI or Bedrock. On
-          the Langfuse Platform, you apply Evals, Topics, Alerts and more on
-          your traces.
+          authorizes the gateway key, maps the model to a provider and routes
+          tool calls to MCP servers. It calls the model provider, such as
+          Anthropic, OpenAI, Google AI or Bedrock, or the MCP server, such as
+          GitHub, Linear or Sentry. On the Langfuse Platform, you apply Evals,
+          Topics, Alerts and more on your traces.
         </figcaption>
       </figure>
     </CornerBox>
