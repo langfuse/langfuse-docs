@@ -110,10 +110,26 @@ claude -p "Reply with: hello gateway"
 
 _**Requires** a connection that serves the Anthropic Messages API, see [supported providers](/docs/gateway/features/models#supported-providers)._
 
-1. Open **Developer → Configure Third-Party Inference**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and enable Developer Mode.
-2. Under **Connection**, set **Inference provider** to **Gateway** and **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic` (replace URL with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)), without `/v1`. Set **Credential kind** to **Static API key**, enter your gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
-3. Under **Capabilities → General restrictions**, add `*` to **Allowed egress hosts**. Otherwise, Claude can't reach services outside the gateway, such as GitHub.
-4. Select **Apply Changes**, then **Save & Restart**, and send a message in a new session.
+Download the prefilled profile JSON from the **Claude Desktop** setup instructions under **AI Gateway → Gateway keys**, or save this file as `langfuse-claude-desktop.json` with your gateway URL (see [gateway hosts](/docs/gateway/features/rest-api#gateway-hosts)) and key:
+
+```json filename="langfuse-claude-desktop.json"
+{
+  "inferenceProvider": "gateway",
+  "inferenceGatewayBaseUrl": "<your-gateway-url>/anthropic",
+  "inferenceCredentialKind": "static",
+  "inferenceGatewayApiKey": "<your-gateway-key>",
+  "inferenceGatewayAuthScheme": "bearer",
+  "modelDiscoveryEnabled": true,
+  "coworkEgressAllowedHosts": ["*"],
+  "claudeAiImport": {
+    "enabled": true
+  }
+}
+```
+
+1. Open **Developer → Configure Third-Party Inference…**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and select **Enable Developer Mode** first.
+2. Open the **Configurations** picker at the top right, select **Import configuration…**, and choose `langfuse-claude-desktop.json`.
+3. Select **Apply Changes**, then **Relaunch now**, delete `langfuse-claude-desktop.json`, and send a message in a new session.
 
 <Cards num={1}>
   <Card

@@ -32,24 +32,43 @@ Use the Langfuse AI Gateway with the Claude Desktop app or the Claude Code CLI. 
 
 Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/docs/gateway/features/api-keys#create-a-key).
 
-### Connect to the gateway [#desktop-configure]
+### Prepare the configuration profile [#desktop-configure]
 
-Open **Developer → Configure Third-Party Inference**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and enable Developer Mode. Then, under **Connection**:
+Download the prefilled profile JSON from the **Claude Desktop** setup instructions under **AI Gateway → Gateway keys**, or save the file below as `langfuse-claude-desktop.json` with your gateway URL and key:
 
-- Set **Inference provider** to **Gateway**.
-- Set **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic` (replace URL with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)). Do not add `/v1`; Claude Desktop appends it.
-- Set **Credential kind** to **Static API key**, enter your Langfuse gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
+```json filename="langfuse-claude-desktop.json"
+{
+  "inferenceProvider": "gateway",
+  "inferenceGatewayBaseUrl": "<your-gateway-url>/anthropic",
+  "inferenceCredentialKind": "static",
+  "inferenceGatewayApiKey": "<your-gateway-key>",
+  "inferenceGatewayAuthScheme": "bearer",
+  "modelDiscoveryEnabled": true,
+  "coworkEgressAllowedHosts": ["*"],
+  "claudeAiImport": {
+    "enabled": true
+  }
+}
+```
 
-### Set capabilities [#desktop-capabilities]
+The profile configures the gateway connection, model discovery, egress, and session import:
 
-Under **Capabilities**:
+- `inferenceGatewayBaseUrl`: your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) followed by `/anthropic`, without `/v1` (Claude Desktop appends it).
+- `inferenceGatewayApiKey` and `inferenceGatewayAuthScheme`: your gateway key, sent as `Authorization: Bearer`.
+- `modelDiscoveryEnabled`: loads available models from the gateway's `/v1/models` endpoint at launch.
+- `coworkEgressAllowedHosts`: `["*"]` lets Claude reach services outside the gateway, such as GitHub; otherwise outbound access is blocked without prompting.
+- `claudeAiImport`: enables **Settings → Import & export** (`enabled` is `false` by default).
 
-- Under **General restrictions**, we recommend adding `*` to **Allowed egress hosts**. Otherwise, Claude can't reach websites or services outside the gateway, such as GitHub, and it won't ask you for permission.
-- Optional: gateway mode uses a separate profile. To keep your existing claude.ai chats and sessions, turn on **Claude.ai data import**. After restarting, use **Settings → Import & export**. See [Import and export](https://claude.com/docs/third-party/claude-desktop/import).
+See Anthropic's [configuration reference](https://claude.com/docs/third-party/claude-desktop/configuration) for all supported keys, including optional `inferenceCustomHeaders` for Langfuse [request headers](/docs/gateway/features/tracing#request-headers).
 
-### Save and restart [#desktop-save]
+### Import and relaunch [#desktop-import]
 
-Select **Apply Changes**, then select **Save & Restart**. Start a new session so that the egress settings apply. For more information about these settings, see the [Claude Desktop third-party inference guide](https://claude.com/docs/third-party/claude-desktop/in-app-configuration).
+1. In Claude Desktop, open **Developer → Configure Third-Party Inference…**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and select **Enable Developer Mode** first.
+2. Open the **Configurations** picker at the top right, select **Import configuration…**, and choose `langfuse-claude-desktop.json`.
+3. Select **Apply Changes**, then **Relaunch now**.
+4. Delete `langfuse-claude-desktop.json` after importing. The file holds your gateway key in plain text; Claude Desktop encrypts the imported key in OS secure storage.
+
+Start a new session so the egress settings apply. See Anthropic's [in-app configuration guide](https://claude.com/docs/third-party/claude-desktop/in-app-configuration) if you prefer to enter these fields manually.
 
 <Callout type="info">
   Use HTTPS git remotes or `gh` to push. SSH push fails in the macOS sandbox,
@@ -63,9 +82,16 @@ Select **Apply Changes**, then select **Save & Restart**. Start a new session so
   those subscription-backed connectors.
 </Callout>
 
+### Import existing sessions (optional) [#desktop-import-sessions]
+
+Gateway mode uses a separate local data store from your `claude.ai` account. Because the profile sets `claudeAiImport.enabled` to `true`, **Settings → Import & export** is available after relaunch (see [Import history from claude.ai](https://claude.com/docs/third-party/claude-desktop/import)):
+
+- **Local tasks and Code sessions** already on your machine can be imported immediately.
+- **`claude.ai` chats and projects** import as a one-time copy, without uploaded project knowledge files or conversation attachments. On Team and Enterprise workspaces, a workspace owner must first turn on **Allow members to export their own data** under **Organization settings → Data and privacy** (unavailable in HIPAA-ready organizations).
+
 ### Verify [#desktop-verify]
 
-Test the connection in **Developer → Configure Third-Party Inference**, or send a message in a new session. If Claude replies, it runs through the gateway.
+Test the connection in **Developer → Configure Third-Party Inference…**, or send a message in a new session. If Claude replies, it runs through the gateway.
 
 </Steps>
 
