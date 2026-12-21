@@ -27,7 +27,6 @@ export interface TraceHighlightPr {
 export interface TraceContributorExtra {
   name?: string;
   rank?: number;
-  percentileLabel?: string;
   highlightPr?: TraceHighlightPr | null;
 }
 
@@ -47,7 +46,7 @@ function getStandingLabel(
 ): string {
   if (extra?.rank) return `Rank #${extra.rank}`;
   if (participant.isTeam) return "Core team";
-  return extra?.percentileLabel || "OSS 2026";
+  return "OSS 2026";
 }
 
 function buildStatCells(
@@ -85,10 +84,8 @@ function buildStatCells(
       cells.push({ value: `#${extra.rank}`, label: "Community rank" });
     } else if (participant.isTeam) {
       cells.push({ value: "Core", label: "Langfuse team" });
-    } else if (extra?.percentileLabel && extra.percentileLabel !== "OSS 2026") {
-      cells.push({ value: extra.percentileLabel, label: "Community tier" });
-    } else {
-      cells.push({ value: "2026", label: "Wrapped edition" });
+    } else if (cells.length < 2) {
+      cells.push({ value: "2026", label: "OSS contributor" });
     }
   }
 
@@ -168,9 +165,7 @@ function buildContributorTree(
     ? { label: `rank: #${extra.rank}` }
     : participant.isTeam
       ? { label: "team: core" }
-      : extra?.percentileLabel
-        ? { label: `tier: ${extra.percentileLabel.toLowerCase()}` }
-        : undefined;
+      : undefined;
 
   return [
     {
@@ -590,9 +585,7 @@ async function downloadContributorCard(
         ? `rank: #${extra.rank}`
         : participant.isTeam
           ? "team: core"
-          : extra?.percentileLabel
-            ? `tier: ${extra.percentileLabel.toLowerCase()}`
-            : undefined,
+          : undefined,
       color: colorAgent,
       depth: 0,
       selected: true,

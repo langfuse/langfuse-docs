@@ -22,7 +22,7 @@ export function Outro({
         size="large"
         className="text-balance max-w-3xl text-center scroll-mt-24"
       >
-        Thank you for building with us in 2026
+        Thank you, on to more in 2027
       </Heading>
       <Text className="mt-3 max-w-xl">
         To every engineer, and every coding agent, who traced an app, ran an

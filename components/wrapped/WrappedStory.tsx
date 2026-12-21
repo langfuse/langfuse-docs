@@ -61,7 +61,7 @@ const TRACE_SPANS: StorySpan[] = [
     anchor: "#adoption",
     name: "adoption",
     shortLabel: "Adoption",
-    meta: "417.1M",
+    meta: "417.1M SDK downloads",
     kind: "span",
   },
   {
@@ -77,7 +77,7 @@ const TRACE_SPANS: StorySpan[] = [
     anchor: "#agents-and-humans",
     name: "agents-and-humans",
     shortLabel: "Agents",
-    meta: "23.8K skills",
+    meta: "24.7K skills",
     kind: "agent",
   },
   {
@@ -133,7 +133,7 @@ const TRACE_TREE_NODES: ObservationNode[] = [
         id: "adoption",
         name: "adoption",
         kind: "span",
-        meta: "417.1M",
+        meta: "417.1M downloads",
         secondaryMeta: "13.9/s",
       },
       {
@@ -147,7 +147,7 @@ const TRACE_TREE_NODES: ObservationNode[] = [
         id: "agents",
         name: "agents-and-humans",
         kind: "agent",
-        meta: "23,800 skills",
+        meta: "24.7K skills",
       },
       {
         id: "community",

@@ -44,7 +44,7 @@ const adoptionMetrics: MetricCardProps[] = [
   {
     value: "417.1M",
     label:
-      "SDK downloads across Python and JS/TS (13.9 downloads every second all year)",
+      "SDK downloads across Python (PyPI) and JS/TS (npm), averaging 13.9 downloads per second",
     delta: "6.0x vs 2025",
     icon: Download,
   },
@@ -164,7 +164,8 @@ export function Metrics() {
                     Monthly SDK downloads
                   </h3>
                   <p className="mt-2 text-[13px] text-text-tertiary leading-relaxed">
-                    PyPI and npm. Peaked at 60.3M in November.
+                    Combined PyPI and npm downloads in millions. Peaked at 60.3M
+                    in November (*Dec covers Dec 1-13).
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

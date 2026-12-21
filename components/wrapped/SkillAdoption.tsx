@@ -16,8 +16,8 @@ interface SkillMetric {
 
 const skillMetrics: SkillMetric[] = [
   {
-    value: "23,800",
-    label: "Official langfuse/skills downloads on skills.sh",
+    value: "24.7K",
+    label: "Official langfuse/skills installs via skills.sh",
     delta: "New in 2026",
     icon: Sparkles,
   },
@@ -30,8 +30,8 @@ const skillMetrics: SkillMetric[] = [
 ];
 
 const topSkills = [
-  { name: "langfuse", installs: 23147 },
-  { name: "migrate-to-langfuse", installs: 292 },
+  { name: "langfuse", installs: 23923 },
+  { name: "migrate-to-langfuse", installs: 324 },
   { name: "langfuse-observability", installs: 213 },
   { name: "langfuse-prompt-migration", installs: 86 },
   { name: "langfuse-api", installs: 55 },

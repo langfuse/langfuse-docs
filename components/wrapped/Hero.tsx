@@ -22,7 +22,7 @@ const wrappedObservations: ObservationNode[] = [
         id: "adoption",
         name: "adoption",
         kind: "span",
-        meta: "417.1M",
+        meta: "417.1M downloads",
         secondaryMeta: "13.9/s",
         href: "#adoption",
       },
@@ -38,7 +38,7 @@ const wrappedObservations: ObservationNode[] = [
         id: "agents",
         name: "agents-and-humans",
         kind: "agent",
-        meta: "23,800 skills",
+        meta: "24.7K skills",
         secondaryMeta: "2,360 MCP/d",
         href: "#agents-and-humans",
       },
@@ -88,7 +88,7 @@ const almanacStats = [
   {
     value: "417.1M",
     label: "SDK downloads",
-    sub: "Peaked at 23.3/sec in Nov",
+    sub: "PyPI & npm, peaked at 23.3/s in Nov",
     href: "#adoption",
   },
   {

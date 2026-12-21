@@ -28,7 +28,7 @@ export function SkillAdoption({ inStory = false }: { inStory?: boolean }) {
     <>
       <SectionHeading
         id="agents-and-humans"
-        title="Langfuse for agents and their humans"
+        title="Agents and their humans"
         subtitle="Agents installed skills, fetched docs, and called the MCP server alongside their humans."
       >
         <div className="flex items-center gap-2">

@@ -159,11 +159,6 @@ const topCommunityByLogin = new Map<
   ]),
 );
 
-const sortedExternalActivityTotals = Object.values(participants)
-  .filter((p) => !p.isTeam)
-  .map((p) => p.prs * 5 + p.issues * 2 + p.discussions)
-  .sort((a, b) => b - a);
-
 function getParticipantExtra(p: Participant): TraceContributorExtra {
   const topMatch = topCommunityByLogin.get(p.login.toLowerCase());
   if (topMatch) {
@@ -173,19 +168,7 @@ function getParticipantExtra(p: Participant): TraceContributorExtra {
       highlightPr: topMatch.person.highlightPr,
     };
   }
-  if (p.isTeam) {
-    return {};
-  }
-  const score = p.prs * 5 + p.issues * 2 + p.discussions;
-  const ahead = sortedExternalActivityTotals.filter((s) => s > score).length;
-  const pct =
-    ((ahead + 1) / Math.max(sortedExternalActivityTotals.length, 1)) * 100;
-  let percentileLabel = "OSS 2026";
-  if (pct <= 1) percentileLabel = "Top 1%";
-  else if (pct <= 5) percentileLabel = "Top 5%";
-  else if (pct <= 10) percentileLabel = "Top 10%";
-  else if (pct <= 25) percentileLabel = "Top 25%";
-  return { percentileLabel };
+  return {};
 }
 
 const sampleHandles = [
@@ -381,86 +364,89 @@ export function CommunityBuildersSection({
 
           return (
             <WrappedGridItem key={person.login}>
-              <div className="p-2.5 lg:p-3 flex flex-col justify-between gap-1.5 h-full">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Link
-                        href={person.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0"
-                      >
-                        <img
-                          src={person.avatarUrl}
-                          alt={person.name}
-                          className="h-7 w-7 rounded-full object-cover border border-line-structure"
-                          loading="lazy"
-                        />
-                      </Link>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1 min-w-0">
-                          <span className="text-[10.5px] font-mono text-text-tertiary tabular-nums">
-                            #{index + 1}
-                          </span>
-                          <Link
-                            href={person.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[13px] font-medium text-text-primary hover:underline truncate no-underline"
-                          >
-                            {person.name}
-                          </Link>
-                        </div>
+              <div className="p-2.5 lg:p-3 flex flex-col gap-2 h-full">
+                <div className="flex items-start justify-between gap-1.5 min-h-[34px]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Link
+                      href={person.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0"
+                    >
+                      <img
+                        src={person.avatarUrl}
+                        alt={person.name}
+                        className="h-7 w-7 rounded-full object-cover border border-line-structure"
+                        loading="lazy"
+                      />
+                    </Link>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className="text-[10.5px] font-mono text-text-tertiary tabular-nums">
+                          #{index + 1}
+                        </span>
                         <Link
                           href={person.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-text-primary no-underline max-w-full"
+                          className="text-[13px] font-medium text-text-primary hover:underline truncate no-underline"
                         >
-                          <span className="truncate">@{person.login}</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
+                          {person.name}
                         </Link>
                       </div>
+                      <Link
+                        href={person.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-text-primary no-underline max-w-full"
+                      >
+                        <span className="truncate">@{person.login}</span>
+                        <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
+                      </Link>
                     </div>
-                    <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-text-primary">
-                      {yoyBadge}
-                    </span>
                   </div>
+                  <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-text-primary">
+                    {yoyBadge}
+                  </span>
+                </div>
 
-                  {(person.company || person.location) && (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-text-tertiary">
-                      {person.company && (
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <Building2 className="w-2.5 h-2.5 shrink-0" />
-                          <span className="truncate">{person.company}</span>
-                        </span>
-                      )}
-                      {person.location && (
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="w-2.5 h-2.5 shrink-0" />
-                          <span className="truncate">{person.location}</span>
-                        </span>
-                      )}
-                    </div>
+                <div
+                  className="h-4 flex items-center gap-x-2 text-[10.5px] text-text-tertiary overflow-hidden"
+                  aria-hidden={
+                    !person.company && !person.location ? true : undefined
+                  }
+                >
+                  {person.company && (
+                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                      <Building2 className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{person.company}</span>
+                    </span>
                   )}
-
-                  {person.highlightPr && (
-                    <Link
-                      href={person.highlightPr.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block rounded-[2px] border border-line-structure bg-surface-1 px-2 py-1 text-[10.5px] text-text-secondary hover:text-text-primary transition-colors no-underline"
-                    >
-                      <span className="font-mono text-text-tertiary">
-                        {person.highlightPr.repo}#{person.highlightPr.number}
-                      </span>
-                      <span className="block line-clamp-1 text-text-secondary mt-0.5">
-                        {person.highlightPr.title}
-                      </span>
-                    </Link>
+                  {person.location && (
+                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{person.location}</span>
+                    </span>
                   )}
                 </div>
+
+                {person.highlightPr ? (
+                  <Link
+                    href={person.highlightPr.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 flex flex-col justify-start rounded-[2px] border border-line-structure bg-surface-1 px-2 py-1.5 text-[10.5px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                  >
+                    <span className="font-mono text-text-tertiary truncate">
+                      {person.highlightPr.repo}#{person.highlightPr.number}
+                    </span>
+                    <span className="line-clamp-2 text-text-secondary mt-0.5 leading-snug">
+                      {person.highlightPr.title}
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="flex-1" aria-hidden="true" />
+                )}
 
                 <div className="pt-1.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
                   <div className="text-text-tertiary">
@@ -627,67 +613,65 @@ export function ContributorCardSection({
         subtitle="Look up any GitHub handle to preview and download a 2026 contributor trace card."
       />
 
-      <div className="border border-line-structure bg-surface-bg p-4 lg:p-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div
-            className={cn(
-              "flex flex-col gap-3",
-              inStory ? "lg:col-span-3" : "lg:col-span-4",
-            )}
-          >
-            <div className="relative">
-              <Search className="w-4 h-4 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={handleInput}
-                onChange={(e) => onChangeHandle(e.target.value)}
-                placeholder="Enter GitHub handle (without @)"
-                aria-label="GitHub handle"
-                className="w-full h-9 pl-9 pr-3 rounded-[2px] border border-line-structure bg-surface-1 text-[13px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-line-cta"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-text-tertiary">
-              <span>Try:</span>
-              {sampleHandles.map((sample) => (
-                <button
-                  key={sample}
-                  type="button"
-                  onClick={() => onChangeHandle(sample)}
-                  className={cn(
-                    "px-2 py-0.5 rounded-[2px] border border-line-structure bg-surface-bg hover:bg-surface-1 text-text-secondary hover:text-text-primary transition-colors cursor-pointer",
-                    normalizedQuery === sample.toLowerCase() &&
-                      "border-line-cta text-text-primary bg-surface-1",
-                  )}
-                >
-                  @{sample}
-                </button>
-              ))}
-            </div>
-            <p className="text-[12px] text-text-tertiary leading-relaxed">
-              Covers every PR, issue, and discussion across the 8 core Langfuse
-              repositories in 2026.
-            </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div
+          className={cn(
+            "flex flex-col gap-3",
+            inStory ? "lg:col-span-3" : "lg:col-span-4",
+          )}
+        >
+          <div className="relative">
+            <Search className="w-4 h-4 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={handleInput}
+              onChange={(e) => onChangeHandle(e.target.value)}
+              placeholder="Enter GitHub handle (without @)"
+              aria-label="GitHub handle"
+              className="w-full h-9 pl-9 pr-3 rounded-[2px] border border-line-structure bg-surface-1 text-[13px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-line-cta"
+            />
           </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-text-tertiary">
+            <span>Try:</span>
+            {sampleHandles.map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => onChangeHandle(sample)}
+                className={cn(
+                  "px-2 py-0.5 rounded-[2px] border border-line-structure bg-surface-bg hover:bg-surface-1 text-text-secondary hover:text-text-primary transition-colors cursor-pointer",
+                  normalizedQuery === sample.toLowerCase() &&
+                    "border-line-cta text-text-primary bg-surface-1",
+                )}
+              >
+                @{sample}
+              </button>
+            ))}
+          </div>
+          <p className="text-[12px] text-text-tertiary leading-relaxed">
+            Covers every PR, issue, and discussion across the 8 core Langfuse
+            repositories in 2026.
+          </p>
+        </div>
 
-          <div className={inStory ? "lg:col-span-9" : "lg:col-span-8"}>
-            {matchedParticipant && badge ? (
-              <ContributorTraceCard
-                participant={matchedParticipant}
-                badge={badge}
-                extra={getParticipantExtra(matchedParticipant)}
-                shareText={shareText}
-              />
-            ) : (
-              <div className="border border-line-structure bg-surface-1 p-6 text-[13px] text-text-secondary">
-                No 2026 PR, issue, or discussion found for{" "}
-                <span className="font-mono text-text-primary">
-                  @{normalizedQuery || "..."}
-                </span>{" "}
-                so far. Try one of the handles on the left, or open a PR before
-                Dec 31 to make the final cut.
-              </div>
-            )}
-          </div>
+        <div className={inStory ? "lg:col-span-9" : "lg:col-span-8"}>
+          {matchedParticipant && badge ? (
+            <ContributorTraceCard
+              participant={matchedParticipant}
+              badge={badge}
+              extra={getParticipantExtra(matchedParticipant)}
+              shareText={shareText}
+            />
+          ) : (
+            <div className="border border-line-structure bg-surface-1 p-6 text-[13px] text-text-secondary">
+              No 2026 PR, issue, or discussion found for{" "}
+              <span className="font-mono text-text-primary">
+                @{normalizedQuery || "..."}
+              </span>{" "}
+              so far. Try one of the handles on the left, or open a PR before
+              Dec 31 to make the final cut.
+            </div>
+          )}
         </div>
       </div>
     </>
