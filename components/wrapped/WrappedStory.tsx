@@ -632,7 +632,7 @@ export function WrappedStory({
                 setIsPlaying(false);
               }
             }}
-            className="flex-1 min-w-0 px-5 py-4 lg:px-6 lg:py-4 lg:h-[692px] lg:overflow-y-auto flex flex-col justify-center overflow-x-clip"
+            className="flex-1 min-w-0 px-5 py-5 lg:px-7 lg:py-6 lg:h-[692px] lg:overflow-y-auto flex flex-col justify-start overflow-x-clip"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div

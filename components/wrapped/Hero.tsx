@@ -246,7 +246,7 @@ export function Hero({
 
   if (inStory) {
     return (
-      <div className="flex flex-col py-2 sm:py-4">
+      <div className="flex flex-col">
         <div className="flex flex-col justify-between gap-7">
           <div>
             <Heading

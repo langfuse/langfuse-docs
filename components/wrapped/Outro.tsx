@@ -72,7 +72,7 @@ export function Outro({
     </div>
   );
 
-  if (inStory) return <div className="py-2">{inner}</div>;
+  if (inStory) return <div>{inner}</div>;
 
   return (
     <WrappedSection className="pb-8 lg:pb-10 pt-10 lg:pt-12">
