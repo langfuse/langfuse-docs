@@ -75,4 +75,16 @@ export const langfusePartnerProfiles = [
     summary:
       "Closer is a Data & AI consultancy that helps enterprises design, deploy, and scale AI agents and LLM applications in production. They combine strong data engineering foundations with business-driven delivery, ensuring AI initiatives move beyond pilots into reliable, measurable operations, using Langfuse for tracing, evaluation and prompt management.",
   },
+  {
+    name: "Movens",
+    url: "https://www.movens.ai",
+    regions: ["France HQ", "EMEA"],
+    capabilities: [
+      "AI agent implementation",
+      "Langfuse evaluations",
+      "Langfuse observability",
+    ],
+    summary:
+      "Movens helps enterprises build custom AI agents, integrate them with their data and systems, and run them reliably in production with Langfuse. They trace failures, evaluate changes before release, and control model access and spend through the AI Gateway.",
+  },
 ];
