@@ -67,13 +67,9 @@ export const langfuseTracerProvider = new NodeTracerProvider({
 });
 
 setLangfuseTracerProvider(langfuseTracerProvider);
-
-process.on("SIGTERM", async () => {
-  await langfuseTracerProvider.shutdown();
-});
 ```
 
-Import this file before any other application code.
+Import this file before any other application code, and call `langfuseTracerProvider.shutdown()` in your service's shutdown hook to flush pending spans.
 
 <Callout type="info">
   If your service already registers a global OpenTelemetry TracerProvider, for
