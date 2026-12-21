@@ -181,7 +181,7 @@ export function TopicsArchitectureDiagram() {
           </defs>
 
           <text x="16" y="32" style={titleStyle}>
-            As traces arrive
+            Trace processing
           </text>
           {traceSteps.map((step) => (
             <DiagramCard key={step.title} step={step} y={62} height={114} />
@@ -240,7 +240,7 @@ export function TopicsArchitectureDiagram() {
         </svg>
       }
     >
-      <div className={styles.boundaryHeader}>As traces arrive</div>
+      <div className={styles.boundaryHeader}>Trace processing</div>
       {traceSteps.map((step, i) => (
         <Fragment key={step.title}>
           <MobileCard step={step} />

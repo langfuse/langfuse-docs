@@ -39,7 +39,7 @@ const HEALTHY_FROM = GRANULES - 3;
 type Batch = "healthy" | "poison";
 
 const ariaLabel =
-  "Two panels. Reading 240 traces from 240 projects with one query per trace took 240 queries, 1,149 ms and 1,127 MB read; packed into 4 batches it took 54 ms (21x faster) and 49.5 MB (23x less data). A healthy batch keeps its project_id and start_time bounds tight, so ClickHouse reads only a few recent granules. One trace with start_time 1970-01-01 stretches the batch's pruning bracket back to 1970, forcing a full-history scan that times out all of the roughly 100 healthy traces in the batch.";
+  "Two panels. Reading 240 traces from 240 projects with one query per trace took 240 queries, 1,149 ms and 1,127 MB read; packed into 4 batches it took 54 ms (21x faster) and 49.5 MB (23x less data). A healthy batch keeps its project_id and start_time bounds tight, so ClickHouse reads only a few recent granules. One trace with start_time 1970-01-01 used to stretch the batch's pruning bracket back to 1970, forcing a full-history scan that timed out all of the roughly 100 healthy traces in the batch. Traces older than one year are now excluded, and each project in a batch gets its own time window.";
 
 export function TopicsClickHouseBatchingDiagram() {
   const [batch, setBatch] = useState<Batch>("healthy");
@@ -92,7 +92,7 @@ export function TopicsClickHouseBatchingDiagram() {
         {/* Panel 2: granule pruning */}
         <div className="flex min-w-0 flex-col border border-line-structure bg-surface-bg p-3">
           <div className="text-[11px] font-medium text-text-primary">
-            Why one bad timestamp breaks granule pruning
+            How one bad timestamp broke granule pruning
           </div>
           <div className="mb-2 text-[10px] text-text-tertiary">
             Granules ordered by project_id, start_time
@@ -190,15 +190,15 @@ export function TopicsClickHouseBatchingDiagram() {
             aria-live="polite"
           >
             {poison
-              ? "The pruning bracket, min(start_time) to max(start_time), now reaches 1970. ClickHouse scans the full project history and all ~100 healthy traces in the batch time out."
+              ? "The pruning bracket, min(start_time) to max(start_time), reached back to 1970. ClickHouse scanned the full project history and all ~100 healthy traces in the batch timed out."
               : "Tight project_id and start_time bounds: ClickHouse reads only a few recent granules."}
           </p>
         </div>
 
         <p className="text-[11px] leading-snug text-text-tertiary @min-[640px]:col-span-2">
-          Before we excluded traces older than one year, 1970 start times
-          explained roughly 97% of ClickHouse timeouts in one region and
-          two-thirds in the other.
+          1970 start times explained roughly 97% of ClickHouse timeouts in one
+          region and two-thirds in the other. Traces older than one year are now
+          excluded, and each project in a batch gets its own time window.
         </p>
       </div>
     </figure>

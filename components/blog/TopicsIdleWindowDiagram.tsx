@@ -139,15 +139,11 @@ export function TopicsIdleWindowDiagram() {
               wrapperClassName="motion-reduce:hidden"
               className="w-auto px-2"
               onClick={() => {
-                if (playing) {
-                  setPlaying(false);
-                } else {
-                  setStep(1);
-                  setPlaying(true);
-                }
+                setStep(1);
+                setPlaying(true);
               }}
             >
-              {playing ? "Pause" : "Replay"}
+              Replay
             </Button>
           </div>
         </div>
