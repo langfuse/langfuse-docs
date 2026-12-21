@@ -260,6 +260,12 @@ There is no deletion confirmation or notification; to verify that your data got 
 
 If you need to regularly clean up old data, consider using [Data Retention](/docs/administration/data-retention) instead, which automatically deletes traces, observations, scores, and media assets older than a configured number of days.
 
+### Data older than your access window [#older-data]
+
+On Langfuse Cloud, the [data access window](/faq/all/data-access-vs-data-retention) only limits what you can view, not what you can delete. On Core, the single and batch trace deletion endpoints delete traces older than 90 days when you know their trace IDs.
+
+For older data without retained trace IDs, you can [upgrade to a plan with data retention](/docs/administration/data-retention) or [delete the project](#deleting-a-project) and create a new one.
+
 ## Deleting a Project
 
 <LangTabs items={["Langfuse UI"]}>
