@@ -25,7 +25,6 @@ import {
   CommunityBuildersSection,
   ContributorCardSection,
 } from "./OSS";
-import { Launches } from "./Launches";
 import { Outro } from "./Outro";
 import { SectionHeading } from "./components/SectionHeading";
 import { cn } from "@/lib/utils";
@@ -117,16 +116,6 @@ const TRACE_SPANS: StorySpan[] = [
     depth: 2,
     hasSiblingsBelow: false,
     parentHasSiblingsBelow: true,
-  },
-  {
-    id: "ships",
-    anchor: "#year-in-ships",
-    name: "year-in-ships",
-    shortLabel: "Ships",
-    meta: "135 launches",
-    kind: "generation",
-    depth: 1,
-    hasSiblingsBelow: true,
   },
   {
     id: "outro",
@@ -652,8 +641,6 @@ export function WrappedStory({
                     onChangeHandle={setHandleInput}
                   />
                 )}
-
-                {activeSpan.id === "ships" && <Launches inStory />}
 
                 {activeSpan.id === "outro" && (
                   <Outro inStory onReplay={handleReplay} />

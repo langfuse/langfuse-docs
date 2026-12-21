@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Rows3, GalleryHorizontalEnd } from "lucide-react";
 import { Hero } from "./Hero";
 import { OSS } from "./OSS";
-import { Launches } from "./Launches";
 import { Outro } from "./Outro";
 import { Metrics } from "./MetricsLazy";
 import { ShippingVelocity } from "./ShippingVelocityLazy";
@@ -102,7 +101,6 @@ export function Wrapped() {
       </WrappedSection>
       <SkillAdoption />
       <OSS />
-      <Launches />
       <Outro />
     </main>
   );

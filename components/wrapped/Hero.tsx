@@ -16,7 +16,7 @@ const wrappedObservations: ObservationNode[] = [
     kind: "agent",
     meta: "365d",
     selected: true,
-    chips: [{ label: "sdk-growth: 6.0x" }, { label: "+6" }],
+    chips: [{ label: "sdk-growth: 6.0x" }, { label: "+5" }],
     children: [
       {
         id: "adoption",
@@ -67,13 +67,6 @@ const wrappedObservations: ObservationNode[] = [
         ],
       },
       {
-        id: "ships",
-        name: "year-in-ships",
-        kind: "generation",
-        meta: "135 launches",
-        href: "#year-in-ships",
-      },
-      {
         id: "thank-you",
         name: "thank-you",
         kind: "span",
@@ -101,7 +94,7 @@ const almanacStats = [
     value: "135",
     label: "Major launches",
     sub: "1 every 2.6 days, +17% vs 2025",
-    href: "#year-in-ships",
+    href: "#shipping-velocity",
   },
   {
     value: "371",
@@ -188,15 +181,17 @@ export function Hero({
               <Button
                 variant="secondary"
                 size="small"
-                href={onNavigateSection ? undefined : "#year-in-ships"}
+                href={
+                  onNavigateSection ? undefined : "#community-contributions"
+                }
                 onClick={
                   onNavigateSection
-                    ? () => onNavigateSection("#year-in-ships")
+                    ? () => onNavigateSection("#community-contributions")
                     : undefined
                 }
                 wrapperClassName="w-auto"
               >
-                Year in ships
+                Community charts
               </Button>
               <Button
                 variant="secondary"
