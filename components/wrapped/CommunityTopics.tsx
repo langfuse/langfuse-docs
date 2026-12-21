@@ -160,8 +160,8 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 pt-3.5 items-center">
         {/* Interactive donut pie chart */}
-        <div className="lg:col-span-3 flex items-center justify-center">
-          <div className="relative w-[196px] h-[196px] shrink-0">
+        <div className="lg:col-span-3 flex items-center justify-center min-w-0">
+          <div className="relative w-full max-w-[196px] aspect-square">
             <svg
               viewBox="0 0 220 220"
               className="w-full h-full overflow-visible"
@@ -201,11 +201,11 @@ export function CommunityTopics({ inStory = false }: { inStory?: boolean }) {
             </svg>
 
             {activeCategory && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-                <span className="font-analog font-medium text-[24px] leading-none tabular-nums text-text-primary">
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <span className="font-analog font-medium text-[19px] xl:text-[24px] leading-none tabular-nums text-text-primary">
                   {activeCategory.sharePct.toFixed(1)}%
                 </span>
-                <span className="mt-1 font-mono text-[10.5px] tabular-nums text-text-tertiary">
+                <span className="mt-1 font-mono text-[9.5px] xl:text-[10.5px] tabular-nums text-text-tertiary">
                   {activeCategory.total} threads
                 </span>
               </div>
