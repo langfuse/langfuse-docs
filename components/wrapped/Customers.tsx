@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import huggingfaceMonoLogo from "../home/img/huggingface.svg";
 import { useWrappedData, type PageData } from "./WrappedDataContext";
+import { cn } from "@/lib/utils";
 
 interface CustomerStory {
   route: string;
@@ -15,14 +16,26 @@ interface CustomerStory {
   };
 }
 
-const featuredCompanies: Array<{ name: string; path: string }> = [
-  { name: "Ramp", path: "/users/ramp" },
-  { name: "Trade Republic", path: "/users/trade-republic" },
-  { name: "Canva", path: "/users/canva" },
-  { name: "Cresta", path: "/users/cresta" },
-  { name: "Criteo", path: "/users/criteo" },
-  { name: "DKB", path: "/users/dkb" },
-  { name: "Hugging Face", path: "/users/hugging-face" },
+const featuredCompanies: Array<{
+  name: string;
+  path: string;
+  logoHeightClass: string;
+}> = [
+  { name: "Ramp", path: "/users/ramp", logoHeightClass: "h-[23px]" },
+  {
+    name: "Trade Republic",
+    path: "/users/trade-republic",
+    logoHeightClass: "h-[28px]",
+  },
+  { name: "Canva", path: "/users/canva", logoHeightClass: "h-[23px]" },
+  { name: "Cresta", path: "/users/cresta", logoHeightClass: "h-[21px]" },
+  { name: "Criteo", path: "/users/criteo", logoHeightClass: "h-[17px]" },
+  { name: "DKB", path: "/users/dkb", logoHeightClass: "h-[17px]" },
+  {
+    name: "Hugging Face",
+    path: "/users/hugging-face",
+    logoHeightClass: "h-[26px]",
+  },
 ];
 
 export function CustomerLogosWall() {
@@ -45,21 +58,25 @@ export function CustomerLogosWall() {
         const isHuggingFace = story.company.name === "Hugging Face";
         const logo = story.frontMatter.customerLogo;
         const logoDark = story.frontMatter.customerLogoDark;
+        const heightClass = story.company.logoHeightClass;
 
         return (
           <Link
             key={story.route}
             href={story.route}
             aria-label={`${story.company.name} customer story`}
-            className="flex h-6 items-center justify-center opacity-70 hover:opacity-100 transition-opacity no-underline"
+            className="flex h-7 items-center justify-center opacity-70 hover:opacity-100 transition-opacity no-underline"
           >
             {isHuggingFace ? (
               <Image
                 src={huggingfaceMonoLogo}
                 alt={`${story.company.name} logo`}
-                width={108}
-                height={20}
-                className="h-5 w-auto max-w-[108px] object-contain grayscale brightness-[0.38] contrast-150 dark:brightness-125 dark:contrast-100"
+                width={132}
+                height={26}
+                className={cn(
+                  heightClass,
+                  "w-auto object-contain grayscale brightness-[0.35] contrast-150 dark:brightness-125 dark:contrast-100",
+                )}
                 unoptimized
               />
             ) : (
@@ -69,17 +86,23 @@ export function CustomerLogosWall() {
                   <Image
                     src={logo}
                     alt={`${story.company.name} logo`}
-                    width={108}
-                    height={20}
-                    className="h-5 w-auto max-w-[104px] object-contain grayscale brightness-0 dark:hidden"
+                    width={120}
+                    height={28}
+                    className={cn(
+                      heightClass,
+                      "w-auto object-contain grayscale brightness-0 dark:hidden",
+                    )}
                     unoptimized
                   />
                   <Image
                     src={logoDark}
                     alt={`${story.company.name} logo`}
-                    width={108}
-                    height={20}
-                    className="hidden h-5 w-auto max-w-[104px] object-contain grayscale brightness-0 invert dark:block"
+                    width={120}
+                    height={28}
+                    className={cn(
+                      heightClass,
+                      "hidden w-auto object-contain grayscale brightness-0 invert dark:block",
+                    )}
                     unoptimized
                   />
                 </>
@@ -87,9 +110,12 @@ export function CustomerLogosWall() {
                 <Image
                   src={logo}
                   alt={`${story.company.name} logo`}
-                  width={108}
-                  height={20}
-                  className="h-5 w-auto max-w-[104px] object-contain grayscale brightness-0 dark:invert"
+                  width={120}
+                  height={28}
+                  className={cn(
+                    heightClass,
+                    "w-auto object-contain grayscale brightness-0 dark:invert",
+                  )}
                   unoptimized
                 />
               ))

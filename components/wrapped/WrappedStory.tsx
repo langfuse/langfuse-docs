@@ -659,7 +659,13 @@ export function WrappedStory() {
               sidebarOpen ? "lg:h-[736px]" : "lg:h-[692px]",
             )}
           >
-            <div key={activeSpan.id} className="w-full pb-2">
+            <div
+              key={activeSpan.id}
+              className={cn(
+                "w-full pb-2",
+                activeSpan.id === "outro" && "lg:flex-1 lg:flex lg:flex-col",
+              )}
+            >
               {activeSpan.id === "intro" && (
                 <Hero onNavigateSection={handleNavigateAnchor} />
               )}

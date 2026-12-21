@@ -10,9 +10,9 @@ import { CustomerLogosWall } from "./Customers";
 
 export function Outro({ inStory = false }: { inStory?: boolean }) {
   const inner = (
-    <div className="flex flex-col items-start text-left w-full">
-      <div className="grid w-full grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        <div className="lg:col-span-7 flex flex-col items-start">
+    <div className="flex flex-col items-start text-left w-full flex-1">
+      <div className="grid w-full grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center lg:my-auto">
+        <div className="lg:col-span-6 flex flex-col items-start">
           <SectionHeading
             id="thank-you"
             title="Thank you, on to more in 2027"
@@ -41,16 +41,16 @@ export function Outro({ inStory = false }: { inStory?: boolean }) {
           </div>
         </div>
 
-        <figure className="lg:col-span-5 m-0 w-full">
-          <div className="relative overflow-hidden rounded-[2px] border border-line-structure bg-surface-1 aspect-[3/2]">
+        <figure className="lg:col-span-6 m-0 w-full">
+          <div className="relative overflow-hidden rounded-[2px] border border-line-structure bg-surface-1 aspect-[16/9]">
             <Image
               src="/images/people/team.jpg"
               alt="The Langfuse team together in 2026"
               width={2200}
               height={1466}
               loading="eager"
-              sizes="(min-width: 1024px) 420px, 100vw"
-              className="h-full w-full object-cover"
+              sizes="(min-width: 1024px) 520px, 100vw"
+              className="h-full w-full object-cover object-[50%_60%]"
             />
           </div>
           <figcaption className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
@@ -66,7 +66,7 @@ export function Outro({ inStory = false }: { inStory?: boolean }) {
         </figure>
       </div>
 
-      <div className="mt-8 w-full">
+      <div className="mt-10 lg:mt-auto pt-6 w-full">
         <div className="mb-3 text-left text-[12px] text-text-tertiary">
           Trusted by teams shipping AI agents to production
         </div>
@@ -75,7 +75,8 @@ export function Outro({ inStory = false }: { inStory?: boolean }) {
     </div>
   );
 
-  if (inStory) return <div>{inner}</div>;
+  if (inStory)
+    return <div className="flex flex-col flex-1 w-full">{inner}</div>;
 
   return (
     <WrappedSection className="pb-8 lg:pb-10 pt-10 lg:pt-12">
