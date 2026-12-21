@@ -102,9 +102,9 @@ export const valueProps: ValueProp[] = [
         text: "Revoke keys",
         href: "/docs/gateway/features/api-keys#key-types",
       },
-      " instantly, route ",
+      " instantly, decide which ",
       { text: "MCP servers", href: "/docs/gateway/features/mcp-gateway" },
-      " with centralized OAuth and tool policies, and add ",
+      " and tools each team can call, and add ",
       { text: "guardrails", href: "/docs/gateway/features/guardrails" },
       " for PII and secrets.",
     ],
@@ -307,6 +307,8 @@ export type FeatureCard = {
   description: string;
   href: string;
   sketch: FeatureSketch;
+  /** Spans two of the three columns, with the text beside the drawing. */
+  wide?: boolean;
 };
 
 export const providerCard = {
@@ -406,6 +408,23 @@ export const featureCardsTop: FeatureCard[] = [
 
 export const featureCardsBottom: FeatureCard[] = [
   {
+    title: "MCP Gateway",
+    description:
+      "Give agents one endpoint for your MCP servers. Decide which tools each team can call and trace every tool call.",
+    href: "/docs/gateway/features/mcp-gateway",
+    wide: true,
+    sketch: {
+      kind: "keys",
+      group: "virtual MCP server",
+      heading: "eng-bundle",
+      rows: [
+        { label: "create_pr", value: "allowed", tone: "ok" },
+        { label: "get_issue", value: "allowed", tone: "ok" },
+        { label: "delete_repo", value: "blocked", tone: "error" },
+      ],
+    },
+  },
+  {
     title: "Model controls",
     description:
       "Decide which models each group, user, or API key can call with model access policies and per-key patterns.",
@@ -416,22 +435,6 @@ export const featureCardsBottom: FeatureCard[] = [
         { label: "openai:*", on: true },
         { label: "anthropic:*", on: true },
         { label: "openrouter:*", on: false },
-      ],
-    },
-  },
-  {
-    title: "MCP Gateway",
-    description:
-      "Route and govern MCP servers with centralized OAuth, virtual MCP servers, tool-level access policies, and native tracing.",
-    href: "/docs/gateway/features/mcp-gateway",
-    sketch: {
-      kind: "keys",
-      group: "organization",
-      heading: "MCP Gateway",
-      rows: [
-        { label: "github", value: "oauth", tone: "ok" },
-        { label: "linear", value: "policy", tone: "ok" },
-        { label: "eng-bundle", value: "virtual" },
       ],
     },
   },
@@ -456,6 +459,7 @@ export const featureCardsBottom: FeatureCard[] = [
     description:
       "Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.",
     href: "/docs/gateway/features/tracing",
+    wide: true,
     sketch: {
       kind: "tracing",
       spans: [

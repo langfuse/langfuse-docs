@@ -26,7 +26,7 @@ Figure: AI Gateway overview.
 
 - **See all spend.** Monitor and govern all AI spend in real time, not when the monthly invoice arrives. The [spend dashboard](/docs/gateway/features/analytics) shows cost by model, user and key, [attributed](/docs/gateway/features/api-keys#key-metadata) to each person, service or team.
 - **Cap model costs.** Set daily, weekly or monthly [budgets](/docs/gateway/features/budgets). Requests stop at the limit, with [email warnings](/docs/gateway/features/budgets#email-alerts) at 85% and 95%.
-- **Govern access and data.** [Approve models](/docs/gateway/features/models#model-access-policies) centrally with access policies and limit each key to the models it needs. [Revoke keys](/docs/gateway/features/api-keys#key-types) instantly, route [MCP servers](/docs/gateway/features/mcp-gateway) with centralized OAuth and tool policies, and add [guardrails](/docs/gateway/features/guardrails) for PII and secrets.
+- **Govern access and data.** [Approve models](/docs/gateway/features/models#model-access-policies) centrally with access policies and limit each key to the models it needs. [Revoke keys](/docs/gateway/features/api-keys#key-types) instantly, decide which [MCP servers](/docs/gateway/features/mcp-gateway) and tools each team can call, and add [guardrails](/docs/gateway/features/guardrails) for PII and secrets.
 - **Keep agents running.** When a provider is down or rate limited, requests [fall back](/docs/gateway/features/virtual-models#routing) to the next model, without changing client code. [Virtual models](/docs/gateway/features/virtual-models) put one model name in front of several providers and split traffic between them by weight.
 - **Improve AI usage.** Learn what your teams use AI for, what works and what wastes money, so you can make it better. Every call becomes a [Langfuse trace](/docs/gateway/features/tracing#ingestion-modes) you can run [evals](/docs/evaluation/overview) on, or [ask Halo](/docs/api-and-data-platform/features/halo) about.
 
@@ -37,8 +37,8 @@ Figure: AI Gateway overview.
 - **[Gateway keys](/docs/gateway/features/api-keys):** Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.
 - **[Spend dashboard](/docs/gateway/features/analytics):** Real-time spend by model, provider, user and key, instead of a delayed monthly invoice. Get alerted when spend approaches or exceeds a threshold.
 - **[Virtual models](/docs/gateway/features/virtual-models):** Route one model name across several providers. Split traffic by weight and fall back to the next model when a provider fails.
+- **[MCP Gateway](/docs/gateway/features/mcp-gateway):** Give agents one endpoint for your MCP servers. Decide which tools each team can call and trace every tool call.
 - **[Model controls](/docs/gateway/features/models#model-access-policies):** Decide which models each group, user, or API key can call with model access policies and per-key patterns.
-- **[MCP Gateway](/docs/gateway/features/mcp-gateway):** Route and govern MCP servers with centralized OAuth, virtual MCP servers, tool-level access policies, and native tracing.
 - **[Guardrails](/docs/gateway/features/guardrails):** Block, redact or log PII, secrets, prompt injection and custom patterns in requests and responses.
 - **[Native Langfuse integration](/docs/gateway/features/tracing):** Every call becomes a Langfuse trace in real time, with no code changes. Run evals and Topics on gateway traffic to learn how your teams use AI.
 

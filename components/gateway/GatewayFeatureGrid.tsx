@@ -34,6 +34,25 @@ function Card({ card, className }: { card: FeatureCard; className?: string }) {
   );
 }
 
+/** Two columns wide: the text sits beside the drawing once there is room for both. */
+function WideCard({ card }: { card: FeatureCard }) {
+  return (
+    <ChipCard
+      href={card.href}
+      tooltip="Read the docs"
+      className="flex h-full w-full min-w-0 flex-col items-stretch overflow-hidden p-0 @3xl:col-span-2"
+    >
+      <div className="grid h-full w-full min-w-0 @2xl:grid-cols-2">
+        <div className="flex flex-col gap-1 p-4">
+          <div className={titleClass}>{card.title}</div>
+          <p className={descriptionClass}>{card.description}</p>
+        </div>
+        <FeatureSketch sketch={card.sketch} className="self-end" />
+      </div>
+    </ChipCard>
+  );
+}
+
 export function GatewayFeatureGrid() {
   return (
     <div className="flex flex-col gap-2">
@@ -66,10 +85,14 @@ export function GatewayFeatureGrid() {
           <Card key={card.title} card={card} />
         ))}
       </div>
-      <div className="grid gap-2 @3xl:grid-cols-2">
-        {featureCardsBottom.map((card) => (
-          <Card key={card.title} card={card} />
-        ))}
+      <div className="grid gap-2 @3xl:grid-cols-3">
+        {featureCardsBottom.map((card) =>
+          card.wide ? (
+            <WideCard key={card.title} card={card} />
+          ) : (
+            <Card key={card.title} card={card} />
+          ),
+        )}
       </div>
     </div>
   );
