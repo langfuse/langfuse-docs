@@ -110,26 +110,10 @@ claude -p "Reply with: hello gateway"
 
 _**Requires** a connection that serves the Anthropic Messages API, see [supported providers](/docs/gateway/features/models#supported-providers)._
 
-Download the prefilled profile JSON from the **Claude Desktop** setup instructions under **AI Gateway → Gateway keys**, or save this file as `langfuse-claude-desktop.json` with your gateway URL (see [gateway hosts](/docs/gateway/features/rest-api#gateway-hosts)) and key:
-
-```json filename="langfuse-claude-desktop.json"
-{
-  "inferenceProvider": "gateway",
-  "inferenceGatewayBaseUrl": "<your-gateway-url>/anthropic",
-  "inferenceCredentialKind": "static",
-  "inferenceGatewayApiKey": "<your-gateway-key>",
-  "inferenceGatewayAuthScheme": "bearer",
-  "modelDiscoveryEnabled": true,
-  "coworkEgressAllowedHosts": ["*"],
-  "claudeAiImport": {
-    "enabled": true
-  }
-}
-```
-
-1. Open **Developer → Configure Third-Party Inference…**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and select **Enable Developer Mode** first.
-2. Open the **Configurations** picker at the top right, select **Import configuration…**, and choose `langfuse-claude-desktop.json`.
-3. Select **Apply Changes**, then **Relaunch now**, delete `langfuse-claude-desktop.json`, and send a message in a new session.
+1. In **AI Gateway → Gateway keys**, open the setup instructions, select **Claude → Desktop**, and click **Download `langfuse-claude-desktop.json`** (your gateway URL and freshly created key are prefilled; if downloaded later, replace `<your-gateway-key>` with your key).
+2. In Claude Desktop, open **Developer → Configure Third-Party Inference…**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and select **Enable Developer Mode** first.
+3. Open the **Configurations** picker at the top right, select **Import configuration…**, and choose `langfuse-claude-desktop.json`.
+4. Select **Apply Changes**, then **Relaunch now**, delete `langfuse-claude-desktop.json`, and send a message in a new session.
 
 <Cards num={1}>
   <Card
