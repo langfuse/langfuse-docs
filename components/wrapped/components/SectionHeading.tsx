@@ -30,7 +30,7 @@ export function SectionHeading({
           {title}
         </Heading>
         {subtitle && (
-          <Text className="mt-1.5 text-left max-w-[64ch]">{subtitle}</Text>
+          <Text className="mt-1.5 text-left max-w-[640px]">{subtitle}</Text>
         )}
       </div>
       {children && <div className="lg:text-right shrink-0">{children}</div>}

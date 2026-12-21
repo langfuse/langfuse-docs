@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight,
   GitPullRequest,
   GitCommitHorizontal,
   Rocket,
@@ -21,6 +20,7 @@ import {
   LabelList,
 } from "recharts";
 import { Button } from "@/components/ui/button";
+import { WrappedStatTile } from "./components/WrappedStatTile";
 import { cn } from "@/lib/utils";
 
 interface VelocityMetric {
@@ -488,60 +488,20 @@ export function ShippingVelocity() {
   return (
     <div className="flex flex-col">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-y border-line-structure divide-y sm:divide-y-0 lg:divide-x divide-line-structure">
-        {velocityMetrics.map((metric) => {
-          const Icon = metric.icon;
-          const cardInner = (
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="font-medium font-analog text-[26px] sm:text-[28px] leading-[112%] tabular-nums text-text-primary">
-                  {metric.value}
-                </div>
-                <div className="inline-flex items-center gap-1.5">
-                  <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
-                    {metric.delta}
-                  </span>
-                  {metric.href && (
-                    <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover/link:text-text-primary transition-colors shrink-0" />
-                  )}
-                </div>
-              </div>
-              <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-text-secondary">
-                <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
-                <span
-                  className={cn(
-                    metric.href &&
-                      "group-hover/link:text-text-primary transition-colors",
-                  )}
-                >
-                  {metric.label}
-                </span>
-              </div>
-            </div>
-          );
-
-          return metric.href ? (
-            <Link
-              key={metric.label}
-              href={metric.href}
-              className={cn(
-                "group/link py-3 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full no-underline hover:bg-surface-1/50 transition-colors",
-                metric.className,
-              )}
-            >
-              {cardInner}
-            </Link>
-          ) : (
-            <div
-              key={metric.label}
-              className={cn(
-                "py-3 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full",
-                metric.className,
-              )}
-            >
-              {cardInner}
-            </div>
-          );
-        })}
+        {velocityMetrics.map((metric) => (
+          <WrappedStatTile
+            key={metric.label}
+            value={metric.value}
+            delta={metric.delta}
+            label={metric.label}
+            icon={metric.icon}
+            href={metric.href}
+            className={cn(
+              "lg:px-5 lg:first:pl-0 lg:last:pr-0",
+              metric.className,
+            )}
+          />
+        ))}
       </div>
 
       <div className="py-3 border-b border-line-structure">

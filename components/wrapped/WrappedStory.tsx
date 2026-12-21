@@ -451,11 +451,6 @@ export function WrappedStory({
                 {statusLabel}
               </span>
             </button>
-            <span className="font-mono text-[11.5px] text-text-tertiary truncate">
-              <span className="text-text-secondary font-medium">
-                {activeSpan.name}
-              </span>
-            </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -699,7 +694,7 @@ export function WrappedStory({
               }
             }}
             className={cn(
-              "flex-1 min-w-0 px-5 py-5 lg:px-7 lg:py-6 lg:overflow-y-auto flex flex-col justify-start overflow-x-clip",
+              "flex-1 min-w-0 px-5 py-6 lg:px-8 lg:py-7 lg:overflow-y-auto flex flex-col justify-start overflow-x-clip",
               sidebarOpen ? "lg:h-[736px]" : "lg:h-[692px]",
             )}
           >
@@ -710,7 +705,7 @@ export function WrappedStory({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: direction * -10 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full"
+                className="w-full pb-2"
               >
                 {activeSpan.id === "intro" && (
                   <Hero inStory onNavigateSection={handleNavigateAnchor} />

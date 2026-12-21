@@ -2,9 +2,8 @@
 
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Heading } from "@/components/ui/heading";
-import { Text } from "@/components/ui/text";
 import { WrappedSection } from "./components/WrappedSection";
+import { SectionHeading } from "./components/SectionHeading";
 import { CustomerLogosWall } from "./Customers";
 
 export function Outro({
@@ -15,20 +14,14 @@ export function Outro({
   onReplay?: () => void;
 }) {
   const inner = (
-    <div className="flex flex-col items-center text-center">
-      <Heading
-        as="h2"
+    <div className="flex flex-col items-start text-left">
+      <SectionHeading
         id="thank-you"
-        size="large"
-        className="text-balance max-w-3xl text-center scroll-mt-24"
-      >
-        Thank you, on to more in 2027
-      </Heading>
-      <Text className="mt-3 max-w-xl">
-        To every engineer, and every coding agent, who traced an app, ran an
-        eval, or shipped a PR: thank you.
-      </Text>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        title="Thank you, on to more in 2027"
+        subtitle="To every engineer, and every coding agent, who traced an app, ran an eval, or shipped a PR: thank you."
+        className="mb-4"
+      />
+      <div className="flex flex-wrap items-center justify-start gap-2.5">
         <Button
           variant="primary"
           size="small"

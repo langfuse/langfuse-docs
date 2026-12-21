@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Sparkles, Terminal, type LucideIcon } from "lucide-react";
 import { BarChart, Bar, XAxis, CartesianGrid, Tooltip } from "recharts";
 import { Button } from "@/components/ui/button";
+import { WrappedStatTile } from "./components/WrappedStatTile";
 import { cn } from "@/lib/utils";
 
 interface SkillMetric {
@@ -93,30 +94,16 @@ export function SkillAdoption() {
   return (
     <div className="flex flex-col">
       <div className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
-        {skillMetrics.map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <div
-              key={metric.label}
-              className="py-4 sm:py-5 sm:first:pr-6 sm:last:pl-6 flex flex-col justify-between h-full"
-            >
-              <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="font-medium font-analog text-[30px] sm:text-[36px] leading-[112%] tabular-nums text-text-primary">
-                    {metric.value}
-                  </div>
-                  <span className="font-mono text-[12px] font-medium text-text-tertiary">
-                    {metric.delta}
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center gap-2 text-[13.5px] text-text-secondary">
-                  <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
-                  <span>{metric.label}</span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {skillMetrics.map((metric) => (
+          <WrappedStatTile
+            key={metric.label}
+            value={metric.value}
+            delta={metric.delta}
+            label={metric.label}
+            icon={metric.icon}
+            className="sm:first:pr-6 sm:last:pl-6"
+          />
+        ))}
       </div>
 
       <div className="pt-5 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-0 lg:divide-x divide-line-structure">

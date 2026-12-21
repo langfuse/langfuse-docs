@@ -357,8 +357,8 @@ export function ObservationTree({
             key={row.node.id}
             aria-current={isActive ? "step" : undefined}
             className={cn(
-              "relative flex items-start transition-colors hover:bg-surface-1",
-              isActive && "bg-surface-1",
+              "relative mx-1.5 flex items-start overflow-hidden rounded-[4px] transition-colors hover:bg-surface-1",
+              isActive && "bg-surface-1 ring-1 ring-inset ring-line-structure",
             )}
           >
             <TreeGuides depth={row.depth} rails={rails[index] ?? []} />
@@ -366,7 +366,10 @@ export function ObservationTree({
               <button
                 type="button"
                 onClick={() => onSelectNode(row.node.id)}
-                className={cn(contentClass, "cursor-pointer")}
+                className={cn(
+                  contentClass,
+                  "cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-cta rounded-[4px]",
+                )}
                 style={contentStyle}
               >
                 {content}
@@ -380,7 +383,10 @@ export function ObservationTree({
                     onSelectHref(row.node.href);
                   }
                 }}
-                className={contentClass}
+                className={cn(
+                  contentClass,
+                  "focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-cta rounded-[4px]",
+                )}
                 style={contentStyle}
               >
                 {content}
@@ -400,7 +406,7 @@ export function ObservationTree({
                     : `Collapse ${row.node.name}`
                 }
                 style={{ marginTop: ELBOW_Y - ICON / 2 - 1 }}
-                className="mr-2.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-tertiary hover:bg-surface-button-grey hover:text-text-primary cursor-pointer"
+                className="mr-2 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-tertiary hover:bg-surface-button-grey hover:text-text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-line-cta cursor-pointer"
               >
                 {row.isCollapsed ? (
                   <ChevronRight className="h-3.5 w-3.5" />

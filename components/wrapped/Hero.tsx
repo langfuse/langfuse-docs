@@ -1,12 +1,17 @@
 "use client";
 
-import { ArrowUpRight, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { WrappedSection } from "./components/WrappedSection";
+import { WrappedStatTile } from "./components/WrappedStatTile";
 import { Heading } from "@/components/ui/heading";
-import { Text } from "@/components/ui/text";
 import { TextHighlight } from "@/components/ui/text-highlight";
 import { Button } from "@/components/ui/button";
-import { ObservationTree, type ObservationNode } from "./ObservationTree";
+import {
+  ObservationIcon,
+  ObservationTree,
+  type ObservationKind,
+  type ObservationNode,
+} from "./ObservationTree";
 
 const wrappedObservations: ObservationNode[] = [
   {
@@ -86,26 +91,73 @@ const wrappedObservations: ObservationNode[] = [
 const almanacStats = [
   {
     value: "417.1M",
-    label: "SDK downloads",
-    sub: "PyPI & npm, peaked at 23.3/s in Nov",
+    delta: "6.0x vs 2025",
+    label: "SDK downloads across PyPI and npm",
     href: "#adoption",
   },
   {
     value: "8,761",
-    label: "Merged PRs",
-    sub: "9,908 commits, 2.2x vs 2025",
+    delta: "2.2x vs 2025",
+    label: "Merged PRs across 8 core repos",
     href: "#shipping-velocity",
   },
   {
     value: "135",
-    label: "Major launches",
-    sub: "1 every 2.6 days, +17% vs 2025",
+    delta: "+17% vs 2025",
+    label: "Shipped changelog launches",
     href: "#shipping-velocity",
   },
   {
     value: "371",
-    label: "Community PRs",
-    sub: "+59% vs 2025, 236 builders",
+    delta: "+59% vs 2025",
+    label: "Community PRs from 236 builders",
+    href: "#community-contributions",
+  },
+];
+
+const timelineWaterfall: Array<{
+  id: string;
+  name: string;
+  kind: ObservationKind;
+  metric: string;
+  startPct: number;
+  widthPct: number;
+  href: string;
+}> = [
+  {
+    id: "adoption",
+    name: "adoption",
+    kind: "span",
+    metric: "417.1M downloads",
+    startPct: 0,
+    widthPct: 100,
+    href: "#adoption",
+  },
+  {
+    id: "shipping-velocity",
+    name: "shipping-velocity",
+    kind: "span",
+    metric: "8,761 PRs",
+    startPct: 0,
+    widthPct: 100,
+    href: "#shipping-velocity",
+  },
+  {
+    id: "agents",
+    name: "agents and their humans",
+    kind: "agent",
+    metric: "24.7K skills (Aug–Dec)",
+    startPct: 58,
+    widthPct: 42,
+    href: "#agents-and-humans",
+  },
+  {
+    id: "community",
+    name: "community",
+    kind: "generation",
+    metric: "371 PRs, 236 builders",
+    startPct: 0,
+    widthPct: 100,
     href: "#community-contributions",
   },
 ];
@@ -129,31 +181,36 @@ export function Hero({
     }
   };
 
+  const headline = (
+    <Heading
+      as="h1"
+      size="big"
+      className="text-left font-medium leading-[105%] tracking-tight"
+    >
+      Langfuse{" "}
+      <TextHighlight
+        highlightClassName="mix-blend-multiply dark:mix-blend-normal"
+        className="whitespace-nowrap dark:text-surface-bg"
+      >
+        Wrapped
+      </TextHighlight>{" "}
+      2026
+    </Heading>
+  );
+
+  const subheading = (
+    <p className="mt-4 text-left max-w-[640px] font-sans text-[17px] sm:text-[19px] font-normal leading-snug text-text-secondary">
+      2026 was the year coding agents joined the team in full force.
+    </p>
+  );
+
   const content = (
     <div className="flex flex-col">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-4 sm:py-6">
-        <div className="lg:col-span-6 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-6 flex flex-col justify-between gap-6">
           <div>
-            <Heading
-              as="h1"
-              size="big"
-              className="text-left font-medium leading-[100%] tracking-tight"
-            >
-              <span className="block">Langfuse</span>
-              <span className="block mt-1">
-                <TextHighlight
-                  highlightClassName="mix-blend-multiply dark:mix-blend-normal"
-                  className="whitespace-nowrap dark:text-surface-bg"
-                >
-                  Wrapped
-                </TextHighlight>
-              </span>
-              <span className="block mt-1 tabular-nums">2026</span>
-            </Heading>
-            <Text className="mt-4 text-left max-w-lg text-[17px] sm:text-[19px] leading-snug text-text-primary text-balance">
-              2026 was the year coding agents joined the engineering team full
-              force.
-            </Text>
+            {headline}
+            {subheading}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -165,7 +222,7 @@ export function Hero({
                 wrapperClassName="w-auto"
               >
                 <Play className="w-3.5 h-3.5" />
-                Run as trace
+                Start the trace
               </Button>
             ) : (
               <Button
@@ -174,22 +231,9 @@ export function Hero({
                 onClick={() => onNavigateSection?.("#adoption")}
                 wrapperClassName="w-auto"
               >
-                Start recap
+                Start the trace
               </Button>
             )}
-            <Button
-              variant="secondary"
-              size="small"
-              href={onNavigateSection ? undefined : "#community-charts"}
-              onClick={
-                onNavigateSection
-                  ? () => onNavigateSection("#community-charts")
-                  : undefined
-              }
-              wrapperClassName="w-auto"
-            >
-              Community charts
-            </Button>
             <Button
               variant="secondary"
               size="small"
@@ -201,7 +245,7 @@ export function Hero({
               }
               wrapperClassName="w-auto"
             >
-              Contributor Trace
+              Your contributor card
             </Button>
           </div>
         </div>
@@ -218,27 +262,15 @@ export function Hero({
 
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-y border-line-structure divide-y sm:divide-y-0 lg:divide-x divide-line-structure">
         {almanacStats.map((stat) => (
-          <a
+          <WrappedStatTile
             key={stat.label}
+            value={stat.value}
+            delta={stat.delta}
+            label={stat.label}
             href={stat.href}
             onClick={(e) => handleAnchorClick(e, stat.href)}
-            className="group py-4 sm:px-4 lg:first:pl-1 lg:last:pr-1 hover:bg-surface-1/60 transition-colors no-underline flex flex-col justify-between gap-2"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="font-analog font-medium text-[24px] sm:text-[28px] leading-none tabular-nums text-text-primary">
-                {stat.value}
-              </span>
-              <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
-            </div>
-            <div>
-              <div className="text-[13.5px] font-medium text-text-primary">
-                {stat.label}
-              </div>
-              <div className="text-[12px] text-text-tertiary mt-0.5">
-                {stat.sub}
-              </div>
-            </div>
-          </a>
+            className="sm:px-4 lg:first:pl-0 lg:last:pr-0"
+          />
         ))}
       </div>
     </div>
@@ -247,50 +279,17 @@ export function Hero({
   if (inStory) {
     return (
       <div className="flex flex-col">
-        <div className="flex flex-col justify-between gap-7">
-          <div>
-            <Heading
-              as="h1"
-              size="big"
-              className="text-left font-medium leading-[100%] tracking-tight"
-            >
-              <span className="block">Langfuse</span>
-              <span className="block mt-1">
-                <TextHighlight
-                  highlightClassName="mix-blend-multiply dark:mix-blend-normal"
-                  className="whitespace-nowrap dark:text-surface-bg"
-                >
-                  Wrapped
-                </TextHighlight>
-              </span>
-              <span className="block mt-1 tabular-nums">2026</span>
-            </Heading>
-            <Text className="mt-5 text-left max-w-2xl text-[18px] sm:text-[21px] leading-snug text-text-primary text-balance">
-              2026 was the year coding agents joined the engineering team full
-              force.
-            </Text>
-            <p className="mt-2.5 text-[13px] text-text-tertiary max-w-xl">
-              Follow the live trace on the left as it steps through the year, or
-              click any span to jump straight to its data.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
+        <div>
+          {headline}
+          {subheading}
+          <div className="mt-6 flex flex-wrap gap-2">
             <Button
               variant="primary"
               size="small"
               onClick={() => onNavigateSection?.("#adoption")}
               wrapperClassName="w-auto"
             >
-              Step into adoption
-            </Button>
-            <Button
-              variant="secondary"
-              size="small"
-              onClick={() => onNavigateSection?.("#community-charts")}
-              wrapperClassName="w-auto"
-            >
-              Community charts
+              Start the trace
             </Button>
             <Button
               variant="secondary"
@@ -298,35 +297,67 @@ export function Hero({
               onClick={() => onNavigateSection?.("#your-contributor-card")}
               wrapperClassName="w-auto"
             >
-              Contributor Trace
+              Your contributor card
             </Button>
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-line-structure divide-y sm:divide-y-0 lg:divide-x divide-line-structure">
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-y border-line-structure divide-y sm:divide-y-0 lg:divide-x divide-line-structure">
           {almanacStats.map((stat) => (
-            <a
+            <WrappedStatTile
               key={stat.label}
+              value={stat.value}
+              delta={stat.delta}
+              label={stat.label}
               href={stat.href}
               onClick={(e) => handleAnchorClick(e, stat.href)}
-              className="group pt-5 pb-2 lg:px-5 lg:first:pl-0 lg:last:pr-0 hover:bg-surface-1/50 transition-colors no-underline flex flex-col justify-between gap-2"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-analog font-medium text-[26px] sm:text-[30px] leading-none tabular-nums text-text-primary">
-                  {stat.value}
-                </span>
-                <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
-              </div>
-              <div>
-                <div className="text-[13.5px] font-medium text-text-primary">
-                  {stat.label}
-                </div>
-                <div className="text-[12px] text-text-tertiary mt-0.5">
-                  {stat.sub}
-                </div>
-              </div>
-            </a>
+              className="lg:px-5 lg:first:pl-0 lg:last:pr-0"
+            />
           ))}
+        </div>
+
+        <div className="mt-7">
+          <div className="grid grid-cols-12 items-center gap-3 text-[11px] font-mono text-text-tertiary pb-2 border-b border-line-structure">
+            <span className="col-span-5 sm:col-span-4">
+              2026 trace timeline
+            </span>
+            <div className="col-span-4 sm:col-span-5 grid grid-cols-4">
+              <span>Q1</span>
+              <span>Q2</span>
+              <span>Q3</span>
+              <span>Q4</span>
+            </div>
+            <span className="col-span-3 text-right">2026 total</span>
+          </div>
+          <div className="divide-y divide-line-structure/70">
+            {timelineWaterfall.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                onClick={() => onNavigateSection?.(row.href)}
+                className="w-full py-2.5 px-1.5 -mx-1.5 rounded-[2px] hover:bg-surface-1/60 transition-colors grid grid-cols-12 items-center gap-3 text-left cursor-pointer"
+              >
+                <span className="col-span-5 sm:col-span-4 flex items-center gap-2 min-w-0">
+                  <ObservationIcon kind={row.kind} />
+                  <span className="font-mono text-[12px] text-text-primary truncate">
+                    {row.name}
+                  </span>
+                </span>
+                <span className="col-span-4 sm:col-span-5 relative h-2.5 rounded-[2px] bg-surface-1 overflow-hidden">
+                  <span
+                    className="absolute top-0 bottom-0 rounded-[2px] bg-text-primary/80"
+                    style={{
+                      left: `${row.startPct}%`,
+                      width: `${row.widthPct}%`,
+                    }}
+                  />
+                </span>
+                <span className="col-span-3 text-right font-mono text-[11px] tabular-nums text-text-tertiary truncate">
+                  {row.metric}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );

@@ -5,6 +5,7 @@ import { useInView, motion } from "framer-motion";
 import { Download, Star, type LucideIcon } from "lucide-react";
 import { BarChart, Bar, XAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { Button } from "@/components/ui/button";
+import { WrappedStatTile } from "./components/WrappedStatTile";
 import { cn } from "@/lib/utils";
 
 interface MetricCardProps {
@@ -12,27 +13,6 @@ interface MetricCardProps {
   label: string;
   delta: string;
   icon?: LucideIcon;
-}
-
-function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
-  return (
-    <div className="py-4 sm:py-5 flex flex-col justify-between h-full">
-      <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-medium font-analog tabular-nums text-text-primary text-[32px] sm:text-[38px] lg:text-[42px] leading-[108%]">
-            {value}
-          </div>
-          <span className="font-mono text-[12px] font-medium tabular-nums text-text-tertiary">
-            {delta}
-          </span>
-        </div>
-        <div className="mt-2 flex items-center gap-2 text-[13.5px] font-normal text-text-secondary">
-          {Icon && <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />}
-          <span>{label}</span>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 const adoptionMetrics: MetricCardProps[] = [
@@ -148,116 +128,114 @@ export function Metrics() {
             }}
             className="sm:first:pr-6 sm:last:pl-6 h-full"
           >
-            <MetricCard {...metric} />
+            <WrappedStatTile {...metric} />
           </motion.div>
         ))}
       </div>
 
-      <div className="pt-5 lg:pt-6">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-          <div className="w-full lg:w-1/4 mb-4 lg:mb-0 flex flex-col gap-3">
-            <div>
-              <h3 className="text-[22px] sm:text-[26px] font-medium font-analog text-text-primary leading-[115%]">
-                Monthly SDK downloads
-              </h3>
-              <p className="mt-2 text-[13px] text-text-tertiary leading-relaxed">
-                Combined PyPI and npm downloads in millions. Peaked at 60.3M in
-                November (*Dec covers Dec 1-13).
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant={sdkView === "yoy" ? "primary" : "secondary"}
-                size="small"
-                wrapperClassName="w-auto"
-                onClick={() => setSdkView("yoy")}
-              >
-                2026 vs 2025
-              </Button>
-              <Button
-                variant={sdkView === "language" ? "primary" : "secondary"}
-                size="small"
-                wrapperClassName="w-auto"
-                onClick={() => setSdkView("language")}
-              >
-                Python vs JS/TS
-              </Button>
-            </div>
+      <div className="pt-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+          <div className="min-w-0 max-w-[640px]">
+            <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[115%]">
+              Monthly SDK downloads
+            </h3>
+            <p className="mt-1 text-[13px] text-text-tertiary leading-relaxed">
+              Combined PyPI and npm downloads in millions, peaking at 60.3M in
+              November (*Dec covers Dec 1-13).
+            </p>
           </div>
-          <SizedChart className="lg:w-3/4">
-            {({ width, height }) => (
-              <BarChart
-                width={width}
-                height={height}
-                data={sdkMonthlyData}
-                margin={{ top: 20, right: 16, left: 0, bottom: 8 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  className="stroke-line-structure"
-                />
-                <XAxis
-                  dataKey="month"
-                  className="text-xs"
-                  tick={{ fill: "var(--text-tertiary)" }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--surface-bg)",
-                    border: "1px solid var(--line-structure)",
-                    borderRadius: "2px",
-                    padding: "0.5rem 0.75rem",
-                    fontSize: "12px",
-                  }}
-                  formatter={(value: number, name: string) => [
-                    `${value.toFixed(2)}M`,
-                    name,
-                  ]}
-                  labelStyle={{ color: "var(--text-primary)" }}
-                />
-                <Legend wrapperStyle={{ fontSize: "12px" }} />
-                {sdkView === "yoy" ? (
-                  <>
-                    <Bar
-                      dataKey="y2025"
-                      name="2025 total (M)"
-                      fill="var(--text-tertiary)"
-                      fillOpacity={0.45}
-                      radius={[2, 2, 0, 0]}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="y2026"
-                      name="2026 total (M)"
-                      fill="var(--text-primary)"
-                      radius={[2, 2, 0, 0]}
-                      isAnimationActive={false}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Bar
-                      dataKey="python2026"
-                      name="2026 Python (M)"
-                      stackId="sdk"
-                      fill="var(--text-primary)"
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="js2026"
-                      name="2026 JS/TS (M)"
-                      stackId="sdk"
-                      fill="var(--text-secondary)"
-                      fillOpacity={0.55}
-                      radius={[2, 2, 0, 0]}
-                      isAnimationActive={false}
-                    />
-                  </>
-                )}
-              </BarChart>
-            )}
-          </SizedChart>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button
+              variant={sdkView === "yoy" ? "primary" : "secondary"}
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setSdkView("yoy")}
+            >
+              2026 vs 2025
+            </Button>
+            <Button
+              variant={sdkView === "language" ? "primary" : "secondary"}
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setSdkView("language")}
+            >
+              Python vs JS/TS
+            </Button>
+          </div>
         </div>
+        <SizedChart className="w-full h-[260px] sm:h-[290px] lg:h-[310px]">
+          {({ width, height }) => (
+            <BarChart
+              width={width}
+              height={height}
+              data={sdkMonthlyData}
+              margin={{ top: 12, right: 12, left: 0, bottom: 8 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                className="stroke-line-structure"
+              />
+              <XAxis
+                dataKey="month"
+                className="text-xs"
+                tick={{ fill: "var(--text-tertiary)" }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "var(--surface-bg)",
+                  border: "1px solid var(--line-structure)",
+                  borderRadius: "2px",
+                  padding: "0.5rem 0.75rem",
+                  fontSize: "12px",
+                }}
+                formatter={(value: number, name: string) => [
+                  `${value.toFixed(2)}M`,
+                  name,
+                ]}
+                labelStyle={{ color: "var(--text-primary)" }}
+              />
+              <Legend wrapperStyle={{ fontSize: "12px" }} />
+              {sdkView === "yoy" ? (
+                <>
+                  <Bar
+                    dataKey="y2025"
+                    name="2025 total (M)"
+                    fill="var(--text-tertiary)"
+                    fillOpacity={0.45}
+                    radius={[2, 2, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="y2026"
+                    name="2026 total (M)"
+                    fill="var(--text-primary)"
+                    radius={[2, 2, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                </>
+              ) : (
+                <>
+                  <Bar
+                    dataKey="python2026"
+                    name="2026 Python (M)"
+                    stackId="sdk"
+                    fill="var(--text-primary)"
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="js2026"
+                    name="2026 JS/TS (M)"
+                    stackId="sdk"
+                    fill="var(--text-secondary)"
+                    fillOpacity={0.55}
+                    radius={[2, 2, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                </>
+              )}
+            </BarChart>
+          )}
+        </SizedChart>
       </div>
     </div>
   );
