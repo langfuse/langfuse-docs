@@ -11,7 +11,6 @@ import {
   ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import chartsData from "./data/community-charts-2026.json";
 import { getWorldLandRings } from "./data/world-land-paths";
 import { cn } from "@/lib/utils";
@@ -1039,31 +1038,25 @@ export function CommunityContributorCharts({
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab.id}
-          id={`community-stat-panel-${activeTab.id}`}
-          role="tabpanel"
-          aria-labelledby={`community-stat-tab-${activeTab.id}`}
-          initial={{ opacity: 0, x: 10 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -10 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className={cn(
-            "flex flex-col overflow-hidden",
-            standalone ? "lg:h-[440px]" : "lg:h-[404px]",
-          )}
-        >
-          {activeTab.id === "regions" && <RegionsGlobePanel />}
-          {activeTab.id === "months" && <ShippingMonthsPanel />}
-          {activeTab.id === "names" && (
-            <SharedFirstNamesPanel onSelectContributor={onSelectContributor} />
-          )}
-          {activeTab.id === "avatars" && (
-            <ProfilePicPanel onSelectContributor={onSelectContributor} />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      <div
+        key={activeTab.id}
+        id={`community-stat-panel-${activeTab.id}`}
+        role="tabpanel"
+        aria-labelledby={`community-stat-tab-${activeTab.id}`}
+        className={cn(
+          "flex flex-col overflow-hidden",
+          standalone ? "lg:h-[440px]" : "lg:h-[404px]",
+        )}
+      >
+        {activeTab.id === "regions" && <RegionsGlobePanel />}
+        {activeTab.id === "months" && <ShippingMonthsPanel />}
+        {activeTab.id === "names" && (
+          <SharedFirstNamesPanel onSelectContributor={onSelectContributor} />
+        )}
+        {activeTab.id === "avatars" && (
+          <ProfilePicPanel onSelectContributor={onSelectContributor} />
+        )}
+      </div>
     </div>
   );
 }

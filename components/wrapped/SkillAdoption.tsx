@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Sparkles, Terminal, type LucideIcon } from "lucide-react";
 import { BarChart, Bar, Cell, XAxis, CartesianGrid, Tooltip } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ function SizedChart({
     null,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
 

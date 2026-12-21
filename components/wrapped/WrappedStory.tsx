@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -185,7 +184,6 @@ const TRACE_TREE_NODES: ObservationNode[] = [
 
 export function WrappedStory() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -204,7 +202,6 @@ export function WrappedStory() {
   const goToSlide = useCallback(
     (nextIndex: number, pauseAfter = false) => {
       const clamped = Math.max(0, Math.min(total - 1, nextIndex));
-      setDirection(clamped >= activeIndex ? 1 : -1);
       setActiveIndex(clamped);
       progressRef.current = 0;
       setProgress(0);
@@ -213,7 +210,7 @@ export function WrappedStory() {
         setIsPlaying(false);
       }
     },
-    [activeIndex, total],
+    [total],
   );
 
   const goPrev = useCallback(() => {
@@ -260,12 +257,18 @@ export function WrappedStory() {
   );
 
   const handleReplay = useCallback(() => {
-    setDirection(-1);
     setActiveIndex(0);
     progressRef.current = 0;
     setProgress(0);
     lastFrameRef.current = null;
     setIsPlaying(true);
+  }, []);
+
+  // Preload chart bundles right after mount so chart steps paint immediately with no blank flash
+  useEffect(() => {
+    void import("./Metrics");
+    void import("./ShippingVelocity");
+    void import("./SkillAdoption");
   }, []);
 
   // Countdown auto-advance (pauses while hovering the main detail pane or manually paused)
@@ -288,7 +291,6 @@ export function WrappedStory() {
         progressRef.current = 0;
         setProgress(0);
         lastFrameRef.current = null;
-        setDirection(1);
         setActiveIndex((prev) => Math.min(total - 1, prev + 1));
         return;
       }
@@ -648,75 +650,66 @@ export function WrappedStory() {
               sidebarOpen ? "lg:h-[736px]" : "lg:h-[692px]",
             )}
           >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeSpan.id}
-                initial={{ opacity: 0, y: direction * 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: direction * -10 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full pb-2"
-              >
-                {activeSpan.id === "intro" && (
-                  <Hero onNavigateSection={handleNavigateAnchor} />
-                )}
+            <div key={activeSpan.id} className="w-full pb-2">
+              {activeSpan.id === "intro" && (
+                <Hero onNavigateSection={handleNavigateAnchor} />
+              )}
 
-                {activeSpan.id === "adoption" && (
-                  <div>
-                    <SectionHeading
-                      id="adoption"
-                      title="You've been busy…"
-                      subtitle="SDK downloads climbed 6x year over year to 13.9 every second all year, peaking at 23.3 per second in November. GitHub stars nearly doubled."
-                    />
-                    <Metrics />
-                  </div>
-                )}
-
-                {activeSpan.id === "velocity" && (
-                  <div>
-                    <SectionHeading
-                      id="shipping-velocity"
-                      title="Shipping velocity"
-                      subtitle="8,761 merged PRs, 9,908 commits, 135 launches, and 53 new integrations."
-                    />
-                    <ShippingVelocity />
-                  </div>
-                )}
-
-                {activeSpan.id === "agents" && <SkillAdoption inStory />}
-
-                {activeSpan.id === "community" && (
-                  <CommunityStatsSection
-                    inStory
-                    onNavigateSection={handleNavigateAnchor}
+              {activeSpan.id === "adoption" && (
+                <div>
+                  <SectionHeading
+                    id="adoption"
+                    title="You've been busy…"
+                    subtitle="SDK downloads climbed 6x year over year to 13.9 every second all year, peaking at 23.3 per second in November. GitHub stars nearly doubled."
                   />
-                )}
+                  <Metrics />
+                </div>
+              )}
 
-                {activeSpan.id === "charts" && (
-                  <CommunityChartsSection
-                    inStory
-                    onSelectContributor={handleSelectContributor}
+              {activeSpan.id === "velocity" && (
+                <div>
+                  <SectionHeading
+                    id="shipping-velocity"
+                    title="Shipping velocity"
+                    subtitle="8,761 merged PRs, 9,908 commits, 135 launches, and 53 new integrations."
                   />
-                )}
+                  <ShippingVelocity />
+                </div>
+              )}
 
-                {activeSpan.id === "contributors" && (
-                  <CommunityBuildersSection
-                    inStory
-                    onSelectContributor={handleSelectContributor}
-                  />
-                )}
+              {activeSpan.id === "agents" && <SkillAdoption inStory />}
 
-                {activeSpan.id === "card" && (
-                  <ContributorCardSection
-                    inStory
-                    handleInput={handleInput}
-                    onChangeHandle={setHandleInput}
-                  />
-                )}
+              {activeSpan.id === "community" && (
+                <CommunityStatsSection
+                  inStory
+                  onNavigateSection={handleNavigateAnchor}
+                />
+              )}
 
-                {activeSpan.id === "outro" && <Outro inStory />}
-              </motion.div>
-            </AnimatePresence>
+              {activeSpan.id === "charts" && (
+                <CommunityChartsSection
+                  inStory
+                  onSelectContributor={handleSelectContributor}
+                />
+              )}
+
+              {activeSpan.id === "contributors" && (
+                <CommunityBuildersSection
+                  inStory
+                  onSelectContributor={handleSelectContributor}
+                />
+              )}
+
+              {activeSpan.id === "card" && (
+                <ContributorCardSection
+                  inStory
+                  handleInput={handleInput}
+                  onChangeHandle={setHandleInput}
+                />
+              )}
+
+              {activeSpan.id === "outro" && <Outro inStory />}
+            </div>
           </div>
         </div>
       </div>

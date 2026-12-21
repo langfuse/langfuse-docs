@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Download, Star, type LucideIcon } from "lucide-react";
 import {
   BarChart,
@@ -80,7 +79,7 @@ function SizedChart({
     null,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
 
@@ -121,18 +120,13 @@ export function Metrics() {
 
   return (
     <div className="flex flex-col">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
         {adoptionMetrics.map((metric) => (
           <div key={metric.label} className="sm:first:pr-6 sm:last:pl-6 h-full">
             <WrappedStatTile {...metric} />
           </div>
         ))}
-      </motion.div>
+      </div>
 
       <div className="pt-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
