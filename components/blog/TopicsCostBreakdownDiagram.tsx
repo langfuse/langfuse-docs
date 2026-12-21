@@ -7,7 +7,7 @@ const AXIS_MAX = 6;
 const at = (dollars: number) => `${(dollars / AXIS_MAX) * 100}%`;
 
 const ariaLabel =
-  "Two panels. Post-launch cost per 1,000 traces on gpt-6-luna, used on 89% of 2.6 million traces: large projects range from $0.25 to $5.60, the median trace costs $0.40 to $0.55 ($0.42 across the top five projects), and the volume-weighted average is $1.05, because long multi-step traces pull the mean above twice the median. Why one bundled, cached call stays cheap: each request is a fixed instruction prefix of about 2,800 tokens, read from cache on roughly nine in ten calls after explicit Bedrock cache breakpoints, plus a median transcript of about 700 tokens. Four separate facet calls cost about 155% to 165% of one bundled call; bundling cut input tokens by 73% and calls from 146 to 37 on a test set.";
+  "Two panels. Post-launch cost per 1,000 traces on gpt-6-luna, used on 89% of 2.6 million traces: large projects range from $0.25 to $5.60, the median trace costs $0.40 to $0.55 ($0.42 across the top five projects), and the volume-weighted average is $1.05, because long multi-step traces pull the mean above twice the median. Why one bundled call stays cheap: four separate facet calls cost about 155% to 165% of one bundled call; bundling cut input tokens by 73% and calls from 146 to 37 on a test set.";
 
 export function TopicsCostBreakdownDiagram() {
   return (
@@ -101,31 +101,9 @@ export function TopicsCostBreakdownDiagram() {
         </Panel>
 
         <Panel
-          title="Why one bundled, cached call stays cheap"
-          subtitle="Tokens and calls per trace"
+          title="Why one bundled call stays cheap"
+          subtitle="Four facets, input cost relative to one call"
         >
-          <div className="mb-1 text-[10px] font-medium text-text-secondary">
-            Prompt per trace
-          </div>
-          <div className="flex h-7 text-[10px]">
-            <div
-              className="flex items-center overflow-hidden whitespace-nowrap border border-line-cta bg-surface-cta-primary px-1.5 text-text-primary"
-              style={{ width: "80%" }}
-            >
-              ~2,800 instruction prefix, cached
-            </div>
-            <div className="-ml-px flex flex-1 items-center overflow-hidden whitespace-nowrap border border-line-structure bg-surface-2 px-1.5 text-text-secondary">
-              ~700
-            </div>
-          </div>
-          <p className="mt-1 text-[10px] leading-snug text-text-tertiary">
-            Median transcript ~700 tokens. With explicit cache breakpoints on
-            Bedrock, roughly 9 in 10 calls read the prefix from cache.
-          </p>
-
-          <div className="mb-1 mt-4 text-[10px] font-medium text-text-secondary">
-            Four facets, relative to one call
-          </div>
           <div className="space-y-1.5 text-[10px]">
             <div className="text-text-tertiary">4 separate calls</div>
             <div className="flex items-center gap-1.5">
