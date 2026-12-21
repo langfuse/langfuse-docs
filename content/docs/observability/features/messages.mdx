@@ -17,7 +17,10 @@ You can see messages in the **Messages** tab (tracing and [session](/docs/observ
 
 ## Observation mapping and deduplication [#assembly]
 
-Each [supported format](#supported-formats) becomes a message with a `role` (`system`, `user`, `assistant`, or `tool`) and typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content).
+Each [supported format](#supported-formats) becomes a message with:
+
+- `role` (`system`, `user`, `assistant`, or `tool`)
+- typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content)
 
 Most applications resend earlier messages with every LLM call. Langfuse shows each message only once, so when a second generation resends the earlier turn, both generations and the tool result become four messages:
 
