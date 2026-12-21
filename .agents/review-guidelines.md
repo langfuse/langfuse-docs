@@ -2,6 +2,7 @@
 
 - Always read the surrounding docs, the product, and the screenshots before you judge a change. Take a step back and think whether this is the most efficient, least invasive change possible given the importance of the feature for the user. More often than not, an extra sentence should actually be a rewrite of an existing sentence for example.
 - Run gate 1 first. Say what to remove or which home it belongs in. Then run gate 2.
+- Apply [One home](AGENTS.md#one-home) to every content change, including self-hosting. Gate 1's folder list does not limit that check. Fail a second copy of a fact, including a catalog row that restates the behavior and then links to the section that already explains it.
 
 ## Gate 1: Necessity and place
 
@@ -19,7 +20,7 @@
 ### Duplication
 
 - Search the existing docs before you treat an addition as new.
-- Fail a duplicate procedure/reference list/explanation. These should be replaced by a short description linking to the page owning that item instead.
+- Fail a duplicate procedure, reference list, or explanation. Replace it with a short description that links to the owning page ([One home](AGENTS.md#one-home)).
 - A snippet that is the same block on many pages, should be a shared component, such as `components-mdx/env-python.mdx`.
 
 ### Place

@@ -124,6 +124,12 @@ These run `pnpm build` followed by `pnpm link-check` / `pnpm sitemap-check`. The
 - When changing something, always make the change considering the surrounding page and what a first-time reader of that page already expects. Prefer the smallest edit that leaves the page accurate. The less new sentences you introduce, the better. Do not add a concept, history, or reassurance the rest of the page does not already rely on, unless readers would otherwise follow a dead path.
 - Order documentation sections by how many readers need them. The default path most people using the page should follow comes first; optional, advanced, or edge-case settings come later. A new feature can live on the page without jumping ahead of the core workflow.
 
+#### One home [#one-home]
+
+Each fact has one home. Another page names that fact and links to the home. A link after a restatement is still a second copy.
+
+This applies to every content page, including self-hosting, guides, FAQ, and changelog. A catalog row, such as an environment-variable cell, keeps the name and the default. The default stays in the default column. The cell is one short line for what the setting does, with a link to the section that explains the behavior, the failure mode, and the limits.
+
 ### Documentation page-specific guidelines
 
 These rules cover pages in `content/docs/`, integration guides in `content/integrations/`, and changelog entries in `content/changelog/`.
@@ -140,7 +146,7 @@ These rules cover pages in `content/docs/`, integration guides in `content/integ
 - **Self-hosting details** do not belong at the top of a product docs page (`content/docs/`) or as a dedicated `content/self-hosting/configuration/` page when a feature needs no separate infrastructure. Keep infrastructure setup and troubleshooting in existing `content/self-hosting/` pages or `content/faq/all/` (tagged `self-hosting`). On a product page, if self-hosters really need to know something, put it in a callout below the page intro; if it is minimal (such as a minimum version), put it in a closing FAQ entry instead.
 
 - Before you add or restructure a page, open one or more equivalent pages in an established product area, such as `content/docs/observability/` or `content/docs/evaluation/`, and match their structure, components, and sidebar position. When a product area has these pages, keep this sidebar order: Overview, Get started, Concepts, Features, Integrations, Troubleshooting and FAQ.
-- each docs fact has 1 home (source of truth), if the fact is relevant on other pages, these pages link to that source of truth instead of replicating the content.
+- Each fact has one home. Follow [One home](#one-home).
 
 Once you decide what type of page the content should be on, always read the section about that page type in [Page type structure and content](page-types.md). It's imperative that you judge your change/addition with this context in mind.
 
