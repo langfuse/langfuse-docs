@@ -16,7 +16,7 @@ import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-data
 
 ## TL;DR
 
-- **Open source, yours to run.** Langfuse is [one MIT-licensed product](#open-source-and-distribution), identical on Cloud, self-hosted, and air-gapped. Datadog Agent Observability is SaaS only: no self-hosting, not even on Datadog's own government sites.
+- **Open source, yours to run.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-distribution) and run on Cloud, self-hosted, and air-gapped; additional Enterprise features require a license. Datadog Agent Observability is SaaS only: no self-hosting, not even on Datadog's own government sites.
 - **An open data plane.** Every trace lands in ClickHouse, [open source and in production for a decade](#history-and-data-plane), the same engine on Cloud and self-hosted; self-hosters query it in SQL, and Cloud exports to your own bucket. Datadog spans live in a closed, Datadog-operated store you reach through its UI, a cursor-paged export API, and its MCP Server.
 - **3 years of history instead of 15 days, for less.** Datadog keeps traces and spans for [15 days on every plan](#history-and-data-plane); 30 to 90 days is a paid per-span add-on arranged through your account team, and nothing beyond 90 days is published. At 500k traces/month, Langfuse Pro is $621 with 3 years of history where [Datadog Pro is $875 with the 90-day add-on](#worked-example).
 - **The whole improvement loop, on Cloud and self-hosted.** [Code evaluators run inside Langfuse on live observations, experiments start from the UI, and CI gates](#evaluation-and-experiments) block regressions; [prompt management](#prompt-management) serves both SDKs. Datadog offers evaluators, experiments, and a prompt registry as SaaS only; experiments started in its Playground score with String Check evaluators only, and Online Experiments and prompt composition are in Preview.
@@ -184,7 +184,7 @@ To keep Langfuse spans out of Datadog, pass an [isolated TracerProvider](/docs/o
 
 ## Why teams move away from Datadog Agent Observability [#why-teams-move-away]
 
-- **SaaS only.** Datadog Agent Observability [cannot be self-hosted](#open-source-and-distribution) and is not offered on Datadog's government sites. Langfuse runs the same application self-hosted, including air-gapped, and moves to Cloud later without a migration.
+- **SaaS only.** Datadog Agent Observability [cannot be self-hosted](#open-source-and-distribution) and is not offered on Datadog's government sites. Langfuse runs the same application self-hosted, including air-gapped, and teams can [move their data to Cloud later](/faq/all/migrate-data-between-langfuse-instances).
 - **15 days of raw traces.** Datadog keeps traces and spans for [15 days on every plan](#history-and-data-plane). Longer retention is a paid add-on to 90 days, arranged through your account team, with nothing published beyond that. Failures older than the window cannot be replayed or turned into dataset items. Langfuse Pro keeps 3 years on [ClickHouse](#history-and-data-plane), and in the [worked example](#worked-example) still costs less than Datadog Pro with the 90-day add-on.
 
 ---
