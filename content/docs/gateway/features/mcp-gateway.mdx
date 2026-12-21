@@ -16,9 +16,9 @@ Organization owners and admins manage servers, virtual servers, and policies und
 
 ## Add an MCP server [#add-an-mcp-server]
 
-Under **AI Gateway → MCP Gateway**, select **Add MCP server** to add an MCP server from a template, JSON import, or custom URL.
+Select **Add MCP server** to add an MCP server from a template, JSON import, or custom URL.
 
-The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by MCP servers and virtual servers. Name, server URL, and authentication method cannot be changed after creation; delete and recreate the server to change them. Under **Capabilities**, you can turn off **Tools**, **Prompts**, or **Resources** to hide them from list responses and block calls. Server changes are recorded in the [audit log](/docs/administration/audit-logs); see [limits](#limits) for per-organization caps.
+The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by MCP servers and virtual servers. Name, server URL, and authentication method cannot be changed after creation. Under **Capabilities**, turn off **Tools**, **Prompts**, or **Resources** to hide them from list responses and block calls. Server, credential, and policy changes are recorded in the [audit log](/docs/administration/audit-logs); see [limits](#limits) for per-organization caps.
 
 <Callout type="info">
   On Langfuse Cloud, server URLs must use HTTPS and cannot point to private
@@ -42,7 +42,7 @@ Run in your terminal (add `--scope project` to share via `.mcp.json`):
 ```sh
 # Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 claude mcp add --transport http <server-name> https://gateway.cloud.langfuse.com/mcp/<server-name> \
-  --header "Authorization: Bearer $LANGFUSE_GATEWAY_KEY"
+  --header 'Authorization: Bearer ${LANGFUSE_GATEWAY_KEY}'
 ```
 
 </Tab>
@@ -171,7 +171,7 @@ The gateway strips the caller's gateway key and authenticates to the upstream MC
 | **Per-user API key** | Per user     | Bearer token or custom header          |
 | **Per-user OAuth**   | Per user     | OAuth 2.0 authorization code with PKCE |
 
-Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic client discovery (metadata document or dynamic client registration) and pre-registered OAuth clients. Users manage their own credentials on a server's **Connect** tab; owners and admins inspect and revoke them on **User credentials**. All credential changes are recorded in the [audit log](/docs/administration/audit-logs).
+Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic client discovery (metadata document or dynamic client registration) and pre-registered OAuth clients. Users manage their own credentials on a server's **Connect** tab; owners and admins inspect and revoke them on **User credentials**.
 
 <Callout type="info">
   **Per-user API key** and **Per-user OAuth** require a [user gateway
@@ -193,7 +193,7 @@ Owners and admins create them under **AI Gateway → MCP Gateway → Virtual ser
 
 ## Access policies [#access-policies]
 
-Organization owners and admins control which tools callers can list and invoke under **AI Gateway → MCP Gateway → Access policies** (changes are recorded in the [audit log](/docs/administration/audit-logs)):
+Organization owners and admins control which tools callers can list and invoke under **AI Gateway → MCP Gateway → Access policies**:
 
 - **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a custom policy with no MCP access.
 - **Custom policies and precedence:** Assign a custom policy under **Applies to** to specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
@@ -231,7 +231,7 @@ MCP calls are recorded in the gateway's [ingestion project](/docs/gateway/get-st
 - `prompts/get` and `resources/read` become `SPAN` observations.
 - W3C `traceparent`, `tracestate`, and `baggage` headers are forwarded upstream and nest MCP observations inside your existing trace.
 
-Track call volume under **AI Gateway → MCP Gateway** (select rows under **Servers** or **Virtual servers** to break down the **Calls** chart), and monitor calls, error rate, p95 latency, top servers, and top tools under **AI Gateway → Overview → MCP**.
+Track call volume under **AI Gateway → MCP Gateway**, and monitor calls, error rate, p95 latency, top servers, and top tools under **AI Gateway → Overview → MCP**.
 
 <Details id="recorded-metadata-and-headers">
 <Summary>Recorded metadata keys and response headers</Summary>
@@ -261,14 +261,14 @@ Responses include `langfuse-request-id`, `langfuse-organization-id`, and `langfu
 
 **Servers and virtual MCP servers**
 
-| Limit                                                    | Value                                                             |
-| -------------------------------------------------------- | ----------------------------------------------------------------- |
-| MCP servers per organization (servers + virtual servers) | 100                                                               |
-| Server name                                              | Max 32 chars (`A-Z`, `a-z`, `0-9`, `-`, `_`, no `__`), org-unique |
-| Upstream servers per virtual MCP server                  | 10                                                                |
-| Selected tools per upstream in a virtual server          | 1 to 200 (tool name max 256 chars; serialized config max 128 KiB) |
-| Virtual MCP server instructions                          | 8,000 characters                                                  |
-| Virtual `tools/list` fan-out pagination                  | 10 pages per upstream server                                      |
+| Limit                                                    | Value                                  |
+| -------------------------------------------------------- | -------------------------------------- |
+| MCP servers per organization (servers + virtual servers) | 100                                    |
+| Server name                                              | 32 chars (org-unique, no `__`)         |
+| Upstream servers per virtual MCP server                  | 10                                     |
+| Selected tools per upstream in a virtual server          | 1–200 (256 chars/name, 128 KiB config) |
+| Virtual MCP server instructions                          | 8,000 characters                       |
+| Virtual `tools/list` fan-out pagination                  | 10 pages per upstream server           |
 
 **Access policies**
 
