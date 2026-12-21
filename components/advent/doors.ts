@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity,
   BarChart3,
   Boxes,
   CloudCog,
@@ -11,6 +10,7 @@ import {
   Globe,
   KeyRound,
   ListFilter,
+  Plug,
   Regex,
   Rocket,
   Scale,
@@ -76,6 +76,11 @@ export type DoorAnimation =
       slug: string;
       primary: { target: string; weight: number }[];
       fallback: string;
+    }
+  | {
+      kind: "mcpGateway";
+      endpoint: string;
+      tools: { name: string; badge: string; allowed: boolean }[];
     };
 
 export type GuardrailTemplate =
@@ -466,21 +471,21 @@ export const ADVENT_DOORS: AdventDoor[] = [
   },
   {
     day: 22,
-    title: "Trace coding agents with zero plugins",
+    title: "Govern and trace MCP servers",
     description:
-      "Connect Claude Code, Codex, GitHub Copilot, OpenCode, or Pi by changing only the base URL and API key. The gateway automatically groups turns into sessions and records model calls, cached and reasoning tokens, cost, and latency without hooks or plugins.",
-    icon: Activity,
+      "Route, govern, and trace MCP servers through the AI Gateway with one gateway API key while upstream OAuth and API keys stay centralized. Bundle tools from multiple servers into a virtual MCP server, enforce tool access policies per group, user, or key, and trace every tool call in Langfuse.",
+    icon: Plug,
     link: {
-      type: "docs",
-      href: `/docs/gateway/get-started/first-request?${ADVENT_UTM}`,
+      type: "changelog",
+      href: `/changelog/2026-12-21-ai-gateway-mcp-gateway?${ADVENT_UTM}`,
     },
     animation: {
-      kind: "trace",
-      rows: [
-        { label: "claude-code:turn", start: 0, width: 100 },
-        { label: "plan (claude-sonnet)", start: 5, width: 30 },
-        { label: "edit_file (claude-sonnet)", start: 39, width: 29 },
-        { label: "review (claude-sonnet)", start: 72, width: 25 },
+      kind: "mcpGateway",
+      endpoint: "/mcp/eng-bundle",
+      tools: [
+        { name: "github__get_pr", badge: "Per-user OAuth", allowed: true },
+        { name: "linear__list_issues", badge: "Shared key", allowed: true },
+        { name: "github__delete_repo", badge: "-*:delete_*", allowed: false },
       ],
     },
   },
