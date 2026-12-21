@@ -12,7 +12,7 @@ const SkillAdoptionBody = dynamic(
   { ssr: false },
 );
 
-export function SkillAdoption() {
+export function SkillAdoption({ inStory = false }: { inStory?: boolean }) {
   const [copied, setCopied] = useState(false);
   const installCommand = "npx skills add langfuse/skills";
 
@@ -24,8 +24,8 @@ export function SkillAdoption() {
     }
   };
 
-  return (
-    <WrappedSection>
+  const inner = (
+    <>
       <SectionHeading
         id="agents-and-humans"
         title="Langfuse for agents and their humans"
@@ -56,6 +56,10 @@ export function SkillAdoption() {
         </div>
       </SectionHeading>
       <SkillAdoptionBody />
-    </WrappedSection>
+    </>
   );
+
+  if (inStory) return <div>{inner}</div>;
+
+  return <WrappedSection>{inner}</WrappedSection>;
 }

@@ -17,17 +17,17 @@ interface MetricCardProps {
 
 function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
   return (
-    <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
+    <div className="p-4 lg:p-5 flex flex-col justify-between h-full">
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-medium font-analog tabular-nums text-text-primary text-[32px] sm:text-[40px] lg:text-[46px] leading-[108%]">
+          <div className="font-medium font-analog tabular-nums text-text-primary text-[30px] sm:text-[36px] lg:text-[42px] leading-[108%]">
             {value}
           </div>
           <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
             {delta}
           </span>
         </div>
-        <div className="mt-2.5 flex items-center gap-2 text-[14px] font-normal text-text-secondary">
+        <div className="mt-2 flex items-center gap-2 text-[13.5px] font-normal text-text-secondary">
           {Icon && (
             <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
               <Icon className="w-3.5 h-3.5 text-text-tertiary" />
@@ -121,7 +121,7 @@ function SizedChart({
     <div
       ref={ref}
       className={cn(
-        "w-full min-w-0 h-[240px] sm:h-[280px] lg:h-[320px]",
+        "w-full min-w-0 h-[230px] sm:h-[255px] lg:h-[270px]",
         className,
       )}
     >

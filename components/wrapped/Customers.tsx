@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef } from "react";
+import { useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { useWrappedData, type PageData } from "./WrappedDataContext";
-import { useInView, motion } from "framer-motion";
-import { WrappedSection } from "./components/WrappedSection";
-import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
-import { SectionHeading } from "./components/SectionHeading";
+import { cn } from "@/lib/utils";
 
 interface CustomerStory {
   route: string;
@@ -41,92 +39,7 @@ const companiesWithStories: Array<{ name: string; path: string }> = [
   { name: "Magic Patterns", path: "/users/magic-patterns-ai-design-tools" },
 ];
 
-function CustomerStoryCard({
-  story,
-  companyName,
-}: {
-  story: CustomerStory;
-  companyName: string;
-}) {
-  const quote = story.frontMatter.customerQuote?.replace(/^"|"$/g, "");
-  const logo = story.frontMatter.customerLogo;
-  const logoDark = story.frontMatter.customerLogoDark;
-
-  const logoWrapperClass = quote
-    ? "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 origin-top-left transition-all duration-200 ease-out group-hover:left-4 group-hover:top-4 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:scale-[0.76] group-focus-visible:left-4 group-focus-visible:top-4 group-focus-visible:translate-x-0 group-focus-visible:translate-y-0 group-focus-visible:scale-[0.76]"
-    : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2";
-
-  return (
-    <Link
-      href={story.route}
-      aria-label={`${companyName} customer story`}
-      className="group relative block h-[188px] overflow-hidden no-underline transition-colors hover:bg-surface-1/60 focus-visible:bg-surface-1/60"
-    >
-      {logo && (
-        <div className={logoWrapperClass}>
-          {logoDark ? (
-            <>
-              <Image
-                src={logo}
-                alt={`${companyName} logo`}
-                width={136}
-                height={28}
-                className="h-7 w-auto max-w-[136px] object-contain object-left dark:hidden"
-                unoptimized
-              />
-              <Image
-                src={logoDark}
-                alt={`${companyName} logo`}
-                width={136}
-                height={28}
-                className="hidden h-7 w-auto max-w-[136px] object-contain object-left dark:block"
-                unoptimized
-              />
-            </>
-          ) : (
-            <Image
-              src={logo}
-              alt={`${companyName} logo`}
-              width={136}
-              height={28}
-              className="h-7 w-auto max-w-[136px] object-contain object-left dark:invert dark:brightness-0 dark:contrast-200"
-              unoptimized
-            />
-          )}
-        </div>
-      )}
-
-      {quote && (
-        <div className="pointer-events-none absolute inset-x-4 top-[48px] bottom-4 flex flex-col justify-between gap-2 opacity-0 translate-y-1.5 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
-          <blockquote
-            className="text-[12px] leading-[1.42] text-text-primary line-clamp-5"
-            title={quote}
-          >
-            “{quote}”
-          </blockquote>
-          {(story.frontMatter.quoteAuthor || story.frontMatter.quoteRole) && (
-            <div className="text-[11px] leading-tight truncate text-text-secondary">
-              {story.frontMatter.quoteAuthor && (
-                <span className="font-medium text-text-primary">
-                  {story.frontMatter.quoteAuthor}
-                </span>
-              )}
-              {story.frontMatter.quoteAuthor && story.frontMatter.quoteRole && (
-                <span>, </span>
-              )}
-              {story.frontMatter.quoteRole}
-            </div>
-          )}
-        </div>
-      )}
-    </Link>
-  );
-}
-
-export function Customers() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: true, margin: "-100px" });
-
+export function CustomerLogosWall() {
   const allStories = useWrappedData().usersPages.filter(
     (page: PageData) => page.frontMatter?.showInCustomerIndex !== false,
   ) as Array<CustomerStory>;
@@ -140,45 +53,101 @@ export function Customers() {
     })
     .filter((s): s is NonNullable<typeof s> => s !== null);
 
+  const [activeRoute, setActiveRoute] = useState<string | null>(
+    customerStories[0]?.route ?? null,
+  );
+
+  const activeStory =
+    customerStories.find((s) => s.route === activeRoute) ?? customerStories[0];
+  const activeQuote = activeStory?.frontMatter.customerQuote?.replace(
+    /^"|"$/g,
+    "",
+  );
+
   return (
-    <WrappedSection>
-      <SectionHeading
-        id="customers"
-        title="Customers shipping AI agents to production"
-        subtitle="14 published stories."
-      />
+    <div className="w-full text-left">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 border-l border-t border-line-structure">
+        {customerStories.map((story) => {
+          const logo = story.frontMatter.customerLogo;
+          const logoDark = story.frontMatter.customerLogoDark;
+          const isActive = activeStory?.route === story.route;
 
-      <div ref={containerRef}>
-        <WrappedGrid className="!grid-cols-2 sm:!grid-cols-3 lg:!grid-cols-4">
-          {customerStories.map((story, index) => {
-            const row = Math.floor(index / 4);
-            const col = index % 4;
-            const delay = Math.min((row + col) * 0.04, 0.3);
-
-            return (
-              <WrappedGridItem key={`story-${story.route || index}`} hideStars>
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={
-                    isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
-                  }
-                  transition={{
-                    duration: 0.35,
-                    delay,
-                    ease: [0.22, 1, 0.36, 1] as const,
-                  }}
-                  className="h-full"
-                >
-                  <CustomerStoryCard
-                    story={story}
-                    companyName={story.company.name}
+          return (
+            <Link
+              key={story.route}
+              href={story.route}
+              aria-label={`${story.company.name} customer story`}
+              onMouseEnter={() => setActiveRoute(story.route)}
+              onFocus={() => setActiveRoute(story.route)}
+              className={cn(
+                "group relative flex items-center justify-center h-[84px] px-4 border-r border-b border-line-structure transition-colors no-underline",
+                isActive
+                  ? "bg-surface-1"
+                  : "bg-surface-bg hover:bg-surface-1/60",
+              )}
+            >
+              {logo &&
+                (logoDark ? (
+                  <>
+                    <Image
+                      src={logo}
+                      alt={`${story.company.name} logo`}
+                      width={112}
+                      height={24}
+                      className="h-5 w-auto max-w-[108px] object-contain dark:hidden"
+                      unoptimized
+                    />
+                    <Image
+                      src={logoDark}
+                      alt={`${story.company.name} logo`}
+                      width={112}
+                      height={24}
+                      className="hidden h-5 w-auto max-w-[108px] object-contain dark:block"
+                      unoptimized
+                    />
+                  </>
+                ) : (
+                  <Image
+                    src={logo}
+                    alt={`${story.company.name} logo`}
+                    width={112}
+                    height={24}
+                    className="h-5 w-auto max-w-[108px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
+                    unoptimized
                   />
-                </motion.div>
-              </WrappedGridItem>
-            );
-          })}
-        </WrappedGrid>
+                ))}
+            </Link>
+          );
+        })}
       </div>
-    </WrappedSection>
+
+      {activeStory && activeQuote && (
+        <div className="border-x border-b border-line-structure bg-surface-1/40 px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] leading-snug text-text-primary">
+              “{activeQuote}”
+            </p>
+            <div className="mt-1 text-[11.5px] text-text-tertiary">
+              {activeStory.frontMatter.quoteAuthor && (
+                <span className="font-medium text-text-secondary">
+                  {activeStory.frontMatter.quoteAuthor}
+                </span>
+              )}
+              {activeStory.frontMatter.quoteAuthor &&
+                activeStory.frontMatter.quoteRole && <span>, </span>}
+              {activeStory.frontMatter.quoteRole}
+              <span> ({activeStory.company.name})</span>
+            </div>
+          </div>
+          <Link
+            href={activeStory.route}
+            className="inline-flex items-center gap-1 shrink-0 text-[12px] font-medium text-text-secondary hover:text-text-primary no-underline"
+          >
+            <span>Read story</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

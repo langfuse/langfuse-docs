@@ -897,15 +897,15 @@ export function ContributorTraceCard({
               </div>
 
               <div>
-                <div className="font-analog text-[26px] sm:text-[32px] font-medium leading-[110%] tracking-tight text-text-primary">
+                <div className="font-analog text-[24px] sm:text-[28px] font-medium leading-[120%] tracking-tight text-text-primary">
                   <TextHighlight
                     highlightClassName="mix-blend-multiply dark:mix-blend-normal"
-                    className="dark:text-surface-bg"
+                    className="inline-block dark:text-surface-bg"
                   >
                     {badge.title}
                   </TextHighlight>
                 </div>
-                <p className="mt-2.5 text-[13px] sm:text-[14px] leading-relaxed text-text-secondary max-w-md">
+                <p className="mt-3.5 text-[13px] sm:text-[14px] leading-relaxed text-text-secondary max-w-md">
                   {badge.tagline}
                 </p>
               </div>

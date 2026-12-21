@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Sparkles,
-  Bot,
-  Terminal,
-  FileText,
-  type LucideIcon,
-} from "lucide-react";
+import { Sparkles, Terminal, type LucideIcon } from "lucide-react";
 import { BarChart, Bar, XAxis, CartesianGrid, Tooltip } from "recharts";
 import { WrappedGrid, WrappedGridItem } from "./components/WrappedGrid";
 import { Button } from "@/components/ui/button";
@@ -28,22 +22,10 @@ const skillMetrics: SkillMetric[] = [
     icon: Sparkles,
   },
   {
-    value: "114K/day",
-    label: "AI agent markdown docs fetches in November",
-    delta: "New in 2026",
-    icon: Bot,
-  },
-  {
     value: "2,360",
     label: "Langfuse Docs MCP calls on our peak day (Oct 22)",
     delta: "New in 2026",
     icon: Terminal,
-  },
-  {
-    value: "30K+",
-    label: "Coding-agent onboarding prompts copied",
-    delta: "New in 2026",
-    icon: FileText,
   },
 ];
 
@@ -98,7 +80,7 @@ function SizedChart({
   return (
     <div
       ref={ref}
-      className={cn("w-full min-w-0 h-[220px] sm:h-[260px]", className)}
+      className={cn("w-full min-w-0 h-[195px] sm:h-[215px]", className)}
     >
       {size ? children(size) : null}
     </div>
@@ -113,7 +95,7 @@ export function SkillAdoption() {
           const Icon = metric.icon;
           return (
             <WrappedGridItem key={metric.label}>
-              <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
+              <div className="p-4 lg:p-5 flex flex-col justify-between h-full">
                 <div>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="font-medium font-analog text-[28px] sm:text-[34px] leading-[112%] tabular-nums text-text-primary">
@@ -123,7 +105,7 @@ export function SkillAdoption() {
                       {metric.delta}
                     </span>
                   </div>
-                  <div className="mt-2.5 flex items-center gap-2 text-[14px] text-text-secondary">
+                  <div className="mt-2 flex items-center gap-2 text-[13.5px] text-text-secondary">
                     <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
                       <Icon className="w-3.5 h-3.5 text-text-tertiary" />
                     </div>
@@ -138,15 +120,14 @@ export function SkillAdoption() {
 
       <WrappedGrid className="!grid-cols-1 lg:!grid-cols-3 !border-t-0 -mt-px">
         <WrappedGridItem colSpan={1} className="lg:col-span-2" hideStars>
-          <div className="p-5 lg:p-6 h-full flex flex-col justify-between gap-4">
+          <div className="p-4 lg:p-5 h-full flex flex-col justify-between gap-3">
             <div>
-              <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[115%]">
+              <h3 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-[115%]">
                 AI agent markdown doc fetches (millions)
               </h3>
-              <p className="mt-1.5 text-[13px] text-text-tertiary">
+              <p className="mt-1 text-[12.5px] text-text-tertiary">
                 Markdown docs fetched directly by coding agents, peaking at
-                114K/day in November (tracked since Aug 2026). *December
-                ongoing.
+                3.43M in November (tracked since Aug 2026). *December ongoing.
               </p>
             </div>
 
@@ -193,12 +174,12 @@ export function SkillAdoption() {
         </WrappedGridItem>
 
         <WrappedGridItem colSpan={1} hideStars>
-          <div className="p-5 lg:p-6 h-full flex flex-col justify-between gap-4">
+          <div className="p-4 lg:p-5 h-full flex flex-col justify-between gap-3">
             <div>
-              <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[115%]">
+              <h3 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-[115%]">
                 Top official skills
               </h3>
-              <p className="mt-1.5 text-[13px] text-text-tertiary">
+              <p className="mt-1 text-[12.5px] text-text-tertiary">
                 Downloads from langfuse/skills.
               </p>
             </div>
@@ -206,7 +187,7 @@ export function SkillAdoption() {
               {topSkills.map((skill) => (
                 <div
                   key={skill.name}
-                  className="py-2.5 flex items-center justify-between gap-3 text-[13px]"
+                  className="py-2 flex items-center justify-between gap-3 text-[12.5px]"
                 >
                   <span className="font-mono text-text-primary truncate">
                     {skill.name}

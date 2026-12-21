@@ -45,7 +45,7 @@ const velocityMetrics: VelocityMetric[] = [
     icon: GitCommitHorizontal,
   },
   {
-    value: "133",
+    value: "135",
     label: "Shipped changelog launches (1 every 2.6 days)",
     delta: "+17% vs 2025",
     icon: Rocket,
@@ -470,7 +470,7 @@ function SizedChart({
     <div
       ref={ref}
       className={cn(
-        "w-full min-w-0 h-[310px] sm:h-[350px] lg:h-[380px]",
+        "w-full min-w-0 h-[215px] sm:h-[225px] lg:h-[235px]",
         className,
       )}
     >
@@ -490,19 +490,19 @@ export function ShippingVelocity() {
             colSpan={1}
             className={metric.className}
           >
-            <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
+            <div className="p-3.5 lg:p-4 flex flex-col justify-between h-full">
               <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="font-medium font-analog text-[28px] sm:text-[34px] leading-[112%] tabular-nums text-text-primary">
+                  <div className="font-medium font-analog text-[24px] sm:text-[26px] leading-[112%] tabular-nums text-text-primary">
                     {metric.value}
                   </div>
-                  <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
+                  <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-primary">
                     {metric.delta}
                   </span>
                 </div>
-                <div className="mt-2.5 flex items-center gap-2 text-[14px] text-text-secondary">
-                  <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
-                    <Icon className="w-3.5 h-3.5 text-text-tertiary" />
+                <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-text-secondary">
+                  <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
+                    <Icon className="w-3 h-3 text-text-tertiary" />
                   </div>
                   <span>{metric.label}</span>
                 </div>
@@ -513,13 +513,13 @@ export function ShippingVelocity() {
       })}
 
       <WrappedGridItem colSpan={3} hideStars>
-        <div className="p-5 lg:p-6">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-            <div className="w-full lg:w-1/4 mb-4 lg:mb-0">
-              <h3 className="text-[22px] sm:text-[26px] font-medium font-analog text-text-primary leading-[115%]">
+        <div className="p-3.5 lg:p-4">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:gap-5">
+            <div className="w-full lg:w-1/4 mb-2.5 lg:mb-0">
+              <h3 className="text-[19px] sm:text-[20px] font-medium font-analog text-text-primary leading-[115%]">
                 PRs merged per month
               </h3>
-              <p className="mt-2 text-[13px] text-text-tertiary leading-relaxed">
+              <p className="mt-1 text-[12px] text-text-tertiary leading-relaxed">
                 Merged pull requests in langfuse/langfuse. Portraits mark the{" "}
                 {totalNewJoiners2026} people who joined each month.
               </p>
@@ -530,7 +530,7 @@ export function ShippingVelocity() {
                   width={width}
                   height={height}
                   data={prsMonthlyData}
-                  margin={{ top: 28, right: 16, left: 0, bottom: 8 }}
+                  margin={{ top: 20, right: 12, left: 0, bottom: 2 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -567,26 +567,21 @@ export function ShippingVelocity() {
       </WrappedGridItem>
 
       <WrappedGridItem colSpan={3} hideStars>
-        <div className="p-5 lg:p-6 flex flex-col gap-5">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <div>
-              <div className="flex flex-wrap items-baseline gap-2.5">
-                <span className="font-medium font-analog text-[28px] sm:text-[34px] leading-[110%] tabular-nums text-text-primary">
-                  +53 new integrations
-                </span>
-                <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
-                  +60% vs 2025
-                </span>
+        <div className="p-3.5 lg:p-4 flex flex-col gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
+                <Plug className="w-3 h-3 text-text-tertiary" />
               </div>
-              <div className="mt-2 flex items-center gap-2 text-[14px] text-text-secondary">
-                <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
-                  <Plug className="w-3.5 h-3.5 text-text-tertiary" />
-                </div>
-                <span>
-                  From coding agents and AI gateways to voice and durable
-                  workflows.
-                </span>
-              </div>
+              <span className="font-medium font-analog text-[18px] sm:text-[20px] leading-none tabular-nums text-text-primary">
+                +53 new integrations
+              </span>
+              <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-primary">
+                +60% vs 2025
+              </span>
+              <span className="text-[12px] text-text-tertiary hidden md:inline">
+                Coding agents, AI gateways, voice, and durable workflows
+              </span>
             </div>
             <Button
               variant="secondary"
@@ -594,23 +589,23 @@ export function ShippingVelocity() {
               href="/integrations"
               wrapperClassName="w-auto shrink-0"
             >
-              Browse all integrations
+              All integrations
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
             {highlightIntegrations.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
-                className="flex items-center gap-2.5 rounded-[2px] border border-line-structure bg-surface-1 px-3.5 py-2.5 text-[13px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors no-underline"
+                className="flex items-center gap-2 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1.5 text-[12px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors no-underline"
               >
-                <div className="h-5 w-5 shrink-0 flex items-center justify-center">
+                <div className="h-4 w-4 shrink-0 flex items-center justify-center">
                   <img
                     src={item.logo}
                     alt={item.name}
                     className={cn(
-                      "max-h-5 max-w-5 object-contain",
+                      "max-h-4 max-w-4 object-contain",
                       item.invertInDark && "dark:invert",
                     )}
                     loading="lazy"

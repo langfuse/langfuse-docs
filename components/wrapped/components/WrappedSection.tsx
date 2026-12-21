@@ -11,7 +11,7 @@ export const WrappedSection = forwardRef<
       ref={ref}
       id={props.id}
       className={cn(
-        "pt-16 lg:pt-24 px-4 sm:px-6 md:px-8 md:max-w-none xl:max-w-none",
+        "pt-10 lg:pt-14 px-4 sm:px-6 md:px-8 md:max-w-none xl:max-w-none",
         props.className,
       )}
     >

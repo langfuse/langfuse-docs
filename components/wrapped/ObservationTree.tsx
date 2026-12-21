@@ -233,9 +233,11 @@ function flatten(
 export function ObservationTree({
   nodes,
   className,
+  onSelectHref,
 }: {
   nodes: ObservationNode[];
   className?: string;
+  onSelectHref?: (href: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 
@@ -311,6 +313,12 @@ export function ObservationTree({
             {row.node.href ? (
               <a
                 href={row.node.href}
+                onClick={(e) => {
+                  if (onSelectHref && row.node.href) {
+                    e.preventDefault();
+                    onSelectHref(row.node.href);
+                  }
+                }}
                 className={contentClass}
                 style={contentStyle}
               >

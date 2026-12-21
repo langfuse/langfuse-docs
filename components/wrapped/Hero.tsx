@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { WrappedSection } from "./components/WrappedSection";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
@@ -38,25 +38,9 @@ const wrappedObservations: ObservationNode[] = [
         id: "agents",
         name: "agents-and-humans",
         kind: "agent",
-        meta: "114K/day",
-        chips: [{ label: "skills: 23,800" }],
+        meta: "23,800 skills",
+        secondaryMeta: "2,360 MCP/d",
         href: "#agents-and-humans",
-        children: [
-          {
-            id: "doc-reads",
-            name: "doc-reads",
-            kind: "tool",
-            meta: "114K/day",
-            href: "#agents-and-humans",
-          },
-          {
-            id: "langfuse-skills",
-            name: "langfuse-skills",
-            kind: "tool",
-            meta: "23,800",
-            href: "#agents-and-humans",
-          },
-        ],
       },
       {
         id: "community",
@@ -65,21 +49,36 @@ const wrappedObservations: ObservationNode[] = [
         meta: "371 PRs",
         secondaryMeta: "236 builders",
         href: "#community-contributions",
+        children: [
+          {
+            id: "contributors",
+            name: "contributors",
+            kind: "tool",
+            meta: "Top 10 + wall",
+            href: "#community-contributors",
+          },
+          {
+            id: "your-card",
+            name: "your-2026-card",
+            kind: "tool",
+            meta: "trace card",
+            href: "#your-contributor-card",
+          },
+        ],
       },
       {
         id: "ships",
         name: "year-in-ships",
         kind: "generation",
-        meta: "133 launches",
+        meta: "135 launches",
         href: "#year-in-ships",
       },
       {
-        id: "customers",
-        name: "customers",
+        id: "thank-you",
+        name: "thank-you",
         kind: "span",
-        meta: "14 stories",
-        secondaryMeta: "3.5x",
-        href: "#customers",
+        meta: "14 customers",
+        href: "#thank-you",
       },
     ],
   },
@@ -99,7 +98,7 @@ const almanacStats = [
     href: "#shipping-velocity",
   },
   {
-    value: "133",
+    value: "135",
     label: "Major launches",
     sub: "1 every 2.6 days, +17% vs 2025",
     href: "#year-in-ships",
@@ -112,89 +111,159 @@ const almanacStats = [
   },
 ];
 
-export function Hero() {
-  return (
-    <WrappedSection id="overview" className="pt-8 sm:pt-12 md:pt-14 pb-6">
-      <div className="flex flex-col">
-        <CornerBox className="overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-line-structure">
-            <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
-              <div>
-                <Heading
-                  as="h1"
-                  size="big"
-                  className="text-left font-medium leading-[100%] tracking-tight"
-                >
-                  <span className="block">Langfuse</span>
-                  <span className="block mt-1">
-                    <TextHighlight
-                      highlightClassName="mix-blend-multiply dark:mix-blend-normal"
-                      className="whitespace-nowrap dark:text-surface-bg"
-                    >
-                      Wrapped
-                    </TextHighlight>
-                  </span>
-                  <span className="block mt-1 tabular-nums">2026</span>
-                </Heading>
-                <Text className="mt-5 text-left max-w-lg text-[17px] sm:text-[20px] leading-snug text-text-primary text-balance">
-                  2026 was the year coding agents joined the engineering team
-                  full force.
-                </Text>
-              </div>
+export function Hero({
+  onNavigateSection,
+  onStartStory,
+  inStory = false,
+}: {
+  onNavigateSection?: (href: string) => void;
+  onStartStory?: () => void;
+  inStory?: boolean;
+}) {
+  const handleAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    if (onNavigateSection) {
+      e.preventDefault();
+      onNavigateSection(href);
+    }
+  };
 
-              <div className="flex flex-wrap gap-2">
+  const content = (
+    <div className="flex flex-col">
+      <CornerBox className="overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-line-structure">
+          <div
+            className={
+              inStory
+                ? "lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4"
+                : "lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-5"
+            }
+          >
+            <div>
+              <Heading
+                as="h1"
+                size="big"
+                className="text-left font-medium leading-[100%] tracking-tight"
+              >
+                <span className="block">Langfuse</span>
+                <span className="block mt-1">
+                  <TextHighlight
+                    highlightClassName="mix-blend-multiply dark:mix-blend-normal"
+                    className="whitespace-nowrap dark:text-surface-bg"
+                  >
+                    Wrapped
+                  </TextHighlight>
+                </span>
+                <span className="block mt-1 tabular-nums">2026</span>
+              </Heading>
+              <Text className="mt-4 text-left max-w-lg text-[17px] sm:text-[19px] leading-snug text-text-primary text-balance">
+                2026 was the year coding agents joined the engineering team full
+                force.
+              </Text>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {onStartStory ? (
                 <Button
                   variant="primary"
                   size="small"
-                  href="#year-in-ships"
+                  onClick={onStartStory}
                   wrapperClassName="w-auto"
                 >
-                  Year in ships
+                  <Play className="w-3.5 h-3.5" />
+                  Play as story
                 </Button>
+              ) : (
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="small"
-                  href="#community-contributions"
+                  onClick={() => onNavigateSection?.("#adoption")}
                   wrapperClassName="w-auto"
                 >
-                  Contributor Trace
+                  Start recap
                 </Button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 p-5 sm:p-6 bg-surface-1/40 flex flex-col justify-center">
-              <div className="rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
-                <ObservationTree nodes={wrappedObservations} />
-              </div>
+              )}
+              <Button
+                variant="secondary"
+                size="small"
+                href={onNavigateSection ? undefined : "#year-in-ships"}
+                onClick={
+                  onNavigateSection
+                    ? () => onNavigateSection("#year-in-ships")
+                    : undefined
+                }
+                wrapperClassName="w-auto"
+              >
+                Year in ships
+              </Button>
+              <Button
+                variant="secondary"
+                size="small"
+                href={onNavigateSection ? undefined : "#your-contributor-card"}
+                onClick={
+                  onNavigateSection
+                    ? () => onNavigateSection("#your-contributor-card")
+                    : undefined
+                }
+                wrapperClassName="w-auto"
+              >
+                Contributor Trace
+              </Button>
             </div>
           </div>
-        </CornerBox>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 -mt-px border-l border-t border-line-structure">
-          {almanacStats.map((stat) => (
-            <a
-              key={stat.label}
-              href={stat.href}
-              className="group border-r border-b border-line-structure bg-surface-bg p-5 hover:bg-surface-1 transition-colors no-underline flex flex-col justify-between gap-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-analog font-medium text-[28px] sm:text-[32px] leading-none tabular-nums text-text-primary">
-                  {stat.value}
-                </span>
-                <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
-              </div>
-              <div>
-                <div className="text-[14px] font-medium text-text-primary">
-                  {stat.label}
-                </div>
-                <div className="text-[12px] text-text-tertiary mt-0.5">
-                  {stat.sub}
-                </div>
-              </div>
-            </a>
-          ))}
+          <div
+            className={
+              inStory
+                ? "lg:col-span-6 p-3 sm:p-3.5 bg-surface-1/40 flex flex-col justify-center"
+                : "lg:col-span-6 p-4 sm:p-5 bg-surface-1/40 flex flex-col justify-center"
+            }
+          >
+            <div className="rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
+              <ObservationTree
+                nodes={wrappedObservations}
+                onSelectHref={onNavigateSection}
+              />
+            </div>
+          </div>
         </div>
+      </CornerBox>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 -mt-px border-l border-t border-line-structure">
+        {almanacStats.map((stat) => (
+          <a
+            key={stat.label}
+            href={stat.href}
+            onClick={(e) => handleAnchorClick(e, stat.href)}
+            className="group border-r border-b border-line-structure bg-surface-bg p-3.5 sm:p-4 hover:bg-surface-1 transition-colors no-underline flex flex-col justify-between gap-2"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-analog font-medium text-[24px] sm:text-[28px] leading-none tabular-nums text-text-primary">
+                {stat.value}
+              </span>
+              <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
+            </div>
+            <div>
+              <div className="text-[13.5px] font-medium text-text-primary">
+                {stat.label}
+              </div>
+              <div className="text-[12px] text-text-tertiary mt-0.5">
+                {stat.sub}
+              </div>
+            </div>
+          </a>
+        ))}
       </div>
+    </div>
+  );
+
+  if (inStory) return content;
+
+  return (
+    <WrappedSection id="overview" className="pt-4 sm:pt-6 pb-4">
+      {content}
     </WrappedSection>
   );
 }

@@ -296,18 +296,18 @@ function RegionsGlobePanel() {
   );
 
   return (
-    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
-          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+          <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
             Where they ship from
           </h4>
-          <p className="mt-1 text-[13px] text-text-tertiary">
+          <p className="mt-0.5 text-[12.5px] text-text-tertiary">
             {data.locatedContributors} external builders with public GitHub
             locations across {data.totalCountries} countries
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
           {activeRegion.contributors} in{" "}
           {activeRegion.region === "Middle East & Central Asia"
             ? "MENA & CA"
@@ -315,11 +315,11 @@ function RegionsGlobePanel() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div className="lg:col-span-5 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${GLOBE_SIZE} ${GLOBE_SIZE}`}
-            className="w-[240px] h-[240px] sm:w-[272px] sm:h-[272px] select-none"
+            className="w-[188px] h-[188px] sm:w-[200px] sm:h-[200px] select-none"
             role="img"
             aria-label={`Globe centered on ${activeRegion.region} showing ${activeRegion.contributors} community contributors`}
           >
@@ -410,7 +410,7 @@ function RegionsGlobePanel() {
           </svg>
         </div>
 
-        <div className="lg:col-span-7 flex flex-col gap-2">
+        <div className="lg:col-span-7 flex flex-col gap-1.5">
           {data.regions.map((reg) => {
             const isActive = reg.region === activeRegion.region;
             const pct = Math.round(
@@ -425,13 +425,13 @@ function RegionsGlobePanel() {
                 onFocus={() => setSelectedRegion(reg.region)}
                 onClick={() => setSelectedRegion(reg.region)}
                 className={cn(
-                  "text-left rounded-[2px] border px-3.5 py-2.5 transition-colors cursor-pointer",
+                  "text-left rounded-[2px] border px-3 py-1.5 transition-colors cursor-pointer",
                   isActive
                     ? "border-line-cta bg-surface-1"
                     : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
                 )}
               >
-                <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
                   <span
                     className={cn(
                       "font-medium truncate",
@@ -440,7 +440,7 @@ function RegionsGlobePanel() {
                   >
                     {reg.region}
                   </span>
-                  <div className="flex items-baseline gap-3 font-mono text-[11.5px] tabular-nums text-text-tertiary shrink-0">
+                  <div className="flex items-baseline gap-2.5 font-mono text-[11px] tabular-nums text-text-tertiary shrink-0">
                     <span className="hidden sm:inline">
                       {reg.countries}{" "}
                       {reg.countries === 1 ? "country" : "countries"}, {reg.prs}{" "}
@@ -454,7 +454,7 @@ function RegionsGlobePanel() {
                     </span>
                   </div>
                 </div>
-                <div className="mt-2 h-2 w-full rounded-[1px] bg-surface-1 overflow-hidden">
+                <div className="mt-1.5 h-1.5 w-full rounded-[1px] bg-surface-1 overflow-hidden">
                   <div
                     className={cn(
                       "h-full rounded-[1px] transition-all duration-300",
@@ -469,7 +469,7 @@ function RegionsGlobePanel() {
         </div>
       </div>
 
-      <div className="pt-3 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-tertiary">
+      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
         <span>
           <span className="font-medium text-text-primary">
             {activeRegion.region}
@@ -497,23 +497,23 @@ function ShippingMonthsPanel() {
   const chartCeiling = Math.ceil(maxPrs / 10) * 10;
 
   return (
-    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
-          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+          <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
             Favorite shipping months
           </h4>
-          <p className="mt-1 text-[13px] text-text-tertiary">
+          <p className="mt-0.5 text-[12.5px] text-text-tertiary">
             External community PRs merged each month across 8 core repos
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
           Peak: {peakMonths.map((m) => m.month).join(" & ")} ({maxPrs} PRs)
         </span>
       </div>
 
-      <div className="pt-5">
-        <div className="relative pl-8 h-[220px]">
+      <div className="pt-3">
+        <div className="relative pl-8 h-[168px]">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
             {[chartCeiling, Math.round(chartCeiling / 2), 0].map((tick) => {
               const bottomPct = (tick / chartCeiling) * 100;
@@ -626,23 +626,23 @@ function SharedFirstNamesPanel({
     data.sharedFirstNames[0];
 
   return (
-    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
-          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+          <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
             Shared first names
           </h4>
-          <p className="mt-1 text-[13px] text-text-tertiary">
+          <p className="mt-0.5 text-[12.5px] text-text-tertiary">
             Most common first names among Langfuse OSS contributors
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
           {active.firstName} ({active.count} builders)
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-7 flex flex-col gap-1.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-7 flex flex-col gap-0.5">
           {data.sharedFirstNames.map((entry) => {
             const isActive = entry.firstName === active.firstName;
             const widthPct = (entry.count / maxCount) * 100;
@@ -654,7 +654,7 @@ function SharedFirstNamesPanel({
                 onFocus={() => setSelectedName(entry.firstName)}
                 onClick={() => setSelectedName(entry.firstName)}
                 className={cn(
-                  "grid grid-cols-12 items-center gap-2 rounded-[2px] border px-3 py-2 text-left transition-colors cursor-pointer",
+                  "grid grid-cols-12 items-center gap-2 rounded-[2px] border px-2.5 py-1 text-left transition-colors cursor-pointer",
                   isActive
                     ? "border-line-cta bg-surface-1"
                     : "border-transparent hover:border-line-structure hover:bg-surface-1/50",
@@ -662,13 +662,13 @@ function SharedFirstNamesPanel({
               >
                 <span
                   className={cn(
-                    "col-span-3 text-[13px] font-medium truncate",
+                    "col-span-3 text-[12.5px] font-medium truncate",
                     isActive ? "text-text-primary" : "text-text-secondary",
                   )}
                 >
                   {entry.firstName}
                 </span>
-                <div className="col-span-5 h-2 rounded-[1px] bg-surface-1 overflow-hidden">
+                <div className="col-span-5 h-1.5 rounded-[1px] bg-surface-1 overflow-hidden">
                   <div
                     className={cn(
                       "h-full rounded-[1px] transition-all duration-200",
@@ -685,12 +685,12 @@ function SharedFirstNamesPanel({
                         key={m.login}
                         src={m.avatarUrl}
                         alt={m.login}
-                        className="h-5 w-5 rounded-full object-cover border border-surface-bg"
+                        className="h-4.5 w-4.5 rounded-full object-cover border border-surface-bg"
                         loading="lazy"
                       />
                     ))}
                   </div>
-                  <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-primary w-4 text-right">
+                  <span className="font-mono text-[11px] font-medium tabular-nums text-text-primary w-4 text-right">
                     {entry.count}
                   </span>
                 </div>
@@ -699,45 +699,45 @@ function SharedFirstNamesPanel({
           })}
         </div>
 
-        <div className="lg:col-span-5 rounded-[2px] border border-line-structure bg-surface-1/50 p-4 flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-line-structure">
-            <span className="font-analog text-[17px] font-medium text-text-primary">
+        <div className="lg:col-span-5 rounded-[2px] border border-line-structure bg-surface-1/50 p-3 flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-line-structure">
+            <span className="font-analog text-[16px] font-medium text-text-primary">
               Team {active.firstName}
             </span>
-            <span className="font-mono text-[11.5px] tabular-nums text-text-tertiary">
+            <span className="font-mono text-[11px] tabular-nums text-text-tertiary">
               {active.count} builders, {active.totalPrs} PRs
             </span>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5 max-h-[205px] overflow-y-auto pr-0.5">
             {active.members.map((m) => (
               <button
                 key={m.login}
                 type="button"
                 onClick={() => onSelectContributor?.(m.login)}
-                className="group flex items-center justify-between gap-2.5 rounded-[2px] border border-line-structure bg-surface-bg px-3 py-2 text-left hover:border-line-cta transition-colors cursor-pointer"
+                className="group flex items-center justify-between gap-2 rounded-[2px] border border-line-structure bg-surface-bg px-2.5 py-1.5 text-left hover:border-line-cta transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={m.avatarUrl}
                     alt={m.login}
-                    className="h-7 w-7 rounded-full object-cover border border-line-structure shrink-0"
+                    className="h-6 w-6 rounded-full object-cover border border-line-structure shrink-0"
                     loading="lazy"
                   />
                   <div className="min-w-0">
-                    <div className="text-[12.5px] font-medium text-text-primary truncate">
+                    <div className="text-[12px] font-medium text-text-primary truncate leading-tight">
                       {m.name}
                     </div>
-                    <div className="font-mono text-[11px] text-text-tertiary truncate">
+                    <div className="font-mono text-[10.5px] text-text-tertiary truncate leading-tight">
                       @{m.login}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-mono text-[11px] tabular-nums text-text-secondary">
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="font-mono text-[10.5px] tabular-nums text-text-secondary">
                     {m.prs} {m.prs === 1 ? "PR" : "PRs"}
                   </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover:text-text-primary transition-colors" />
+                  <ArrowUpRight className="w-3 h-3 text-text-tertiary group-hover:text-text-primary transition-colors" />
                 </div>
               </button>
             ))}
@@ -745,7 +745,7 @@ function SharedFirstNamesPanel({
         </div>
       </div>
 
-      <div className="pt-3 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-tertiary">
+      <div className="pt-2.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
         <span>
           Click any builder to open their 2026 contributor trace card.
         </span>
@@ -774,29 +774,29 @@ function ProfilePicPanel({
   );
 
   return (
-    <div className="p-5 lg:p-6 flex-1 flex flex-col justify-between gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="p-4 lg:p-5 flex-1 flex flex-col justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
-          <h4 className="text-[19px] sm:text-[21px] font-medium font-analog text-text-primary leading-tight">
+          <h4 className="text-[18px] sm:text-[19px] font-medium font-analog text-text-primary leading-tight">
             Profile pic vs default identicon
           </h4>
-          <p className="mt-1 text-[13px] text-text-tertiary">
+          <p className="mt-0.5 text-[12.5px] text-text-tertiary">
             Custom GitHub avatars vs untouched default 5x5 pixel identicons
             across {totalContributors} external builders
           </p>
         </div>
-        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-text-primary">
+        <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
           {identiconPct}% no pic
         </span>
       </div>
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3.5">
         <div>
-          <div className="flex items-center justify-between text-[11.5px] font-mono tabular-nums text-text-tertiary mb-2">
+          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-text-tertiary mb-1.5">
             <span>Custom avatar ({photoPct}%)</span>
             <span>Default identicon ({identiconPct}%)</span>
           </div>
-          <div className="h-4 w-full rounded-[2px] border border-line-structure bg-surface-1 overflow-hidden flex">
+          <div className="h-3.5 w-full rounded-[2px] border border-line-structure bg-surface-1 overflow-hidden flex">
             <div
               className="h-full bg-text-primary transition-all"
               style={{ width: `${photoPct}%` }}
@@ -808,46 +808,46 @@ function ProfilePicPanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-5 flex flex-col justify-between gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-3.5 flex flex-col justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-[13px] font-medium text-text-secondary">
+              <div className="flex items-center gap-2 text-[12.5px] font-medium text-text-secondary">
                 <span className="h-2.5 w-2.5 rounded-[1px] bg-text-primary shrink-0" />
                 Has profile pic
               </div>
-              <div className="mt-2.5 flex items-baseline gap-2.5">
-                <span className="font-analog font-medium text-[36px] leading-none tabular-nums text-text-primary">
+              <div className="mt-2 flex items-baseline gap-2.5">
+                <span className="font-analog font-medium text-[30px] leading-none tabular-nums text-text-primary">
                   {withPhoto.count}
                 </span>
-                <span className="font-mono text-[12px] tabular-nums text-text-tertiary">
+                <span className="font-mono text-[11.5px] tabular-nums text-text-tertiary">
                   {photoPct}% of builders
                 </span>
               </div>
-              <div className="mt-2 text-[12.5px] text-text-tertiary tabular-nums">
+              <div className="mt-1.5 text-[12px] text-text-tertiary tabular-nums">
                 {withPhoto.prs} merged PRs ({photoAvg} PRs/builder)
               </div>
             </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-[11px] font-mono text-text-tertiary">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10.5px] font-mono text-text-tertiary">
                 Top shippers
               </span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {withPhoto.samples.map((s) => (
                   <button
                     key={s.login}
                     type="button"
                     onClick={() => onSelectContributor?.(s.login)}
                     title={`@${s.login} (${s.prs} PRs)`}
-                    className="group flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg pr-2 pl-1 py-1 hover:border-line-cta transition-colors cursor-pointer"
+                    className="group flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg pr-2 pl-1 py-0.5 hover:border-line-cta transition-colors cursor-pointer"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={s.avatarUrl}
                       alt={s.login}
-                      className="h-6 w-6 rounded-full object-cover"
+                      className="h-5 w-5 rounded-full object-cover"
                       loading="lazy"
                     />
-                    <span className="font-mono text-[11px] text-text-secondary group-hover:text-text-primary">
+                    <span className="font-mono text-[10.5px] text-text-secondary group-hover:text-text-primary">
                       @{s.login}
                     </span>
                   </button>
@@ -856,45 +856,45 @@ function ProfilePicPanel({
             </div>
           </div>
 
-          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-5 flex flex-col justify-between gap-5">
+          <div className="rounded-[2px] border border-line-structure bg-surface-1/50 p-3.5 flex flex-col justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-[13px] font-medium text-text-secondary">
+              <div className="flex items-center gap-2 text-[12.5px] font-medium text-text-secondary">
                 <span className="h-2.5 w-2.5 rounded-[1px] bg-text-links shrink-0" />
                 Default identicon
               </div>
-              <div className="mt-2.5 flex items-baseline gap-2.5">
-                <span className="font-analog font-medium text-[36px] leading-none tabular-nums text-text-primary">
+              <div className="mt-2 flex items-baseline gap-2.5">
+                <span className="font-analog font-medium text-[30px] leading-none tabular-nums text-text-primary">
                   {defaultIdenticon.count}
                 </span>
-                <span className="font-mono text-[12px] tabular-nums text-text-tertiary">
+                <span className="font-mono text-[11.5px] tabular-nums text-text-tertiary">
                   {identiconPct}% of builders
                 </span>
               </div>
-              <div className="mt-2 text-[12.5px] text-text-tertiary tabular-nums">
+              <div className="mt-1.5 text-[12px] text-text-tertiary tabular-nums">
                 {defaultIdenticon.prs} merged PRs ({identiconAvg} PRs/builder)
               </div>
             </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-[11px] font-mono text-text-tertiary">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10.5px] font-mono text-text-tertiary">
                 Top shippers
               </span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {defaultIdenticon.samples.map((s) => (
                   <button
                     key={s.login}
                     type="button"
                     onClick={() => onSelectContributor?.(s.login)}
                     title={`@${s.login} (${s.prs} PRs)`}
-                    className="group flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg pr-2 pl-1 py-1 hover:border-line-cta transition-colors cursor-pointer"
+                    className="group flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg pr-2 pl-1 py-0.5 hover:border-line-cta transition-colors cursor-pointer"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={s.avatarUrl}
                       alt={s.login}
-                      className="h-6 w-6 rounded-full object-cover"
+                      className="h-5 w-5 rounded-full object-cover"
                       loading="lazy"
                     />
-                    <span className="font-mono text-[11px] text-text-secondary group-hover:text-text-primary">
+                    <span className="font-mono text-[10.5px] text-text-secondary group-hover:text-text-primary">
                       @{s.login}
                     </span>
                   </button>
@@ -905,7 +905,7 @@ function ProfilePicPanel({
         </div>
       </div>
 
-      <div className="pt-3 border-t border-line-structure text-[12px] text-text-tertiary">
+      <div className="pt-2.5 border-t border-line-structure text-[11.5px] text-text-tertiary">
         <span className="font-medium text-text-primary">
           No photo, still shipping:
         </span>{" "}
@@ -971,9 +971,9 @@ export function CommunityContributorCharts({
       aria-label="Community in helpful charts"
       className="border border-t-0 border-line-structure bg-surface-bg"
     >
-      <div className="border-b border-line-structure px-5 py-3.5 lg:px-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%] mr-1">
+      <div className="border-b border-line-structure px-4 py-2.5 lg:px-5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h3 className="text-[18px] sm:text-[20px] font-medium font-analog text-text-primary leading-[120%] mr-1">
             Community in helpful charts
           </h3>
 
@@ -1047,7 +1047,7 @@ export function CommunityContributorCharts({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -10 }}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:min-h-[520px] flex flex-col"
+          className="lg:h-[404px] flex flex-col overflow-hidden"
         >
           {activeTab.id === "regions" && <RegionsGlobePanel />}
           {activeTab.id === "months" && <ShippingMonthsPanel />}

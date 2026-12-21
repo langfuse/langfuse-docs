@@ -4,7 +4,6 @@ import { useMemo, useRef, useState } from "react";
 import { useInView, motion } from "framer-motion";
 import {
   Users,
-  GitPullRequest,
   MessageSquare,
   GitMerge,
   ExternalLink,
@@ -86,20 +85,20 @@ interface MetricCardProps {
 
 function MetricCard({ value, label, delta, icon: Icon }: MetricCardProps) {
   return (
-    <div className="p-5 lg:p-6 flex flex-col justify-between h-full">
+    <div className="p-3.5 lg:p-4 flex flex-col justify-between h-full">
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-medium font-analog text-[28px] sm:text-[32px] tabular-nums text-text-primary">
+          <div className="font-medium font-analog text-[24px] sm:text-[26px] tabular-nums text-text-primary leading-none">
             {value}
           </div>
-          <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
+          <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-primary">
             {delta}
           </span>
         </div>
-        <div className="mt-2 flex items-center gap-2 text-[14px] font-normal text-text-secondary">
+        <div className="mt-1.5 flex items-center gap-2 text-[12.5px] font-normal text-text-secondary">
           {Icon && (
-            <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-6 h-6">
-              <Icon className="w-3.5 h-3.5 text-text-tertiary" />
+            <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
+              <Icon className="w-3 h-3 text-text-tertiary" />
             </div>
           )}
           <span>{label}</span>
@@ -243,20 +242,49 @@ const ossMetrics: MetricCardProps[] = [
     delta: "PRs, issues, discussions",
     icon: MessageSquare,
   },
-  {
-    value: "8,761",
-    label: "Total merged PRs across 8 core repos",
-    delta: "2.2x vs 2025",
-    icon: GitPullRequest,
-  },
 ];
 
-export function OSS() {
+export function CommunityStatsSection({
+  onSelectContributor,
+  inStory = false,
+}: {
+  onSelectContributor?: (login: string) => void;
+  inStory?: boolean;
+}) {
+  const inner = (
+    <>
+      <SectionHeading
+        id="community-contributions"
+        title="Community contributions"
+        subtitle="371 pull requests from people outside the team across 8 core repos."
+      />
+
+      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-3">
+        {ossMetrics.map((metric) => (
+          <WrappedGridItem key={metric.label}>
+            <MetricCard {...metric} />
+          </WrappedGridItem>
+        ))}
+      </WrappedGrid>
+
+      <CommunityContributorCharts onSelectContributor={onSelectContributor} />
+    </>
+  );
+
+  if (inStory) return <div>{inner}</div>;
+  return <WrappedSection>{inner}</WrappedSection>;
+}
+
+export function CommunityBuildersSection({
+  onSelectContributor,
+  inStory = false,
+}: {
+  onSelectContributor?: (login: string) => void;
+  inStory?: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const cardSectionRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: true, margin: "-80px" });
+  const isInView = useInView(containerRef, { once: true, margin: "-40px" });
   const [filter, setFilter] = useState<"external" | "all">("external");
-  const [handleInput, setHandleInput] = useState("DavidTraina");
 
   const visibleContributors = useMemo(
     () =>
@@ -266,6 +294,230 @@ export function OSS() {
     [filter],
   );
 
+  const inner = (
+    <>
+      <SectionHeading
+        id="community-contributors"
+        title="Community contributors"
+        subtitle="These people lent us their tokens this year."
+      />
+
+      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 xl:!grid-cols-5">
+        {topCommunity.map((person, index) => {
+          const yoyBadge = getTopContributorYoYBadge(person);
+          const extraActivity: string[] = [];
+          if (person.issues2026 > 0) {
+            extraActivity.push(
+              `${person.issues2026} ${person.issues2026 === 1 ? "issue" : "issues"}`,
+            );
+          }
+          if (person.discussions2026 > 0) {
+            extraActivity.push(`${person.discussions2026} disc.`);
+          }
+
+          return (
+            <WrappedGridItem key={person.login}>
+              <div className="p-2.5 lg:p-3 flex flex-col justify-between gap-1.5 h-full">
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Link
+                        href={person.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0"
+                      >
+                        <img
+                          src={person.avatarUrl}
+                          alt={person.name}
+                          className="h-7 w-7 rounded-full object-cover border border-line-structure"
+                          loading="lazy"
+                        />
+                      </Link>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="text-[10.5px] font-mono text-text-tertiary tabular-nums">
+                            #{index + 1}
+                          </span>
+                          <Link
+                            href={person.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[13px] font-medium text-text-primary hover:underline truncate no-underline"
+                          >
+                            {person.name}
+                          </Link>
+                        </div>
+                        <Link
+                          href={person.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-text-secondary hover:text-text-primary no-underline max-w-full"
+                        >
+                          <span className="truncate">@{person.login}</span>
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
+                        </Link>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-text-primary">
+                      {yoyBadge}
+                    </span>
+                  </div>
+
+                  {(person.company || person.location) && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-text-tertiary">
+                      {person.company && (
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <Building2 className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{person.company}</span>
+                        </span>
+                      )}
+                      {person.location && (
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{person.location}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {person.highlightPr && (
+                    <Link
+                      href={person.highlightPr.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-[2px] border border-line-structure bg-surface-1 px-2 py-1 text-[10.5px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                    >
+                      <span className="font-mono text-text-tertiary">
+                        {person.highlightPr.repo}#{person.highlightPr.number}
+                      </span>
+                      <span className="block line-clamp-1 text-text-secondary mt-0.5">
+                        {person.highlightPr.title}
+                      </span>
+                    </Link>
+                  )}
+                </div>
+
+                <div className="pt-1.5 border-t border-line-structure flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+                  <div className="text-text-tertiary">
+                    <span className="font-medium tabular-nums text-text-primary">
+                      {person.prs2026} PRs
+                    </span>
+                    {extraActivity.length > 0 && (
+                      <span>, {extraActivity.join(", ")}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectContributor?.(person.login)}
+                    className="text-[10.5px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
+                  >
+                    View card
+                  </button>
+                </div>
+              </div>
+            </WrappedGridItem>
+          );
+        })}
+      </WrappedGrid>
+
+      <div
+        ref={containerRef}
+        className="relative group border border-t-0 border-line-structure bg-surface-bg p-3.5 lg:p-4"
+      >
+        <HoverStars />
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <h3 className="text-[15px] font-medium font-analog text-text-primary">
+              Full 2026 contributor wall
+            </h3>
+            <p className="text-[12px] text-text-tertiary">
+              Every GitHub builder with a merged PR across the 8 core repos in
+              2026
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              variant={filter === "external" ? "primary" : "secondary"}
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setFilter("external")}
+            >
+              Community ({externalCount})
+            </Button>
+            <Button
+              variant={filter === "all" ? "primary" : "secondary"}
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setFilter("all")}
+            >
+              All builders ({contributors.length})
+            </Button>
+          </div>
+        </div>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-1.5 sm:gap-2 overflow-y-auto pr-1",
+            inStory ? "max-h-[108px]" : "max-h-[155px]",
+          )}
+        >
+          {visibleContributors.map((contributor, index) => (
+            <motion.div
+              key={contributor.login}
+              initial={inStory ? false : { opacity: 0, y: 6 }}
+              animate={
+                inStory || isInView
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 6 }
+              }
+              transition={{
+                duration: 0.2,
+                delay: Math.min(index * 0.005, 0.25),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              <Link
+                href={contributor.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line-structure px-2 py-0.5 text-[11.5px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors no-underline"
+                title={`${contributor.contributions} merged PRs in 2026`}
+              >
+                {contributor.avatarUrl ? (
+                  <img
+                    src={contributor.avatarUrl}
+                    alt={contributor.login}
+                    className="h-4.5 w-4.5 rounded-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="h-4.5 w-4.5 rounded-full bg-surface-1" />
+                )}
+                <span className="font-medium">@{contributor.login}</span>
+                <span className="text-[10.5px] text-text-tertiary tabular-nums">
+                  {contributor.contributions}
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+
+  if (inStory) return <div>{inner}</div>;
+  return <WrappedSection>{inner}</WrappedSection>;
+}
+
+export function ContributorCardSection({
+  handleInput,
+  onChangeHandle,
+  inStory = false,
+}: {
+  handleInput: string;
+  onChangeHandle: (val: string) => void;
+  inStory?: boolean;
+}) {
   const normalizedQuery = handleInput.trim().replace(/^@/, "").toLowerCase();
   const matchedParticipant =
     normalizedQuery && Object.hasOwn(participants, normalizedQuery)
@@ -303,253 +555,23 @@ export function OSS() {
       })()
     : "";
 
-  const selectForCard = (login: string) => {
-    setHandleInput(login);
-    cardSectionRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  };
-
-  return (
-    <WrappedSection>
+  const inner = (
+    <>
       <SectionHeading
-        id="community-contributions"
-        title="Community contributions"
-        subtitle="371 pull requests from people outside the team. A few people also posted about Langfuse online."
+        id="your-contributor-card"
+        title="Your 2026 contributor card"
+        subtitle="Look up any GitHub handle to preview and download a 2026 contributor trace card."
       />
 
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-4">
-        {ossMetrics.map((metric) => (
-          <WrappedGridItem key={metric.label}>
-            <MetricCard {...metric} />
-          </WrappedGridItem>
-        ))}
-      </WrappedGrid>
-
-      <CommunityContributorCharts onSelectContributor={selectForCard} />
-
-      <div className="border border-t-0 border-line-structure bg-surface-bg px-5 py-4 lg:px-6 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[20px] sm:text-[22px] font-medium font-analog text-text-primary leading-[120%]">
-          Top 10 community contributors
-        </h3>
-        <span className="text-[12px] text-text-tertiary">
-          External open-source builders ranked by merged PRs across Langfuse
-          repositories in 2026
-        </span>
-      </div>
-
-      <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 xl:!grid-cols-5 !border-t-0 -mt-px">
-        {topCommunity.map((person, index) => {
-          const yoyBadge = getTopContributorYoYBadge(person);
-          const extraActivity: string[] = [];
-          if (person.issues2026 > 0) {
-            extraActivity.push(
-              `${person.issues2026} ${person.issues2026 === 1 ? "issue" : "issues"}`,
-            );
-          }
-          if (person.discussions2026 > 0) {
-            extraActivity.push(`${person.discussions2026} disc.`);
-          }
-
-          return (
-            <WrappedGridItem key={person.login}>
-              <div className="p-3.5 lg:p-4 flex flex-col justify-between gap-2.5 h-full">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Link
-                        href={person.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0"
-                      >
-                        <img
-                          src={person.avatarUrl}
-                          alt={person.name}
-                          className="h-9 w-9 rounded-full object-cover border border-line-structure"
-                          loading="lazy"
-                        />
-                      </Link>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[11px] font-mono text-text-tertiary tabular-nums">
-                            #{index + 1}
-                          </span>
-                          <Link
-                            href={person.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[14px] font-medium text-text-primary hover:underline truncate no-underline"
-                          >
-                            {person.name}
-                          </Link>
-                        </div>
-                        <Link
-                          href={person.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[12px] text-text-secondary hover:text-text-primary no-underline max-w-full"
-                        >
-                          <span className="truncate">@{person.login}</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
-                        </Link>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-text-primary">
-                      {yoyBadge}
-                    </span>
-                  </div>
-
-                  {(person.company || person.location) && (
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-text-tertiary">
-                      {person.company && (
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <Building2 className="w-3 h-3 shrink-0" />
-                          <span className="truncate">{person.company}</span>
-                        </span>
-                      )}
-                      {person.location && (
-                        <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="w-3 h-3 shrink-0" />
-                          <span className="truncate">{person.location}</span>
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {person.highlightPr && (
-                    <Link
-                      href={person.highlightPr.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-1.5 text-[11px] text-text-secondary hover:text-text-primary transition-colors no-underline"
-                    >
-                      <span className="font-mono text-text-tertiary">
-                        {person.highlightPr.repo}#{person.highlightPr.number}
-                      </span>
-                      <span className="block line-clamp-1 text-text-secondary mt-0.5">
-                        {person.highlightPr.title}
-                      </span>
-                    </Link>
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-line-structure flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                  <div className="text-text-tertiary">
-                    <span className="font-medium tabular-nums text-text-primary">
-                      {person.prs2026} PRs
-                    </span>
-                    {extraActivity.length > 0 && (
-                      <span>, {extraActivity.join(", ")}</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectForCard(person.login)}
-                    className="text-[11px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
-                  >
-                    View card
-                  </button>
-                </div>
-              </div>
-            </WrappedGridItem>
-          );
-        })}
-      </WrappedGrid>
-
-      <div
-        ref={containerRef}
-        className="relative group border border-t-0 border-line-structure bg-surface-bg p-5 lg:p-6"
-      >
-        <HoverStars />
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-[18px] font-medium font-analog text-text-primary">
-              Full 2026 contributor wall
-            </h3>
-            <p className="text-[12px] text-text-tertiary">
-              Every GitHub builder with a merged PR across the 8 core Langfuse
-              repositories in 2026.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={filter === "external" ? "primary" : "secondary"}
-              size="small"
-              wrapperClassName="w-auto"
-              onClick={() => setFilter("external")}
-            >
-              Community ({externalCount})
-            </Button>
-            <Button
-              variant={filter === "all" ? "primary" : "secondary"}
-              size="small"
-              wrapperClassName="w-auto"
-              onClick={() => setFilter("all")}
-            >
-              All builders ({contributors.length})
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 max-h-[300px] overflow-y-auto pr-1">
-          {visibleContributors.map((contributor, index) => (
-            <motion.div
-              key={contributor.login}
-              initial={{ opacity: 0, y: 8 }}
-              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
-              transition={{
-                duration: 0.25,
-                delay: Math.min(index * 0.008, 0.4),
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              <Link
-                href={contributor.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-line-structure px-2 py-1 text-[12px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors no-underline"
-                title={`${contributor.contributions} merged PRs in 2026`}
-              >
-                {contributor.avatarUrl ? (
-                  <img
-                    src={contributor.avatarUrl}
-                    alt={contributor.login}
-                    className="h-5 w-5 rounded-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className="h-5 w-5 rounded-full bg-surface-1" />
-                )}
-                <span className="font-medium">@{contributor.login}</span>
-                <span className="text-[11px] text-text-tertiary tabular-nums">
-                  {contributor.contributions}
-                </span>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
-      <div
-        ref={cardSectionRef}
-        className="border border-t-0 border-line-structure bg-surface-bg p-5 lg:p-6"
-      >
+      <div className="border border-line-structure bg-surface-bg p-4 lg:p-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-4 flex flex-col gap-3">
-            <h3 className="text-[22px] sm:text-[26px] font-medium font-analog text-text-primary leading-[115%]">
-              Your 2026 contributor card
-            </h3>
-            <p className="text-[13px] text-text-secondary leading-relaxed">
-              Look up any GitHub handle to preview and download a 2026
-              contributor trace card.
-            </p>
             <div className="relative">
               <Search className="w-4 h-4 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={handleInput}
-                onChange={(e) => setHandleInput(e.target.value)}
+                onChange={(e) => onChangeHandle(e.target.value)}
                 placeholder="Enter GitHub handle (without @)"
                 aria-label="GitHub handle"
                 className="w-full h-9 pl-9 pr-3 rounded-[2px] border border-line-structure bg-surface-1 text-[13px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-line-cta"
@@ -561,7 +583,7 @@ export function OSS() {
                 <button
                   key={sample}
                   type="button"
-                  onClick={() => setHandleInput(sample)}
+                  onClick={() => onChangeHandle(sample)}
                   className={cn(
                     "px-2 py-0.5 rounded-[2px] border border-line-structure bg-surface-bg hover:bg-surface-1 text-text-secondary hover:text-text-primary transition-colors cursor-pointer",
                     normalizedQuery === sample.toLowerCase() &&
@@ -572,6 +594,10 @@ export function OSS() {
                 </button>
               ))}
             </div>
+            <p className="text-[12px] text-text-tertiary leading-relaxed">
+              Covers every PR, issue, and discussion across the 8 core Langfuse
+              repositories in 2026.
+            </p>
           </div>
 
           <div className="lg:col-span-8">
@@ -588,13 +614,40 @@ export function OSS() {
                 <span className="font-mono text-text-primary">
                   @{normalizedQuery || "..."}
                 </span>{" "}
-                so far (December ongoing). Try one of the handles on the left,
-                or open a PR before Dec 31 to make the final cut.
+                so far. Try one of the handles on the left, or open a PR before
+                Dec 31 to make the final cut.
               </div>
             )}
           </div>
         </div>
       </div>
-    </WrappedSection>
+    </>
+  );
+
+  if (inStory) return <div>{inner}</div>;
+  return <WrappedSection>{inner}</WrappedSection>;
+}
+
+export function OSS() {
+  const [handleInput, setHandleInput] = useState("DavidTraina");
+
+  const selectForCard = (login: string) => {
+    setHandleInput(login);
+    if (typeof document !== "undefined") {
+      document
+        .getElementById("your-contributor-card")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  return (
+    <>
+      <CommunityStatsSection onSelectContributor={selectForCard} />
+      <CommunityBuildersSection onSelectContributor={selectForCard} />
+      <ContributorCardSection
+        handleInput={handleInput}
+        onChangeHandle={setHandleInput}
+      />
+    </>
   );
 }
