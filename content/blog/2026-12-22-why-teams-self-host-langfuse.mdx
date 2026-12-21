@@ -1,0 +1,113 @@
+---
+title: "Why Teams Self-Host Langfuse"
+seoTitle: "Why Teams Self-Host Langfuse: Data Control and an Open Stack"
+description: "Why banks, fintechs, and AI companies run open-source Langfuse on their own infrastructure, what the stack looks like, and how to choose a deployment model."
+date: 2026/12/22
+ogImage: /images/blog/2026-12-22-why-teams-self-host-langfuse/cover.png
+tag: guide
+author: Jannik
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { CustomerQuote } from "@/components/customers/CustomerQuote";
+
+<BlogHeader
+  title="Why Teams Self-Host Langfuse"
+  description="Why banks, fintechs, and AI companies run open-source Langfuse on their own infrastructure, what the stack looks like, and how to choose a deployment model."
+  date="December 22, 2026"
+  authors={["jannikmaierhoefer"]}
+/>
+
+The Langfuse container images have been pulled more than 38 million times. Behind those pulls are teams running Langfuse on their own infrastructure, from a laptop to a bank's production cluster.
+
+Our [customer stories](/users) show why teams [self-host](/self-hosting) instead of using [Langfuse Cloud](/cloud). Their answers come down to two reasons, and both depend on Langfuse being [open source](/handbook/chapters/open-source).
+
+## The two reasons teams self-host Langfuse [#reasons]
+
+**1. Trace data has to stay inside their own infrastructure.**
+
+Traces contain what users typed and what the model answered. For a bank, that is customer data. [DKB](/users/dkb), a German bank whose AI assistant handles 10,000 to 20,000 conversations a day, required an open-source, self-hostable tool before anything could touch production data.
+
+<CustomerQuote
+  quote="There would have been no way to send an unknown company all the data from our customers."
+  name="David Hinrichs"
+  role="Senior Machine Learning Scientist"
+  company="DKB"
+/>
+
+[Slite](/users/slite) stores its customers' internal company knowledge. While Slite was on Langfuse Cloud, the team traced only its own internal usage. After moving to a self-hosted deployment, it traces customer traffic too.
+
+<CustomerQuote
+  quote="We are also very wary about where the data of our users is ending up. Data residency is a key concern for our customers, as we are dealing with all company internals. So with Langfuse, at first we were just sending some of our traces. Now we send all of them."
+  name="Charley David"
+  role="Principal Engineer"
+  company="Slite"
+/>
+
+The same requirement shows up across industries:
+
+- [Merck](/users/merckgroup) keeps sensitive pharmaceutical data within its own infrastructure while serving more than 80 AI project teams.
+- [Cresta](/users/cresta) runs one Langfuse instance per Kubernetes cluster, next to the services that produce the traces.
+- [Trade Republic](/users/trade-republic), a bank with more than 10 million customers, has run the open-source version in its own environment since 2024.
+
+**2. They can start before procurement finishes.**
+
+An open-source tool does not need a vendor review to try. [Canva](/users/canva), [Criteo](/users/criteo), and [SumUp](/users/sumup) all started on a self-hosted instance and later moved to Langfuse Cloud.
+
+<CustomerQuote
+  quote="I could just run Langfuse locally. Being open source is a huge differentiator. It lets the team validate the tooling before kicking off all required approvals in legal and procurement."
+  name="Sergey Iakovlev"
+  role="Lead ML Engineer, User Voice"
+  company="Canva"
+/>
+
+Criteo set up a small instance on a virtual machine while procurement was ongoing. As Clément Charnay, Senior Software Development Engineer at Criteo, says: "We weren't blocked, and we could start working on our agents."
+
+## The self-hosted stack: Langfuse on ClickHouse [#stack]
+
+A self-hosted deployment runs the same architecture as Langfuse Cloud. It consists of two application containers and four storage components, and every component is open source.
+
+<Frame fullWidth>
+  ![Self-hosted Langfuse architecture: Langfuse Web and Langfuse Worker containers on top of ClickHouse, Postgres, Redis or Valkey, and S3 or blob storage](/images/blog/2026-12-22-why-teams-self-host-langfuse/stack.png)
+</Frame>
+
+[ClickHouse](/self-hosting/deployment/infrastructure/clickhouse) stores traces, observations, and scores. It is the reason a self-hosted instance stays fast as agents produce more events per interaction. Trade Republic first deployed Langfuse on Postgres and later migrated to ClickHouse, which, as Senior Data Scientist Paolo Tamagnini says, "made it super fast and way easier to manage."
+
+Langfuse has been [part of ClickHouse](/blog/joining-clickhouse) since January 2026. The license did not change, and self-hosters get the schema and query optimizations we build for Langfuse Cloud. We described the latest ones in [Simplify Langfuse for scale](/blog/2026-03-10-simplify-langfuse-for-scale).
+
+Two public examples of this stack in production:
+
+- [Ramp](/users/ramp) self-hosts Langfuse on S3, Redis, Postgres, and ECS, managed with Terraform, and uses ClickHouse Cloud as the database.
+- GoDaddy [describes on its engineering blog](https://www.godaddy.com/resources/news/last-write-wins-but-whose-ingesting-six-million-ai-agent-events-a-day-for-evals) how it ingests six million agent events a day into self-hosted Langfuse on ClickHouse.
+
+## Choosing between OSS, Enterprise self-hosting, and Langfuse Cloud [#deployment-models]
+
+There are three ways to run Langfuse. All three use the same codebase and schema, so you can move between them by adding a license key or pointing your SDKs at a different host.
+
+<Frame fullWidth>
+  ![Three Langfuse deployment models: OSS self-host, Enterprise self-host, and Langfuse Cloud](/images/blog/2026-12-22-why-teams-self-host-langfuse/deployment-models.png)
+</Frame>
+
+|                                                 | OSS self-host | Enterprise self-host | Langfuse Cloud |
+| ----------------------------------------------- | ------------- | -------------------- | -------------- |
+| All product features, MIT licensed              | ✅            | ✅                   | ✅             |
+| [Enterprise add-ons](/self-hosting/license-key) | -             | ✅                   | ✅             |
+| Managed by the Langfuse team                    | -             | -                    | ✅             |
+
+- **OSS self-host** includes tracing, evaluations, prompt management, experiments, and annotation without usage limits.
+- **Enterprise self-host** adds modules that larger organizations ask for, such as SCIM, audit logs, and data retention policies. See [Langfuse for Enterprise](/enterprise) for the full list.
+- **Langfuse Cloud** removes the operational work. See [self-hosted vs. cloud](/resources/engineering/self-hosted-vs-cloud) for a detailed comparison.
+
+Within a self-hosted setup, most teams run a single deployment and separate teams with organizations, projects, and RBAC. Some run several instances for isolation, like Cresta does per cluster. Our guide on [deployment strategies](/self-hosting/security/deployment-strategies) covers the trade-offs.
+
+## A community of self-hosters [#community]
+
+Self-hosting works because many people run, test, and extend the same code. Langfuse has more than 38,000 GitHub stars and more than 100 [integrations](/integrations), many of which started as a community contribution.
+
+Thank you to everyone who opened an issue, answered a question in [GitHub Discussions](https://github.com/orgs/langfuse/discussions), or shipped a pull request this year. You can see how Langfuse adoption compares on our [adoption page](/adoption).
+
+## Get started with self-hosting [#get-started]
+
+- Run Langfuse locally in a few minutes with [Docker Compose](/self-hosting/deployment/docker-compose).
+- Deploy to production with [Kubernetes (Helm)](/self-hosting/deployment/kubernetes-helm), or on [AWS](/self-hosting/deployment/aws), [Azure](/self-hosting/deployment/azure), or [GCP](/self-hosting/deployment/gcp).
+- Read how other teams run it in our [customer stories](/users).
