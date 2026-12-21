@@ -76,7 +76,7 @@ const wrappedObservations: ObservationNode[] = [
         id: "thank-you",
         name: "thank-you",
         kind: "span",
-        meta: "14 customers",
+        meta: "more in 2027",
         href: "#thank-you",
       },
     ],

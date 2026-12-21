@@ -117,7 +117,7 @@ const TRACE_SPANS: StorySpan[] = [
     anchor: "#thank-you",
     name: "thank-you",
     shortLabel: "Thank you",
-    meta: "14 customers",
+    meta: "more in 2027",
     kind: "span",
   },
 ];
@@ -180,7 +180,7 @@ const TRACE_TREE_NODES: ObservationNode[] = [
         id: "outro",
         name: "thank-you",
         kind: "span",
-        meta: "14 customers",
+        meta: "more in 2027",
       },
     ],
   },
