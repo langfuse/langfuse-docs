@@ -171,7 +171,7 @@ export function CustomerLogosWall() {
       </div>
 
       {activeStory && activeQuote && (
-        <div className="pt-3.5 px-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="pt-3.5 px-1 min-h-[68px] flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] leading-snug text-text-primary">
               “{activeQuote}”
@@ -190,7 +190,7 @@ export function CustomerLogosWall() {
           </div>
           <Link
             href={activeStory.route}
-            className="inline-flex items-center gap-1 shrink-0 text-[12px] font-medium text-text-secondary hover:text-text-primary no-underline"
+            className="inline-flex items-center gap-1 shrink-0 pt-0.5 text-[12px] font-medium text-text-secondary hover:text-text-primary no-underline"
           >
             <span>Read story</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
