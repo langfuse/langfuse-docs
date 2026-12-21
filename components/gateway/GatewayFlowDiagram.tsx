@@ -1,3 +1,4 @@
+import { SiGithub, SiLinear, SiSentry } from "@icons-pack/react-simple-icons";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { MonoLabel } from "@/components/home/academy-loop/shared";
@@ -20,7 +21,12 @@ const moreProviders: ProviderIcon[] = [
   ...heroMoreProviders.slice(0, 2),
 ];
 const MCP_CAPTION = "MCP servers";
-const mcpServers = ["GitHub", "Linear", "Sentry"];
+// GitHub and Sentry follow the text color, because their brand colors are too dark for dark mode.
+const mcpServers = [
+  { name: "GitHub", Icon: SiGithub },
+  { name: "Linear", Icon: SiLinear, brandColor: true },
+  { name: "Sentry", Icon: SiSentry },
+];
 const gatewaySteps = [
   "Authorizes the gateway key",
   "Maps the model to a provider",
@@ -112,17 +118,25 @@ function McpServersPanel() {
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
       {/* Not lowercased like the other captions: MCP is an acronym. */}
       <MonoLabel>{MCP_CAPTION}</MonoLabel>
-      <ul className="flex flex-wrap items-center gap-1.5">
-        {mcpServers.map((server) => (
-          <li
-            key={server}
-            className="block border border-line-structure px-2 py-1 text-[13px] leading-none text-text-secondary"
-          >
-            {server}
+      {/* Same rows as the provider list: one per row when wide, two columns when stacked. */}
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[600px]/flow:grid-cols-1">
+        {mcpServers.map(({ name, Icon, brandColor }) => (
+          <li key={name} className="flex items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-line-structure bg-surface-1 text-text-primary">
+              <Icon
+                aria-hidden
+                title=""
+                size={14}
+                color={brandColor ? "default" : "currentColor"}
+              />
+            </span>
+            <span className="text-[13px] leading-none text-text-secondary">
+              {name}
+            </span>
           </li>
         ))}
-        <li className="flex">
-          <MonoLabel className="ml-0.5 whitespace-nowrap">and more</MonoLabel>
+        <li className="flex h-6 items-center">
+          <MonoLabel className="whitespace-nowrap">and more</MonoLabel>
         </li>
       </ul>
     </CornerBox>
