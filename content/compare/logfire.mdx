@@ -17,7 +17,7 @@ import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-data
 
 ## TL;DR
 
-- **Open-source core, free to self-host.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-deployment) and available on Cloud or self-hosted; additional Enterprise features require a license. Self-hosting is free on every tier, with Enterprise SSO and organization RBAC included. Logfire's SDK is MIT, but the Logfire platform is commercial, and self-hosting is an Enterprise deployment.
+- **Open-source core, free to self-host.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-deployment) and available on Cloud or self-hosted; additional Enterprise features require a license. Self-hosting the open-source distribution is free, with Enterprise SSO and organization RBAC included. Logfire's SDK is MIT, but the Logfire platform is commercial, and self-hosting is an Enterprise deployment.
 - **Works across frameworks and model providers.** Langfuse ingests [OpenTelemetry and native integrations](#integrations), Pydantic AI and LiteLLM included, its judges run on your own LLM connections, and its [AI Gateway](/docs/gateway/overview) uses your own provider credentials. Logfire is the Pydantic team's first-party backend; its gateway supports bring-your-own provider credentials with no markup, and built-in providers add 5% on Personal and Team and 3% on Growth.
 - **3 years of history and unlimited users on a published plan.** Langfuse Pro keeps 3 years with [no seat fee](#pricing); Logfire keeps 30 days on Personal and Team and up to 90 days on Growth, longer retention is an Enterprise conversation, and Team caps seats at 12. For a 10-person team that needs 90 days, [Langfuse Core is a quarter of the Logfire Growth price](#worked-example) at 500k units a month.
 - **Data through APIs and exports, or SQL when self-hosting.** Langfuse runs on ClickHouse, [open source since 2016](#storage), with observation and metrics endpoints, scheduled exports to your bucket on Pro with the Teams add-on, Enterprise, and self-hosted, and SQL on your own ClickHouse. Logfire exposes SQL querying with plan-specific daily allowances, and its public API starts on Growth.
@@ -102,7 +102,7 @@ Langfuse bills [units](/docs/administration/billable-units) at $8 per 100,000 af
 
 ### Worked example [#worked-example]
 
-**A 10-person team that needs 90 days of history.** 50,000 traces a month, each with 8 observations and one trace-level score (a judge verdict or user feedback on the final output). The example assumes zero facet results. In Langfuse that is 1 trace + 8 observations + 1 score = 10 units per trace, 500,000 units a month. Scoring every observation instead would make it 17 units per trace. In Logfire the 8 observations are 8 spans and each score is one evaluation event, 450,000 records; the trace itself is not a record and scores carry no per-score charge. Logs, metrics, and extra spans would add records, and the month stays inside the 10 million allowance either way. Public list prices.
+**A 10-person team that needs 90 days of history.** 50,000 traces a month, each with 8 observations and one trace-level score (user feedback or an evaluation result your application sends). The example assumes zero facet results. In Langfuse that is 1 trace + 8 observations + 1 score = 10 units per trace, 500,000 units a month. Scoring every observation instead would make it 17 units per trace. In Logfire the 8 observations are 8 spans and each score is one evaluation event, 450,000 records; the trace itself is not a record and scores carry no per-score charge. Logs, metrics, and extra spans would add records, and the month stays inside the 10 million allowance either way. Public list prices.
 
 |                    | Base    | Seats                   | Usage  | Retention on this plan | **Total/month** |
 | ------------------ | ------- | ----------------------- | ------ | ---------------------- | --------------- |
@@ -117,7 +117,7 @@ Langfuse usage is 400,000 billable units at $8/100k. Core is a quarter of Logfir
 
 Each total is software subscription plus seats plus telemetry usage. Model inference is a separate invoice on both products: Langfuse judges and Topics run on your own LLM connections, the AI Gateway uses your own provider credentials, and Logfire gateway calls carry no markup on your own credentials and 5% or 3% on built-in providers. Optional add-ons stay outside the table: Langfuse's $300/month Teams add-on for scheduled bucket exports, Cloud SSO, and [group-level gateway controls](/docs/gateway/features/budgets#group-budgets), and Logfire's Enterprise gateway. A score-heavy loop widens Langfuse's bill, because each score is a unit; Logfire lists scores at $0 per 1,000 on Team and Growth.
 
-See [Langfuse pricing](/pricing) or [talk to us](/talk-to-us) for a workload that also needs multi-year retention.
+See [Langfuse pricing](/pricing) for current rates, or [talk to us](/talk-to-us) about volume pricing.
 
 ---
 
