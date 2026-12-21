@@ -220,38 +220,126 @@ function RegionsGlobePanel() {
   const initialCenter = data.regions[0]?.center ?? { lat: 46, lon: 14 };
   const [viewCenter, setViewCenter] = useState(initialCenter);
   const currentRef = useRef(initialCenter);
+  const animFrameRef = useRef<number | null>(null);
+  const [focusTarget, setFocusTarget] = useState<{
+    lat: number;
+    lon: number;
+    seq: number;
+  } | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startLon: number;
+    startLat: number;
+  } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const activeRegion =
     data.regions.find((r) => r.region === selectedRegion) ?? data.regions[0];
 
+  const flyToRegion = (reg: RegionDatum) => {
+    setSelectedRegion(reg.region);
+    setFocusTarget((prev) => ({
+      lat: reg.center.lat,
+      lon: reg.center.lon,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  };
+
   useEffect(() => {
-    const target = activeRegion.center;
+    if (!focusTarget) return;
     const start = { ...currentRef.current };
-    let dLon = target.lon - start.lon;
+    let dLon = focusTarget.lon - start.lon;
     if (dLon > 180) dLon -= 360;
     if (dLon < -180) dLon += 360;
-    const dLat = target.lat - start.lat;
+    const dLat = focusTarget.lat - start.lat;
     if (Math.abs(dLon) < 0.1 && Math.abs(dLat) < 0.1) return;
 
-    let frameId = 0;
     const duration = 420;
     const t0 = performance.now();
 
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
+      const rawLon = start.lon + dLon * eased;
       const next = {
-        lon: start.lon + dLon * eased,
+        lon: ((((rawLon + 180) % 360) + 360) % 360) - 180,
         lat: start.lat + dLat * eased,
       };
       currentRef.current = next;
       setViewCenter(next);
-      if (p < 1) frameId = requestAnimationFrame(step);
+      if (p < 1) {
+        animFrameRef.current = requestAnimationFrame(step);
+      } else {
+        animFrameRef.current = null;
+      }
     };
 
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
-  }, [activeRegion.center]);
+    animFrameRef.current = requestAnimationFrame(step);
+    return () => {
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+    };
+  }, [focusTarget]);
+
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (animFrameRef.current !== null) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startLon: currentRef.current.lon,
+      startLat: currentRef.current.lat,
+    };
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const degPerPx = 180 / Math.max(rect.width, 1);
+    const rawLon = drag.startLon - (e.clientX - drag.startX) * degPerPx;
+    const lon = ((((rawLon + 180) % 360) + 360) % 360) - 180;
+    const lat = Math.max(
+      -75,
+      Math.min(75, drag.startLat + (e.clientY - drag.startY) * degPerPx),
+    );
+    const next = { lon, lat };
+    currentRef.current = next;
+    setViewCenter(next);
+
+    let closest = data.regions[0];
+    let bestZ = -Infinity;
+    for (const reg of data.regions) {
+      const p = projectToSphere(reg.center.lon, reg.center.lat, lon, lat);
+      if (p.z > bestZ) {
+        bestZ = p.z;
+        closest = reg;
+      }
+    }
+    if (closest) {
+      setSelectedRegion(closest.region);
+    }
+  };
+
+  const endDrag = (e: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setIsDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
 
   const landRings = useMemo(() => getWorldLandRings(), []);
 
@@ -318,9 +406,17 @@ function RegionsGlobePanel() {
         <div className="lg:col-span-5 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${GLOBE_SIZE} ${GLOBE_SIZE}`}
-            className="w-[188px] h-[188px] sm:w-[200px] sm:h-[200px] select-none"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            className={cn(
+              "w-[188px] h-[188px] sm:w-[200px] sm:h-[200px] select-none touch-none",
+              isDragging ? "cursor-grabbing" : "cursor-grab",
+            )}
             role="img"
-            aria-label={`Globe centered on ${activeRegion.region} showing ${activeRegion.contributors} community contributors`}
+            aria-label={`Interactive globe centered on ${activeRegion.region} showing ${activeRegion.contributors} community contributors. Drag to rotate.`}
           >
             <defs>
               <clipPath id={clipId}>
@@ -420,9 +516,9 @@ function RegionsGlobePanel() {
               <button
                 key={reg.region}
                 type="button"
-                onMouseEnter={() => setSelectedRegion(reg.region)}
-                onFocus={() => setSelectedRegion(reg.region)}
-                onClick={() => setSelectedRegion(reg.region)}
+                onMouseEnter={() => flyToRegion(reg)}
+                onFocus={() => flyToRegion(reg)}
+                onClick={() => flyToRegion(reg)}
                 className={cn(
                   "relative text-left rounded-[2px] border px-3 py-1.5 transition-colors cursor-pointer",
                   isActive
