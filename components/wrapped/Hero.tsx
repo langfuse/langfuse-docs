@@ -382,7 +382,7 @@ export function Hero({
             onClick={() => onNavigateSection?.("#adoption")}
             wrapperClassName="w-auto"
           >
-            Get started
+            Look at the data
           </Button>
         </div>
       </div>
