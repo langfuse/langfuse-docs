@@ -1,0 +1,116 @@
+---
+title: "What is ATIF, the Agent Trajectory Interchange Format?"
+seoTitle: "ATIF (Agent Trajectory Interchange Format) Explained: v2.0, OpenTelemetry, and Tooling"
+description: "ATIF is an open format for recording what an AI agent did in a run. How ATIF v1 and v2.0 differ, how it relates to OpenTelemetry, which tools support it, and how to view ATIF trajectories in Langfuse."
+tags: [guide, agents]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+# What is ATIF, the Agent Trajectory Interchange Format?
+
+The Agent Trajectory Interchange Format (ATIF) is an open specification for recording a complete agent run as a file: the prompts, model replies, tool calls, tool results, and token usage, in order. It comes from the [Harbor](https://github.com/harbor-framework/harbor) agent evaluation framework, and [version 2.0](https://atif.harborframework.com/spec/v2.0) was written together with Google.
+
+<SignupCTA className="my-6" />
+
+**TL;DR:** ATIF is a storage and interchange format for finished agent runs, used for evaluation, replay, analytics, and training data. It complements [OpenTelemetry](/integrations/native/opentelemetry), which transports live telemetry. Langfuse shows ATIF trajectories from Harbor through the [Harbor integration](/integrations/other/harbor), which converts each trajectory to OpenTelemetry spans.
+
+## What an ATIF file contains [#schema]
+
+Agent harnesses such as Claude Code, Codex, or Cursor each write their own session log format. ATIF gives them one shape, so an evaluator or viewer written once works for every harness.
+
+| Record     | Contains                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| Trajectory | One agent run: the agent, its status, start and end time, summed metrics, and its parent   |
+| Step       | One turn by the `user`, `system`, or `agent`, with the content and the model that wrote it |
+| Action     | A tool call inside an agent step, with its arguments, output, timing, and error status     |
+| Metrics    | Input, output, cache, and reasoning tokens and cost, per step and summed per trajectory    |
+
+A `session_id` groups the trajectories that belong to one conversation.
+
+## ATIF v1 and v2.0 [#versions]
+
+ATIF v2.0 was published in December 2026. Harbor writes v1 by default through March 31, 2027, and v2.0 from April 1, 2027.
+
+|                | v1 (up to v1.8)                           | v2.0                                                                               |
+| -------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| File           | `trajectory.json`                         | `.atif.jsonl`, one record per line                                                 |
+| Tool calls     | `tool_calls` and a separate `observation` | One `Action` with the call and its output                                          |
+| Subagents      | Embedded in the parent trajectory         | Sibling trajectories linked by parent and ancestor IDs, also for retries and forks |
+| During the run | Written at the end                        | Events appended to `.atif-e.jsonl`, then consolidated                              |
+| Large outputs  | Inline                                    | Preview inline, full output in a `.atif.tar.zst` archive                           |
+| Custom fields  | `extra`                                   | Namespaced `extensions`                                                            |
+
+Readers detect the version, and the `atif` Python SDK converts between v1 and v2.0. See [migrating from v1](https://atif.harborframework.com/guides/migrating-from-v1).
+
+## ATIF and OpenTelemetry [#opentelemetry]
+
+OpenTelemetry sends spans from a running application to an observability backend. ATIF is a file you keep after the run. The ATIF project describes them as [complementary](https://atif.harborframework.com/guides/opentelemetry), and the concepts line up with the OpenTelemetry [GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/):
+
+| ATIF v2.0    | OpenTelemetry GenAI                 |
+| ------------ | ----------------------------------- |
+| `session_id` | `gen_ai.conversation.id`            |
+| Trajectory   | `invoke_agent` span                 |
+| Agent step   | Inference span                      |
+| Action       | `execute_tool` span                 |
+| Step metrics | `gen_ai.usage.*` on inference spans |
+
+Conversion works in one direction today. [`harbor-atif2otel`](https://github.com/harbor-framework/harbor) turns ATIF v1 trajectories into spans. Building ATIF from spans needs custom logic, because spans carry no trajectory ID or lineage between runs; this is being discussed in the [OpenTelemetry GenAI working group](https://github.com/open-telemetry/semantic-conventions-genai/issues/338).
+
+## Tools that support ATIF [#support]
+
+| Tool                                                                                                                              | ATIF support                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Harbor](https://docs.harborframework.com/agents/atif)                                                                            | Writes a trajectory for every trial, across its supported harnesses                              |
+| [Google Agents CLI](https://google.github.io/agents-cli/guide/command-center/trajectories/)                                       | Reads v2.0 in Agent Command Center, including runs of ADK agents                                 |
+| [NVIDIA NeMo Relay](https://docs.nvidia.com/nemo/relay/v0.6.0/configure-plugins/observability/atif)                               | Exports trajectories                                                                             |
+| Langfuse                                                                                                                          | Shows Harbor trajectories as traces through the [Harbor integration](/integrations/other/harbor) |
+| [Arize Phoenix](https://arize.com/docs/phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories) | Imports v1 trajectories as spans                                                                 |
+| [Raindrop](https://www.raindrop.ai/docs/platform/atif)                                                                            | Exports traces and conversations as v2.0                                                         |
+
+## View ATIF trajectories in Langfuse [#langfuse]
+
+Add the Langfuse plugin to a Harbor job. It converts each trial's ATIF trajectory to OpenTelemetry spans and sends them to Langfuse with the verifier's rewards as scores:
+
+```bash
+uv tool install harbor --with "harbor-langfuse @ git+https://github.com/langfuse/harbor-observability-plugin"
+
+harbor run -d terminal-bench/terminal-bench-2-1 \
+  -a claude-code -m anthropic/claude-sonnet-5-5 \
+  --plugin langfuse
+```
+
+Each job becomes an [experiment run](/docs/evaluation/experiments/compare-experiments) you can compare task by task. The [Harbor integration](/integrations/other/harbor) page covers API keys and exporting jobs that already ran.
+
+<Callout type="info">
+  The plugin reads ATIF v1 trajectories. Harbor writes v1 by default through March 31, 2027.
+</Callout>
+
+Agents that don't run in Harbor don't need ATIF to reach Langfuse: send their spans directly with [OpenTelemetry](/integrations/native/opentelemetry) or a [coding agent integration](/resources/engineering/coding-agent-tracing).
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="replace-otel">
+<Summary>Does ATIF replace OpenTelemetry?</Summary>
+
+No. OpenTelemetry carries live traces for monitoring and debugging. ATIF stores a finished run for evaluation, replay, and training. Many teams use both.
+
+</Details>
+
+<Details id="who-maintains">
+<Summary>Who maintains ATIF?</Summary>
+
+The Harbor project, in the [harbor-framework/atif](https://github.com/harbor-framework/atif) repository under the Apache 2.0 license. Changes are proposed as public RFCs.
+
+</Details>
+
+<Details id="google-sdks">
+<Summary>Do Google's ADK or Gen AI SDK write ATIF?</Summary>
+
+Not directly. Google's Agents CLI builds ATIF v2.0 trajectories from ADK agent runs and keeps ADK-specific details in a `com.google.adk` extension. To trace ADK agents in Langfuse, use the [Google ADK integration](/integrations/frameworks/google-adk).
+
+</Details>
+
+</FaqDetails>
