@@ -62,6 +62,12 @@ You can export audit logs directly from the UI. Thereby you can analyze your dat
 - Navigate to your audit logs table
 - Click the export button on the top right
 
+## Retention [#retention]
+
+Langfuse Cloud retains customer audit logs (both change and read-access events) indefinitely. There is no automatic expiration, TTL, or cleanup job deleting audit logs, and project [data retention](/docs/administration/data-retention) does not apply to them.
+
+The 15-day hot storage window in the [Security FAQ](/security/security-faq) applies only to Langfuse's internal application and system logs, not to customer audit logs.
+
 ## Event Types and Data Capture
 
 ### Auditable Resources [#auditable-resources]
@@ -181,7 +187,7 @@ If Langfuse runs behind a load balancer or reverse proxy, also set `LANGFUSE_TRU
 - **One event per request.** Opening a trace sends several requests, so one trace view produces several events.
 - **Lists record what was shown.** A list or search records its request parameters, the number of rows returned and the id of every returned row, up to 10,000 ids per event.
 - **Refused reads.** A read in the Langfuse UI that is refused for missing permissions is recorded with the outcome `denied`. Public API and MCP calls are recorded only when they succeed.
-- **Retention.** Audit log retention is not configurable yet, and project [data retention](/docs/administration/data-retention) does not apply to audit logs. If your compliance program requires you to keep access records for a set period, export them regularly and store the exports yourself.
+- **Retention.** Access events follow the same [audit log retention](#retention) as change events.
 
 ### What is recorded [#read-access-coverage]
 
