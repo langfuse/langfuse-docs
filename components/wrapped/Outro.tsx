@@ -61,11 +61,8 @@ export function Outro({
       </div>
 
       <div className="mt-8 w-full">
-        <div className="mb-2.5 flex items-center justify-between text-[12px] text-text-tertiary">
-          <span>Trusted by teams shipping AI agents to production</span>
-          <span className="hidden sm:inline font-mono text-[11px]">
-            Hover any logo to read their quote
-          </span>
+        <div className="mb-2.5 text-left text-[12px] text-text-tertiary">
+          Trusted by teams shipping AI agents to production
         </div>
         <CustomerLogosWall />
       </div>
