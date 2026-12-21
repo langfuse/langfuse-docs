@@ -101,7 +101,7 @@ const TRACE_SPANS: StorySpan[] = [
     anchor: "#community-contributors",
     name: "tool:contributors",
     shortLabel: "Contributors",
-    meta: "Top 10 + wall",
+    meta: "Top 5 + wall",
     kind: "tool",
   },
   {
@@ -166,7 +166,7 @@ const TRACE_TREE_NODES: ObservationNode[] = [
             id: "contributors",
             name: "tool:contributors",
             kind: "tool",
-            meta: "Top 10 + wall",
+            meta: "Top 5 + wall",
           },
           {
             id: "card",

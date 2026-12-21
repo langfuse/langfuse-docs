@@ -6,8 +6,9 @@ import {
   MessageSquare,
   GitMerge,
   Search,
-  ChevronDown,
-  ChevronUp,
+  Building2,
+  MapPin,
+  ExternalLink,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -78,6 +79,14 @@ interface MetricCardProps {
   label: string;
   delta: string;
   icon?: LucideIcon;
+}
+
+function getTopContributorYoYBadge(c: TopCommunityContributor): string {
+  if (c.prs2025 === 0) return "New in 2026";
+  if (c.prs2026 >= c.prs2025 * 1.5) {
+    return `${(c.prs2026 / c.prs2025).toFixed(1)}x vs 2025`;
+  }
+  return "2nd year";
 }
 
 function getContributorTitle(p: Participant): {
@@ -318,7 +327,6 @@ export function CommunityBuildersSection({
   inStory?: boolean;
 }) {
   const [filter, setFilter] = useState<"external" | "all">("external");
-  const [wallExpanded, setWallExpanded] = useState(false);
 
   const visibleContributors = useMemo(
     () =>
@@ -328,31 +336,50 @@ export function CommunityBuildersSection({
     [filter],
   );
 
-  const previewAvatars = useMemo(
-    () => contributors.filter((c) => !c.isTeam && c.avatarUrl).slice(0, 8),
-    [],
-  );
+  const topFive = useMemo(() => topCommunity.slice(0, 5), []);
 
   const inner = (
     <>
       <SectionHeading
         id="community-contributors"
         title="Community contributors"
-        subtitle="These people lent us their tokens this year."
+        subtitle="Top 5 external builders in 2026, followed by everyone who lent us their tokens this year."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-flow-col lg:grid-rows-5 lg:gap-x-10 border-t border-line-structure">
-        {topCommunity.map((person, index) => {
-          const extraThreads = person.issues2026 + person.discussions2026;
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 border-t border-line-structure">
+        {topFive.map((person, index) => {
+          const yoyBadge = getTopContributorYoYBadge(person);
+          const activityParts: string[] = [];
+          if (person.issues2026 > 0) {
+            activityParts.push(
+              `${person.issues2026} ${person.issues2026 === 1 ? "issue" : "issues"}`,
+            );
+          }
+          if (person.discussions2026 > 0) {
+            activityParts.push(`${person.discussions2026} disc.`);
+          }
+          const activityDetail =
+            activityParts.length > 0
+              ? activityParts.join(", ")
+              : person.prs2025 > 0
+                ? `${person.prs2025} PRs in 2025`
+                : `Across ${person.repos.length} ${person.repos.length === 1 ? "repo" : "repos"}`;
+          const repoLabel =
+            person.repos.length > 1
+              ? `${person.repos[0]} +${person.repos.length - 1}`
+              : person.repos[0];
+
           return (
             <div
               key={person.login}
-              className="group border-b border-line-structure h-[54px] flex items-center justify-between gap-3 px-2 -mx-2 rounded-[2px] hover:bg-surface-1/60 focus-within:bg-surface-1/60 transition-colors min-w-0"
+              className="border-b border-line-structure xl:border-r xl:[&:nth-child(5n)]:border-r-0 p-3 flex flex-col gap-2 h-full min-w-0"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-5 text-[11px] font-mono tabular-nums text-text-tertiary shrink-0">
-                  #{index + 1}
-                </span>
+              <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono tabular-nums text-text-tertiary">
+                <span>#{index + 1}</span>
+                <span className="truncate">{yoyBadge}</span>
+              </div>
+
+              <div className="flex items-center gap-2 min-w-0">
                 <Link
                   href={person.url}
                   target="_blank"
@@ -366,60 +393,88 @@ export function CommunityBuildersSection({
                     loading="lazy"
                   />
                 </Link>
-                <div className="min-w-0 flex flex-col justify-center">
-                  <div
-                    className={cn(
-                      "flex items-baseline gap-2 min-w-0 transition-transform duration-150",
-                      person.highlightPr &&
-                        "sm:[@media(hover:hover)]:translate-y-[7px] sm:[@media(hover:hover)]:group-hover:translate-y-0 sm:[@media(hover:hover)]:group-focus-within:translate-y-0",
-                    )}
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={person.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-[13px] font-medium text-text-primary hover:underline truncate no-underline leading-tight"
                   >
-                    <Link
-                      href={person.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[14px] font-medium text-text-primary hover:underline truncate no-underline"
-                    >
-                      {person.name}
-                    </Link>
-                    <span className="hidden sm:inline text-[11.5px] font-mono text-text-tertiary truncate [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity duration-150">
-                      @{person.login}
-                    </span>
-                  </div>
-                  {person.highlightPr && (
-                    <Link
-                      href={person.highlightPr.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hidden sm:block text-[11px] text-text-tertiary hover:text-text-primary hover:underline underline-offset-2 truncate no-underline [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto transition-opacity duration-150"
-                    >
-                      <span className="font-mono text-text-secondary mr-1.5">
-                        {person.highlightPr.repo}#{person.highlightPr.number}
-                      </span>
-                      {person.highlightPr.title}
-                    </Link>
-                  )}
+                    {person.name}
+                  </Link>
+                  <Link
+                    href={person.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-mono text-text-secondary hover:text-text-primary no-underline max-w-full mt-0.5"
+                  >
+                    <span className="truncate">@{person.login}</span>
+                    <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
+                  </Link>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0 sm:[@media(hover:hover)]:opacity-0 sm:[@media(hover:hover)]:pointer-events-none sm:[@media(hover:hover)]:group-hover:opacity-100 sm:[@media(hover:hover)]:group-hover:pointer-events-auto sm:[@media(hover:hover)]:group-focus-within:opacity-100 sm:[@media(hover:hover)]:group-focus-within:pointer-events-auto transition-opacity duration-150">
-                <div className="text-right leading-tight">
-                  <span className="font-mono text-[12px] font-medium tabular-nums text-text-primary">
-                    {person.prs2026} PRs
+              <div
+                className="h-4 flex items-center gap-x-2 text-[10.5px] text-text-tertiary overflow-hidden"
+                aria-hidden={
+                  !person.company && !person.location ? true : undefined
+                }
+              >
+                {person.company && (
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <Building2 className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate">{person.company}</span>
                   </span>
-                  {extraThreads > 0 && (
-                    <span className="hidden xl:inline font-mono text-[11px] tabular-nums text-text-tertiary ml-1.5">
-                      +{extraThreads} threads
-                    </span>
-                  )}
+                )}
+                {person.location && (
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <MapPin className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate">{person.location}</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-line-structure/60">
+                <div className="font-mono text-[14px] font-medium tabular-nums text-text-primary leading-none">
+                  {person.prs2026} PRs
                 </div>
+                <div className="text-[11px] text-text-tertiary truncate mt-1">
+                  {activityDetail}
+                </div>
+              </div>
+
+              {person.highlightPr ? (
+                <Link
+                  href={person.highlightPr.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex flex-col justify-start rounded-[2px] bg-surface-1/70 hover:bg-surface-1 px-2 py-1.5 text-[11px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                >
+                  <span className="font-mono text-[10px] text-text-tertiary truncate">
+                    {person.highlightPr.repo}#{person.highlightPr.number}
+                  </span>
+                  <span className="line-clamp-3 text-text-secondary mt-0.5 leading-snug">
+                    {person.highlightPr.title}
+                  </span>
+                </Link>
+              ) : (
+                <div className="flex-1" aria-hidden="true" />
+              )}
+
+              <div className="pt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                <span
+                  className="font-mono text-[10.5px] text-text-tertiary truncate"
+                  title={person.repos.join(", ")}
+                >
+                  {repoLabel}
+                </span>
                 <button
                   type="button"
                   onClick={() => onSelectContributor?.(person.login)}
                   aria-label={`View contributor card for ${person.name}`}
-                  className="text-[11.5px] text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer"
+                  className="text-[11px] font-medium text-text-secondary hover:text-text-primary underline-offset-2 hover:underline cursor-pointer shrink-0"
                 >
-                  Card
+                  View card
                 </button>
               </div>
             </div>
@@ -427,113 +482,74 @@ export function CommunityBuildersSection({
         })}
       </div>
 
-      <div className="pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-line-structure">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="hidden sm:flex items-center -space-x-1.5 shrink-0">
-              {previewAvatars.map((contributor) => (
-                <img
-                  key={contributor.login}
-                  src={contributor.avatarUrl}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-6 w-6 rounded-full object-cover ring-2 ring-surface-bg"
-                  loading="lazy"
-                />
-              ))}
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-              <h3 className="text-[14px] font-medium font-analog text-text-primary">
-                Full 2026 contributor wall
-              </h3>
-              <span className="text-[12px] text-text-tertiary">
-                {externalCount} community builders across 8 core repos
-              </span>
-            </div>
+      <div className="pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <h3 className="text-[15px] font-medium font-analog text-text-primary">
+              Full 2026 contributor wall
+            </h3>
+            <p className="text-[12px] text-text-tertiary">
+              Every GitHub builder with a merged PR across the 8 core repos in
+              2026
+            </p>
           </div>
-
-          <button
-            type="button"
-            aria-expanded={wallExpanded}
-            aria-controls="full-contributor-wall-list"
-            onClick={() => setWallExpanded((open) => !open)}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
-          >
-            <span>
-              {wallExpanded
-                ? "Hide wall"
-                : `Show all ${externalCount} builders`}
-            </span>
-            {wallExpanded ? (
-              <ChevronUp className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronDown className="w-3.5 h-3.5" />
-            )}
-          </button>
-        </div>
-
-        {wallExpanded && (
-          <div id="full-contributor-wall-list" className="pt-3">
-            <div className="flex items-center justify-end gap-3 text-[12px] mb-2.5">
-              <button
-                type="button"
-                onClick={() => setFilter("external")}
-                className={cn(
-                  "cursor-pointer transition-colors",
-                  filter === "external"
-                    ? "font-medium text-text-primary underline underline-offset-4"
-                    : "text-text-tertiary hover:text-text-secondary",
-                )}
-              >
-                Community ({externalCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilter("all")}
-                className={cn(
-                  "cursor-pointer transition-colors",
-                  filter === "all"
-                    ? "font-medium text-text-primary underline underline-offset-4"
-                    : "text-text-tertiary hover:text-text-secondary",
-                )}
-              >
-                All builders ({contributors.length})
-              </button>
-            </div>
-            <div
-              className={cn(
-                "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 overflow-y-auto pr-1",
-                inStory ? "max-h-[155px]" : "max-h-[260px]",
-              )}
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              variant={filter === "external" ? "primary" : "secondary"}
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setFilter("external")}
             >
-              {visibleContributors.map((contributor) => (
-                <Link
-                  key={contributor.login}
-                  href={contributor.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-[2px] px-1.5 py-0.5 text-[11.5px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors no-underline"
-                  title={`${contributor.contributions} merged PRs in 2026`}
-                >
-                  {contributor.avatarUrl ? (
-                    <img
-                      src={contributor.avatarUrl}
-                      alt={contributor.login}
-                      className="h-4 w-4 rounded-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="h-4 w-4 rounded-full bg-surface-1" />
-                  )}
-                  <span>@{contributor.login}</span>
-                  <span className="text-[10.5px] font-mono text-text-tertiary tabular-nums">
-                    {contributor.contributions}
-                  </span>
-                </Link>
-              ))}
-            </div>
+              Community ({externalCount})
+            </Button>
+            <Button
+              variant={filter === "all" ? "primary" : "secondary"}
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setFilter("all")}
+            >
+              All builders ({contributors.length})
+            </Button>
           </div>
-        )}
+        </div>
+        <div className="relative">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-1.5 sm:gap-2 overflow-y-auto pr-1 pb-5",
+              inStory ? "max-h-[188px]" : "max-h-[300px]",
+            )}
+          >
+            {visibleContributors.map((contributor) => (
+              <Link
+                key={contributor.login}
+                href={contributor.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line-structure px-2 py-0.5 text-[11.5px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors no-underline"
+                title={`${contributor.contributions} merged PRs in 2026`}
+              >
+                {contributor.avatarUrl ? (
+                  <img
+                    src={contributor.avatarUrl}
+                    alt={contributor.login}
+                    className="h-4.5 w-4.5 rounded-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="h-4.5 w-4.5 rounded-full bg-surface-1" />
+                )}
+                <span className="font-medium">@{contributor.login}</span>
+                <span className="text-[10.5px] text-text-tertiary tabular-nums">
+                  {contributor.contributions}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface-bg to-transparent"
+          />
+        </div>
       </div>
     </>
   );

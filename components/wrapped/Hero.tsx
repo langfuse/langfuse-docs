@@ -60,7 +60,7 @@ const wrappedObservations: ObservationNode[] = [
             id: "contributors",
             name: "tool:contributors",
             kind: "tool",
-            meta: "Top 10 + wall",
+            meta: "Top 5 + wall",
             href: "#community-contributors",
           },
           {
