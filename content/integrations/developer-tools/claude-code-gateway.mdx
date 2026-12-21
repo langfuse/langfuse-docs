@@ -38,13 +38,12 @@ When you download the profile right after creating a key, both your region's [ga
 <Details>
 <Summary>What `langfuse-claude-desktop.json` configures</Summary>
 
-- **Gateway connection**: `inferenceProvider` (`"gateway"`), `inferenceGatewayBaseUrl` (`<your-gateway-url>/anthropic`, without `/v1`), `inferenceCredentialKind` (`"static"`), `inferenceGatewayApiKey`, and `inferenceGatewayAuthScheme` (`"bearer"`).
-- **Models**: `modelDiscoveryEnabled: true` (loads available models from `/v1/models` at launch) and `defaultModelEffort: "medium"`.
-- **Egress**: `coworkEgressAllowedHosts: ["*"]` so Claude can reach services outside the gateway, such as GitHub (otherwise outbound access is blocked without prompting).
-- **Session import**: `claudeAiImport: { "enabled": true }` to enable **Settings → Import & export** (`enabled` is `false` by default).
-- **MCP servers**: `managedMcpServers` connects your accessible [MCP Gateway](/docs/gateway/features/mcp-gateway) servers over Streamable HTTP (`transport: "http"`) with your gateway key as a Bearer token, when your organization has MCP servers configured.
+- **Gateway connection and models**: routes `/anthropic` calls with Bearer auth, discovers available models from `/v1/models` at launch, and sets medium default effort.
+- **Outbound egress**: allows all hosts (`*`) so Claude can reach services outside the gateway, such as GitHub (otherwise outbound access is blocked without prompting).
+- **Session import**: enables **Settings → Import & export** (`claudeAiImport.enabled`).
+- **MCP servers**: connects your accessible [MCP Gateway](/docs/gateway/features/mcp-gateway) servers over Streamable HTTP with your gateway key via `managedMcpServers` (when configured in your organization).
 
-See Anthropic's [configuration reference](https://claude.com/docs/third-party/claude-desktop/configuration) for all supported keys, including optional `inferenceCustomHeaders` for Langfuse [request headers](/docs/gateway/features/tracing#request-headers).
+See Anthropic's [configuration reference](https://claude.com/docs/third-party/claude-desktop/configuration) for the full schema, including optional `inferenceCustomHeaders` for Langfuse [request headers](/docs/gateway/features/tracing#request-headers).
 
 </Details>
 
@@ -70,18 +69,18 @@ Start a new session so the egress settings apply. See Anthropic's [in-app config
   connectors.
 </Callout>
 
-### Import existing sessions (optional) [#desktop-import-sessions]
-
-Gateway mode uses a separate local data store from your `claude.ai` account. Because the profile sets `claudeAiImport.enabled` to `true`, **Settings → Import & export** is available after relaunch (see [Import history from claude.ai](https://claude.com/docs/third-party/claude-desktop/import)):
-
-- **Local tasks and Code sessions** already on your machine can be imported immediately.
-- **`claude.ai` chats and projects** import as a one-time copy, without uploaded project knowledge files or conversation attachments. On Team and Enterprise workspaces, a workspace owner must first turn on **Allow members to export their own data** under **Organization settings → Data and privacy** (unavailable in HIPAA-ready organizations).
-
 ### Verify [#desktop-verify]
 
 Test the connection in **Developer → Configure Third-Party Inference…**, or send a message in a new session. If Claude replies, it runs through the gateway.
 
 </Steps>
+
+### Import existing sessions (optional) [#desktop-import-sessions]
+
+Gateway mode uses a separate local data store from your `claude.ai` account. Because the profile enables **Settings → Import & export**, you can migrate history after relaunch (see [Import history from claude.ai](https://claude.com/docs/third-party/claude-desktop/import)):
+
+- **Local tasks and Code sessions** already on your machine can be imported immediately.
+- **`claude.ai` chats and projects** import as a one-time copy, without uploaded project knowledge files or conversation attachments. On Team and Enterprise workspaces, a workspace owner must first turn on **Allow members to export their own data** under **Organization settings → Data and privacy** (unavailable in HIPAA-ready organizations).
 
 ## Claude Code CLI [#claude-code-cli]
 
