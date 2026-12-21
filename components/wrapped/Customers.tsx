@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import huggingfaceMonoLogo from "../home/img/huggingface.svg";
+import khanAcademyMonoLogo from "../home/img/khan.svg";
 import { useWrappedData, type PageData } from "./WrappedDataContext";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +70,8 @@ export function CustomerLogosWall() {
     <div className="w-full text-left">
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 border-t border-line-structure">
         {customerStories.map((story) => {
+          const isHuggingFace = story.company.name === "Hugging Face";
+          const isKhanAcademy = story.company.name === "Khan Academy";
           const logo = story.frontMatter.customerLogo;
           const logoDark = story.frontMatter.customerLogoDark;
           const isActive = activeStory?.route === story.route;
@@ -86,7 +90,36 @@ export function CustomerLogosWall() {
                   : "bg-surface-bg hover:bg-surface-1/60",
               )}
             >
-              {logo &&
+              {isHuggingFace ? (
+                <Image
+                  src={huggingfaceMonoLogo}
+                  alt={`${story.company.name} logo`}
+                  width={112}
+                  height={24}
+                  className={cn(
+                    "h-5 w-auto max-w-[112px] object-contain grayscale brightness-[0.38] contrast-150 transition-opacity dark:invert dark:brightness-125",
+                    isActive
+                      ? "opacity-95"
+                      : "opacity-80 group-hover:opacity-95",
+                  )}
+                  unoptimized
+                />
+              ) : isKhanAcademy ? (
+                <Image
+                  src={khanAcademyMonoLogo}
+                  alt={`${story.company.name} logo`}
+                  width={112}
+                  height={24}
+                  className={cn(
+                    "h-5 w-auto max-w-[112px] object-contain grayscale brightness-0 transition-opacity dark:invert",
+                    isActive
+                      ? "opacity-95"
+                      : "opacity-70 group-hover:opacity-95",
+                  )}
+                  unoptimized
+                />
+              ) : (
+                logo &&
                 (logoDark ? (
                   <>
                     <Image
@@ -94,7 +127,12 @@ export function CustomerLogosWall() {
                       alt={`${story.company.name} logo`}
                       width={112}
                       height={24}
-                      className="h-5 w-auto max-w-[108px] object-contain dark:hidden"
+                      className={cn(
+                        "h-5 w-auto max-w-[108px] object-contain grayscale brightness-0 transition-opacity dark:hidden",
+                        isActive
+                          ? "opacity-95"
+                          : "opacity-70 group-hover:opacity-95",
+                      )}
                       unoptimized
                     />
                     <Image
@@ -102,7 +140,12 @@ export function CustomerLogosWall() {
                       alt={`${story.company.name} logo`}
                       width={112}
                       height={24}
-                      className="hidden h-5 w-auto max-w-[108px] object-contain dark:block"
+                      className={cn(
+                        "hidden h-5 w-auto max-w-[108px] object-contain grayscale brightness-0 invert transition-opacity dark:block",
+                        isActive
+                          ? "opacity-95"
+                          : "opacity-70 group-hover:opacity-95",
+                      )}
                       unoptimized
                     />
                   </>
@@ -112,10 +155,16 @@ export function CustomerLogosWall() {
                     alt={`${story.company.name} logo`}
                     width={112}
                     height={24}
-                    className="h-5 w-auto max-w-[108px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
+                    className={cn(
+                      "h-5 w-auto max-w-[108px] object-contain grayscale brightness-0 transition-opacity dark:invert",
+                      isActive
+                        ? "opacity-95"
+                        : "opacity-70 group-hover:opacity-95",
+                    )}
                     unoptimized
                   />
-                ))}
+                ))
+              )}
             </Link>
           );
         })}

@@ -79,12 +79,10 @@ function buildStatCells(
       label: participant.repos.length === 1 ? "Repository" : "Repositories",
     });
   }
-  if (cells.length < 3) {
-    if (extra?.rank) {
-      cells.push({ value: `#${extra.rank}`, label: "Community rank" });
-    } else if (participant.isTeam) {
+  if (cells.length < 2) {
+    if (participant.isTeam) {
       cells.push({ value: "Core", label: "Langfuse team" });
-    } else if (cells.length < 2) {
+    } else {
       cells.push({ value: "2026", label: "OSS contributor" });
     }
   }
@@ -161,11 +159,7 @@ function buildContributorTree(
     });
   }
 
-  const rootChip = extra?.rank
-    ? { label: `rank: #${extra.rank}` }
-    : participant.isTeam
-      ? { label: "team: core" }
-      : undefined;
+  const rootChip = participant.isTeam ? { label: "team: core" } : undefined;
 
   return [
     {
@@ -581,11 +575,7 @@ async function downloadContributorCard(
     {
       label: `@${participant.login}`,
       meta: "2026",
-      chip: extra?.rank
-        ? `rank: #${extra.rank}`
-        : participant.isTeam
-          ? "team: core"
-          : undefined,
+      chip: participant.isTeam ? "team: core" : undefined,
       color: colorAgent,
       depth: 0,
       selected: true,
@@ -858,8 +848,8 @@ export function ContributorTraceCard({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-line-structure">
-          <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-6">
-            <div className="flex flex-col gap-5">
+          <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-start gap-5">
+            <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
                 {participant.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

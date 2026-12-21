@@ -6,8 +6,6 @@ import {
   MessageSquare,
   GitMerge,
   Search,
-  Building2,
-  MapPin,
   ExternalLink,
   type LucideIcon,
 } from "lucide-react";
@@ -17,6 +15,7 @@ import participantsData from "./data/community-participants-2026.json";
 import topCommunityData from "./data/top-community-contributors-2026.json";
 import { WrappedSection } from "./components/WrappedSection";
 import { SectionHeading } from "./components/SectionHeading";
+import { WrappedStatTile } from "./components/WrappedStatTile";
 import {
   ContributorTraceCard,
   type TraceContributorExtra,
@@ -52,10 +51,6 @@ interface TopCommunityContributor {
   name: string;
   url: string;
   avatarUrl: string;
-  company: string | null;
-  location: string | null;
-  bio: string | null;
-  twitterUsername: string | null;
   prs2026: number;
   prs2025: number;
   issues2026: number;
@@ -216,45 +211,16 @@ export function CommunityStatsSection({
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
-        {ossMetrics.map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <div
-              key={metric.label}
-              className={cn(
-                "flex flex-col justify-between h-full sm:px-6 sm:first:pl-0 sm:last:pr-0",
-                inStory ? "py-4 lg:py-5" : "py-4 lg:py-5",
-              )}
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div
-                  className={cn(
-                    "font-medium font-analog tabular-nums text-text-primary leading-none",
-                    inStory
-                      ? "text-[34px] sm:text-[40px]"
-                      : "text-[28px] sm:text-[32px]",
-                  )}
-                >
-                  {metric.value}
-                </div>
-                <span className="font-mono text-[11.5px] font-medium tabular-nums text-text-tertiary">
-                  {metric.delta}
-                </span>
-              </div>
-              <div
-                className={cn(
-                  "flex items-center gap-2 text-text-secondary",
-                  inStory ? "mt-2.5 text-[13px]" : "mt-2 text-[13px]",
-                )}
-              >
-                {Icon && (
-                  <Icon className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
-                )}
-                <span>{metric.label}</span>
-              </div>
-            </div>
-          );
-        })}
+        {ossMetrics.map((metric) => (
+          <WrappedStatTile
+            key={metric.label}
+            value={metric.value}
+            delta={metric.delta}
+            label={metric.label}
+            icon={metric.icon}
+            className="sm:px-6 sm:first:pl-0 sm:last:pr-0"
+          />
+        ))}
       </div>
 
       <CommunityTopics inStory={inStory} />
@@ -319,6 +285,8 @@ export function CommunityChartsSection({
   return <WrappedSection>{inner}</WrappedSection>;
 }
 
+const INITIAL_WALL_COUNT = 26;
+
 export function CommunityBuildersSection({
   onSelectContributor,
   inStory = false,
@@ -327,6 +295,7 @@ export function CommunityBuildersSection({
   inStory?: boolean;
 }) {
   const [filter, setFilter] = useState<"external" | "all">("external");
+  const [showAllWall, setShowAllWall] = useState(false);
 
   const visibleContributors = useMemo(
     () =>
@@ -334,6 +303,14 @@ export function CommunityBuildersSection({
         ? contributors.filter((c) => !c.isTeam)
         : contributors,
     [filter],
+  );
+
+  const displayedContributors = useMemo(
+    () =>
+      showAllWall
+        ? visibleContributors
+        : visibleContributors.slice(0, INITIAL_WALL_COUNT),
+    [showAllWall, visibleContributors],
   );
 
   const topFive = useMemo(() => topCommunity.slice(0, 5), []);
@@ -346,7 +323,7 @@ export function CommunityBuildersSection({
         subtitle="Top 5 external builders in 2026, followed by everyone who lent us their tokens this year."
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 border-t border-line-structure">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 items-stretch border-t border-line-structure">
         {topFive.map((person, index) => {
           const yoyBadge = getTopContributorYoYBadge(person);
           const activityParts: string[] = [];
@@ -379,12 +356,12 @@ export function CommunityBuildersSection({
                 <span className="truncate">{yoyBadge}</span>
               </div>
 
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-start gap-2 min-w-0 min-h-[42px]">
                 <Link
                   href={person.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0"
+                  className="shrink-0 mt-0.5"
                 >
                   <img
                     src={person.avatarUrl}
@@ -398,7 +375,7 @@ export function CommunityBuildersSection({
                     href={person.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-[13px] font-medium text-text-primary hover:underline truncate no-underline leading-tight"
+                    className="block text-[13px] font-medium text-text-primary hover:underline no-underline leading-snug"
                   >
                     {person.name}
                   </Link>
@@ -412,26 +389,6 @@ export function CommunityBuildersSection({
                     <ExternalLink className="w-2.5 h-2.5 shrink-0 text-text-tertiary" />
                   </Link>
                 </div>
-              </div>
-
-              <div
-                className="h-4 flex items-center gap-x-2 text-[10.5px] text-text-tertiary overflow-hidden"
-                aria-hidden={
-                  !person.company && !person.location ? true : undefined
-                }
-              >
-                {person.company && (
-                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                    <Building2 className="w-2.5 h-2.5 shrink-0" />
-                    <span className="truncate">{person.company}</span>
-                  </span>
-                )}
-                {person.location && (
-                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                    <MapPin className="w-2.5 h-2.5 shrink-0" />
-                    <span className="truncate">{person.location}</span>
-                  </span>
-                )}
               </div>
 
               <div className="pt-2 border-t border-line-structure/60">
@@ -461,7 +418,7 @@ export function CommunityBuildersSection({
                 <div className="flex-1" aria-hidden="true" />
               )}
 
-              <div className="pt-0.5 flex items-center justify-between gap-2 text-[11px]">
+              <div className="mt-auto pt-1 flex items-center justify-between gap-2 text-[11px]">
                 <span
                   className="font-mono text-[10.5px] text-text-tertiary truncate"
                   title={person.repos.join(", ")}
@@ -482,10 +439,10 @@ export function CommunityBuildersSection({
         })}
       </div>
 
-      <div className="pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+      <div className="pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h3 className="text-[15px] font-medium font-analog text-text-primary">
+            <h3 className="text-[16px] font-medium font-analog text-text-primary">
               Full 2026 contributor wall
             </h3>
             <p className="text-[12px] text-text-tertiary">
@@ -512,43 +469,70 @@ export function CommunityBuildersSection({
             </Button>
           </div>
         </div>
-        <div className="relative">
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-1.5 sm:gap-2 overflow-y-auto pr-1 pb-5",
-              inStory ? "max-h-[188px]" : "max-h-[300px]",
-            )}
-          >
-            {visibleContributors.map((contributor) => (
-              <Link
-                key={contributor.login}
-                href={contributor.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-line-structure px-2 py-0.5 text-[11.5px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors no-underline"
-                title={`${contributor.contributions} merged PRs in 2026`}
-              >
-                {contributor.avatarUrl ? (
-                  <img
-                    src={contributor.avatarUrl}
-                    alt={contributor.login}
-                    className="h-4.5 w-4.5 rounded-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className="h-4.5 w-4.5 rounded-full bg-surface-1" />
-                )}
-                <span className="font-medium">@{contributor.login}</span>
-                <span className="text-[10.5px] text-text-tertiary tabular-nums">
-                  {contributor.contributions}
-                </span>
-              </Link>
-            ))}
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface-bg to-transparent"
-          />
+
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-1.5 sm:gap-2",
+            showAllWall &&
+              (inStory
+                ? "max-h-[195px] overflow-y-auto pr-1"
+                : "max-h-[320px] overflow-y-auto pr-1"),
+          )}
+        >
+          {displayedContributors.map((contributor) => (
+            <Link
+              key={contributor.login}
+              href={contributor.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line-structure px-2 py-0.5 text-[11.5px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors no-underline"
+              title={`${contributor.contributions} merged PRs in 2026`}
+            >
+              {contributor.avatarUrl ? (
+                <img
+                  src={contributor.avatarUrl}
+                  alt={contributor.login}
+                  className="h-4.5 w-4.5 rounded-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="h-4.5 w-4.5 rounded-full bg-surface-1" />
+              )}
+              <span className="font-medium">@{contributor.login}</span>
+              <span className="text-[10.5px] text-text-tertiary tabular-nums">
+                {contributor.contributions}
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          {visibleContributors.length > INITIAL_WALL_COUNT ? (
+            <Button
+              variant="secondary"
+              size="small"
+              wrapperClassName="w-auto"
+              onClick={() => setShowAllWall((open) => !open)}
+            >
+              {showAllWall
+                ? "Show fewer"
+                : `Show all ${visibleContributors.length}`}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <p className="text-[11.5px] text-text-tertiary">
+            Want to be removed?{" "}
+            <Link
+              href="https://github.com/langfuse/langfuse-docs/issues/new?title=Remove+my+profile+from+Langfuse+Wrapped+2026"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-text-secondary hover:text-text-primary underline underline-offset-2"
+            >
+              Open an issue
+            </Link>
+            .
+          </p>
         </div>
       </div>
     </>
