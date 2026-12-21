@@ -7,6 +7,7 @@ interface SectionHeadingProps {
   title: string;
   subtitle?: string;
   className?: string;
+  subtitleClassName?: string;
   children?: React.ReactNode;
   id?: string;
 }
@@ -15,6 +16,7 @@ export function SectionHeading({
   title,
   subtitle,
   className,
+  subtitleClassName,
   children,
   id,
 }: SectionHeadingProps) {
@@ -30,7 +32,11 @@ export function SectionHeading({
           {title}
         </Heading>
         {subtitle && (
-          <Text className="mt-1.5 text-left max-w-[640px]">{subtitle}</Text>
+          <Text
+            className={cn("mt-1.5 text-left max-w-[640px]", subtitleClassName)}
+          >
+            {subtitle}
+          </Text>
         )}
       </div>
       {children && <div className="lg:text-right shrink-0">{children}</div>}
