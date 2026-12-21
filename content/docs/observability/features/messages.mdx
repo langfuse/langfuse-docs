@@ -17,16 +17,12 @@ You can see messages in the **Messages** tab (tracing and [session](/docs/observ
 
 ## Observation mapping and deduplication [#assembly]
 
-To turn raw observations into a single readable sequence, Langfuse processes a trace in three steps:
+Raw observations use provider-specific formats and often resend earlier conversation history on every LLM call. To turn them into one readable sequence, Langfuse:
 
-1. **Select LLM and tool observations.**
-2. **Normalize provider payloads.** Each [supported format](#supported-formats) becomes a message with:
-   - `role` (`system`, `user`, `assistant`, or `tool`)
-   - typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content)
+- **Maps observations to a common format.** Payloads in any [supported format](#supported-formats) become messages with a `role` (`system`, `user`, `assistant`, or `tool`) and `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content).
+- **Deduplicates repeated history.** When later LLM calls resend earlier messages, Langfuse drops the repeats so each message appears only once.
 
-3. **Deduplicate repeated history.** Most applications resend earlier messages with every LLM call. Langfuse deduplicates these so that each message is only shown once in the entire sequence.
-
-For example, when a second generation resends the earlier turn, Langfuse collapses both generations and the tool result into four messages:
+For example, when a second generation resends the earlier turn, both generations and the tool result become four messages:
 
 <MessagesDeduplicationDiagram />
 
@@ -71,7 +67,7 @@ Langfuse detects formats by the shape of the payload, not by a provider label, s
 
 ## Troubleshooting [#troubleshooting]
 
-If the **Messages** tab is empty or incomplete, or trace evaluations skip a trace, check [Why does my trace have no messages?](/faq/all/trace-has-no-messages)
+If the **Messages** tab is empty or incomplete, or trace evaluations skip a trace, check [Why does my trace have no messages?](/faq/all/trace-has-no-messages).
 
 ## GitHub Discussions
 
