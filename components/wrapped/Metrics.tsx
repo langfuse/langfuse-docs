@@ -99,10 +99,13 @@ function SizedChart({
     const update = () => {
       const { width, height } = el.getBoundingClientRect();
       if (width > 1 && height > 1) {
-        setSize({
-          width: Math.floor(width),
-          height: Math.floor(height),
-        });
+        const w = Math.floor(width);
+        const h = Math.floor(height);
+        setSize((prev) =>
+          prev && prev.width === w && prev.height === h
+            ? prev
+            : { width: w, height: h },
+        );
       }
     };
 
@@ -221,12 +224,14 @@ export function Metrics() {
                       fill="var(--text-tertiary)"
                       fillOpacity={0.45}
                       radius={[2, 2, 0, 0]}
+                      isAnimationActive={false}
                     />
                     <Bar
                       dataKey="y2026"
                       name="2026 total (M)"
                       fill="var(--text-primary)"
                       radius={[2, 2, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </>
                 ) : (
@@ -236,6 +241,7 @@ export function Metrics() {
                       name="2026 Python (M)"
                       stackId="sdk"
                       fill="var(--text-primary)"
+                      isAnimationActive={false}
                     />
                     <Bar
                       dataKey="js2026"
@@ -244,6 +250,7 @@ export function Metrics() {
                       fill="var(--text-secondary)"
                       fillOpacity={0.55}
                       radius={[2, 2, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </>
                 )}

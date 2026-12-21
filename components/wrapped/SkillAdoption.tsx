@@ -63,10 +63,13 @@ function SizedChart({
     const update = () => {
       const { width, height } = el.getBoundingClientRect();
       if (width > 1 && height > 1) {
-        setSize({
-          width: Math.floor(width),
-          height: Math.floor(height),
-        });
+        const w = Math.floor(width);
+        const h = Math.floor(height);
+        setSize((prev) =>
+          prev && prev.width === w && prev.height === h
+            ? prev
+            : { width: w, height: h },
+        );
       }
     };
 
@@ -163,6 +166,7 @@ export function SkillAdoption() {
                   dataKey="value"
                   fill="var(--text-primary)"
                   radius={[2, 2, 0, 0]}
+                  isAnimationActive={false}
                 />
               </BarChart>
             )}

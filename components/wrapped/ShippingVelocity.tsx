@@ -455,10 +455,13 @@ function SizedChart({
     const update = () => {
       const { width, height } = el.getBoundingClientRect();
       if (width > 1 && height > 1) {
-        setSize({
-          width: Math.floor(width),
-          height: Math.floor(height),
-        });
+        const w = Math.floor(width);
+        const h = Math.floor(height);
+        setSize((prev) =>
+          prev && prev.width === w && prev.height === h
+            ? prev
+            : { width: w, height: h },
+        );
       }
     };
 
@@ -472,7 +475,7 @@ function SizedChart({
     <div
       ref={ref}
       className={cn(
-        "w-full min-w-0 h-[215px] sm:h-[225px] lg:h-[235px]",
+        "w-full min-w-0 h-[205px] sm:h-[215px] lg:h-[220px]",
         className,
       )}
     >
@@ -521,7 +524,7 @@ export function ShippingVelocity() {
               key={metric.label}
               href={metric.href}
               className={cn(
-                "group/link py-3.5 lg:py-4 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full no-underline hover:bg-surface-1/50 transition-colors",
+                "group/link py-3 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full no-underline hover:bg-surface-1/50 transition-colors",
                 metric.className,
               )}
             >
@@ -531,7 +534,7 @@ export function ShippingVelocity() {
             <div
               key={metric.label}
               className={cn(
-                "py-3.5 lg:py-4 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full",
+                "py-3 lg:px-5 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between h-full",
                 metric.className,
               )}
             >
@@ -541,7 +544,7 @@ export function ShippingVelocity() {
         })}
       </div>
 
-      <div className="py-4 border-b border-line-structure">
+      <div className="py-3 border-b border-line-structure">
         <div className="flex flex-col lg:flex-row lg:items-start lg:gap-5">
           <div className="w-full lg:w-1/4 mb-2.5 lg:mb-0">
             <h3 className="text-[19px] sm:text-[20px] font-medium font-analog text-text-primary leading-[115%]">
@@ -578,12 +581,14 @@ export function ShippingVelocity() {
                   fill="var(--text-tertiary)"
                   fillOpacity={0.45}
                   radius={[2, 2, 0, 0]}
+                  isAnimationActive={false}
                 />
                 <Bar
                   dataKey="y2026"
                   name="2026 merged PRs"
                   fill="var(--text-primary)"
                   radius={[2, 2, 0, 0]}
+                  isAnimationActive={false}
                 >
                   <LabelList dataKey="month" content={renderStackedJoiners} />
                 </Bar>
@@ -593,7 +598,7 @@ export function ShippingVelocity() {
         </div>
       </div>
 
-      <div className="pt-4 flex flex-col gap-2.5">
+      <div className="pt-3 flex flex-col gap-2">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Plug className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
