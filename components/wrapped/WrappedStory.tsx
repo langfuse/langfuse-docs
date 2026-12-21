@@ -347,6 +347,7 @@ export function WrappedStory() {
           target.tagName === "TEXTAREA" ||
           target.isContentEditable ||
           Boolean(target.closest('[role="tablist"]')) ||
+          Boolean(target.closest('[role="listbox"]')) ||
           Boolean(target.closest('[role="separator"]')))
       ) {
         return;

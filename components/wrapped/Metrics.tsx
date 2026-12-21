@@ -19,21 +19,23 @@ interface MetricCardProps {
   value: string;
   label: string;
   delta: string;
+  hoverFact?: string;
   icon?: LucideIcon;
 }
 
 const adoptionMetrics: MetricCardProps[] = [
   {
     value: "417.1M",
-    label:
-      "SDK downloads across Python (PyPI) and JS/TS (npm), averaging 13.9 downloads per second",
+    label: "SDK downloads across Python (PyPI) and JS/TS (npm)",
     delta: "6.0x vs 2025",
+    hoverFact: "That's 13.9 downloads per second!",
     icon: Download,
   },
   {
     value: "38,586",
-    label: "GitHub stars on langfuse/langfuse (55 new stars every day)",
+    label: "GitHub stars on langfuse/langfuse",
     delta: "+97% vs 2025",
+    hoverFact: "That's 55 new stars every single day!",
     icon: Star,
   },
 ];
@@ -122,9 +124,11 @@ export function Metrics() {
     <div className="flex flex-col">
       <div className="grid grid-cols-1 sm:grid-cols-2 border-y border-line-structure divide-y sm:divide-y-0 sm:divide-x divide-line-structure">
         {adoptionMetrics.map((metric) => (
-          <div key={metric.label} className="sm:first:pr-6 sm:last:pl-6 h-full">
-            <WrappedStatTile {...metric} />
-          </div>
+          <WrappedStatTile
+            key={metric.label}
+            {...metric}
+            className="px-4 sm:px-5"
+          />
         ))}
       </div>
 
