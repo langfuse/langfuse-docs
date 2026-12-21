@@ -22,7 +22,7 @@ export function WrappedStatTile({
   className,
 }: WrappedStatTileProps) {
   const inner = (
-    <div className="flex flex-col justify-between gap-2.5 h-full">
+    <div className="flex flex-col gap-2.5 h-full">
       <div className="flex flex-col gap-1.5">
         <span className="font-sans font-semibold text-[28px] sm:text-[32px] leading-none tracking-tight tabular-nums text-text-primary">
           {value}

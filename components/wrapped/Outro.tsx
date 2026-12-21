@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WrappedSection } from "./components/WrappedSection";
 import { SectionHeading } from "./components/SectionHeading";
@@ -51,8 +53,15 @@ export function Outro({ inStory = false }: { inStory?: boolean }) {
               className="h-full w-full object-cover"
             />
           </div>
-          <figcaption className="mt-1.5 text-[11.5px] text-text-tertiary">
-            Team Langfuse, 2026
+          <figcaption className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-text-tertiary">
+            <span>Team Langfuse, 2026</span>
+            <Link
+              href="/careers"
+              className="inline-flex items-center gap-1 font-medium text-text-secondary hover:text-text-primary no-underline"
+            >
+              <span>We&apos;re hiring</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </figcaption>
         </figure>
       </div>
