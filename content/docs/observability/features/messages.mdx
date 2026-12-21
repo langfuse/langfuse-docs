@@ -17,16 +17,9 @@ You can see messages in the **Messages** tab (tracing and [session](/docs/observ
 
 ## Observation mapping and deduplication [#assembly]
 
-To turn raw observations into a single readable sequence, Langfuse processes a trace in three steps:
+Each [supported format](#supported-formats) becomes a message with a `role` (`system`, `user`, `assistant`, or `tool`) and typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content).
 
-1. **Select LLM and tool observations.**
-2. **Normalize provider payloads.** Each [supported format](#supported-formats) becomes a message with:
-   - `role` (`system`, `user`, `assistant`, or `tool`)
-   - typed `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content)
-
-3. **Deduplicate repeated history.** Most applications resend earlier messages with every LLM call. Langfuse deduplicates these so that each message is only shown once in the entire sequence.
-
-For example, when a second generation resends the earlier turn, Langfuse collapses both generations and the tool result into four messages:
+Most applications resend earlier messages with every LLM call. Langfuse shows each message only once, so when a second generation resends the earlier turn, both generations and the tool result become four messages:
 
 <MessagesDeduplicationDiagram />
 
@@ -71,7 +64,7 @@ Langfuse detects formats by the shape of the payload, not by a provider label, s
 
 ## Troubleshooting [#troubleshooting]
 
-If the **Messages** tab is empty or incomplete, or trace evaluations skip a trace, check [Why does my trace have no messages?](/faq/all/trace-has-no-messages)
+If the **Messages** tab is empty or incomplete, or trace evaluations skip a trace, see the FAQ on [why a trace has no messages](/faq/all/trace-has-no-messages).
 
 ## GitHub Discussions
 
