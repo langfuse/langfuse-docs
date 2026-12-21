@@ -8,24 +8,12 @@ import { CornerGrid, CornerGridItem } from "@/components/ui/corner-grid";
 import { Image } from "@/components/ui/image";
 import { Input } from "@/components/ui/input";
 import { TabButton } from "@/components/ui/tab-button";
-import { langfusePartnerProfiles } from "@/lib/partner-profiles";
+import {
+  getPartnerLocations,
+  langfusePartnerProfiles,
+  type PartnerProfile,
+} from "@/lib/partner-profiles";
 import { cn } from "@/lib/utils";
-
-type PartnerProfile = {
-  name: string;
-  url: string;
-  logo?: {
-    src: string;
-    alt: string;
-    width: number;
-    height: number;
-    /** Set for a symbol-only mark so the partner name renders beside it. */
-    showName?: boolean;
-  };
-  regions: readonly string[];
-  capabilities: readonly string[];
-  summary: string;
-};
 
 function matchesQuery(profile: PartnerProfile, query: string) {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -34,7 +22,7 @@ function matchesQuery(profile: PartnerProfile, query: string) {
   const haystack = [
     profile.name,
     profile.summary,
-    ...profile.regions,
+    ...getPartnerLocations(profile),
     ...profile.capabilities,
   ]
     .join(" ")
@@ -90,8 +78,8 @@ function PartnerCard({ profile }: { profile: PartnerProfile }) {
       </div>
       <div className="flex flex-1 flex-col gap-4">
         <p className={cn(controlTextClassName, "m-0 text-text-tertiary")}>
-          <span className="sr-only">Supported regions: </span>
-          {profile.regions.join(", ")}
+          <span className="sr-only">Locations: </span>
+          {getPartnerLocations(profile).join(", ")}
         </p>
 
         <p className="m-0 text-[13px] leading-[1.55] text-text-secondary">
@@ -201,7 +189,7 @@ export function PartnerProfiles({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name, region, or service"
+            placeholder="Search by name, location, or service"
             className="pl-8"
           />
         </label>
