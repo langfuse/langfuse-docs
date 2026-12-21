@@ -23,6 +23,7 @@ import {
   type TraceContributorExtra,
 } from "./ContributorTraceCard";
 import { CommunityContributorCharts } from "./CommunityContributorCharts";
+import { CommunityTopics } from "./CommunityTopics";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -223,7 +224,7 @@ export function CommunityStatsSection({
               key={metric.label}
               className={cn(
                 "flex flex-col justify-between h-full sm:px-6 sm:first:pl-0 sm:last:pr-0",
-                inStory ? "py-7 lg:py-9 min-h-[195px]" : "py-4 lg:py-5",
+                inStory ? "py-4 lg:py-5" : "py-4 lg:py-5",
               )}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -231,7 +232,7 @@ export function CommunityStatsSection({
                   className={cn(
                     "font-medium font-analog tabular-nums text-text-primary leading-none",
                     inStory
-                      ? "text-[46px] sm:text-[54px]"
+                      ? "text-[34px] sm:text-[40px]"
                       : "text-[28px] sm:text-[32px]",
                   )}
                 >
@@ -244,7 +245,7 @@ export function CommunityStatsSection({
               <div
                 className={cn(
                   "flex items-center gap-2 text-text-secondary",
-                  inStory ? "mt-6 text-[14px]" : "mt-2 text-[13px]",
+                  inStory ? "mt-2.5 text-[13px]" : "mt-2 text-[13px]",
                 )}
               >
                 {Icon && (
@@ -256,6 +257,8 @@ export function CommunityStatsSection({
           );
         })}
       </div>
+
+      <CommunityTopics inStory={inStory} />
 
       {inStory && onNavigateSection && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
