@@ -145,7 +145,7 @@ export function Customers() {
       <SectionHeading
         id="customers"
         title="Customers shipping AI agents to production"
-        subtitle="14 published stories and 70 public adopters."
+        subtitle="14 published stories."
       />
 
       <div ref={containerRef}>
