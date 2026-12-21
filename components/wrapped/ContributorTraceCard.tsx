@@ -5,7 +5,11 @@ import { Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CornerBox } from "@/components/ui/corner-box";
 import { TextHighlight } from "@/components/ui/text-highlight";
-import { ObservationTree, type ObservationNode } from "./ObservationTree";
+import {
+  ObservationTree,
+  type ObservationKind,
+  type ObservationNode,
+} from "./ObservationTree";
 
 export interface TraceParticipant {
   login: string;
@@ -285,9 +289,90 @@ interface CanvasTraceRow {
   label: string;
   meta?: string;
   chip?: string;
+  kind: ObservationKind;
   color: string;
   depth: number;
   selected?: boolean;
+  barRatio?: number;
+}
+
+function drawObservationIcon(
+  ctx: CanvasRenderingContext2D,
+  kind: ObservationKind,
+  cx: number,
+  cy: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (kind === "agent") {
+    // Minimal bot head matching Lucide Bot
+    drawRoundedRect(ctx, cx - 5.5, cy - 3.5, 11, 8.5, 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 3.5);
+    ctx.lineTo(cx, cy - 6.2);
+    ctx.moveTo(cx - 1.8, cy - 6.2);
+    ctx.lineTo(cx + 1.8, cy - 6.2);
+    ctx.moveTo(cx - 7, cy + 0.5);
+    ctx.lineTo(cx - 5.5, cy + 0.5);
+    ctx.moveTo(cx + 5.5, cy + 0.5);
+    ctx.lineTo(cx + 7, cy + 0.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx - 2.2, cy + 0.6, 0.9, 0, Math.PI * 2);
+    ctx.arc(cx + 2.2, cy + 0.6, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === "generation") {
+    // 4-point spark/fan matching generation observation
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const x1 = cx + Math.cos(a) * 5.8;
+      const y1 = cy + Math.sin(a) * 5.8;
+      const a2 = a + Math.PI / 4;
+      const x2 = cx + Math.cos(a2) * 2.1;
+      const y2 = cy + Math.sin(a2) * 2.1;
+      if (i === 0) ctx.moveTo(x1, y1);
+      else ctx.lineTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  } else if (kind === "span") {
+    // Horizontal double-headed arrow matching MoveHorizontal
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, cy);
+    ctx.lineTo(cx + 6, cy);
+    ctx.moveTo(cx - 3.5, cy - 2.6);
+    ctx.lineTo(cx - 6, cy);
+    ctx.lineTo(cx - 3.5, cy + 2.6);
+    ctx.moveTo(cx + 3.5, cy - 2.6);
+    ctx.lineTo(cx + 6, cy);
+    ctx.lineTo(cx + 3.5, cy + 2.6);
+    ctx.stroke();
+  } else if (kind === "tool") {
+    // Diagonal wrench matching Lucide Wrench
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.8, cy + 4.8);
+    ctx.lineTo(cx + 1.2, cy - 1.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 2.8, cy - 2.8, 3.1, 0.35 * Math.PI, 1.85 * Math.PI);
+    ctx.stroke();
+  } else {
+    // Hollow circle for event / overflow
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
 async function downloadContributorCard(
@@ -318,7 +403,7 @@ async function downloadContributorCard(
   const colorGen = token("--text-code-pink", "#d05376");
   const colorSpan = token("--text-code-blue", "#438aa5");
   const colorTool = token("--text-code-orange", "#c17e2e");
-  const highlightYellow = "#fbff7a";
+  const highlightYellow = "#f8ff72";
   const isDark = document.documentElement.classList.contains("dark");
   const highlightInk = isDark ? surfaceBg : textPrimary;
 
@@ -340,105 +425,159 @@ async function downloadContributorCard(
   if (!ctx) return;
   ctx.scale(dpr, dpr);
 
-  // Outer paper background
-  ctx.fillStyle = surfaceBg;
+  // Outer architectural paper + subtle blueprint grid
+  ctx.fillStyle = isDark ? "#131312" : "#efefe9";
   ctx.fillRect(0, 0, width, height);
 
-  // Editorial card frame
-  const pad = 28;
+  ctx.strokeStyle = isDark
+    ? "rgba(255, 255, 255, 0.045)"
+    : "rgba(34, 34, 32, 0.045)";
+  ctx.lineWidth = 1;
+  const gridStep = 24;
+  ctx.beginPath();
+  for (let gx = gridStep; gx < width; gx += gridStep) {
+    ctx.moveTo(gx + 0.5, 0);
+    ctx.lineTo(gx + 0.5, height);
+  }
+  for (let gy = gridStep; gy < height; gy += gridStep) {
+    ctx.moveTo(0, gy + 0.5);
+    ctx.lineTo(width, gy + 0.5);
+  }
+  ctx.stroke();
+
+  // Editorial card frame with subtle elevation shadow
+  const pad = 34;
   const cardX = pad;
   const cardY = pad;
   const cardW = width - pad * 2;
   const cardH = height - pad * 2;
-  const headerH = 62;
-  const footerH = 44;
+  const headerH = 60;
+  const footerH = 42;
   const bodyY = cardY + headerH;
   const bodyH = cardH - headerH - footerH;
-  const splitX = cardX + 668;
+  const splitX = cardX + 648;
 
-  // Card fill & right column tint
+  ctx.save();
+  ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.45)" : "rgba(34, 34, 32, 0.08)";
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 10;
   ctx.fillStyle = surfaceBg;
   ctx.fillRect(cardX, cardY, cardW, cardH);
+  ctx.restore();
+
+  // Right column tinted panel + soft micro-grid
   ctx.fillStyle = surface1;
   ctx.fillRect(splitX, bodyY, cardX + cardW - splitX, bodyH);
 
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(splitX, bodyY, cardX + cardW - splitX, bodyH);
+  ctx.clip();
+  ctx.fillStyle = isDark
+    ? "rgba(255, 255, 255, 0.045)"
+    : "rgba(34, 34, 32, 0.055)";
+  for (let dx = splitX + 16; dx < cardX + cardW; dx += 18) {
+    for (let dy = bodyY + 16; dy < bodyY + bodyH; dy += 18) {
+      ctx.fillRect(dx, dy, 1.25, 1.25);
+    }
+  }
+  ctx.restore();
+
   // Card structural border & dividers
   ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(cardX, cardY, cardW, cardH);
+  ctx.lineWidth = 1.25;
+  ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
 
   ctx.beginPath();
-  ctx.moveTo(cardX, bodyY);
-  ctx.lineTo(cardX + cardW, bodyY);
-  ctx.moveTo(cardX, bodyY + bodyH);
-  ctx.lineTo(cardX + cardW, bodyY + bodyH);
-  ctx.moveTo(splitX, bodyY);
-  ctx.lineTo(splitX, bodyY + bodyH);
+  ctx.moveTo(cardX, bodyY + 0.5);
+  ctx.lineTo(cardX + cardW, bodyY + 0.5);
+  ctx.moveTo(cardX, bodyY + bodyH + 0.5);
+  ctx.lineTo(cardX + cardW, bodyY + bodyH + 0.5);
+  ctx.moveTo(splitX + 0.5, bodyY);
+  ctx.lineTo(splitX + 0.5, bodyY + bodyH);
   ctx.stroke();
 
-  // Signature 8x8 corner brackets
-  drawCornerBrackets(ctx, cardX, cardY, cardW, cardH, 12, lineCta);
+  // Signature corner brackets on outer card
+  drawCornerBrackets(ctx, cardX, cardY, cardW, cardH, 14, lineCta);
 
   // Header strip: Langfuse logo + Wrapped 2026 + standing badge
   try {
     const logo = await loadImage(
       isDark ? "/langfuse_logo_white.svg" : "/langfuse_logo.svg",
     );
-    const logoH = 26;
+    const logoH = 24;
     const logoW = (logo.width / logo.height) * logoH;
     ctx.drawImage(
       logo,
-      cardX + 28,
+      cardX + 30,
       cardY + (headerH - logoH) / 2,
       logoW,
       logoH,
     );
 
-    const sepX = cardX + 28 + logoW + 16;
+    const sepX = cardX + 30 + logoW + 16;
     ctx.strokeStyle = lineStructure;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.moveTo(sepX, cardY + 20);
     ctx.lineTo(sepX, cardY + headerH - 20);
     ctx.stroke();
 
-    ctx.fillStyle = textTertiary;
-    ctx.font = `400 15px ${sansFont}`;
+    ctx.fillStyle = textSecondary;
+    ctx.font = `400 14.5px ${sansFont}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("Wrapped 2026", sepX + 16, cardY + headerH / 2 + 1);
+    ctx.fillText("Wrapped 2026", sepX + 16, cardY + headerH / 2 + 0.5);
   } catch {
     ctx.fillStyle = textPrimary;
     ctx.font = `500 20px ${analogFont}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("Langfuse Wrapped 2026", cardX + 28, cardY + headerH / 2);
+    ctx.fillText("Langfuse Wrapped 2026", cardX + 30, cardY + headerH / 2);
   }
 
-  // Right header standing pill
-  ctx.font = `500 13px ${monoFont}`;
+  // Right header standing badge
+  const isHighlightedStanding = Boolean(extra?.rank) || participant.isTeam;
+  ctx.font = `500 12.5px ${monoFont}`;
   const pillTextW = ctx.measureText(standing).width;
-  const pillW = pillTextW + 24;
+  const pillDotSpace = isHighlightedStanding ? 14 : 0;
+  const pillW = pillTextW + 24 + pillDotSpace;
   const pillH = 28;
-  const pillX = cardX + cardW - 28 - pillW;
+  const pillX = cardX + cardW - 30 - pillW;
   const pillY = cardY + (headerH - pillH) / 2;
-  ctx.fillStyle = surface1;
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 3);
-  ctx.fill();
-  ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = textPrimary;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(standing, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+  if (isHighlightedStanding) {
+    ctx.fillStyle = textPrimary;
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 2.5);
+    ctx.fill();
+    ctx.fillStyle = highlightYellow;
+    ctx.beginPath();
+    ctx.arc(pillX + 14, pillY + pillH / 2, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = surfaceBg;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(standing, pillX + 24, pillY + pillH / 2 + 0.5);
+  } else {
+    ctx.fillStyle = surface1;
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 2.5);
+    ctx.fill();
+    ctx.strokeStyle = lineStructure;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = textPrimary;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(standing, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+  }
 
   // Left column: Identity row
   const leftX = cardX + 36;
   const leftInnerW = splitX - cardX - 72;
-  const avatarR = 30;
+  const avatarR = 33;
   const avatarCx = leftX + avatarR;
-  const avatarCy = bodyY + 58;
+  const avatarCy = bodyY + 62;
 
   let avatarDrawn = false;
   if (participant.avatarUrl) {
@@ -469,21 +608,27 @@ async function downloadContributorCard(
     ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = textPrimary;
-    ctx.font = `500 20px ${analogFont}`;
+    ctx.font = `500 22px ${analogFont}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(getInitials(name), avatarCx, avatarCy + 1);
   }
-  ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1.5;
+  // Crisp double ring around avatar
+  ctx.strokeStyle = surfaceBg;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
+  ctx.arc(avatarCx, avatarCy, avatarR + 1, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = lineStructure;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.arc(avatarCx, avatarCy, avatarR + 2.5, 0, Math.PI * 2);
   ctx.stroke();
 
-  const nameX = leftX + avatarR * 2 + 18;
-  const nameMaxW = leftInnerW - avatarR * 2 - 18;
+  const nameX = leftX + avatarR * 2 + 20;
+  const nameMaxW = leftInnerW - avatarR * 2 - 20;
   ctx.fillStyle = textPrimary;
-  ctx.font = `500 26px ${analogFont}`;
+  ctx.font = `500 29px ${analogFont}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(truncateText(ctx, name, nameMaxW), nameX, avatarCy - 2);
@@ -493,21 +638,29 @@ async function downloadContributorCard(
   ctx.fillText(
     truncateText(ctx, `@${participant.login}`, nameMaxW),
     nameX,
-    avatarCy + 20,
+    avatarCy + 22,
   );
 
-  // Archetype title with yellow TextHighlight bar
-  const titleY = bodyY + 182;
-  let titleSize = 46;
+  // Archetype title with tailored marker highlight
+  const titleY = bodyY + 186;
+  let titleSize = 48;
   ctx.font = `500 ${titleSize}px ${analogFont}`;
   while (ctx.measureText(badge.title).width > leftInnerW && titleSize > 30) {
     titleSize -= 2;
     ctx.font = `500 ${titleSize}px ${analogFont}`;
   }
   const titleMetrics = ctx.measureText(badge.title);
-  const hlH = titleSize * 0.72;
+  const hlH = titleSize * 0.62;
   ctx.fillStyle = highlightYellow;
-  ctx.fillRect(leftX - 4, titleY - hlH * 0.92, titleMetrics.width + 8, hlH);
+  drawRoundedRect(
+    ctx,
+    leftX - 4,
+    titleY - hlH * 0.84,
+    titleMetrics.width + 8,
+    hlH,
+    2,
+  );
+  ctx.fill();
 
   ctx.fillStyle = highlightInk;
   ctx.textAlign = "left";
@@ -522,60 +675,66 @@ async function downloadContributorCard(
     ctx.fillText(line, leftX, titleY + 38 + idx * 26);
   });
 
-  // Bottom 2- or 3-cell stat strip on left column
-  const stripH = 112;
-  const stripY = bodyY + bodyH - 36 - stripH;
+  // Bottom architectural stat strip on left column
+  const stripH = 114;
+  const stripY = bodyY + bodyH - 34 - stripH;
+
+  ctx.fillStyle = textTertiary;
+  ctx.font = `400 12px ${monoFont}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("2026 contributions", leftX, stripY - 12);
+
   ctx.fillStyle = surface1;
   ctx.fillRect(leftX, stripY, leftInnerW, stripH);
   ctx.strokeStyle = lineStructure;
   ctx.lineWidth = 1.25;
-  ctx.strokeRect(leftX, stripY, leftInnerW, stripH);
+  ctx.strokeRect(leftX + 0.5, stripY + 0.5, leftInnerW - 1, stripH - 1);
 
   const cellW = leftInnerW / stats.length;
   stats.forEach((cell, idx) => {
     const cx = leftX + idx * cellW;
     if (idx > 0) {
+      ctx.strokeStyle = lineStructure;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(cx, stripY);
-      ctx.lineTo(cx, stripY + stripH);
+      ctx.moveTo(cx + 0.5, stripY);
+      ctx.lineTo(cx + 0.5, stripY + stripH);
       ctx.stroke();
     }
     ctx.fillStyle = textPrimary;
-    ctx.font = `600 40px ${sansFont}`;
+    ctx.font = `600 42px ${sansFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(cell.value, cx + 20, stripY + 58);
+    ctx.fillText(cell.value, cx + 20, stripY + 60);
 
     ctx.fillStyle = textTertiary;
-    ctx.font = `400 14px ${sansFont}`;
+    ctx.font = `400 13.5px ${sansFont}`;
     ctx.fillText(
       truncateText(ctx, cell.label, cellW - 32),
       cx + 20,
-      stripY + 86,
+      stripY + 88,
     );
   });
+  drawCornerBrackets(ctx, leftX, stripY, cellW, stripH, 8, lineCta);
 
   // Right column: Langfuse Contributor Observation Tree panel
   const rightPad = 24;
   const panelX = splitX + rightPad;
   const panelW = cardX + cardW - splitX - rightPad * 2;
-  const panelY = bodyY + 26;
   const hasHighlight = Boolean(extra?.highlightPr);
-  const highlightBoxH = hasHighlight ? 64 : 0;
-  const panelH = bodyH - 52 - (hasHighlight ? highlightBoxH + 14 : 0);
+  const highlightBoxH = hasHighlight ? 68 : 0;
 
-  ctx.fillStyle = surfaceBg;
-  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 3);
-  ctx.fill();
-  ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1.25;
-  ctx.stroke();
-
+  const totalUnits = Math.max(
+    participant.prs + participant.issues + participant.discussions,
+    1,
+  );
   const traceRows: CanvasTraceRow[] = [
     {
       label: `@${participant.login}`,
       meta: "2026",
       chip: participant.isTeam ? "team: core" : undefined,
+      kind: "agent",
       color: colorAgent,
       depth: 0,
       selected: true,
@@ -588,32 +747,40 @@ async function downloadContributorCard(
       chip: extra?.highlightPr
         ? `${extra.highlightPr.repo}#${extra.highlightPr.number}`
         : undefined,
+      kind: "generation",
       color: colorGen,
       depth: 1,
+      barRatio: Math.max(0.28, participant.prs / totalUnits),
     });
   }
   if (participant.issues > 0) {
     traceRows.push({
       label: "issues-opened",
       meta: `${participant.issues} ${participant.issues === 1 ? "issue" : "issues"}`,
+      kind: "tool",
       color: colorTool,
       depth: 1,
+      barRatio: Math.max(0.18, participant.issues / totalUnits),
     });
   }
   if (participant.discussions > 0) {
     traceRows.push({
       label: "discussions",
       meta: `${participant.discussions} ${participant.discussions === 1 ? "thread" : "threads"}`,
+      kind: "event",
       color: textTertiary,
       depth: 1,
+      barRatio: Math.max(0.16, participant.discussions / totalUnits),
     });
   }
   if (participant.repos.length > 0) {
     traceRows.push({
       label: "repositories",
       meta: `${participant.repos.length} ${participant.repos.length === 1 ? "repo" : "repos"}`,
+      kind: "span",
       color: colorSpan,
       depth: 1,
+      barRatio: Math.min(1, Math.max(0.25, participant.repos.length / 8)),
     });
     const shownRepos =
       participant.repos.length <= 3
@@ -622,6 +789,7 @@ async function downloadContributorCard(
     for (const repo of shownRepos) {
       traceRows.push({
         label: repo,
+        kind: "tool",
         color: colorTool,
         depth: 2,
       });
@@ -629,6 +797,7 @@ async function downloadContributorCard(
     if (participant.repos.length > 3) {
       traceRows.push({
         label: `+${participant.repos.length - 2} more`,
+        kind: "event",
         color: textTertiary,
         depth: 2,
       });
@@ -637,33 +806,92 @@ async function downloadContributorCard(
     traceRows.push({
       label: "langfuse-community",
       meta: "2026",
+      kind: "span",
       color: colorSpan,
       depth: 1,
     });
   }
 
-  let rowY = panelY + 8;
-  const maxPanelY = panelY + panelH - 10;
+  // Size trace card snugly to its rows and vertically center the right stack
+  const inspectorBarH = 32;
+  const maxBodyPanelH = bodyH - 48 - (hasHighlight ? highlightBoxH + 14 : 0);
+  const rowHeights = traceRows.map((row) => (row.meta || row.chip ? 52 : 30));
+  let fittedRowsCount = 0;
+  let fittedRowsH = 0;
+  for (let i = 0; i < rowHeights.length; i++) {
+    if (inspectorBarH + fittedRowsH + rowHeights[i] + 10 <= maxBodyPanelH) {
+      fittedRowsH += rowHeights[i];
+      fittedRowsCount++;
+    } else {
+      break;
+    }
+  }
+  const panelH = inspectorBarH + fittedRowsH + 10;
+  const stackH = panelH + (hasHighlight ? 14 + highlightBoxH : 0);
+  const panelY = bodyY + Math.max(24, Math.floor((bodyH - stackH) / 2));
 
-  traceRows.forEach((row, index) => {
-    const rowH = row.meta || row.chip ? 52 : 30;
-    if (rowY + rowH > maxPanelY) return;
+  // Trace panel shell
+  ctx.fillStyle = surfaceBg;
+  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 3);
+  ctx.fill();
+  ctx.strokeStyle = lineStructure;
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Trace inspector header bar
+  ctx.fillStyle = isDark ? "rgba(255,255,255,0.03)" : "rgba(34,34,32,0.03)";
+  ctx.fillRect(panelX + 1, panelY + 1, panelW - 2, inspectorBarH - 1);
+  ctx.strokeStyle = lineStructure;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(panelX, panelY + inspectorBarH + 0.5);
+  ctx.lineTo(panelX + panelW, panelY + inspectorBarH + 0.5);
+  ctx.stroke();
+
+  ctx.fillStyle = textSecondary;
+  ctx.font = `500 11.5px ${monoFont}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Trace", panelX + 14, panelY + inspectorBarH / 2 + 0.5);
+
+  ctx.fillStyle = "#16a34a";
+  ctx.beginPath();
+  ctx.arc(panelX + panelW - 58, panelY + inspectorBarH / 2, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = textTertiary;
+  ctx.font = `400 11px ${monoFont}`;
+  ctx.textAlign = "right";
+  ctx.fillText("365d", panelX + panelW - 14, panelY + inspectorBarH / 2 + 0.5);
+
+  let rowY = panelY + inspectorBarH;
+
+  traceRows.slice(0, fittedRowsCount).forEach((row, index) => {
+    const rowH = rowHeights[index];
 
     if (row.selected) {
       ctx.fillStyle = surface1;
-      ctx.fillRect(panelX + 1, rowY, panelW - 2, rowH);
+      ctx.fillRect(panelX + 1, rowY + 1, panelW - 2, rowH - 1);
+      drawCornerBrackets(
+        ctx,
+        panelX + 1,
+        rowY + 1,
+        panelW - 2,
+        rowH - 1,
+        6,
+        lineCta,
+      );
     }
 
     // Guide rails for nested rows
     const baseLeft = panelX + 16;
-    const indentStep = 24;
+    const indentStep = 22;
     if (row.depth > 0) {
       ctx.strokeStyle = lineStructure;
       ctx.lineWidth = 1.25;
       for (let level = 0; level < row.depth; level++) {
-        const railX = baseLeft + level * indentStep + 5;
+        const railX = baseLeft + level * indentStep + 6;
         let continues = false;
-        for (let next = index + 1; next < traceRows.length; next++) {
+        for (let next = index + 1; next < fittedRowsCount; next++) {
           if (traceRows[next].depth <= level) break;
           if (traceRows[next].depth === level + 1) {
             continues = true;
@@ -678,12 +906,12 @@ async function downloadContributorCard(
             ctx.stroke();
           }
         } else {
-          const elbowY = rowY + 15;
+          const elbowY = rowY + 16;
           ctx.beginPath();
           ctx.moveTo(railX, rowY);
           ctx.lineTo(railX, elbowY - 5);
           ctx.quadraticCurveTo(railX, elbowY, railX + 5, elbowY);
-          ctx.lineTo(railX + 14, elbowY);
+          ctx.lineTo(railX + 13, elbowY);
           ctx.stroke();
           if (continues) {
             ctx.beginPath();
@@ -695,27 +923,47 @@ async function downloadContributorCard(
       }
     }
 
-    const iconX = baseLeft + row.depth * indentStep + 5;
-    const iconY = rowY + 15;
-    ctx.fillStyle = row.color;
-    ctx.beginPath();
-    ctx.arc(iconX, iconY, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+    const iconX = baseLeft + row.depth * indentStep + 6;
+    const iconY = rowY + 16;
+    drawObservationIcon(ctx, row.kind, iconX, iconY, row.color);
 
-    const textX = iconX + 14;
-    const maxTextW = panelX + panelW - textX - 14;
+    // Optional mini trace waterfall bar on right side of top-level children
+    const hasWaterfall = typeof row.barRatio === "number";
+    const barW = 54;
+    const barX = panelX + panelW - 14 - barW;
+    if (hasWaterfall && row.barRatio !== undefined) {
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(34,34,32,0.07)";
+      drawRoundedRect(ctx, barX, iconY - 3, barW, 6, 2);
+      ctx.fill();
+      ctx.fillStyle = row.color;
+      ctx.globalAlpha = 0.72;
+      drawRoundedRect(
+        ctx,
+        barX,
+        iconY - 3,
+        Math.max(8, barW * row.barRatio),
+        6,
+        2,
+      );
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    const textX = iconX + 15;
+    const rightReserve = hasWaterfall ? barW + 24 : 14;
+    const maxTextW = panelX + panelW - textX - rightReserve;
     ctx.fillStyle = textPrimary;
-    ctx.font = `400 14px ${sansFont}`;
+    ctx.font = `${row.selected ? 500 : 400} 13.5px ${sansFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(truncateText(ctx, row.label, maxTextW), textX, iconY + 0.5);
 
     if (row.meta || row.chip) {
       let curX = textX;
-      const metaY = rowY + 36;
+      const metaY = rowY + 37;
       if (row.meta) {
         ctx.fillStyle = textTertiary;
-        ctx.font = `400 12px ${monoFont}`;
+        ctx.font = `400 11.5px ${monoFont}`;
         ctx.fillText(row.meta, curX, metaY);
         curX += ctx.measureText(row.meta).width + 10;
       }
@@ -727,8 +975,10 @@ async function downloadContributorCard(
           panelX + panelW - curX - 28,
         );
         const chipW = ctx.measureText(chipLabel).width + 14;
-        ctx.fillStyle = "rgba(64, 61, 57, 0.10)";
-        drawRoundedRect(ctx, curX, metaY - 10, chipW, 20, 4);
+        ctx.fillStyle = isDark
+          ? "rgba(255, 255, 255, 0.09)"
+          : "rgba(64, 61, 57, 0.09)";
+        drawRoundedRect(ctx, curX, metaY - 9.5, chipW, 19, 3);
         ctx.fill();
         ctx.fillStyle = textPrimary;
         ctx.fillText(chipLabel, curX + 7, metaY + 0.5);
@@ -763,19 +1013,20 @@ async function downloadContributorCard(
     ctx.fillText(
       truncateText(ctx, extra.highlightPr.title, panelW - 28),
       panelX + 14,
-      prY + 46,
+      prY + 48,
     );
   }
 
   // Footer strip
   const footerCenterY = bodyY + bodyH + footerH / 2 + 1;
-  ctx.fillStyle = textTertiary;
-  ctx.font = `400 13px ${monoFont}`;
+  ctx.fillStyle = textSecondary;
+  ctx.font = `400 12.5px ${monoFont}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText("langfuse.com/wrapped", cardX + 28, footerCenterY);
+  ctx.fillText("langfuse.com/wrapped", cardX + 30, footerCenterY);
+  ctx.fillStyle = textTertiary;
   ctx.textAlign = "right";
-  ctx.fillText("Langfuse Open Source", cardX + cardW - 28, footerCenterY);
+  ctx.fillText("Langfuse Open Source", cardX + cardW - 30, footerCenterY);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
@@ -785,8 +1036,10 @@ async function downloadContributorCard(
   const link = document.createElement("a");
   link.href = url;
   link.download = `langfuse-wrapped-2026-${participant.login}.png`;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function ContributorTraceCard({
