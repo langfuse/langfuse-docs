@@ -1,6 +1,6 @@
 ---
 title: LangGraph observability without LangSmith
-description: "Trace LangGraph agents in Python and TypeScript without LangSmith: turn off the bundled LangSmith tracing, add the Langfuse callback, flush on ECS, and self-host."
+description: "Trace LangGraph agents in Python and TypeScript without LangSmith: turn off bundled LangSmith tracing, add the Langfuse callback, and flush on ECS."
 tags: [guide]
 ---
 
@@ -29,7 +29,7 @@ LANGSMITH_TRACING="false"
 LANGCHAIN_TRACING_V2="false"
 
 # Langfuse credentials
-LANGFUSE_PUBLIC_KEY="pk-lf-..."
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 LANGFUSE_SECRET_KEY="sk-lf-..."
 # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
 LANGFUSE_BASE_URL="https://cloud.langfuse.com"
