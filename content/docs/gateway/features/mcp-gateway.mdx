@@ -1,12 +1,12 @@
 ---
 title: MCP Gateway
 seoTitle: "AI Gateway MCP Gateway: virtual MCP, OAuth, tracing"
-description: Proxy remote and virtual MCP servers through the Langfuse AI Gateway with centralized OAuth, tool access policies, and native tracing.
+description: Route and govern MCP servers through the Langfuse AI Gateway with centralized OAuth, virtual MCP servers, tool access policies, and native tracing.
 ---
 
 # MCP Gateway
 
-The MCP Gateway proxies remote Streamable HTTP MCP servers through the Langfuse AI Gateway. Clients authenticate once with a [gateway API key](/docs/gateway/features/api-keys) while the gateway handles upstream authentication, bundles tools across servers with [virtual MCP servers](#virtual-mcp-servers), enforces tool-level access policies, and traces calls in Langfuse.
+The MCP Gateway sits between your agents and your MCP servers. Clients authenticate once with a [gateway API key](/docs/gateway/features/api-keys) while the gateway handles upstream authentication, bundles tools across servers with [virtual MCP servers](#virtual-mcp-servers), enforces tool-level access policies, and traces calls in Langfuse.
 
 Organization owners and admins manage servers, virtual servers, and policies under **AI Gateway → MCP Gateway**. Other members with gateway access view servers, add per-user credentials, and connect clients.
 
@@ -16,9 +16,9 @@ Organization owners and admins manage servers, virtual servers, and policies und
 
 ## Add an MCP server [#add-an-mcp-server]
 
-Under **AI Gateway → MCP Gateway**, select **Add MCP server** to add a remote Streamable HTTP server from a template, JSON import, or custom URL.
+Under **AI Gateway → MCP Gateway**, select **Add MCP server** to add an MCP server from a template, JSON import, or custom URL.
 
-The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by remote and virtual servers. Name, server URL, and authentication method cannot be changed after creation; delete and recreate the server to change them. Under **Capabilities**, you can turn off **Tools**, **Prompts**, or **Resources** to hide them from list responses and block calls. Server changes are recorded in the [audit log](/docs/administration/audit-logs); see [limits](#limits) for per-organization caps.
+The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by MCP servers and virtual servers. Name, server URL, and authentication method cannot be changed after creation; delete and recreate the server to change them. Under **Capabilities**, you can turn off **Tools**, **Prompts**, or **Resources** to hide them from list responses and block calls. Server changes are recorded in the [audit log](/docs/administration/audit-logs); see [limits](#limits) for per-organization caps.
 
 <Callout type="info">
   On Langfuse Cloud, server URLs must use HTTPS and cannot point to private
@@ -29,7 +29,7 @@ The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by re
 
 ## Connect a client [#connect-a-client]
 
-Both remote and virtual MCP servers are served at `<gateway-host>/mcp/<server-name>` and accept a [gateway API key](/docs/gateway/features/api-keys) via `Authorization: Bearer <gateway-key>` or `x-api-key: <gateway-key>`.
+Every MCP server and virtual server is served at `<gateway-host>/mcp/<server-name>` and accepts a [gateway API key](/docs/gateway/features/api-keys) via `Authorization: Bearer <gateway-key>` or `x-api-key: <gateway-key>`.
 
 Select **Connect** (or **Authenticate** when per-user credentials are missing) on any row for prefilled snippets and per-user sign-in, or configure your client below after exporting `LANGFUSE_GATEWAY_KEY`:
 
@@ -182,7 +182,7 @@ Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic 
 
 ## Virtual MCP servers [#virtual-mcp-servers]
 
-A virtual MCP server bundles curated tools from multiple remote MCP servers behind one `/mcp/<name>` endpoint, so clients configure a single server instead of connecting to each upstream individually.
+A virtual MCP server bundles curated tools from multiple MCP servers behind one `/mcp/<name>` endpoint, so clients configure a single server instead of connecting to each upstream individually.
 
 Owners and admins create them under **AI Gateway → MCP Gateway → Virtual servers → Create virtual server** (see [limits](#limits) for server and tool caps):
 
@@ -207,7 +207,7 @@ Patterns match `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a
 | `eng-bundle:github__*`            | All `github` tools on the `eng-bundle` virtual server              |
 | `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
 
-Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a remote server's **Settings** tab.
+Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
 
 ### Group policies [#group-policies]
 
@@ -240,8 +240,8 @@ Recorded observations include standard gateway attribution (`langfuse.gateway.ap
 
 | Metadata key                          | Value                                                           |
 | ------------------------------------- | --------------------------------------------------------------- |
-| `langfuse.gateway.mcp.server.id`      | Remote or virtual server ID                                     |
-| `langfuse.gateway.mcp.server.name`    | Remote or virtual server name                                   |
+| `langfuse.gateway.mcp.server.id`      | MCP server or virtual server ID                                 |
+| `langfuse.gateway.mcp.server.name`    | MCP server or virtual server name                               |
 | `langfuse.gateway.mcp.server.virtual` | `"true"` on virtual MCP server calls                            |
 | `langfuse.gateway.mcp.method`         | JSON-RPC method (`tools/call`, `prompts/get`, `resources/read`) |
 | `langfuse.gateway.mcp.target`         | Tool, prompt, or resource target name                           |
@@ -261,14 +261,14 @@ Responses include `langfuse-request-id`, `langfuse-organization-id`, and `langfu
 
 **Servers and virtual MCP servers**
 
-| Limit                                           | Value                                                             |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| MCP servers per organization (remote + virtual) | 100                                                               |
-| Server name                                     | Max 32 chars (`A-Z`, `a-z`, `0-9`, `-`, `_`, no `__`), org-unique |
-| Upstream servers per virtual MCP server         | 10                                                                |
-| Selected tools per upstream in a virtual server | 1 to 200 (tool name max 256 chars; serialized config max 128 KiB) |
-| Virtual MCP server instructions                 | 8,000 characters                                                  |
-| Virtual `tools/list` fan-out pagination         | 10 pages per upstream server                                      |
+| Limit                                                    | Value                                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------------- |
+| MCP servers per organization (servers + virtual servers) | 100                                                               |
+| Server name                                              | Max 32 chars (`A-Z`, `a-z`, `0-9`, `-`, `_`, no `__`), org-unique |
+| Upstream servers per virtual MCP server                  | 10                                                                |
+| Selected tools per upstream in a virtual server          | 1 to 200 (tool name max 256 chars; serialized config max 128 KiB) |
+| Virtual MCP server instructions                          | 8,000 characters                                                  |
+| Virtual `tools/list` fan-out pagination                  | 10 pages per upstream server                                      |
 
 **Access policies**
 
@@ -300,14 +300,14 @@ Remote Streamable HTTP over `POST` and `DELETE` (including upstream `text/event-
 <Details id="tool-discovery">
 <Summary>Why don't newly added upstream tools appear right away?</Summary>
 
-Discovered tool catalogs are cached for 5 minutes. Select **Refresh** on a remote server's **Tools** tab to fetch updates from the upstream server immediately.
+Discovered tool catalogs are cached for 5 minutes. Select **Refresh** on a server's **Tools** tab to fetch updates from the upstream server immediately.
 
 </Details>
 
 <Details id="langfuse-mcp-server">
 <Summary>How does the MCP Gateway relate to the Langfuse MCP server?</Summary>
 
-The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) at `/api/public/mcp` exposes your Langfuse project's traces, prompts, datasets, and scores to AI agents. The MCP Gateway proxies any remote MCP server — including the Langfuse MCP server via its built-in template — behind centralized auth, access policies, and tracing.
+The [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server) at `/api/public/mcp` exposes your Langfuse project's traces, prompts, datasets, and scores to AI agents. The MCP Gateway proxies any HTTP MCP server — including the Langfuse MCP server via its built-in template — behind centralized auth, access policies, and tracing.
 
 </Details>
 

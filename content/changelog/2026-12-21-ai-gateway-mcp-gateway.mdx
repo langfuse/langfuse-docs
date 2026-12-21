@@ -1,7 +1,7 @@
 ---
 date: 2026-12-21
 title: Govern and trace MCP servers in the AI Gateway
-description: Proxy remote and virtual MCP servers through the Langfuse AI Gateway with centralized OAuth, tool access policies, and native tracing.
+description: Route and govern MCP servers through the Langfuse AI Gateway with centralized OAuth, virtual MCP servers, tool access policies, and native tracing.
 author: Tobias Wochinger
 ogImage: /images/changelog/2026-12-21-ai-gateway-mcp-gateway.png
 ---
@@ -11,7 +11,7 @@ import { Book, KeyRound, Plug } from "lucide-react";
 
 <ChangelogHeader />
 
-You can now route, govern, and trace remote MCP servers through the [MCP Gateway](/docs/gateway/features/mcp-gateway) in the [Langfuse AI Gateway](/docs/gateway/overview), including [virtual MCP servers](/docs/gateway/features/mcp-gateway#virtual-mcp-servers) that bundle tools from multiple servers behind one endpoint.
+You can now route, govern, and trace MCP servers through the [MCP Gateway](/docs/gateway/features/mcp-gateway) in the [Langfuse AI Gateway](/docs/gateway/overview), including [virtual MCP servers](/docs/gateway/features/mcp-gateway#virtual-mcp-servers) that bundle tools from multiple servers behind one endpoint.
 
 - **Centralize upstream credentials:** Clients authenticate once with a Langfuse gateway key while the gateway injects API keys and OAuth credentials, keeping upstream secrets out of IDE and agent configs.
 - **Bundle and govern tools per team:** Expose curated tools from multiple servers through a [virtual MCP server](/docs/gateway/features/mcp-gateway#virtual-mcp-servers), and control which servers and tools each group, user, or API key can list and call with [access policies](/docs/gateway/features/mcp-gateway#access-policies).
