@@ -363,6 +363,22 @@ export const featureCards: FeatureCard[] = [
     },
   },
   {
+    title: "MCP Gateway",
+    description:
+      "Give agents one endpoint for your MCP servers. Decide which tools each team can call and trace every tool call.",
+    href: "/docs/gateway/features/mcp-gateway",
+    sketch: {
+      kind: "keys",
+      group: "virtual mcp",
+      heading: "eng-bundle",
+      rows: [
+        { label: "create_pr", value: "allowed", tone: "ok" },
+        { label: "get_issue", value: "allowed", tone: "ok" },
+        { label: "delete_repo", value: "blocked", tone: "error" },
+      ],
+    },
+  },
+  {
     title: "Gateway keys",
     description:
       "Self-serve keys for every user, each traceable to its owner. Set an expiry or revoke a key to stop traffic instantly.",
@@ -403,22 +419,6 @@ export const featureCards: FeatureCard[] = [
         { label: "anthropic", value: "70%", tone: "ok" },
         { label: "bedrock", value: "30%", tone: "ok" },
         { label: "azure", value: "fallback", tone: "warn" },
-      ],
-    },
-  },
-  {
-    title: "MCP Gateway",
-    description:
-      "Give agents one endpoint for your MCP servers. Decide which tools each team can call and trace every tool call.",
-    href: "/docs/gateway/features/mcp-gateway",
-    sketch: {
-      kind: "keys",
-      group: "virtual mcp",
-      heading: "eng-bundle",
-      rows: [
-        { label: "create_pr", value: "allowed", tone: "ok" },
-        { label: "get_issue", value: "allowed", tone: "ok" },
-        { label: "delete_repo", value: "blocked", tone: "error" },
       ],
     },
   },
