@@ -233,12 +233,15 @@ function RegionsGlobePanel() {
     startLon: number;
     startLat: number;
   } | null>(null);
+  const lastDragEndRef = useRef<number>(0);
   const [isDragging, setIsDragging] = useState(false);
 
   const activeRegion =
     data.regions.find((r) => r.region === selectedRegion) ?? data.regions[0];
 
-  const flyToRegion = (reg: RegionDatum) => {
+  const flyToRegion = (reg: RegionDatum, fromHover = false) => {
+    if (dragRef.current) return;
+    if (fromHover && performance.now() - lastDragEndRef.current < 100) return;
     setSelectedRegion(reg.region);
     setFocusTarget((prev) => ({
       lat: reg.center.lat,
@@ -248,7 +251,7 @@ function RegionsGlobePanel() {
   };
 
   useEffect(() => {
-    if (!focusTarget) return;
+    if (!focusTarget || dragRef.current) return;
     const start = { ...currentRef.current };
     let dLon = focusTarget.lon - start.lon;
     if (dLon > 180) dLon -= 360;
@@ -335,6 +338,7 @@ function RegionsGlobePanel() {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     dragRef.current = null;
+    lastDragEndRef.current = performance.now();
     setIsDragging(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -516,7 +520,7 @@ function RegionsGlobePanel() {
               <button
                 key={reg.region}
                 type="button"
-                onMouseEnter={() => flyToRegion(reg)}
+                onMouseEnter={() => flyToRegion(reg, true)}
                 onFocus={() => flyToRegion(reg)}
                 onClick={() => flyToRegion(reg)}
                 className={cn(
