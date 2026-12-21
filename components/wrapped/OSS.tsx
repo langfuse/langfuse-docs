@@ -564,8 +564,13 @@ export function ContributorCardSection({
       />
 
       <div className="border border-line-structure bg-surface-bg p-4 lg:p-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 flex flex-col gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div
+            className={cn(
+              "flex flex-col gap-3",
+              inStory ? "lg:col-span-3" : "lg:col-span-4",
+            )}
+          >
             <div className="relative">
               <Search className="w-4 h-4 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -600,7 +605,7 @@ export function ContributorCardSection({
             </p>
           </div>
 
-          <div className="lg:col-span-8">
+          <div className={inStory ? "lg:col-span-9" : "lg:col-span-8"}>
             {matchedParticipant && badge ? (
               <ContributorTraceCard
                 participant={matchedParticipant}

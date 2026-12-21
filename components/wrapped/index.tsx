@@ -78,7 +78,7 @@ export function Wrapped() {
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border border-transparent text-[12px] font-medium text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
           >
             <GalleryHorizontalEnd className="w-3.5 h-3.5" />
-            <span>Story view</span>
+            <span>Trace view</span>
           </button>
         </div>
       </div>

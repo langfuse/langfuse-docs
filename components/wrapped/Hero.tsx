@@ -173,7 +173,7 @@ export function Hero({
                   wrapperClassName="w-auto"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  Play as story
+                  Run as trace
                 </Button>
               ) : (
                 <Button
@@ -259,7 +259,95 @@ export function Hero({
     </div>
   );
 
-  if (inStory) return content;
+  if (inStory) {
+    return (
+      <div className="flex flex-col">
+        <CornerBox className="overflow-hidden">
+          <div className="p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-7">
+            <div>
+              <Heading
+                as="h1"
+                size="big"
+                className="text-left font-medium leading-[100%] tracking-tight"
+              >
+                <span className="block">Langfuse</span>
+                <span className="block mt-1">
+                  <TextHighlight
+                    highlightClassName="mix-blend-multiply dark:mix-blend-normal"
+                    className="whitespace-nowrap dark:text-surface-bg"
+                  >
+                    Wrapped
+                  </TextHighlight>
+                </span>
+                <span className="block mt-1 tabular-nums">2026</span>
+              </Heading>
+              <Text className="mt-5 text-left max-w-2xl text-[18px] sm:text-[21px] leading-snug text-text-primary text-balance">
+                2026 was the year coding agents joined the engineering team full
+                force.
+              </Text>
+              <p className="mt-2.5 text-[13px] text-text-tertiary max-w-xl">
+                Follow the live trace on the left as it steps through the year,
+                or click any span to jump straight to its data.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                size="small"
+                onClick={() => onNavigateSection?.("#adoption")}
+                wrapperClassName="w-auto"
+              >
+                Step into adoption
+              </Button>
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => onNavigateSection?.("#community-contributions")}
+                wrapperClassName="w-auto"
+              >
+                Community charts
+              </Button>
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => onNavigateSection?.("#your-contributor-card")}
+                wrapperClassName="w-auto"
+              >
+                Contributor Trace
+              </Button>
+            </div>
+          </div>
+        </CornerBox>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 -mt-px border-l border-t border-line-structure">
+          {almanacStats.map((stat) => (
+            <a
+              key={stat.label}
+              href={stat.href}
+              onClick={(e) => handleAnchorClick(e, stat.href)}
+              className="group border-r border-b border-line-structure bg-surface-bg p-4 hover:bg-surface-1 transition-colors no-underline flex flex-col justify-between gap-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-analog font-medium text-[24px] sm:text-[28px] leading-none tabular-nums text-text-primary">
+                  {stat.value}
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-text-tertiary group-hover:text-text-primary transition-colors shrink-0" />
+              </div>
+              <div>
+                <div className="text-[13.5px] font-medium text-text-primary">
+                  {stat.label}
+                </div>
+                <div className="text-[12px] text-text-tertiary mt-0.5">
+                  {stat.sub}
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <WrappedSection id="overview" className="pt-4 sm:pt-6 pb-4">

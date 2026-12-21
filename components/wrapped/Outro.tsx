@@ -55,7 +55,7 @@ export function Outro({
             wrapperClassName="w-auto"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Replay story
+            Replay trace
           </Button>
         )}
       </div>

@@ -971,9 +971,9 @@ export function CommunityContributorCharts({
       aria-label="Community in helpful charts"
       className="border border-t-0 border-line-structure bg-surface-bg"
     >
-      <div className="border-b border-line-structure px-4 py-2.5 lg:px-5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-[18px] sm:text-[20px] font-medium font-analog text-text-primary leading-[120%] mr-1">
+      <div className="border-b border-line-structure px-4 py-2.5 lg:px-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-[17px] sm:text-[18px] font-medium font-analog text-text-primary leading-[120%] mr-1">
             Community in helpful charts
           </h3>
 
@@ -981,7 +981,7 @@ export function CommunityContributorCharts({
             role="tablist"
             aria-label="Community stats views"
             onKeyDown={handleTabListKeyDown}
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-wrap items-center gap-1"
           >
             {STAT_TABS.map((tab, idx) => {
               const Icon = tab.icon;
@@ -1000,13 +1000,13 @@ export function CommunityContributorCharts({
                   id={`community-stat-tab-${tab.id}`}
                   onClick={() => selectTab(idx)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border text-[12px] font-medium transition-colors cursor-pointer",
+                    "inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] border text-[11.5px] font-medium transition-colors cursor-pointer",
                     isActive
                       ? "border-line-cta bg-surface-1 text-text-primary"
                       : "border-line-structure bg-surface-bg text-text-tertiary hover:text-text-primary hover:bg-surface-1",
                   )}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <Icon className="w-3 h-3 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
