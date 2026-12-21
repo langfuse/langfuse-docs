@@ -151,9 +151,10 @@ Common uses of the Langfuse AI Gateway:
   The Langfuse AI Gateway serves the native OpenAI Responses, OpenAI
   Chat Completions, and Anthropic Messages APIs for its [supported
   providers](/docs/gateway/features/models#supported-providers), and doesn't
-  translate between them. Retries,
-  fallbacks, and caching are not available yet. See the [known
-  limitations](/faq/all/ai-gateway-known-limitations).
+  translate between them. It doesn't cache responses, and direct
+  `<connection>:<model>` calls aren't retried (use a [virtual
+  model](/docs/gateway/features/virtual-models) for load balancing and
+  fallbacks). See the [known limitations](/faq/all/ai-gateway-known-limitations).
 </Callout>
 
 ## FAQ

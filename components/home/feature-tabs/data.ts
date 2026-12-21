@@ -81,7 +81,7 @@ export default observe(handleRequest);`,
     name: "AI Gateway",
     title: "Route and trace every model call",
     subtitle: "Gateway keys, model access, and cost per user and key.",
-    body: "Route your OpenAI and Anthropic calls through Langfuse by swapping the base URL and API key. Hand out gateway keys to people and services instead of provider keys, choose which models they can call, and see cost and usage per user and key. Every call is traced automatically.",
+    body: "Route your model calls through Langfuse by swapping the base URL and API key. Hand out gateway keys to people and services instead of provider keys, choose which models they can call, and see cost and usage per user and key. Every call is traced automatically.",
     docsHref: "/docs/gateway/overview",
     image: {
       light: aiGatewayPng,

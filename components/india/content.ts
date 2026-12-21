@@ -274,3 +274,23 @@ export const indiaFaqs: FAQItem[] = [
       "Langfuse is SOC 2 Type II and ISO 27001 certified and supports GDPR & DPA workflows, client-side [data masking](/docs/observability/features/masking), SSO, [role-based access control](/docs/administration/rbac), and [audit logs](/docs/administration/audit-logs). Review full details in our [Security documentation](/security) or talk to our India team.",
   },
 ];
+
+export const indiaIntegrationGroups = [
+  {
+    title: "Integrations",
+    items: [
+      { label: "OpenAI", href: "/integrations/model-providers/openai-py" },
+      { label: "LangChain", href: "/integrations/frameworks/langchain" },
+      {
+        label: "Vercel AI SDK",
+        href: "/integrations/frameworks/vercel-ai-sdk",
+      },
+      { label: "Sarvam AI", href: "/integrations/model-providers/sarvam" },
+      { label: "Composio", href: "/integrations/other/composio" },
+      {
+        label: "Smallest AI",
+        href: "/integrations/model-providers/smallest-ai",
+      },
+    ],
+  },
+] as const;

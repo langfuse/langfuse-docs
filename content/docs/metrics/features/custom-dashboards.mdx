@@ -106,13 +106,13 @@ For how dashboard numbers and rules differ from Langfuse v3, see [Dashboard chan
 
 ### Fields without a breakdown [#fields-without-a-breakdown]
 
-To compare values of a field that can't be used in **Group by**, such as a `metadata` key, add one filtered query per value and combine them with formulas. For example, to compare cost per observation for two features stored in metadata:
+To compare a few values of a field that can't be used in **Group by**, such as a `metadata` key, add one filtered query per value and show those series on the same chart. Add a formula when you need a ratio. For example, to compare cost per observation for two features stored in metadata:
 
 - Query `A` sums **Total cost** and Query `B` counts observations, both filtered with `metadata.feature:checkout`.
 - Query `C` sums **Total cost** and Query `D` counts observations, both filtered with `metadata.feature:billing`.
 - Hide `A` through `D` and plot two formulas: `A / B` for checkout cost per observation, and `C / D` for billing cost per observation.
 
-Five queries per chart fit two values for a rate comparison like this; put more values on additional widgets. To add a series whenever a new value appears, ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to maintain the chart.
+A widget holds up to five queries (up to five values directly, or two values for a rate comparison like this); put more values on additional widgets. To add a series whenever a new value appears, ask [Halo](/docs/api-and-data-platform/features/halo#dashboards) or an agent on the [Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server#dashboards) to maintain the chart.
 
 ## Build dashboards with Halo [#ai]
 

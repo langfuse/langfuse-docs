@@ -76,10 +76,11 @@ Restart OpenCode after changing the config. Plugin version 0.5.0 and newer does 
 
 Create a credentials file at `~/.config/opencode/opencode-langfuse.json`:
 
-```json
+```jsonc
 {
   "publicKey": "<your-project-id>",
   "secretKey": "sk-lf-...",
+  // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
   "baseUrl": "https://cloud.langfuse.com",
   "environment": "development",
   "userId": "your-user-id"
@@ -93,6 +94,7 @@ Alternatively, set your credentials with environment variables:
 ```bash
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 export LANGFUSE_BASEURL="https://cloud.langfuse.com"
 export LANGFUSE_ENVIRONMENT="development"
 export LANGFUSE_USER_ID="your-user-id"

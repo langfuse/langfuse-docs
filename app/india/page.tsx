@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Globe, Radar, Server, Sparkles } from "lucide-react";
 import { ContactFormCard } from "@/components/ContactForm";
 import { SecurityBadgesGrid } from "@/components/SecurityBadgesGrid";
+import { RelevantIntegrations } from "@/components/chat-agents/RelevantIntegrations";
 import { CustomerStoryCTA } from "@/components/customers/CustomerStoryCTA";
 import { Card, Cards } from "@/components/docs";
 import { CustomerStoriesSection } from "@/components/financial-services/CustomerStoriesSection";
@@ -15,6 +16,7 @@ import {
   indiaDeploymentModes,
   indiaFaqs,
   indiaFeaturedStory,
+  indiaIntegrationGroups,
   indiaReasons,
   indiaStoryCards,
   indiaTeamTopics,
@@ -162,6 +164,16 @@ export default function IndiaPage() {
             Gateway, alongside a clear migration path into Mumbai.
           </p>
           <EvalCapabilityGrid columns={indiaCapabilityColumns} />
+        </section>
+
+        <section className="border-t border-line-structure px-5 py-8 sm:px-10 sm:py-10">
+          <RelevantIntegrations
+            headingLine1="Works with the stack"
+            headingLine2="you already use"
+            description="Trace the models, frameworks, and tools that teams in India build with, including Sarvam AI, Composio, and Smallest AI."
+            groups={indiaIntegrationGroups}
+            browseLabel="Need another integration?"
+          />
         </section>
 
         <section

@@ -215,7 +215,8 @@ deployments) that AI assistants and agents connect to with a project-scoped API 
 coding agents that can run CLI tools, the Langfuse agent skill is the recommended setup.
 
 ```bash
-# Register the Langfuse MCP server in Claude Code (EU region)
+# Register the Langfuse MCP server in Claude Code
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 claude mcp add --transport http langfuse https://cloud.langfuse.com/api/public/mcp \
     --header "Authorization: Bearer sk-lf-..."
 ```
