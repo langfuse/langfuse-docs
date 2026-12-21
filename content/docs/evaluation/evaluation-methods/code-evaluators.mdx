@@ -9,16 +9,6 @@ import EvaluationMultiThreadedIntro from "@/components-mdx/evaluation-multi-thre
 
 # Code evaluators
 
-<AvailabilityBanner
-  availability={{
-    hobby: "full",
-    core: "full",
-    pro: "full",
-    enterprise: "full",
-    selfHosted: "full",
-  }}
-/>
-
 <Callout type="info">
   **Self-hosted:** Code evaluators require a configured [code evaluator
   dispatcher](/self-hosting/configuration/code-evaluators). They are disabled
@@ -38,7 +28,9 @@ Code evaluators run custom Python or TypeScript logic in Langfuse and return one
 
 Common examples include exact match checks, regex validation, JSON parseability, schema validation, keyword checks, tool-call checks, and custom business rules.
 
-Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead when the evaluation needs semantic judgment, rubric-based reasoning, or subjective assessment such as helpfulness, tone, or answer quality. To score live production traces with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/online).
+Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead when the evaluation needs semantic judgment, rubric-based reasoning, or subjective assessment such as helpfulness, tone, or answer quality.
+
+To evaluate production traffic with an evaluator and a rule, start with [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic). To see what this evaluator can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-21-evaluator-code-setup.mp4"
@@ -47,14 +39,6 @@ Use [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) instead
   title="Set up a code evaluator"
   description="Evaluators > “New evaluator” > browse templates, search for and pick “Detect User Frustration (ALL CAPS)” (TypeScript code evaluator). In “Test with sample observations”, filter to the support chatbot's generations, select one and click “Run test on this sample” to see the score and comment. “Create evaluator” at the bottom right saves it."
 />
-
-## Evaluation targets [#evaluation-targets]
-
-<span id="understanding-each-evaluation-target" />
-
-<EvaluationTargetsTree />
-
-See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
 
 ## Set up step-by-step [#set-up-step-by-step]
 
@@ -125,7 +109,7 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 After saving, you can:
 
 - Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
-- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
@@ -699,7 +683,7 @@ No. Code evaluators currently support standard libraries only. If your evaluatio
 <Details>
 <Summary>Why does the experiment context sometimes not exist?</Summary>
 
-`ctx.experiment` is only present when the evaluator runs on an experiment. For live observation evaluators, write your code so it handles `ctx.experiment` being `None` in Python or `undefined` in TypeScript.
+`ctx.experiment` is only present when the evaluator runs on an experiment. When evaluating production traffic, write your code so it handles `ctx.experiment` being `None` in Python or `undefined` in TypeScript.
 
 </Details>
 

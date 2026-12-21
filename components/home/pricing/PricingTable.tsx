@@ -970,7 +970,7 @@ const sections: Section[] = [
         },
       },
       {
-        name: "Group Budgets, Group Policies, and Group Guardrail Targets",
+        name: "Group Budgets, Group Policies, Group Rate Limits, and Group Guardrail Targets",
         href: "/docs/gateway/features/budgets#group-budgets",
         tiers: {
           cloud: {
@@ -1047,8 +1047,8 @@ const sections: Section[] = [
         tiers: {
           cloud: {
             Hobby: "100 requests / day",
-            Core: "100 requests / hour",
-            Pro: "500 requests / hour",
+            Core: "200 requests / hour",
+            Pro: "1,000 requests / hour",
             Enterprise: "Custom",
           },
         },

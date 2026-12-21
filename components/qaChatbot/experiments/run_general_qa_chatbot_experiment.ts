@@ -532,7 +532,7 @@ function normalizeForKeywordMatching(value: string) {
 }
 
 function isReasoningModel(model: string) {
-  return /^gpt-5|^o\d/.test(model);
+  return /^gpt-([5-9]|\d{2,})|^o\d/.test(model);
 }
 
 const keywordOverlap: Evaluator<unknown, GeneralQaExpectedOutput> = async ({

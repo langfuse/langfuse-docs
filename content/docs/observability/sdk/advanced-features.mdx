@@ -217,7 +217,7 @@ langfuse = Langfuse(mask_otel_spans=mask_otel_spans)
 </Tab>
 <Tab title="JS/TS SDK">
 
-You can provide a `mask` function to the [`LangfuseSpanProcessor`](https://langfuse-js-git-main-langfuse.vercel.app/classes/_langfuse_otel.LangfuseSpanProcessor.html). This function will be applied to the input, output, and metadata of every observation.
+You can provide a `mask` function to the [`LangfuseSpanProcessor`](https://langfuse-js-git-main-langfuse.vercel.app/classes/_langfuse_otel.LangfuseSpanProcessor.html). This function runs on `langfuse.*` attributes (`input`, `output`, and `metadata`); see [masking](/docs/observability/features/masking) for attribute scope and OpenTelemetry redaction options.
 
 The function receives an object `{ data }`, where `data` is the stringified JSON of the attribute's value. It should return the masked data.
 
@@ -451,12 +451,14 @@ from langfuse import Langfuse
 project_a_client = Langfuse(
     public_key="<project-a-id>",
     secret_key="sk-lf-project-a-...",
+    # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
     base_url="https://cloud.langfuse.com"
 )
 
 project_b_client = Langfuse(
     public_key="<project-b-id>",
     secret_key="sk-lf-project-b-...",
+    # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
     base_url="https://cloud.langfuse.com"
 )
 ```

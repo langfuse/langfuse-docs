@@ -1,14 +1,14 @@
 ---
 title: Evaluate Production Traffic
 sidebarTitle: Evaluate Production Traffic
-description: Score live production traces in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
+description: Evaluate production traffic in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
 # Evaluate Production Traffic
 
-This guide walks you through scoring live production traffic in Langfuse. You can score [single observations or whole traces](/docs/evaluation/core-concepts#evaluation-targets): an LLM call or a tool call, or the trace messages of a whole trace. If you don't yet know what to evaluate, start with [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate). For how evaluators, scores, and rules fit together, see [Core Concepts](/docs/evaluation/core-concepts).
+This guide walks you through evaluating production traffic in Langfuse (also called online evaluation). You can score [single observations or whole traces](/docs/evaluation/core-concepts#evaluation-targets): an LLM call or a tool call, or the trace messages of a whole trace. If you don't yet know what to evaluate, start with [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate). For how evaluators, scores, and rules fit together, see [Core Concepts](/docs/evaluation/core-concepts).
 
 <SignupCTA className="my-6" />
 
@@ -27,11 +27,11 @@ Install the [Langfuse Agent Skill](https://github.com/langfuse/skills) to let yo
 
 <Tab>
 
-Ask your coding agent to install the skill by pointing to the [GitHub repository](https://github.com/langfuse/skills) and instruct it to get started with online evaluation.
+Ask your coding agent to install the skill by pointing to the [GitHub repository](https://github.com/langfuse/skills) and instruct it to evaluate production traffic.
 
 ```txt filename="Agent instruction"
 Install the Langfuse Agent Skill from github.com/langfuse/skills
-and use it to set up online evaluation for this application
+and use it to evaluate production traffic for this application
 with Langfuse.
 ```
 
@@ -44,7 +44,7 @@ with Langfuse.
 Then prompt your agent:
 
 ```txt filename="Agent instruction"
-Set up online evaluation for this application with Langfuse.
+Evaluate production traffic for this application with Langfuse.
 ```
 
 </Tab>
@@ -68,7 +68,7 @@ Langfuse has a [Cursor Plugin](https://cursor.com/docs/plugins) that includes th
 Then prompt your agent:
 
 ```txt filename="Agent instruction"
-Set up online evaluation for this application with Langfuse.
+Evaluate production traffic for this application with Langfuse.
 ```
 
 </Tab>
@@ -113,7 +113,7 @@ ln -s /path/to/langfuse-skills/skills/langfuse /path/to/<agent-skill-root>/skill
 Then prompt your agent:
 
 ```txt filename="Agent instruction"
-Set up online evaluation for this application with Langfuse.
+Evaluate production traffic for this application with Langfuse.
 ```
 
 </Tab>
@@ -124,13 +124,13 @@ Set up online evaluation for this application with Langfuse.
 
 ## Manual setup [#manual-setup]
 
-This path sets up online evaluation in the Langfuse UI. You create an evaluator (how to score), test it on sample tracing data, then attach a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) (which incoming observations or traces to score).
+This path sets up evaluators for production traffic in the Langfuse UI. You create an evaluator (how to score), test it on sample tracing data, then attach a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) (which incoming observations or traces to score).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-22-new-eval-experience.mp4"
   aspectRatio={16 / 9}
   gifStyle
-  title="Set up online evaluation end to end"
+  title="Evaluate production traffic end to end"
   description="Evaluators > “New evaluator” > LLM-as-a-judge template “Detect Out-of-Scope Request”. Filter the sample to the support chatbot's generations, run the judge on one sample (score false with reasoning), click “Create evaluator” and, in the “Evaluator saved” dialog, reuse the configured filters as the rule for incoming observations."
 />
 
@@ -174,23 +174,39 @@ A trace rule scores a trace once it stops receiving observations, after 10 minut
 
 New matching observations and traces receive scores. Open a scored observation or trace to inspect the value and the judge's reasoning, then use [score analytics](/docs/evaluation/scores/score-analytics) or a [custom dashboard](/docs/metrics/features/custom-dashboards) to watch the metric over time.
 
-You can also run the same evaluator on selected historical observations with [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation).
-
 _[Why is my observation-level evaluator not executing?](/faq/all/observation-eval-not-executing)_
 
 _[Why is my trace evaluator not running?](/faq/all/trace-evaluation-not-running)_
 
 </Steps>
 
-## Other ways to score live traffic [#other-ways-to-score-live-traffic]
+## Other ways to evaluate production traffic [#other-ways-to-score-live-traffic]
 
-Automated evaluators are the fastest way to score production continuously. These other methods also attach [scores](/docs/evaluation/scores/overview) to live data:
+Automated evaluators are the fastest way to evaluate production traffic continuously. These other methods also attach [scores](/docs/evaluation/scores/overview) to production traces:
 
 | If you want to...                                           | Use                                                                                                                                            |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Review a sample of traces manually                          | [Scores via UI](/docs/evaluation/evaluation-methods/scores-via-ui), [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) |
 | Capture thumbs-up/down or other feedback signals from users | [User feedback](/docs/observability/features/user-feedback)                                                                                    |
 | Push scores from your own pipeline or agent                 | [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk)                                                                       |
+
+## Run batch evaluation on historical observations [#batch-evaluation]
+
+<span id="backfill-evaluator-scores" />
+
+Use batch evaluation to score a selected set of historical observations after they have been ingested. This is useful when you want to test a new or updated evaluator against existing production data or rerun failed evaluations.
+
+1. Open the Tracing table.
+2. Filter to the timeframe and observation criteria you want to evaluate.
+3. Select the matching rows.
+4. Click **Actions → Evaluate**.
+5. Choose an evaluator and run it on the selected observations.
+
+<Frame fullWidth>
+  ![Tracing table with filters applied before batch evaluation](/images/docs/llm-as-a-judge/observation-backfill.png)
+</Frame>
+
+The resulting scores are attached to the selected observations.
 
 ## Next steps
 

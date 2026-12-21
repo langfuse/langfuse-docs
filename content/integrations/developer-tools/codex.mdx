@@ -109,16 +109,18 @@ Tracing stays off until `TRACE_TO_LANGFUSE` is `"true"`, so you opt in explicitl
 export TRACE_TO_LANGFUSE="true"
 export LANGFUSE_PUBLIC_KEY="<your-project-id>"
 export LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
 ```
 
 Alternatively, create a JSON config file at `~/.codex/langfuse.json` (global) or `<project>/.codex/langfuse.json` (per-project):
 
-```json
+```jsonc
 {
   "enabled": true,
   "public_key": "<your-project-id>",
   "secret_key": "sk-lf-...",
+  // Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
   "base_url": "https://cloud.langfuse.com"
 }
 ```

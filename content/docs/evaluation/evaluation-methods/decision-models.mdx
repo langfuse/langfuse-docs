@@ -14,18 +14,14 @@ Decision models answer **typed questions** about an observation or trace instead
 
 They are often cheaper to run than [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), which is why you would use them when you do not need written reasoning. Use an LLM judge when you do, or [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks.
 
+To see what these evaluators can run against, read more on [evaluation targets](/docs/evaluation/core-concepts#evaluation-targets).
+
 <span id="how-jev-as-a-judge-works" />
 <span id="why-use-jev-as-a-judge" />
 
 <Frame fullWidth>
   ![Decision-model evaluator with a Score question, mapped input, and live test results](/images/docs/evaluation/configure-decision-model-evaluator.png)
 </Frame>
-
-## Evaluation targets [#evaluation-targets]
-
-<EvaluationTargetsTree />
-
-See [Evaluation targets](/docs/evaluation/core-concepts#evaluation-targets) for how each target works.
 
 ## Set up step-by-step [#set-up-step-by-step]
 
@@ -113,7 +109,7 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 After saving, you can:
 
 - Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
-- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
@@ -145,7 +141,7 @@ Decision models return the probability that the statement is true, not a hard la
 <Details>
 <Summary>Can I use decision-model evaluators in experiments and batch evaluation?</Summary>
 
-Yes. They run on incoming observations and traces through rules, on historical observations through [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation), and on [experiments](/docs/evaluation/experiments/experiments-via-ui). Map the experiment fields your questions need into the provider input.
+Yes. They run on incoming observations and traces through rules, on historical observations through [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and on [experiments](/docs/evaluation/experiments/experiments-via-ui). Map the experiment fields your questions need into the provider input.
 
 </Details>
 
