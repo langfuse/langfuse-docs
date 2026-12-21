@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test-cookie-consent:
     runs-on: ubuntu-latest
@@ -26,6 +30,9 @@ jobs:
         with:
           runtime: node@24
           cache: true
+          # The only job that saves the pnpm store, on push to main. The store changes on every run,
+          # so saving it from every job uploaded 361 MB each time and evicted the repository's caches.
+          save-cache: ${{ github.event_name == 'push' }}
           require-lockfile: true
 
       - name: Build next.js app

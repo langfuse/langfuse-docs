@@ -57,4 +57,22 @@ export const langfusePartnerProfiles = [
     summary:
       "Brainforge is an AI adoption firm that helps enterprises deploy, evaluate, and operationalize AI applications and workflows. We specialize in bridging the gap between engineering teams and business stakeholders, with deep expertise in Langfuse-based evaluation and observability workflows.",
   },
+  {
+    name: "Closer",
+    url: "https://closer.pt",
+    logo: {
+      src: "/images/partners/closer.svg",
+      alt: "Closer",
+      width: 842,
+      height: 253,
+    },
+    regions: ["Portugal HQ", "EMEA"],
+    capabilities: [
+      "AI agent implementation",
+      "Langfuse evaluations",
+      "Langfuse observability",
+    ],
+    summary:
+      "Closer is a Data & AI consultancy that helps enterprises design, deploy, and scale AI agents and LLM applications in production. They combine strong data engineering foundations with business-driven delivery, ensuring AI initiatives move beyond pilots into reliable, measurable operations, using Langfuse for tracing, evaluation and prompt management.",
+  },
 ];
