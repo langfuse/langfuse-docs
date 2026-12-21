@@ -27,6 +27,27 @@ The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by MC
   allowlists](/self-hosting/configuration/ai-gateway#gateway-to-providers).
 </Callout>
 
+## Upstream authentication [#upstream-authentication]
+
+The gateway strips the caller's gateway key and authenticates to the upstream MCP server using one of five modes:
+
+| Mode                 | Scope        | Auth mechanism                         |
+| -------------------- | ------------ | -------------------------------------- |
+| **None**             | Public       | No upstream credentials                |
+| **Shared API key**   | Organization | Bearer token or custom header          |
+| **Shared OAuth**     | Organization | OAuth 2.0 client credentials           |
+| **Per-user API key** | Per user     | Bearer token or custom header          |
+| **Per-user OAuth**   | Per user     | OAuth 2.0 authorization code with PKCE |
+
+Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic client discovery (metadata document or dynamic client registration) and pre-registered OAuth clients. Users manage their own credentials on a server's **Connect** tab; owners and admins inspect and revoke them on **User credentials**.
+
+<Callout type="info">
+  **Per-user API key** and **Per-user OAuth** require a [user gateway
+  key](/docs/gateway/features/api-keys#key-types). [Service account
+  keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user and
+  fail with `mcp_user_gateway_key_required`.
+</Callout>
+
 ## Connect a client [#connect-a-client]
 
 Every MCP server and virtual server is served at `<gateway-host>/mcp/<server-name>` and accepts a [Gateway API key](/docs/gateway/features/api-keys) via `Authorization: Bearer <gateway-key>` or `x-api-key: <gateway-key>`.
@@ -159,27 +180,6 @@ curl -X POST "https://gateway.cloud.langfuse.com/mcp/<server-name>" \
   server's **Connect** tab.
 </Callout>
 
-## Upstream authentication [#upstream-authentication]
-
-The gateway strips the caller's gateway key and authenticates to the upstream MCP server using one of five modes:
-
-| Mode                 | Scope        | Auth mechanism                         |
-| -------------------- | ------------ | -------------------------------------- |
-| **None**             | Public       | No upstream credentials                |
-| **Shared API key**   | Organization | Bearer token or custom header          |
-| **Shared OAuth**     | Organization | OAuth 2.0 client credentials           |
-| **Per-user API key** | Per user     | Bearer token or custom header          |
-| **Per-user OAuth**   | Per user     | OAuth 2.0 authorization code with PKCE |
-
-Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic client discovery (metadata document or dynamic client registration) and pre-registered OAuth clients. Users manage their own credentials on a server's **Connect** tab; owners and admins inspect and revoke them on **User credentials**.
-
-<Callout type="info">
-  **Per-user API key** and **Per-user OAuth** require a [user gateway
-  key](/docs/gateway/features/api-keys#key-types). [Service account
-  keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user and
-  fail with `mcp_user_gateway_key_required`.
-</Callout>
-
 ## Virtual MCP servers [#virtual-mcp-servers]
 
 A virtual MCP server bundles curated tools from multiple MCP servers behind one `/mcp/<name>` endpoint, so clients configure a single server instead of connecting to each upstream individually.
@@ -195,7 +195,7 @@ Owners and admins create them under **AI Gateway → MCP Gateway → Virtual ser
 
 Organization owners and admins control which tools callers can list and invoke under **AI Gateway → MCP Gateway → Access policies**:
 
-- **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a custom policy with no MCP access.
+- **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**. If you delete it, only callers with a custom policy keep MCP access.
 - **Custom policies and precedence:** Assign a custom policy under **Applies to** to specific [groups](#group-policies), users, or [Gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
 
 Patterns match `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a leading `-` to exclude. Virtual servers match `<virtual-server>:<source-server>__<tool>`, and excludes targeting `<source-server>:<tool>` carry over automatically. Every policy requires at least one include pattern:
