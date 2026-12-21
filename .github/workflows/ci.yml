@@ -221,7 +221,8 @@ jobs:
         build-and-check-links,
         check-sitemap-links,
       ]
-    if: always()
+    # Not always(): on a cancelled run this job would hold the concurrency group while it waits for a runner.
+    if: ${{ !cancelled() }}
     steps:
       - name: Successful CI
         if: ${{ !(contains(needs.*.result, 'failure')) }}
