@@ -74,15 +74,7 @@ export function Hero({
             onClick={() => onNavigateSection?.("#adoption")}
             wrapperClassName="w-auto"
           >
-            Start the trace
-          </Button>
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={() => onNavigateSection?.("#your-contributor-card")}
-            wrapperClassName="w-auto"
-          >
-            Your contributor card
+            Get started
           </Button>
         </div>
       </div>
