@@ -350,7 +350,8 @@ export function WrappedStory({
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
           target.isContentEditable ||
-          Boolean(target.closest('[role="tablist"]')))
+          Boolean(target.closest('[role="tablist"]')) ||
+          Boolean(target.closest('[role="separator"]')))
       ) {
         return;
       }
@@ -600,9 +601,11 @@ export function WrappedStory({
                 onKeyDown={(e) => {
                   if (e.key === "ArrowLeft") {
                     e.preventDefault();
+                    e.stopPropagation();
                     setSidebarWidth((w) => Math.max(MIN_SIDEBAR_WIDTH, w - 16));
                   } else if (e.key === "ArrowRight") {
                     e.preventDefault();
+                    e.stopPropagation();
                     setSidebarWidth((w) => Math.min(MAX_SIDEBAR_WIDTH, w + 16));
                   }
                 }}

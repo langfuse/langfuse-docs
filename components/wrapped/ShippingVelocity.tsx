@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowUpRight,
   GitPullRequest,
   GitCommitHorizontal,
   Rocket,
@@ -28,6 +29,7 @@ interface VelocityMetric {
   label: string;
   delta: string;
   icon: LucideIcon;
+  href?: string;
   className?: string;
 }
 
@@ -49,6 +51,7 @@ const velocityMetrics: VelocityMetric[] = [
     label: "Shipped changelog launches (1 every 2.6 days)",
     delta: "+17% vs 2025",
     icon: Rocket,
+    href: "/changelog",
     className: "sm:col-span-2 lg:col-span-1",
   },
 ];
@@ -484,30 +487,55 @@ export function ShippingVelocity() {
     <WrappedGrid className="!grid-cols-1 sm:!grid-cols-2 lg:!grid-cols-3">
       {velocityMetrics.map((metric) => {
         const Icon = metric.icon;
+        const cardInner = (
+          <div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="font-medium font-analog text-[24px] sm:text-[26px] leading-[112%] tabular-nums text-text-primary">
+                {metric.value}
+              </div>
+              <div className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-primary">
+                  {metric.delta}
+                </span>
+                {metric.href && (
+                  <ArrowUpRight className="w-3.5 h-3.5 text-text-tertiary group-hover/link:text-text-primary transition-colors shrink-0" />
+                )}
+              </div>
+            </div>
+            <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-text-secondary">
+              <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
+                <Icon className="w-3 h-3 text-text-tertiary" />
+              </div>
+              <span
+                className={cn(
+                  metric.href &&
+                    "group-hover/link:text-text-primary transition-colors",
+                )}
+              >
+                {metric.label}
+              </span>
+            </div>
+          </div>
+        );
+
         return (
           <WrappedGridItem
             key={metric.label}
             colSpan={1}
             className={metric.className}
           >
-            <div className="p-3.5 lg:p-4 flex flex-col justify-between h-full">
-              <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="font-medium font-analog text-[24px] sm:text-[26px] leading-[112%] tabular-nums text-text-primary">
-                    {metric.value}
-                  </div>
-                  <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-text-primary">
-                    {metric.delta}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-text-secondary">
-                  <div className="shrink-0 rounded-[2px] border border-line-structure bg-surface-1 flex items-center justify-center w-5.5 h-5.5">
-                    <Icon className="w-3 h-3 text-text-tertiary" />
-                  </div>
-                  <span>{metric.label}</span>
-                </div>
+            {metric.href ? (
+              <Link
+                href={metric.href}
+                className="group/link p-3.5 lg:p-4 flex flex-col justify-between h-full no-underline hover:bg-surface-1/50 transition-colors"
+              >
+                {cardInner}
+              </Link>
+            ) : (
+              <div className="p-3.5 lg:p-4 flex flex-col justify-between h-full">
+                {cardInner}
               </div>
-            </div>
+            )}
           </WrappedGridItem>
         );
       })}

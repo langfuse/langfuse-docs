@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bot,
   Braces,
@@ -230,6 +230,24 @@ function flatten(
   });
 }
 
+function findAncestorIds(
+  nodes: ObservationNode[],
+  targetId: string,
+  ancestors: string[] = [],
+): string[] | null {
+  for (const node of nodes) {
+    if (node.id === targetId) return ancestors;
+    if (node.children && node.children.length > 0) {
+      const found = findAncestorIds(node.children, targetId, [
+        ...ancestors,
+        node.id,
+      ]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 export function ObservationTree({
   nodes,
   className,
@@ -248,6 +266,20 @@ export function ObservationTree({
   onSelectNode?: (id: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (!activeId) return;
+    const ancestorIds = findAncestorIds(nodes, activeId);
+    if (!ancestorIds || ancestorIds.length === 0) return;
+    setCollapsed((prev) => {
+      if (!ancestorIds.some((id) => prev.has(id))) return prev;
+      const next = new Set(prev);
+      for (const id of ancestorIds) {
+        next.delete(id);
+      }
+      return next;
+    });
+  }, [activeId, nodes]);
 
   const toggle = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
