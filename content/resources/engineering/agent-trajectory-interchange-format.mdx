@@ -28,6 +28,16 @@ Agent harnesses such as Claude Code, Codex, or Cursor each write their own sessi
 
 A `session_id` groups the trajectories that belong to one conversation.
 
+A v2.0 trajectories document is a `.atif.jsonl` file with one record per line: a `meta` header, then each trajectory followed by its steps. This run, shortened from the example in the [specification](https://atif.harborframework.com/spec/v2.0), has a user step, an agent step with one tool call, and the final reply:
+
+```json
+{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories","create_time":"2026-10-30T18:00:06Z"}}
+{"type":"trajectory","trajectory_id":"traj-1","trajectory":{"agent":{"name":"my-agent","model":{"name":"claude-sonnet-4-5"}},"status":"completed","step_count":3,"first_step_id":1,"start_time":"2026-10-30T18:00:01Z","end_time":"2026-10-30T18:00:05Z"}}
+{"type":"step","trajectory_id":"traj-1","step":{"step_id":1,"event_ids":["ev-1"],"source":"user","start_time":"2026-10-30T18:00:01Z","end_time":"2026-10-30T18:00:01Z","content":[{"type":"text","text":"Check git status."}]}}
+{"type":"step","trajectory_id":"traj-1","step":{"step_id":2,"event_ids":["ev-2"],"source":"agent","start_time":"2026-10-30T18:00:02Z","end_time":"2026-10-30T18:00:04Z","content":[{"type":"text","text":"Checking now."},{"type":"action","action_id":"call_1"}],"actions":[{"action_id":"call_1","event_ids":["ev-2","ev-4"],"name":"Bash","arguments":{"command":"git status -s"},"output":[{"type":"text","text":"M src/auth.py"}],"end_time":"2026-10-30T18:00:04Z","canonical":{"type":"shell_command","shell_command":{"command":"git status -s","exit_code":0}}}],"stop_reason":"tools"}}
+{"type":"step","trajectory_id":"traj-1","step":{"step_id":3,"event_ids":["ev-5"],"source":"agent","start_time":"2026-10-30T18:00:05Z","end_time":"2026-10-30T18:00:05Z","content":[{"type":"text","text":"src/auth.py has uncommitted changes."}],"stop_reason":"completed"}}
+```
+
 ## ATIF v1 and v2.0 [#versions]
 
 ATIF v2.0 was published in December 2026. Harbor writes v1 by default through March 31, 2027, and v2.0 from April 1, 2027.
@@ -59,14 +69,12 @@ Conversion works in one direction today. [`harbor-atif2otel`](https://github.com
 
 ## Tools that support ATIF [#support]
 
-| Tool                                                                                                                              | ATIF support                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Harbor](https://docs.harborframework.com/agents/atif)                                                                            | Writes a trajectory for every trial, across its supported harnesses                              |
-| [Google Agents CLI](https://google.github.io/agents-cli/guide/command-center/trajectories/)                                       | Reads v2.0 in Agent Command Center, including runs of ADK agents                                 |
-| [NVIDIA NeMo Relay](https://docs.nvidia.com/nemo/relay/v0.6.0/configure-plugins/observability/atif)                               | Exports trajectories                                                                             |
-| Langfuse                                                                                                                          | Shows Harbor trajectories as traces through the [Harbor integration](/integrations/other/harbor) |
-| [Arize Phoenix](https://arize.com/docs/phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories) | Imports v1 trajectories as spans                                                                 |
-| [Raindrop](https://www.raindrop.ai/docs/platform/atif)                                                                            | Exports traces and conversations as v2.0                                                         |
+| Tool                                                                                                | ATIF support                                                                                     |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Harbor](https://docs.harborframework.com/agents/atif)                                              | Writes a trajectory for every trial, across its supported harnesses                              |
+| [Google Agents CLI](https://google.github.io/agents-cli/guide/command-center/trajectories/)         | Reads v2.0 in Agent Command Center, including runs of ADK agents                                 |
+| [NVIDIA NeMo Relay](https://docs.nvidia.com/nemo/relay/v0.6.0/configure-plugins/observability/atif) | Exports trajectories                                                                             |
+| Langfuse                                                                                            | Shows Harbor trajectories as traces through the [Harbor integration](/integrations/other/harbor) |
 
 ## View ATIF trajectories in Langfuse [#langfuse]
 
