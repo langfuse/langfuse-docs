@@ -19,7 +19,7 @@ You can see messages in the **Messages** tab (tracing and [session](/docs/observ
 
 Raw observations use provider-specific formats and often resend earlier conversation history on every LLM call. To turn them into one readable sequence, Langfuse:
 
-- **Maps observations to a common format.** Payloads in any [supported format](#supported-formats) become messages with a `role` and `parts` (text, reasoning, tool calls, tool results, or files).
+- **Maps observations to a common format.** Payloads in any [supported format](#supported-formats) become messages with a `role` (`system`, `user`, `assistant`, or `tool`) and `parts` (`text`, `reasoning`, `tool-call`, `tool-result`, `file`, or `data`/`custom` for unmapped content).
 - **Deduplicates repeated history.** When later LLM calls resend earlier messages, Langfuse drops the repeats so each message appears only once.
 
 For example, when a second generation resends the earlier turn, both generations and the tool result become four messages:
