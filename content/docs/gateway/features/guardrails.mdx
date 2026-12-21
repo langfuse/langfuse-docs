@@ -113,11 +113,11 @@ Under **Applies to**, assign a guardrail to **Everyone** in the organization or 
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "full",
+    selfHosted: "ee",
   }}
 />
 
-Assigning a guardrail to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all requests made with user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group targets don't apply to them. Members who can't manage the gateway see targeted groups redacted as `Group` in the read-only view.
+Assigning a guardrail to an [organization group](/docs/administration/rbac#groups) applies it to all requests made with user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group targets don't apply to them. Members who can't manage the gateway see targeted groups redacted as `Group` in the read-only view.
 
 ## Flagged requests and traces [#monitoring]
 
