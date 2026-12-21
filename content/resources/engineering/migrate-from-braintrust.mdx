@@ -42,10 +42,10 @@ Braintrust and Langfuse map almost one-to-one, which keeps the mental migration 
 | Human review                              | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues)                                                                    | Structured human scoring on traces                         |
 | Playgrounds                               | [Playground](/docs/prompt-management/features/playground)                                                                                     | Iterate on prompts against real traces                     |
 | Prompts                                   | [Prompt management](/docs/prompt-management)                                                                                                  | Versions and deployment labels via SDK                     |
-| Gateway (formerly AI proxy)               | Not needed; pair with a gateway like [LiteLLM](/integrations/gateways/litellm) if you want one                                                | Langfuse observes asynchronously, outside the request path |
+| Gateway (formerly AI proxy)               | Optional: the [Langfuse AI Gateway](/docs/gateway/overview)                                                                                   | Langfuse observes asynchronously, outside the request path |
 | BTQL                                      | [Metrics API](/docs/metrics/features/metrics-api) and [custom dashboards](/docs/metrics/features/custom-dashboards)                           | Aggregated metrics via REST API and in-UI dashboards       |
 
-One architectural difference is worth knowing before you start: Braintrust's optional [gateway](https://www.braintrust.dev/docs/deploy/gateway) (which replaced its deprecated AI proxy) sits in the request path between your app and the model providers. Langfuse never proxies your LLM calls. The SDKs batch and send telemetry asynchronously, so a Langfuse outage cannot add latency to or drop your production traffic.
+One architectural difference is worth knowing before you start: Braintrust's optional [gateway](https://www.braintrust.dev/docs/deploy/gateway) (which replaced its deprecated AI proxy) sits in the request path between your app and the model providers. Langfuse tracing does not proxy your LLM calls, and the [Langfuse AI Gateway](/docs/gateway/overview) is optional. The SDKs batch and send telemetry asynchronously, so a Langfuse outage cannot add latency to or drop your production traffic.
 
 ## Supported data types [#supported-data-types]
 
@@ -444,7 +444,7 @@ No, and most teams do not. Old logs remain in Braintrust for their retention win
 <Details id="gateway">
 <Summary>Does Langfuse have an LLM gateway or proxy like Braintrust?</Summary>
 
-No, by design. Langfuse SDKs send telemetry asynchronously outside the request path, so observability cannot add latency or become a point of failure for model calls. If you want gateway features such as routing, caching, or failover, Langfuse integrates with dedicated gateways like [LiteLLM](/integrations/gateways/litellm) and receives traces from them.
+Yes, and it is optional. The [Langfuse AI Gateway](/docs/gateway/overview) routes model calls and records each one as a trace. Tracing does not depend on it: Langfuse SDKs send telemetry asynchronously outside the request path, so observability cannot add latency or become a point of failure for model calls.
 
 </Details>
 
