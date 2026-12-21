@@ -415,7 +415,7 @@ export const featureCardsBottom: FeatureCard[] = [
     wide: true,
     sketch: {
       kind: "keys",
-      group: "virtual MCP server",
+      group: "virtual mcp",
       heading: "eng-bundle",
       rows: [
         { label: "create_pr", value: "allowed", tone: "ok" },
