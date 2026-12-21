@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   GalleryHorizontalEnd,
@@ -399,12 +398,33 @@ export function WrappedStory({
       ? "Pause trace"
       : "Play trace";
 
+  const togglePlayback = () => {
+    if (isLastSlide) {
+      handleReplay();
+    } else {
+      setIsPlaying((p) => !p);
+    }
+  };
+
+  const compactStatusLabel = isLastSlide
+    ? "Replay"
+    : !isPlaying
+      ? "Play"
+      : `${remainingSeconds}s`;
+
+  const showSidebarPlayLabel = sidebarWidth >= 232;
+
   return (
     <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 md:px-8 pt-2 pb-4">
       <div className="border border-line-structure bg-surface-bg">
-        {/* Compact trace inspector chrome bar */}
-        <div className="px-3.5 py-2 border-b border-line-structure bg-surface-1/35 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Compact mobile bar (< lg) or collapsed desktop fallback (!sidebarOpen) */}
+        <div
+          className={cn(
+            "px-3 py-1.5 border-b border-line-structure bg-surface-1/35 items-center justify-between gap-2",
+            sidebarOpen ? "flex lg:hidden" : "flex",
+          )}
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
             {!sidebarOpen && (
               <button
                 type="button"
@@ -416,55 +436,32 @@ export function WrappedStory({
                 <PanelLeftOpen className="w-3.5 h-3.5" />
               </button>
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg px-2 py-0.5 font-mono text-[11px] tabular-nums text-text-primary shrink-0">
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  isPlaying && !isLastSlide
-                    ? "bg-text-links animate-pulse"
-                    : "bg-text-tertiary",
-                )}
-              />
-              <span>{statusLabel}</span>
-            </span>
+            <button
+              type="button"
+              onClick={togglePlayback}
+              aria-label={playbackAriaLabel}
+              className="inline-flex items-center gap-1.5 h-7 px-2 rounded-[2px] border border-line-structure bg-surface-bg text-[11.5px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer shrink-0"
+            >
+              {isPlaying && !isLastSlide ? (
+                <Pause className="w-3 h-3" />
+              ) : (
+                <Play className="w-3 h-3" />
+              )}
+              <span className="font-mono text-[11px] tabular-nums">
+                {statusLabel}
+              </span>
+            </button>
             <span className="font-mono text-[11.5px] text-text-tertiary truncate">
               <span className="text-text-secondary font-medium">
                 {activeSpan.name}
               </span>
-              <span className="hidden sm:inline"> ({activeSpan.meta})</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            <button
-              type="button"
-              onClick={() => {
-                if (isLastSlide) {
-                  handleReplay();
-                } else {
-                  setIsPlaying((p) => !p);
-                }
-              }}
-              aria-label={playbackAriaLabel}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[2px] border border-line-structure bg-surface-bg text-[11.5px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer"
-            >
-              {isPlaying && !isLastSlide ? (
-                <>
-                  <Pause className="w-3 h-3" />
-                  <span>Pause</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3 h-3" />
-                  <span>{isLastSlide ? "Replay" : "Play"}</span>
-                </>
-              )}
-            </button>
-
-            <span className="font-mono text-[11px] tabular-nums text-text-tertiary px-1">
-              {activeIndex + 1} / {total}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="font-mono text-[11px] tabular-nums text-text-tertiary px-0.5">
+              {activeIndex + 1}/{total}
             </span>
-
             <button
               type="button"
               onClick={goPrev}
@@ -484,9 +481,7 @@ export function WrappedStory({
               <ChevronRight className="w-4 h-4" />
             </button>
 
-            <div className="h-4 w-px bg-line-structure mx-0.5 hidden sm:block" />
-
-            <div className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 p-0.5">
+            <div className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 p-0.5 ml-1">
               <button
                 type="button"
                 onClick={onSwitchToScroll}
@@ -550,23 +545,68 @@ export function WrappedStory({
             <aside
               aria-label="Wrapped 2026 trace tree"
               style={{ width: sidebarWidth }}
-              className="hidden lg:flex relative shrink-0 flex-col bg-surface-bg border-r border-line-structure lg:h-[692px]"
+              className="hidden lg:flex relative shrink-0 flex-col bg-surface-bg border-r border-line-structure lg:h-[736px]"
             >
-              {/* Authentic Langfuse Trace Tree header */}
-              <div className="h-10 px-2.5 border-b border-line-structure flex items-center justify-between gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(false)}
-                  aria-label="Collapse trace sidebar"
-                  title="Collapse trace sidebar"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors cursor-pointer"
-                >
-                  <PanelLeftClose className="w-4 h-4" />
-                </button>
-                <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-line-structure bg-surface-bg px-2.5 py-1 text-[12px] font-medium text-text-primary select-none">
-                  <span>Tree</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-text-tertiary" />
-                </span>
+              {/* Compact sidebar toolbar: collapse + playback + step */}
+              <div className="h-10 px-2 border-b border-line-structure flex items-center justify-between gap-1 shrink-0">
+                <div className="flex items-center gap-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(false)}
+                    aria-label="Collapse trace sidebar"
+                    title="Collapse trace sidebar"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] text-text-secondary hover:bg-surface-1 hover:text-text-primary transition-colors cursor-pointer shrink-0"
+                  >
+                    <PanelLeftClose className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={togglePlayback}
+                    aria-label={playbackAriaLabel}
+                    title={playbackAriaLabel}
+                    className={cn(
+                      "inline-flex h-7 items-center justify-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-bg text-[11px] font-medium text-text-secondary hover:text-text-primary hover:border-line-cta transition-colors cursor-pointer shrink-0",
+                      showSidebarPlayLabel ? "px-2" : "w-7",
+                    )}
+                  >
+                    {isPlaying && !isLastSlide ? (
+                      <Pause className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <Play className="w-3 h-3 shrink-0" />
+                    )}
+                    {showSidebarPlayLabel && (
+                      <span className="font-mono tabular-nums">
+                        {compactStatusLabel}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <span className="font-mono text-[11px] tabular-nums text-text-tertiary pr-1">
+                    {activeIndex + 1}/{total}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    disabled={activeIndex === 0}
+                    aria-label="Previous span"
+                    title="Previous span"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-text-secondary hover:bg-surface-1 hover:text-text-primary disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    disabled={isLastSlide}
+                    aria-label="Next span"
+                    title="Next span"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-text-secondary hover:bg-surface-1 hover:text-text-primary disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               {/* Authentic ObservationTree */}
@@ -578,6 +618,32 @@ export function WrappedStory({
                   activeCountdown={countdownText}
                   onSelectNode={handleSelectNodeId}
                 />
+              </div>
+
+              {/* View mode switch tucked cleanly at bottom of sidebar */}
+              <div className="p-2 border-t border-line-structure shrink-0">
+                <div
+                  role="group"
+                  aria-label="Wrapped layout mode"
+                  className="grid grid-cols-2 rounded-[2px] border border-line-structure bg-surface-1 p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={onSwitchToScroll}
+                    className="inline-flex items-center justify-center gap-1.5 py-1 rounded-[2px] text-[11.5px] font-medium text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    <Rows3 className="w-3 h-3 shrink-0" />
+                    <span>Scroll</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed="true"
+                    className="inline-flex items-center justify-center gap-1.5 py-1 rounded-[2px] bg-surface-bg border border-line-structure text-[11.5px] font-medium text-text-primary"
+                  >
+                    <GalleryHorizontalEnd className="w-3 h-3 shrink-0" />
+                    <span>Trace</span>
+                  </button>
+                </div>
               </div>
 
               {/* Draggable resize handle on right border */}
@@ -632,7 +698,10 @@ export function WrappedStory({
                 setIsPlaying(false);
               }
             }}
-            className="flex-1 min-w-0 px-5 py-5 lg:px-7 lg:py-6 lg:h-[692px] lg:overflow-y-auto flex flex-col justify-start overflow-x-clip"
+            className={cn(
+              "flex-1 min-w-0 px-5 py-5 lg:px-7 lg:py-6 lg:overflow-y-auto flex flex-col justify-start overflow-x-clip",
+              sidebarOpen ? "lg:h-[736px]" : "lg:h-[692px]",
+            )}
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
