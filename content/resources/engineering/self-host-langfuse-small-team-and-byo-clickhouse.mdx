@@ -136,6 +136,11 @@ s3:
     prefix: media/
   batchExport:
     prefix: exports/
+  # On AWS, omit both keys and annotate langfuse.serviceAccount with an IAM role instead
+  accessKeyId:
+    secretKeyRef: { name: langfuse-s3, key: access-key-id }
+  secretAccessKey:
+    secretKeyRef: { name: langfuse-s3, key: secret-access-key }
 ```
 
 ```bash
@@ -145,11 +150,12 @@ helm install langfuse langfuse/langfuse -n langfuse --create-namespace -f values
 
 For a self-managed ClickHouse, use its hostname and the default ports, and set `clickhouse.cluster.enabled: false` if it is a single node. The [chart Readme](/self-hosting/deployment/kubernetes-helm#readme) lists all values.
 
-Check four things on stores you bring yourself:
+Check five things on stores you bring yourself:
 
 - **Versions:** PostgreSQL 15 or later, ClickHouse 25.12 or later on a release that still gets security patches, and Redis 7 or Valkey 8 or later.
 - **Redis eviction:** `maxmemory-policy=noeviction`. See [cache](/self-hosting/deployment/infrastructure/cache).
 - **Timezone:** Postgres and ClickHouse must run in UTC. See [timezones](/self-hosting/deployment/infrastructure/clickhouse#timezones).
+- **S3 access:** the pods need an IAM role or an access key pair with read and write access to the bucket. See [blob storage](/self-hosting/deployment/infrastructure/blobstorage).
 - **ClickHouse grants:** the Langfuse user needs the grants listed under [user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions).
 
 [ClickHouse for self-hosted Langfuse](/resources/engineering/clickhouse-for-self-hosted-langfuse) covers sizing and disk growth, and the [production checklist](/resources/engineering/self-hosted-langfuse-production-checklist) covers what to verify before go-live.
