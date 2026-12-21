@@ -113,7 +113,7 @@ Langfuse ships definitions for popular OpenAI, Anthropic, and Google models. For
 
 An existing `pydantic-evals` suite does not need a rewrite. The cases and `Evaluator` classes stay in Git, and [`langfuse.run_experiment(...)`](/docs/evaluation/experiments/experiments-via-sdk) runs them: every case is linked to its Pydantic AI trace, and scores are stored per case so runs can be compared.
 
-The script below fails when a case that passed in the reviewed baseline now fails. `experiments/golden-cases.json` holds a list of `{"id", "question", "expected_days"}` objects, and `experiments/approved-baseline.json` holds `{"cases": {"<id>": true}}` with the verdict of each case in the last approved run.
+The script below fails when a case that passed in the reviewed baseline now fails. `experiments/golden-cases.json` holds a list of objects such as `{"id": "standard", "question": "...", "expected_days": "30"}` with string values, and `experiments/approved-baseline.json` holds `{"cases": {"<id>": true}}` with the verdict of each case in the last approved run.
 
 ```python
 import json
@@ -122,7 +122,7 @@ from pathlib import Path
 from langfuse import Evaluation, RegressionError, get_client
 from pydantic_ai import Agent
 from pydantic_evals import Case, Dataset
-from pydantic_evals.evaluators import Evaluator, EvaluatorContext
+from pydantic_evals.evaluators import EvaluationReason, Evaluator, EvaluatorContext
 
 Agent.instrument_all()
 
@@ -168,10 +168,19 @@ def run_ci_gate() -> None:
             attributes={},
             metrics={},
         )
-        return [
-            Evaluation(name=type(evaluator).__name__, value=float(evaluator.evaluate_sync(ctx)))
-            for evaluator in dataset.evaluators
-        ]
+        evaluations = []
+        for evaluator in dataset.evaluators:
+            name = type(evaluator).__name__
+            result = evaluator.evaluate_sync(ctx)
+            # An evaluator returns one value or a mapping of named values.
+            named = result if isinstance(result, dict) else {name: result}
+            for key, value in named.items():
+                reason = value.reason if isinstance(value, EvaluationReason) else None
+                value = value.value if isinstance(value, EvaluationReason) else value
+                if isinstance(value, str):
+                    raise ValueError(f"{name} returned a label, which this gate cannot grade")
+                evaluations.append(Evaluation(name=key, value=float(value), comment=reason))
+        return evaluations
 
     try:
         result = langfuse.run_experiment(
@@ -190,10 +199,12 @@ def run_ci_gate() -> None:
         )
         print(result.format())  # Includes the experiment link.
 
-        current = {
-            row.item["metadata"]["case_id"]: all(e.value == 1.0 for e in row.evaluations)
-            for row in result.item_results
-        }
+        current = {}
+        for row in result.item_results:
+            # The experiment drops the scores of an evaluator that raised.
+            if not row.evaluations:
+                raise ValueError(f"No scores for case {row.item['metadata']['case_id']}")
+            current[row.item["metadata"]["case_id"]] = all(e.value == 1.0 for e in row.evaluations)
         regressions = [case_id for case_id, ok in approved.items() if ok and not current.get(case_id)]
         if regressions:
             raise RegressionError(
@@ -210,9 +221,9 @@ if __name__ == "__main__":
     run_ci_gate()
 ```
 
-The adapter builds the `EvaluatorContext` by hand, which works for evaluators that read inputs, outputs, and expected outputs. Evaluators that inspect the span tree of a run still need the `pydantic-evals` runner.
+The adapter builds the `EvaluatorContext` by hand, which works for evaluators that read inputs, outputs, and expected outputs and return booleans or numbers. Evaluators that inspect the span tree of a run still need the `pydantic-evals` runner.
 
-Run the script in `pytest` or any CI job. On GitHub Actions, [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) runs it, posts the scores as a pull request comment, and fails the job on `RegressionError`. The same page documents a stricter [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline) check that also pins the dataset and evaluator versions.
+Run the script with `python` in any CI job; a non-zero exit code fails the build. To get scores as a pull request comment on GitHub Actions, move the body into the `experiment(context)` function that [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) calls. The same page documents a stricter [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline) check that also pins the dataset and evaluator versions.
 
 ## Langfuse vs. Pydantic Logfire for Pydantic AI
 
@@ -265,7 +276,7 @@ Yes. Point an OTLP/HTTP exporter at `/api/public/otel`, authenticate with your s
 <Details id="rewrite-evals">
 <Summary>Do we have to rewrite existing pydantic-evals suites to use Langfuse?</Summary>
 
-No. Keep the `Case` lists and `Evaluator` classes in Python and pass them to `langfuse.run_experiment(...)` through a small adapter, as in the [CI example above](#pydantic-evals-ci).
+No. Keep the `Case` lists and `Evaluator` classes in Python and pass them to `langfuse.run_experiment(...)` through a small adapter that covers evaluators returning booleans or numbers, as in the [CI example above](#pydantic-evals-ci).
 
 </Details>
 
