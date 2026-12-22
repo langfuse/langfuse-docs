@@ -156,7 +156,7 @@ export const indiaCapabilityColumns = [
       },
       {
         title: "AI Gateway",
-        body: "Route OpenAI and Anthropic calls through Langfuse with central provider keys, access controls, and automatic tracing.",
+        body: "Route model calls across your providers through Langfuse with central provider credentials, budgets, model access policies, and automatic tracing.",
         href: "/docs/gateway/overview",
       },
       {

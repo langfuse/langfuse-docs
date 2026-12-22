@@ -94,7 +94,7 @@ Trace every model call, tool invocation, and multi-step agent run in one place.
 
 - **[LLM and agent tracing](/docs/observability/overview):** Capture nested traces, agent graphs, sessions, and user feedback across Python, TypeScript, and OpenTelemetry.
 - **[Token, latency, and cost tracking](/docs/observability/features/token-and-cost-tracking):** Track usage and cost across OpenAI, Anthropic, Google Gemini, AWS Bedrock, Sarvam AI, and self-hosted models.
-- **[AI Gateway](/docs/gateway/overview):** Route OpenAI and Anthropic calls through Langfuse with central provider keys, access controls, and automatic tracing.
+- **[AI Gateway](/docs/gateway/overview):** Route model calls across your providers through Langfuse with central provider credentials, budgets, model access policies, and automatic tracing.
 - **[OpenTelemetry native](/integrations/native/opentelemetry):** Ingest OTLP traces from LangGraph, CrewAI, Pydantic AI, Vercel AI SDK, Google ADK, or your existing collector.
 
 ### Evaluations & prompts

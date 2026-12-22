@@ -48,11 +48,11 @@ A request counts against every budget that applies to it: its key's budget, its 
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "full",
+    selfHosted: "ee",
   }}
 />
 
-Organization admins and owners can set two independent budgets per [organization group](/docs/administration/scim-and-org-api#scim-groups) under **AI Gateway → Budgets → Groups**:
+Organization admins and owners can set two independent budgets per [organization group](/docs/administration/rbac#groups) under **AI Gateway → Budgets → Groups**:
 
 - **Group total:** Caps combined spend across all members of the group. Every matching group total applies when a user belongs to multiple groups.
 - **Member default:** Sets a per-member user budget for members without a custom user budget. Across multiple groups, the most permissive one wins: recurring intervals (**Daily**, **Weekly**, **Monthly**) outrank **Never**, and within those the higher 30-day equivalent allowance wins (**Monthly** > **Weekly** > **Daily** on ties).
