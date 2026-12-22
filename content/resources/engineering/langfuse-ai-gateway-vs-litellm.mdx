@@ -1,7 +1,7 @@
 ---
 title: "Langfuse AI Gateway vs. LiteLLM Proxy"
 seoTitle: "Langfuse AI Gateway vs. LiteLLM Proxy: Feature Comparison"
-description: "Compare the open source Langfuse AI Gateway with the LiteLLM proxy: API formats, virtual keys, budgets, guardrails, fallbacks, tracing, and what you operate."
+description: "Compare the open source Langfuse AI Gateway with the LiteLLM proxy: gateway features side by side, native tracing and evaluation versus logging callbacks, and what you operate."
 tags: [guide]
 ---
 
@@ -9,62 +9,69 @@ import { SignupCTA } from "@/components/SignupCTA";
 
 # Langfuse AI Gateway vs. LiteLLM Proxy
 
-Both the [Langfuse AI Gateway](/docs/gateway/overview) and the [LiteLLM proxy](https://github.com/BerriAI/litellm) sit between your clients and model providers, hold the provider keys, and hand out their own keys with budgets. They differ in how they treat the request: LiteLLM translates one API format to every provider, and the Langfuse AI Gateway passes the providers' native APIs through unchanged and records every call as a Langfuse trace.
+The [Langfuse AI Gateway](/docs/gateway/overview) and the [LiteLLM proxy](https://github.com/BerriAI/litellm) are both open source gateways with keys, budgets, rate limits, model access, guardrails, fallbacks, and an MCP gateway. On those gateway features they are close to parity. They differ in what happens to each call: LiteLLM records spend in its own database and sends logs to external tools through callbacks, while the Langfuse AI Gateway is part of Langfuse, so every call becomes a trace in the same platform where you debug, evaluate, and analyze AI usage.
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** Choose the Langfuse AI Gateway when clients speak the native OpenAI or Anthropic APIs, as coding agents and the official SDKs do, and you want keys, budgets, guardrails, fallbacks, and tracing in one open source product. Choose the LiteLLM proxy when you need one OpenAI-format API translated across 100+ providers, or response caching. The two also run side by side, with LiteLLM traffic traced to the same Langfuse project.
+**TL;DR:** Choose the Langfuse AI Gateway when you want gateway controls and observability in one product: every call traced with the person, key, and team behind it, and those traces used for evaluations, dashboards, and debugging. If you already run Langfuse, the gateway is part of it. Choose the LiteLLM proxy when you need one OpenAI-format API translated across 100+ providers, response caching, or a gateway that runs without Langfuse.
 
 ## Feature comparison [#comparison]
 
-|                              | Langfuse AI Gateway                                                                                            | LiteLLM proxy                                                          |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Client APIs                  | Native OpenAI and Anthropic APIs, passed through unchanged                                                     | OpenAI format and Anthropic Messages, translated to any provider       |
-| Providers                    | [Supported providers](/docs/gateway/features/models#supported-providers), plus custom base URLs                | 100+                                                                   |
-| Keys                         | [User and service account keys](/docs/gateway/features/api-keys#key-types), key metadata                       | Virtual keys, users, teams                                             |
-| Budgets                      | [Per key, user, group, and organization](/docs/gateway/features/budgets)                                       | Per key, user, and team                                                |
-| Model access                 | [Access policies](/docs/gateway/features/models#model-access-policies) and per-key patterns                    | Per key and team                                                       |
-| Guardrails                   | [Block, redact, or log](/docs/gateway/features/guardrails) PII, secrets, prompt injection, and custom patterns | Custom and Presidio; several providers need Enterprise                 |
-| Fallbacks and load balancing | [Virtual models](/docs/gateway/features/virtual-models), across targets that share an API format               | Retries, fallbacks, and load balancing, also across API formats        |
-| Response caching             | No                                                                                                             | Yes                                                                    |
-| Observability                | Every call is a Langfuse trace, with evaluations and dashboards in the same product                            | Logging callbacks to external tools, including Langfuse                |
-| What you operate             | Nothing on Langfuse Cloud, or a stateless container next to self-hosted Langfuse                               | Self-hosted; Postgres for keys and spend, Redis for multiple instances |
-| License                      | MIT; group-based budgets, guardrails, and access policies are paid                                             | MIT, enterprise directory under a separate license                     |
+|                              | Langfuse AI Gateway                                                                                                    | LiteLLM proxy                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Observability                | [Every call is a Langfuse trace](#tracing), with evaluations, annotation, datasets, and dashboards in the same product | Spend logs in its own database; logging callbacks to external tools, including Langfuse     |
+| Client APIs                  | Native OpenAI and Anthropic APIs, passed through unchanged                                                             | OpenAI format translated to any provider, plus native pass-through endpoints                |
+| Providers                    | [Supported providers](/docs/gateway/features/models#supported-providers), plus custom base URLs                        | 100+                                                                                        |
+| Keys                         | [User and service account keys](/docs/gateway/features/api-keys#key-types), key metadata                               | Virtual keys, users, teams                                                                  |
+| Budgets                      | [Per key, user, group, and organization](/docs/gateway/features/budgets)                                               | Per key, user, and team                                                                     |
+| Rate limits                  | [Requests per minute](/docs/gateway/features/models#rate-limits) per key, user, group, or model                        | Requests and tokens per minute per key, user, and team                                      |
+| Model access                 | [Access policies](/docs/gateway/features/models#model-access-policies), per-key patterns, fast mode and reasoning caps | Per key and team                                                                            |
+| Guardrails                   | [Block, redact, or log](/docs/gateway/features/guardrails) PII, secrets, prompt injection, and custom patterns         | Custom and Presidio; per-key or per-team guardrails and several providers need Enterprise   |
+| Fallbacks and load balancing | [Virtual models](/docs/gateway/features/virtual-models), across targets that share an API format                       | Retries, fallbacks, and load balancing, also across API formats                             |
+| MCP gateway                  | [Tool access policies, virtual MCP servers](/docs/gateway/features/mcp-gateway), and tracing                           | Tool access per key, team, and organization                                                 |
+| Response caching             | No                                                                                                                     | Yes                                                                                         |
+| What you operate             | Nothing on Langfuse Cloud, or one stateless container next to self-hosted Langfuse                                     | A separate service with its own Postgres, admin UI, and users; Redis for multiple instances |
+| Paid features                | Group targeting, SCIM, and audit logs                                                                                  | SSO, SCIM, audit logs, secret managers, and per-team logging                                |
 
 LiteLLM details are from its repository and docs, checked December 2026.
 
-## Native pass-through vs. format translation [#api-formats]
+## Native tracing vs. logging callbacks [#tracing]
 
-The Langfuse AI Gateway serves `/openai/v1/*` and `/anthropic/v1/messages` and forwards each request in the provider's own format. Prompt cache markers, signed Anthropic thinking blocks, and strict tool schemas arrive at the provider as the client sent them, which is what coding agents such as Claude Code and Codex depend on. The cost is that a client can't call Claude through Chat Completions, unless it goes through an OpenRouter or Vercel AI Gateway connection that serves Claude in the OpenAI format.
+With LiteLLM, the gateway and your observability tool are two systems. Keys, budgets, and spend logs live in the proxy's Postgres, and a callback sends each call to Langfuse or another tool. You run, secure, and give people access to both.
 
-LiteLLM converts requests between formats, so one OpenAI-format client reaches every provider it supports. That fits applications that switch models by changing a model string.
+The Langfuse AI Gateway checks keys and policies and records traces in the same Langfuse organization, with the same users, groups, and roles. Without an SDK in the client, each call becomes a Langfuse generation with:
 
-## Keys, budgets, and guardrails [#governance]
+- the user or service account, the gateway key, and [key metadata](/docs/gateway/features/api-keys#key-metadata) such as team or cost center
+- token usage including cached and reasoning tokens, cost, latency, and time to first token
+- the coding agent's session, grouped automatically
+- each failed fallback attempt, as its own `ERROR` generation in the same trace
 
-Both gateways replace shared provider keys with keys you issue and revoke. In the Langfuse AI Gateway these controls are part of your Langfuse organization:
+In the `FULL` [ingestion mode](/docs/gateway/features/tracing#ingestion-modes), these traces feed the rest of Langfuse: run [LLM-as-a-Judge evaluations](/docs/evaluation/get-started/evaluate-production-traffic) on gateway traffic, review calls in [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), and turn real prompts into [datasets](/docs/evaluation/experiments/datasets). MCP tool calls through the [MCP Gateway](/docs/gateway/features/mcp-gateway#tracing-and-analytics) land next to model calls, and a `traceparent` header nests the gateway generation inside a trace your application already records.
 
-- **[User keys](/docs/gateway/features/api-keys#key-types)** belong to one person, record their email on every trace, and stop working when that person loses gateway access. Service account keys belong to the organization for CI and shared services.
-- **[Budgets](/docs/gateway/features/budgets)** cap spend in USD per key, user, group, and organization, and reject requests with `429` once a budget is reached.
-- **[Model access policies](/docs/gateway/features/models#model-access-policies)** and [rate limits](/docs/gateway/features/models#rate-limits) decide which models a group, user, or key can call, and how often.
-- **[Guardrails](/docs/gateway/features/guardrails)** block, redact, or log PII, secrets, and prompt injection in the gateway process, or call Amazon Bedrock Guardrails, OpenAI Moderation, or Lakera Guard.
+To trace LiteLLM traffic in Langfuse instead, add the [LiteLLM proxy integration](/integrations/gateways/litellm).
 
-## Fallbacks and load balancing [#routing]
+## Gateway features [#governance]
 
-A [virtual model](/docs/gateway/features/virtual-models) maps one model ID, `route:<slug>`, to ordered fallback steps with weighted targets and per-target retries and timeouts. Targets in one virtual model have to share an API format, so a fallback from GPT on OpenAI to Claude works through an OpenRouter connection, not from the OpenAI API to the Anthropic API. Direct `<connection>:<model>` calls go to one connection and aren't retried.
+Both gateways replace shared provider keys with keys you issue and revoke, and cap what each key can spend and call. In the Langfuse AI Gateway:
 
-LiteLLM's router retries and falls back across providers regardless of their native format, because it translates the request. For the patterns in both, see [how to fall back to another LLM provider](/resources/engineering/llm-provider-fallback).
+- **[User keys](/docs/gateway/features/api-keys#key-types)** belong to one person and stop working when that person loses gateway access. Service account keys are for CI and shared services.
+- **[Budgets](/docs/gateway/features/budgets)** and [rate limits](/docs/gateway/features/models#rate-limits) reject requests once a key, user, group, or the organization reaches its limit.
+- **[Model access policies](/docs/gateway/features/models#model-access-policies)** decide which models a group, user, or key can call, and can disallow fast mode or cap reasoning effort.
+- **[Guardrails](/docs/gateway/features/guardrails)** block, redact, or log PII, secrets, and prompt injection, or call Amazon Bedrock Guardrails, OpenAI Moderation, or Lakera Guard. In LiteLLM, the last two need Enterprise.
 
-## Tracing and evaluation [#tracing]
+Groups sync from Okta or Microsoft Entra ID via [SCIM](/docs/administration/scim-and-org-api#scim-groups), so budgets, policies, and guardrails follow your org chart.
 
-Every call through the Langfuse AI Gateway becomes a Langfuse generation without an SDK in the client. The [ingestion mode](/docs/gateway/features/tracing#ingestion-modes) decides whether it stores usage and cost only, or the full input and output for debugging, evaluations, and datasets. A `traceparent` header nests the gateway generation inside a trace your application already records.
+## API formats and fallbacks [#routing]
 
-LiteLLM exports logs to external tools through callbacks. To see its traffic in Langfuse, add the [LiteLLM proxy integration](/integrations/gateways/litellm).
+The Langfuse AI Gateway forwards each request in the provider's own format. Prompt cache markers, signed Anthropic thinking blocks, and strict tool schemas arrive as the client sent them, which coding agents such as Claude Code and Codex depend on. LiteLLM offers the same through its pass-through endpoints, alongside its translating OpenAI-format API.
+
+Translation is where LiteLLM goes further. One OpenAI-format client reaches every provider, and its router falls back across providers regardless of their format. A Langfuse [virtual model](/docs/gateway/features/virtual-models) falls back and load-balances across targets that share an API format, so a fallback from GPT on OpenAI to Claude goes through an OpenRouter or Vercel AI Gateway connection. For both approaches, see [how to fall back to another LLM provider](/resources/engineering/llm-provider-fallback).
 
 ## Performance and operations [#operations]
 
-The Langfuse AI Gateway is written in Rust and keeps no state: keys, provider credentials, and policies live in Langfuse, so a self-hosted deployment adds one container to the [Helm chart or Docker Compose setup](/resources/engineering/self-hosted-ai-gateway). In [our benchmark](/blog/2026-11-11-building-the-langfuse-ai-gateway) on two vCPUs, with 518 KB streaming requests from a coding-agent turn, it sustained 964 requests per second and added 3.2 ms to the median time to first token at 100 concurrent streams. An instance at capacity returns `503` instead of running out of memory.
+The Langfuse AI Gateway is written in Rust and keeps no state: keys, provider credentials, and policies live in Langfuse, so a self-hosted deployment adds one container to the [Helm chart or Docker Compose setup](/resources/engineering/self-hosted-ai-gateway). In [our benchmark](/blog/2026-11-11-building-the-langfuse-ai-gateway) on two vCPUs, with 518 KB streaming requests from a coding-agent turn, it sustained 964 requests per second and added 3.2 ms to the median time to first token at 100 concurrent streams.
 
-The LiteLLM proxy runs on its own, with Postgres for keys and spend. The Langfuse AI Gateway needs Langfuse next to it, on Langfuse Cloud or self-hosted.
+The LiteLLM proxy runs without Langfuse, which matters if you don't use Langfuse. If you do, it is a second stateful system next to it.
 
 ## Send a request through the Langfuse AI Gateway [#quickstart]
 
@@ -94,7 +101,7 @@ To move existing LiteLLM clients, follow the steps in [LiteLLM proxy alternative
 <Details id="replace">
 <Summary>Can the Langfuse AI Gateway replace the LiteLLM proxy?</Summary>
 
-Yes, for clients that call the native OpenAI or Anthropic APIs: it covers keys, budgets, model access, guardrails, load balancing, fallbacks, and tracing. Keep LiteLLM for clients that rely on format translation or response caching, see the [known limitations](/faq/all/ai-gateway-known-limitations).
+Yes, for clients that call the native OpenAI or Anthropic APIs: it covers keys, budgets, rate limits, model access, guardrails, load balancing, fallbacks, MCP, and tracing. Keep LiteLLM for clients that rely on format translation or response caching, see the [known limitations](/faq/all/ai-gateway-known-limitations).
 
 </Details>
 
