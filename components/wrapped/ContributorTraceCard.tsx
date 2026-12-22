@@ -1,15 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink } from "lucide-react";
+import { Check, Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CornerBox } from "@/components/ui/corner-box";
 import { TextHighlight } from "@/components/ui/text-highlight";
-import {
-  ObservationTree,
-  type ObservationKind,
-  type ObservationNode,
-} from "./ObservationTree";
+import { ObservationIcon, type ObservationKind } from "./ObservationTree";
 
 export interface TraceParticipant {
   login: string;
@@ -42,6 +38,19 @@ export interface ContributorBadge {
 interface StatCell {
   value: string;
   label: string;
+}
+
+type TraceBarVariant = "root" | "highlight" | "muted";
+
+interface TraceWaterfallRow {
+  id: string;
+  label: string;
+  count?: string;
+  kind: ObservationKind;
+  depth: number;
+  barVariant: TraceBarVariant;
+  barStart: number;
+  barSpan: number;
 }
 
 function getStandingLabel(
@@ -96,88 +105,114 @@ function buildStatCells(
   return cells.slice(0, 3);
 }
 
-function buildContributorTree(
+function buildTraceWaterfallRows(
   participant: TraceParticipant,
-  extra?: TraceContributorExtra,
-): ObservationNode[] {
-  const children: ObservationNode[] = [];
+): TraceWaterfallRow[] {
+  const totalUnits = Math.max(
+    participant.prs + participant.issues + participant.discussions,
+    1,
+  );
+  const rows: TraceWaterfallRow[] = [
+    {
+      id: "root",
+      label: `@${participant.login}`,
+      kind: "agent",
+      depth: 0,
+      barVariant: "root",
+      barStart: 0,
+      barSpan: 1,
+    },
+  ];
+
+  let hasHighlight = false;
 
   if (participant.prs > 0) {
-    children.push({
+    rows.push({
       id: "prs",
-      name: "merged-prs",
+      label: "merged-prs",
+      count: `${participant.prs} ${participant.prs === 1 ? "PR" : "PRs"}`,
       kind: "generation",
-      meta: `${participant.prs} ${participant.prs === 1 ? "PR" : "PRs"}`,
-      chips: extra?.highlightPr
-        ? [{ label: `${extra.highlightPr.repo}#${extra.highlightPr.number}` }]
-        : undefined,
+      depth: 1,
+      barVariant: "highlight",
+      barStart: 0.08,
+      barSpan: Math.min(0.84, Math.max(0.56, participant.prs / totalUnits)),
     });
+    hasHighlight = true;
   }
 
   if (participant.issues > 0) {
-    children.push({
+    rows.push({
       id: "issues",
-      name: "issues-opened",
+      label: "issues-opened",
+      count: String(participant.issues),
       kind: "tool",
-      meta: `${participant.issues} ${participant.issues === 1 ? "issue" : "issues"}`,
+      depth: 1,
+      barVariant: hasHighlight ? "muted" : "highlight",
+      barStart: 0.2,
+      barSpan: Math.min(0.68, Math.max(0.32, participant.issues / totalUnits)),
     });
+    hasHighlight = true;
   }
 
-  if (participant.discussions > 0) {
-    children.push({
+  if (participant.discussions > 0 && rows.length < 4) {
+    rows.push({
       id: "discussions",
-      name: "discussions",
+      label: "discussions",
+      count: String(participant.discussions),
       kind: "event",
-      meta: `${participant.discussions} ${participant.discussions === 1 ? "thread" : "threads"}`,
+      depth: 1,
+      barVariant: hasHighlight ? "muted" : "highlight",
+      barStart: 0.3,
+      barSpan: Math.min(
+        0.58,
+        Math.max(0.28, participant.discussions / totalUnits),
+      ),
     });
+    hasHighlight = true;
   }
 
   if (participant.repos.length > 0) {
-    const displayedRepos =
-      participant.repos.length <= 3
-        ? participant.repos
-        : participant.repos.slice(0, 2);
-    const repoChildren: ObservationNode[] = displayedRepos.map((repo) => ({
-      id: `repo-${repo}`,
-      name: repo,
-      kind: "tool",
-    }));
-    if (participant.repos.length > 3) {
-      repoChildren.push({
-        id: "repo-more",
-        name: `+${participant.repos.length - 2} more`,
-        kind: "event",
-      });
-    }
-    children.push({
+    rows.push({
       id: "repos",
-      name: "repositories",
+      label: "repositories",
+      count: String(participant.repos.length),
       kind: "span",
-      meta: `${participant.repos.length} ${participant.repos.length === 1 ? "repo" : "repos"}`,
-      children: repoChildren,
+      depth: 1,
+      barVariant: hasHighlight ? "muted" : "highlight",
+      barStart: 0.16,
+      barSpan: Math.min(0.74, Math.max(0.44, participant.repos.length / 6)),
+    });
+    hasHighlight = true;
+
+    const primaryRepo = participant.repos[0];
+    const repoSuffix =
+      participant.repos.length > 1
+        ? `+${participant.repos.length - 1} more`
+        : undefined;
+    rows.push({
+      id: `repo-${primaryRepo}`,
+      label: primaryRepo,
+      count: repoSuffix,
+      kind: "tool",
+      depth: 2,
+      barVariant: "muted",
+      barStart: 0.24,
+      barSpan: 0.48,
     });
   } else {
-    children.push({
+    rows.push({
       id: "community",
-      name: "langfuse-community",
+      label: "langfuse-community",
+      count: "2026",
       kind: "span",
-      meta: "2026",
+      depth: 1,
+      barVariant: hasHighlight ? "muted" : "highlight",
+      barStart: 0.16,
+      barSpan: 0.64,
     });
   }
 
-  const rootChip = participant.isTeam ? { label: "team: core" } : undefined;
-
-  return [
-    {
-      id: "root",
-      name: `@${participant.login}`,
-      kind: "agent",
-      meta: "2026",
-      selected: true,
-      chips: rootChip ? [rootChip] : undefined,
-      children,
-    },
-  ];
+  return rows.slice(0, 5);
 }
 
 function getInitials(name: string): string {
@@ -252,10 +287,12 @@ function drawCornerBrackets(
   h: number,
   size: number,
   color: string,
-  lineWidth = 3,
+  lineWidth = 1.25,
 ) {
+  ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = lineWidth;
+  ctx.lineCap = "square";
   ctx.beginPath();
   // Top-left
   ctx.moveTo(x, y + size);
@@ -274,6 +311,7 @@ function drawCornerBrackets(
   ctx.lineTo(x + w, y + h);
   ctx.lineTo(x + w, y + h - size);
   ctx.stroke();
+  ctx.restore();
 }
 
 function drawRoundedRect(
@@ -288,14 +326,14 @@ function drawRoundedRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
-function drawDiagonalHatch(
+function drawDiagonalStripes(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
   color: string,
-  spacing = 8,
+  spacing = 7,
 ) {
   ctx.save();
   ctx.beginPath();
@@ -312,16 +350,23 @@ function drawDiagonalHatch(
   ctx.restore();
 }
 
-interface CanvasTraceRow {
-  label: string;
-  count?: string;
-  kind: ObservationKind;
-  color: string;
-  barColor: string;
-  depth: number;
-  isRoot?: boolean;
-  barStart: number;
-  barSpan: number;
+function drawCheckmark(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.9;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, cy + 0.5);
+  ctx.lineTo(cx - 1.5, cy + 4);
+  ctx.lineTo(cx + 5.5, cy - 3.5);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawObservationIcon(
@@ -401,119 +446,19 @@ function drawObservationIcon(
   ctx.restore();
 }
 
-function buildCanvasTraceRows(
-  participant: TraceParticipant,
-  colors: {
-    agent: string;
-    agentBar: string;
-    gen: string;
-    genBar: string;
-    span: string;
-    spanBar: string;
-    tool: string;
-    toolBar: string;
-    muted: string;
-  },
-): CanvasTraceRow[] {
-  const totalUnits = Math.max(
-    participant.prs + participant.issues + participant.discussions,
-    1,
-  );
-  const rows: CanvasTraceRow[] = [
-    {
-      label: `@${participant.login}`,
-      kind: "agent",
-      color: colors.agent,
-      barColor: colors.agentBar,
-      depth: 0,
-      isRoot: true,
-      barStart: 0,
-      barSpan: 1,
-    },
-  ];
-
-  if (participant.prs > 0) {
-    rows.push({
-      label: "merged-prs",
-      count: `${participant.prs} ${participant.prs === 1 ? "PR" : "PRs"}`,
-      kind: "generation",
-      color: colors.gen,
-      barColor: colors.genBar,
-      depth: 1,
-      barStart: 0.08,
-      barSpan: Math.min(0.84, Math.max(0.45, participant.prs / totalUnits)),
-    });
+function getObservationIconColor(kind: ObservationKind): string {
+  switch (kind) {
+    case "agent":
+      return "#4f39f6";
+    case "generation":
+      return "#d05376";
+    case "span":
+      return "#438aa5";
+    case "tool":
+      return "#c17e2e";
+    default:
+      return "#6b6b66";
   }
-
-  if (participant.issues > 0) {
-    rows.push({
-      label: "issues-opened",
-      count: String(participant.issues),
-      kind: "tool",
-      color: colors.tool,
-      barColor: colors.toolBar,
-      depth: 1,
-      barStart: 0.2,
-      barSpan: Math.min(0.68, Math.max(0.32, participant.issues / totalUnits)),
-    });
-  }
-
-  if (participant.discussions > 0 && rows.length < 4) {
-    rows.push({
-      label: "discussions",
-      count: String(participant.discussions),
-      kind: "event",
-      color: colors.agent,
-      barColor: colors.agentBar,
-      depth: 1,
-      barStart: 0.3,
-      barSpan: Math.min(
-        0.58,
-        Math.max(0.28, participant.discussions / totalUnits),
-      ),
-    });
-  }
-
-  if (participant.repos.length > 0) {
-    rows.push({
-      label: "repositories",
-      count: String(participant.repos.length),
-      kind: "span",
-      color: colors.span,
-      barColor: colors.spanBar,
-      depth: 1,
-      barStart: 0.16,
-      barSpan: Math.min(0.76, Math.max(0.44, participant.repos.length / 6)),
-    });
-    const primaryRepo = participant.repos[0];
-    const repoSuffix =
-      participant.repos.length > 1
-        ? `+${participant.repos.length - 1} more`
-        : undefined;
-    rows.push({
-      label: primaryRepo,
-      count: repoSuffix,
-      kind: "tool",
-      color: colors.tool,
-      barColor: colors.toolBar,
-      depth: 2,
-      barStart: 0.24,
-      barSpan: 0.48,
-    });
-  } else {
-    rows.push({
-      label: "langfuse-community",
-      count: "2026",
-      kind: "span",
-      color: colors.span,
-      barColor: colors.spanBar,
-      depth: 1,
-      barStart: 0.16,
-      barSpan: 0.64,
-    });
-  }
-
-  return rows.slice(0, 5);
 }
 
 async function downloadContributorCard(
@@ -534,37 +479,21 @@ async function downloadContributorCard(
   const token = (varName: string, fallback: string) =>
     rootStyles.getPropertyValue(varName).trim() || fallback;
 
-  // High-readability Langfuse light architectural palette (big type for X feeds,
-  // crisp warm paper + charcoal ink + electric highlighter yellow).
-  const matBg = "#ecece6";
-  const paperBg = "#fafaf6";
-  const paperHeaderBg = "#fafaf6";
-  const paperFooterBg = "#f4f4ee";
-  const traceBg = "#f1f1eb";
-  const traceRowBg = "#fafaf7";
-  const statBg = "#f2f2ec";
-  const ink = "#161614";
-  const textSecondary = "#40403a";
-  const textMuted = "#5c5c55";
-  const borderHairline = "#dfdfd8";
-  const borderControl = "#cfcfc7";
+  // Langfuse light design-system palette (matches style.css Figma light tokens)
+  const surfaceMat = "#edede8"; // --surface-1
+  const surfaceBg = "#f6f6f3"; // --surface-bg
+  const surface1 = "#edede8"; // --surface-1
+  const surface2 = "#e5e5e1"; // --surface-2
+  const lineStructure = "#cfcfc9"; // --line-structure
+  const lineSoft = "#e2e2dc";
+  const lineCta = "#404039"; // --line-cta
+  const textPrimary = "#222220"; // --text-primary
+  const textSecondary = "#3d3d38"; // --text-secondary
+  const textTertiary = "#6b6b66"; // --text-tertiary
   const highlightYellow = "#fbff7a";
-  const greenDot = "#16a34a";
-  const greenBg = "#dcfce7";
-  const greenBorder = "#86efac";
-  const greenInk = "#166534";
-
-  const traceColors = {
-    agent: "#4f46e5",
-    agentBar: "#6366f1",
-    gen: "#db2777",
-    genBar: "#ec4899",
-    span: "#0284c7",
-    spanBar: "#0ea5e9",
-    tool: "#d97706",
-    toolBar: "#f59e0b",
-    muted: "#75756e",
-  };
+  const yellowBorder = "rgba(64, 64, 57, 0.22)";
+  const highlightBarBorder = "#737364";
+  const barMuted = "#63635d";
 
   const analogFont =
     token("--font-analog", "Georgia, serif") || "Georgia, serif";
@@ -584,109 +513,73 @@ async function downloadContributorCard(
   if (!ctx) return;
   ctx.scale(dpr, dpr);
 
-  // Outer architectural mat with subtle blueprint grid + diagonal hatch corners
-  ctx.fillStyle = matBg;
+  // Clean architectural mat
+  ctx.fillStyle = surfaceMat;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = "rgba(24, 24, 22, 0.048)";
-  ctx.lineWidth = 1;
-  const gridStep = 28;
-  ctx.beginPath();
-  for (let gx = gridStep; gx < width; gx += gridStep) {
-    ctx.moveTo(gx + 0.5, 0);
-    ctx.lineTo(gx + 0.5, height);
-  }
-  for (let gy = gridStep; gy < height; gy += gridStep) {
-    ctx.moveTo(0, gy + 0.5);
-    ctx.lineTo(width, gy + 0.5);
-  }
-  ctx.stroke();
-
-  drawDiagonalHatch(
-    ctx,
-    width - 320,
-    0,
-    320,
-    180,
-    "rgba(24, 24, 22, 0.075)",
-    7,
-  );
-  drawDiagonalHatch(
-    ctx,
-    0,
-    height - 160,
-    280,
-    160,
-    "rgba(24, 24, 22, 0.075)",
-    7,
-  );
-
-  // Main card geometry (matches Big-Type Split layout with light trace panel)
+  // Main CornerBox card geometry
   const pad = 24;
   const cardX = pad;
   const cardY = pad;
   const cardW = width - pad * 2; // 1152
   const cardH = height - pad * 2; // 582
-  const headerH = 68;
+  const headerH = 66;
   const footerH = 54;
   const bodyY = cardY + headerH;
-  const bodyH = cardH - headerH - footerH; // 460
-  const splitX = cardX + 670;
-  const rightW = cardX + cardW - splitX; // 482
+  const bodyH = cardH - headerH - footerH; // 462
+  const splitX = cardX + 686;
+  const leftW = splitX - cardX; // 686
+  const rightW = cardX + cardW - splitX; // 466
 
-  // Card base fills (light paper left, subtle warm alabaster trace panel right)
-  ctx.fillStyle = paperBg;
-  ctx.fillRect(cardX, cardY, splitX - cardX, cardH);
+  // Unified light paper surface across both columns
+  ctx.fillStyle = surfaceBg;
+  ctx.fillRect(cardX, cardY, cardW, cardH);
 
-  ctx.fillStyle = traceBg;
-  ctx.fillRect(splitX, cardY, rightW, cardH);
-
-  // Header & footer band fills
-  ctx.fillStyle = paperHeaderBg;
-  ctx.fillRect(cardX, cardY, cardW, headerH);
-
-  ctx.fillStyle = paperFooterBg;
-  ctx.fillRect(cardX, bodyY + bodyH, splitX - cardX, footerH);
-  ctx.fillStyle = paperHeaderBg;
-  ctx.fillRect(splitX, bodyY + bodyH, rightW, footerH);
-
-  // Crisp structural borders & dividers
-  ctx.strokeStyle = borderHairline;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(cardX, bodyY);
-  ctx.lineTo(cardX + cardW, bodyY);
-  ctx.moveTo(cardX, bodyY + bodyH);
-  ctx.lineTo(cardX + cardW, bodyY + bodyH);
-  ctx.stroke();
-
-  // Bold outer ink frame + crisp vertical column divider
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(cardX, cardY, cardW, cardH);
-
-  ctx.beginPath();
-  ctx.moveTo(splitX, cardY);
-  ctx.lineTo(splitX, cardY + cardH);
-  ctx.stroke();
-
-  // Heavy outer architectural corner ticks
-  drawCornerBrackets(
+  // Signature Langfuse diagonal stripes inside left footer band
+  drawDiagonalStripes(
     ctx,
-    cardX - 6,
-    cardY - 6,
-    cardW + 12,
-    cardH + 12,
-    16,
-    ink,
-    3,
+    cardX,
+    bodyY + bodyH,
+    leftW,
+    footerH,
+    "rgba(108, 103, 96, 0.14)",
+    7,
   );
 
-  // ── LEFT HEADER: Langfuse wordmark + yellow Wrapped 2026 badge + standing pill ──
-  const leftPad = 28;
+  // Crisp 1px structural dividers
+  ctx.strokeStyle = lineStructure;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
+
+  ctx.beginPath();
+  // Full-height column divider
+  ctx.moveTo(splitX + 0.5, cardY);
+  ctx.lineTo(splitX + 0.5, cardY + cardH);
+  // Header bottom hairline
+  ctx.moveTo(cardX, bodyY + 0.5);
+  ctx.lineTo(cardX + cardW, bodyY + 0.5);
+  // Footer top hairline
+  ctx.moveTo(cardX, bodyY + bodyH + 0.5);
+  ctx.lineTo(cardX + cardW, bodyY + bodyH + 0.5);
+  ctx.stroke();
+
+  // Delicate 1px Figma-style corner brackets flush on outer card corners
+  drawCornerBrackets(
+    ctx,
+    cardX + 0.5,
+    cardY + 0.5,
+    cardW - 1,
+    cardH - 1,
+    10,
+    lineCta,
+    1.25,
+  );
+
+  // ── LEFT HEADER: Langfuse wordmark + Wrapped 2026 yellow pill + standing pill ──
+  const leftPad = 30;
   try {
     const logo = await loadImage("/langfuse_logo.svg");
-    const logoH = 31;
+    const logoH = 26;
     const logoW = (logo.width / logo.height) * logoH;
     ctx.drawImage(
       logo,
@@ -696,27 +589,27 @@ async function downloadContributorCard(
       logoH,
     );
 
-    const sepX = cardX + leftPad + logoW + 14;
-    ctx.strokeStyle = borderControl;
-    ctx.lineWidth = 1.5;
+    const sepX = cardX + leftPad + logoW + 16;
+    ctx.strokeStyle = lineSoft;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(sepX, cardY + 21);
-    ctx.lineTo(sepX, cardY + headerH - 21);
+    ctx.moveTo(sepX + 0.5, cardY + 21);
+    ctx.lineTo(sepX + 0.5, cardY + headerH - 21);
     ctx.stroke();
 
     const wrappedText = "Wrapped 2026";
-    ctx.font = `500 18px ${monoFont}`;
-    const wrappedW = ctx.measureText(wrappedText).width + 24;
-    const wrappedH = 32;
-    const wrappedX = sepX + 14;
+    ctx.font = `500 17px ${monoFont}`;
+    const wrappedW = ctx.measureText(wrappedText).width + 26;
+    const wrappedH = 30;
+    const wrappedX = sepX + 16;
     const wrappedY = cardY + (headerH - wrappedH) / 2;
     ctx.fillStyle = highlightYellow;
-    drawRoundedRect(ctx, wrappedX, wrappedY, wrappedW, wrappedH, 2.5);
+    drawRoundedRect(ctx, wrappedX, wrappedY, wrappedW, wrappedH, wrappedH / 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(22, 22, 20, 0.22)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = yellowBorder;
+    ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = ink;
+    ctx.fillStyle = textPrimary;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
@@ -725,42 +618,36 @@ async function downloadContributorCard(
       wrappedY + wrappedH / 2 + 0.5,
     );
   } catch {
-    ctx.fillStyle = ink;
-    ctx.font = `500 24px ${analogFont}`;
+    ctx.fillStyle = textPrimary;
+    ctx.font = `500 22px ${analogFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText("Langfuse Wrapped 2026", cardX + leftPad, cardY + headerH / 2);
   }
 
-  // Standing pill on right of left header
+  // Standing pill on right side of left header
   ctx.font = `500 17px ${monoFont}`;
-  const pillW = ctx.measureText(standing).width + 24;
-  const pillH = 32;
+  const pillW = ctx.measureText(standing).width + 26;
+  const pillH = 30;
   const pillX = splitX - leftPad - pillW;
   const pillY = cardY + (headerH - pillH) / 2;
-  ctx.fillStyle = statBg;
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 2.5);
+  ctx.fillStyle = surfaceBg;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
   ctx.fill();
-  ctx.strokeStyle = borderControl;
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = lineStructure;
+  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = textSecondary;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(standing, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
 
-  // ── LEFT BODY: Big-type identity, yellow-highlighted archetype, tagline, stats ──
+  // ── LEFT BODY: Identity, flat yellow-highlighted archetype, tagline, borderless KPIs ──
   const leftX = cardX + leftPad;
-  const leftInnerW = splitX - cardX - leftPad * 2;
-  const avatarR = 39;
+  const leftInnerW = leftW - leftPad * 2;
+  const avatarR = 40;
   const avatarCx = leftX + avatarR;
   const avatarCy = bodyY + 66;
-
-  // Hard offset ink shadow behind avatar
-  ctx.fillStyle = ink;
-  ctx.beginPath();
-  ctx.arc(avatarCx + 4, avatarCy + 4, avatarR, 0, Math.PI * 2);
-  ctx.fill();
 
   let avatarDrawn = false;
   if (participant.avatarUrl) {
@@ -786,41 +673,35 @@ async function downloadContributorCard(
   }
 
   if (!avatarDrawn) {
-    ctx.fillStyle = statBg;
+    ctx.fillStyle = surface1;
     ctx.beginPath();
     ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = ink;
+    ctx.fillStyle = textPrimary;
     ctx.font = `500 28px ${analogFont}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(getInitials(name), avatarCx, avatarCy + 1);
   }
 
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = textPrimary;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
   ctx.stroke();
 
-  const nameX = leftX + avatarR * 2 + 22;
-  const nameMaxW = leftInnerW - avatarR * 2 - 22;
+  const nameX = leftX + avatarR * 2 + 20;
+  const nameMaxW = leftInnerW - avatarR * 2 - 20;
   const primaryIdentity = hasDistinctName ? name : `@${participant.login}`;
 
-  let handleSize = 40;
+  let handleSize = 44;
   ctx.font = `500 ${handleSize}px ${analogFont}`;
   while (ctx.measureText(primaryIdentity).width > nameMaxW && handleSize > 26) {
     handleSize -= 2;
     ctx.font = `500 ${handleSize}px ${analogFont}`;
   }
 
-  const secondaryIdentity = hasDistinctName
-    ? `@${participant.login}`
-    : participant.isTeam
-      ? "Langfuse Core Team"
-      : "GitHub Open Source";
-
-  ctx.fillStyle = ink;
+  ctx.fillStyle = textPrimary;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(
@@ -828,43 +709,55 @@ async function downloadContributorCard(
     nameX,
     avatarCy - 12,
   );
-  ctx.fillStyle = textMuted;
-  ctx.font = `500 18px ${monoFont}`;
-  ctx.fillText(
-    truncateText(ctx, secondaryIdentity, nameMaxW),
-    nameX,
-    avatarCy + 20,
-  );
 
-  // Hero archetype in bold #fbff7a highlighter block with hard ink shadow
-  const hlPadX = 18;
-  let titleSize = 72;
+  // Secondary identity line (uses a drawn separator dot, never a middle-dot character)
+  ctx.fillStyle = textTertiary;
+  ctx.font = `500 17px ${monoFont}`;
+  const secondaryY = avatarCy + 21;
+  if (hasDistinctName) {
+    ctx.fillText(
+      truncateText(ctx, `@${participant.login}`, nameMaxW),
+      nameX,
+      secondaryY,
+    );
+  } else {
+    const firstPart = participant.isTeam ? "Langfuse" : "GitHub";
+    const secondPart = participant.isTeam ? "Core team" : "Open source";
+    ctx.fillText(firstPart, nameX, secondaryY);
+    const firstW = ctx.measureText(firstPart).width;
+    const dotX = nameX + firstW + 12;
+    ctx.beginPath();
+    ctx.arc(dotX, secondaryY - 1, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(
+      truncateText(ctx, secondPart, Math.max(40, nameMaxW - firstW - 24)),
+      dotX + 12,
+      secondaryY,
+    );
+  }
+
+  // Hero archetype with flat Langfuse TextHighlight band (no border, no drop shadow)
+  let titleSize = 84;
   ctx.font = `500 ${titleSize}px ${analogFont}`;
   while (
-    ctx.measureText(badge.title).width + hlPadX * 2 > leftInnerW - 6 &&
-    titleSize > 42
+    ctx.measureText(badge.title).width + 12 > leftInnerW &&
+    titleSize > 44
   ) {
     titleSize -= 2;
     ctx.font = `500 ${titleSize}px ${analogFont}`;
   }
-  const titleMetrics = ctx.measureText(badge.title);
-  const hlW = titleMetrics.width + hlPadX * 2;
-  const hlH = titleSize * 1.18;
-  const hlY = bodyY + 146;
-
-  // Hard offset shadow
-  ctx.fillStyle = ink;
-  drawRoundedRect(ctx, leftX + 5, hlY + 5, hlW, hlH, 3);
-  ctx.fill();
+  const titleW = ctx.measureText(badge.title).width;
+  const titleCenterY = bodyY + 190;
+  const bandH = titleSize * 0.88;
+  const bandY = titleCenterY - bandH / 2 - 2;
 
   ctx.fillStyle = highlightYellow;
-  drawRoundedRect(ctx, leftX, hlY, hlW, hlH, 3);
-  ctx.fill();
+  ctx.fillRect(leftX - 4, bandY, titleW + 10, bandH);
 
-  ctx.fillStyle = ink;
+  ctx.fillStyle = textPrimary;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(badge.title, leftX + hlPadX, hlY + hlH / 2 + 2);
+  ctx.fillText(badge.title, leftX, titleCenterY);
 
   // Tagline directly beneath archetype
   ctx.fillStyle = textSecondary;
@@ -872,227 +765,308 @@ async function downloadContributorCard(
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   const taglineLines = wrapLines(ctx, badge.tagline, leftInnerW, 2);
-  const taglineStartY = hlY + hlH + 38;
+  const taglineStartY = bandY + bandH + 40;
   taglineLines.forEach((line, idx) => {
-    ctx.fillText(line, leftX, taglineStartY + idx * 30);
+    ctx.fillText(line, leftX, taglineStartY + idx * 31);
   });
 
-  // Bottom KPI strip on left column
-  const stripH = 104;
-  const stripY = bodyY + bodyH - 22 - stripH;
-  ctx.fillStyle = statBg;
-  ctx.fillRect(leftX, stripY, leftInnerW, stripH);
-  ctx.strokeStyle = borderControl;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(leftX, stripY, leftInnerW, stripH);
+  // Bottom borderless KPI strip with top hairline + clean vertical dividers
+  const stripTopY = bodyY + bodyH - 134;
+  ctx.strokeStyle = lineSoft;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(leftX, stripTopY + 0.5);
+  ctx.lineTo(leftX + leftInnerW, stripTopY + 0.5);
+  ctx.stroke();
 
   const cellW = leftInnerW / stats.length;
+  const isThreeStats = stats.length >= 3;
   stats.forEach((cell, idx) => {
     const cx = leftX + idx * cellW;
+    const textX = idx === 0 ? cx : cx + 22;
+    const maxCellW = idx === 0 ? cellW - 18 : cellW - 30;
+
     if (idx > 0) {
-      ctx.strokeStyle = borderControl;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = lineSoft;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(cx, stripY);
-      ctx.lineTo(cx, stripY + stripH);
+      ctx.moveTo(cx + 0.5, stripTopY + 12);
+      ctx.lineTo(cx + 0.5, bodyY + bodyH - 18);
       ctx.stroke();
     }
 
-    if (stats.length <= 2) {
-      // Generous side-by-side numeral + label for 2 stats (high X legibility)
-      ctx.fillStyle = ink;
-      ctx.font = `500 64px ${analogFont}`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      const valW = ctx.measureText(cell.value).width;
-      const baseLineY = stripY + 74;
-      ctx.fillText(cell.value, cx + 22, baseLineY);
+    ctx.fillStyle = textPrimary;
+    ctx.font = `500 ${isThreeStats ? 48 : 58}px ${analogFont}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(cell.value, textX, stripTopY + (isThreeStats ? 66 : 70));
 
-      ctx.fillStyle = textSecondary;
-      ctx.font = `500 22px ${sansFont}`;
-      ctx.fillText(
-        truncateText(ctx, cell.label, cellW - 22 - valW - 28),
-        cx + 22 + valW + 14,
-        baseLineY - 2,
-      );
-    } else {
-      // Clean stacked numeral + label for 3 stats so nothing crowds
-      ctx.fillStyle = ink;
-      ctx.font = `500 48px ${analogFont}`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText(cell.value, cx + 18, stripY + 58);
-
-      ctx.fillStyle = textSecondary;
-      ctx.font = `500 18px ${sansFont}`;
-      ctx.fillText(
-        truncateText(ctx, cell.label, cellW - 28),
-        cx + 18,
-        stripY + 86,
-      );
-    }
+    ctx.fillStyle = textSecondary;
+    ctx.font = `400 ${isThreeStats ? 18 : 20}px ${sansFont}`;
+    ctx.fillText(
+      truncateText(ctx, cell.label, maxCellW),
+      textX,
+      stripTopY + (isThreeStats ? 98 : 104),
+    );
   });
 
-  // Left footer
-  ctx.fillStyle = ink;
+  // Left footer URL
+  ctx.fillStyle = textPrimary;
   ctx.font = `500 19px ${monoFont}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText("langfuse.com/wrapped", leftX, bodyY + bodyH + footerH / 2 + 1);
 
-  // ── RIGHT HEADER: Clean light Trace bar + yellow 365d pill ──
+  // ── RIGHT HEADER: Yellow dot + Trace + 365d pill ──
   const rightPad = 24;
-  ctx.fillStyle = greenDot;
+  const dotCx = splitX + rightPad + 7;
+  const dotCy = cardY + headerH / 2;
+  ctx.fillStyle = highlightYellow;
   ctx.beginPath();
-  ctx.arc(splitX + rightPad + 5, cardY + headerH / 2, 5.5, 0, Math.PI * 2);
+  ctx.arc(dotCx, dotCy, 6, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = highlightBarBorder;
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
 
-  ctx.fillStyle = ink;
+  ctx.fillStyle = textPrimary;
   ctx.font = `500 21px ${monoFont}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("Trace", splitX + rightPad + 20, cardY + headerH / 2 + 1);
+  ctx.fillText("Trace", splitX + rightPad + 23, dotCy + 1);
 
   const durText = "365d";
-  ctx.font = `500 19px ${monoFont}`;
-  const durW = ctx.measureText(durText).width + 24;
-  const durH = 32;
+  ctx.font = `500 17px ${monoFont}`;
+  const durW = ctx.measureText(durText).width + 26;
+  const durH = 30;
   const durX = cardX + cardW - rightPad - durW;
   const durY = cardY + (headerH - durH) / 2;
-  ctx.fillStyle = highlightYellow;
-  drawRoundedRect(ctx, durX, durY, durW, durH, 2.5);
+  ctx.fillStyle = surfaceBg;
+  drawRoundedRect(ctx, durX, durY, durW, durH, durH / 2);
   ctx.fill();
-  ctx.strokeStyle = "rgba(22, 22, 20, 0.28)";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = lineStructure;
+  ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.fillStyle = ink;
+  ctx.fillStyle = textPrimary;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(durText, durX + durW / 2, durY + durH / 2 + 0.5);
 
-  // ── RIGHT BODY: Clean Light Langfuse Trace Waterfall Cards ──
-  const traceRows = buildCanvasTraceRows(participant, traceColors);
+  // ── RIGHT BODY: Langfuse Design-System Trace Waterfall ──
+  const traceRows = buildTraceWaterfallRows(participant);
   const compact = traceRows.length >= 5;
-  const rowCardH = compact ? 68 : 82;
-  const rowGap = compact ? 13 : 16;
+  const rootH = compact ? 66 : 76;
+  const childH = compact ? 60 : 72;
+  const rowGap = compact ? 10 : 14;
+  const childCount = Math.max(0, traceRows.length - 1);
   const totalStackH =
-    traceRows.length * rowCardH + (traceRows.length - 1) * rowGap;
-  let rowY = bodyY + Math.max(18, (bodyH - totalStackH) / 2);
+    rootH +
+    (childCount > 0 ? 16 : 0) +
+    childCount * childH +
+    Math.max(0, childCount - 1) * rowGap;
+  let currentY = bodyY + Math.max(20, (bodyH - totalStackH) / 2);
+
+  const rootX = splitX + rightPad;
+  const rootW = rightW - rightPad * 2;
+  const rail1X = rootX + 16;
+  const rail2X = rail1X + 20;
+  const rightContentEdge = rootX + rootW - 14;
+
+  // Track vertical ranges for clean depth-1 and depth-2 tree rails
+  const rowPositions: Array<{
+    row: TraceWaterfallRow;
+    top: number;
+    bottom: number;
+  }> = [];
 
   traceRows.forEach((row) => {
-    const indent = row.depth * (compact ? 14 : 16);
-    const rx = splitX + rightPad + indent;
-    const rw = rightW - rightPad * 2 - indent;
-
-    // Subtle card fill + crisp border (no black box!)
-    ctx.fillStyle = traceRowBg;
-    drawRoundedRect(ctx, rx, rowY, rw, rowCardH, 3);
-    ctx.fill();
-    ctx.strokeStyle = row.isRoot ? ink : borderControl;
-    ctx.lineWidth = row.isRoot ? 2 : 1.5;
-    ctx.stroke();
-
-    if (row.isRoot) {
-      // Crisp electric yellow left accent stripe on root span
-      ctx.fillStyle = highlightYellow;
-      ctx.fillRect(rx + 2, rowY + 2, 5, rowCardH - 4);
-    }
-
-    const innerPadX = row.isRoot ? 18 : 16;
-    const topCenterY = rowY + (compact ? 24 : 28);
-    const iconScale = compact ? 1.15 : 1.25;
-    const iconCx = rx + innerPadX + 8;
-
-    drawObservationIcon(
-      ctx,
-      row.kind,
-      iconCx,
-      topCenterY,
-      row.color,
-      iconScale,
-    );
-
-    // Optional right-aligned count
-    let countReserve = 0;
-    if (row.count) {
-      ctx.fillStyle = textMuted;
-      ctx.font = `500 ${compact ? 17 : 19}px ${monoFont}`;
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      ctx.fillText(row.count, rx + rw - 16, topCenterY + 0.5);
-      countReserve = ctx.measureText(row.count).width + 14;
-    }
-
-    const labelX = iconCx + 18;
-    const labelMaxW = rx + rw - labelX - 16 - countReserve;
-    ctx.fillStyle = ink;
-    ctx.font = `500 ${compact ? 18 : 20}px ${monoFont}`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      truncateText(ctx, row.label, labelMaxW),
-      labelX,
-      topCenterY + 0.5,
-    );
-
-    // Chunky waterfall bar underneath
-    const trackX = rx + innerPadX;
-    const trackW = rw - innerPadX - 16;
-    const trackH = compact ? 9 : 11;
-    const trackY = rowY + rowCardH - (compact ? 19 : 23);
-
-    ctx.fillStyle = "#e4e4dc";
-    drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 2);
-    ctx.fill();
-
-    const segX = trackX + trackW * row.barStart;
-    const segW = Math.min(
-      Math.max(18, trackW * row.barSpan),
-      trackX + trackW - segX,
-    );
-    ctx.fillStyle = row.barColor;
-    drawRoundedRect(ctx, segX, trackY, segW, trackH, 2);
-    ctx.fill();
-
-    rowY += rowCardH + rowGap;
+    const h = row.depth === 0 ? rootH : childH;
+    rowPositions.push({ row, top: currentY, bottom: currentY + h });
+    currentY += h + (row.depth === 0 ? 16 : rowGap);
   });
 
-  // ── RIGHT FOOTER: Featured PR or 2026 + Shipped badge ──
+  // Draw vertical tree rails behind child rows
+  const depth1Positions = rowPositions.filter((p) => p.row.depth === 1);
+  if (depth1Positions.length > 0) {
+    const railTop = rowPositions[0].bottom + 4;
+    const railBottom = depth1Positions[depth1Positions.length - 1].bottom - 4;
+    ctx.strokeStyle = lineStructure;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rail1X + 0.5, railTop);
+    ctx.lineTo(rail1X + 0.5, railBottom);
+    ctx.stroke();
+  }
+
+  const depth2Positions = rowPositions.filter((p) => p.row.depth === 2);
+  if (depth2Positions.length > 0) {
+    const railTop = depth2Positions[0].top + 4;
+    const railBottom = depth2Positions[depth2Positions.length - 1].bottom - 4;
+    ctx.strokeStyle = lineStructure;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rail2X + 0.5, railTop);
+    ctx.lineTo(rail2X + 0.5, railBottom);
+    ctx.stroke();
+  }
+
+  // Render root + child span rows
+  rowPositions.forEach(({ row, top }) => {
+    const iconColor = getObservationIconColor(row.kind);
+
+    if (row.depth === 0) {
+      // Recessed CornerBox root span
+      ctx.fillStyle = surface1;
+      ctx.fillRect(rootX, top, rootW, rootH);
+      ctx.strokeStyle = lineStructure;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rootX + 0.5, top + 0.5, rootW - 1, rootH - 1);
+      drawCornerBrackets(
+        ctx,
+        rootX + 0.5,
+        top + 0.5,
+        rootW - 1,
+        rootH - 1,
+        8,
+        lineCta,
+        1.25,
+      );
+
+      const innerPadX = 16;
+      const topCenterY = top + (compact ? 23 : 27);
+      const iconCx = rootX + innerPadX + 8;
+      drawObservationIcon(
+        ctx,
+        row.kind,
+        iconCx,
+        topCenterY,
+        iconColor,
+        compact ? 1.15 : 1.25,
+      );
+
+      const labelX = iconCx + 18;
+      ctx.fillStyle = textPrimary;
+      ctx.font = `500 ${compact ? 18 : 20}px ${monoFont}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        truncateText(ctx, row.label, rootX + rootW - labelX - innerPadX),
+        labelX,
+        topCenterY + 0.5,
+      );
+
+      // Full-width dark ink root bar
+      const trackX = rootX + innerPadX;
+      const trackW = rootW - innerPadX * 2;
+      const trackH = compact ? 9 : 10;
+      const trackY = top + rootH - (compact ? 18 : 21);
+      ctx.fillStyle = textPrimary;
+      drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 1.5);
+      ctx.fill();
+    } else {
+      const contentX = row.depth === 1 ? rail1X + 18 : rail2X + 18;
+      const topCenterY = top + (compact ? 18 : 22);
+      const iconCx = contentX + 8;
+
+      drawObservationIcon(
+        ctx,
+        row.kind,
+        iconCx,
+        topCenterY,
+        iconColor,
+        compact ? 1.1 : 1.2,
+      );
+
+      let countReserve = 0;
+      if (row.count) {
+        ctx.fillStyle = textTertiary;
+        ctx.font = `500 ${compact ? 17 : 19}px ${monoFont}`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(row.count, rightContentEdge, topCenterY + 0.5);
+        countReserve = ctx.measureText(row.count).width + 14;
+      }
+
+      const labelX = iconCx + 18;
+      const labelMaxW = rightContentEdge - labelX - countReserve;
+      ctx.fillStyle = textPrimary;
+      ctx.font = `500 ${compact ? 18 : 19}px ${monoFont}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        truncateText(ctx, row.label, labelMaxW),
+        labelX,
+        topCenterY + 0.5,
+      );
+
+      // Waterfall bar track + segment
+      const trackX = contentX;
+      const trackW = rightContentEdge - contentX;
+      const trackH = compact ? 8 : 9;
+      const trackY = top + childH - (compact ? 16 : 20);
+
+      ctx.fillStyle = surface2;
+      drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 1.5);
+      ctx.fill();
+
+      const segX = trackX + trackW * row.barStart;
+      const segW = Math.min(
+        Math.max(24, trackW * row.barSpan),
+        trackX + trackW - segX,
+      );
+
+      if (row.barVariant === "highlight") {
+        ctx.fillStyle = highlightYellow;
+        drawRoundedRect(ctx, segX, trackY, segW, trackH, 1.5);
+        ctx.fill();
+        ctx.strokeStyle = highlightBarBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = barMuted;
+        drawRoundedRect(ctx, segX, trackY, segW, trackH, 1.5);
+        ctx.fill();
+      }
+    }
+  });
+
+  // ── RIGHT FOOTER: 2026 / Featured PR + yellow checkmark Shipped pill ──
   const rightFooterCy = bodyY + bodyH + footerH / 2 + 1;
   const statusText = participant.prs > 0 ? "Shipped" : "Active";
-  ctx.font = `500 18px ${monoFont}`;
-  const stW = ctx.measureText(statusText).width + 24;
+  ctx.font = `500 17px ${monoFont}`;
+  const statusTextW = ctx.measureText(statusText).width;
+  const stW = statusTextW + 44;
   const stH = 30;
   const stX = cardX + cardW - rightPad - stW;
   const stY = bodyY + bodyH + (footerH - stH) / 2;
-  ctx.fillStyle = greenBg;
-  drawRoundedRect(ctx, stX, stY, stW, stH, 2.5);
+
+  ctx.fillStyle = highlightYellow;
+  drawRoundedRect(ctx, stX, stY, stW, stH, stH / 2);
   ctx.fill();
-  ctx.strokeStyle = greenBorder;
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = yellowBorder;
+  ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.fillStyle = greenInk;
-  ctx.textAlign = "center";
+
+  drawCheckmark(ctx, stX + 18, stY + stH / 2, textPrimary);
+  ctx.fillStyle = textPrimary;
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(statusText, stX + stW / 2, stY + stH / 2 + 0.5);
+  ctx.fillText(statusText, stX + 30, stY + stH / 2 + 0.5);
 
   if (extra?.highlightPr) {
-    ctx.fillStyle = highlightYellow;
-    ctx.fillRect(splitX + rightPad, bodyY + bodyH + 14, 4, footerH - 28);
-
-    ctx.fillStyle = ink;
+    ctx.fillStyle = textSecondary;
     ctx.font = `500 17px ${monoFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const prRef = `${extra.highlightPr.repo}#${extra.highlightPr.number}`;
-    const maxPrW = stX - (splitX + rightPad + 14) - 14;
+    const maxPrW = stX - (splitX + rightPad) - 14;
     ctx.fillText(
       truncateText(ctx, prRef, maxPrW),
-      splitX + rightPad + 14,
+      splitX + rightPad,
       rightFooterCy,
     );
   } else {
-    ctx.fillStyle = textMuted;
+    ctx.fillStyle = textTertiary;
     ctx.font = `500 19px ${monoFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -1132,7 +1106,10 @@ export function ContributorTraceCard({
   const name = hasDistinctName ? trimmedName : participant.login;
   const standing = getStandingLabel(participant, extra);
   const stats = buildStatCells(participant, extra);
-  const treeNodes = buildContributorTree(participant, extra);
+  const traceRows = buildTraceWaterfallRows(participant);
+  const rootRow = traceRows[0];
+  const childRows = traceRows.slice(1);
+  const statusLabel = participant.prs > 0 ? "Shipped" : "Active";
 
   async function handleDownload() {
     setDownloading(true);
@@ -1154,170 +1131,239 @@ export function ContributorTraceCard({
   return (
     <div className="flex flex-col gap-3">
       <CornerBox className="overflow-hidden bg-surface-bg text-text-primary">
-        <div className="border-b border-line-structure bg-surface-1/60 px-5 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/langfuse_logo.svg"
-              alt="Langfuse"
-              className="h-5 w-auto dark:hidden"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/langfuse_logo_white.svg"
-              alt="Langfuse"
-              className="hidden h-5 w-auto dark:block"
-            />
-            <span className="h-3.5 w-px bg-line-structure" aria-hidden />
-            <TextHighlight
-              highlightClassName="inset-y-0 h-full top-0 translate-y-0 rounded-[2px]"
-              className="px-1.5 py-0.5 font-mono text-[12px] font-medium text-text-primary dark:text-surface-bg"
-            >
-              Wrapped 2026
-            </TextHighlight>
-          </div>
-          <span className="rounded-[2px] border border-line-structure bg-surface-1 px-2.5 py-0.5 font-mono text-[12px] font-medium tabular-nums text-text-secondary">
-            {standing}
-          </span>
-        </div>
-
         <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-line-structure">
-          <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-6 bg-surface-bg">
-            <div className="flex flex-col gap-5">
-              <div className="flex items-center gap-3.5 min-w-0">
-                {participant.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={participant.avatarUrl}
-                    alt={name}
-                    className="h-14 w-14 shrink-0 rounded-full object-cover border-2 border-text-primary bg-surface-1"
-                  />
-                ) : (
-                  <span className="h-14 w-14 shrink-0 rounded-full border-2 border-text-primary bg-surface-1 flex items-center justify-center font-analog text-[18px] font-medium text-text-primary">
-                    {getInitials(name)}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <div className="font-analog text-[22px] sm:text-[26px] font-medium leading-tight text-text-primary truncate">
-                    {hasDistinctName ? name : `@${participant.login}`}
-                  </div>
-                  <a
-                    href={`https://github.com/${participant.login}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[12px] text-text-tertiary hover:text-text-primary no-underline mt-0.5"
-                  >
-                    <span>
-                      {hasDistinctName
-                        ? `@${participant.login}`
-                        : participant.isTeam
-                          ? "Langfuse Core Team"
-                          : "GitHub Open Source"}
+          {/* Left column: identity, archetype, KPIs, striped footer */}
+          <div className="md:col-span-7 flex flex-col bg-surface-bg">
+            <div className="min-h-12 border-b border-line-structure px-5 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/langfuse_logo.svg"
+                  alt="Langfuse"
+                  className="h-5 w-auto dark:hidden"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/langfuse_logo_white.svg"
+                  alt="Langfuse"
+                  className="hidden h-5 w-auto dark:block"
+                />
+                <span className="h-4 w-px bg-line-structure" aria-hidden />
+                <span className="inline-flex items-center rounded-full border border-line-cta/20 bg-surface-cta-primary px-2.5 py-0.5 font-mono text-[12px] font-medium text-text-primary">
+                  Wrapped 2026
+                </span>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-line-structure bg-surface-bg px-2.5 py-0.5 font-mono text-[12px] font-medium tabular-nums text-text-secondary">
+                {standing}
+              </span>
+            </div>
+
+            <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-7">
+              <div className="flex flex-col gap-6">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {participant.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={participant.avatarUrl}
+                      alt={name}
+                      className="h-14 w-14 shrink-0 rounded-full object-cover border border-text-primary bg-surface-1"
+                    />
+                  ) : (
+                    <span className="h-14 w-14 shrink-0 rounded-full border border-text-primary bg-surface-1 flex items-center justify-center font-analog text-[18px] font-medium text-text-primary">
+                      {getInitials(name)}
                     </span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-analog text-[24px] sm:text-[28px] font-medium leading-tight text-text-primary truncate">
+                      {hasDistinctName ? name : `@${participant.login}`}
+                    </div>
+                    <a
+                      href={`https://github.com/${participant.login}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-mono text-[12px] text-text-tertiary hover:text-text-primary no-underline mt-0.5"
+                    >
+                      {hasDistinctName ? (
+                        <span>@{participant.login}</span>
+                      ) : (
+                        <>
+                          <span>
+                            {participant.isTeam ? "Langfuse" : "GitHub"}
+                          </span>
+                          <span
+                            className="h-[3px] w-[3px] rounded-full bg-text-tertiary"
+                            aria-hidden
+                          />
+                          <span>
+                            {participant.isTeam ? "Core team" : "Open source"}
+                          </span>
+                        </>
+                      )}
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="font-analog text-[36px] sm:text-[46px] font-medium leading-[108%] tracking-tight text-text-primary">
+                    <TextHighlight
+                      highlightClassName="inset-y-[4%] h-[92%] top-0 translate-y-0"
+                      className="inline-block px-1 text-text-primary dark:text-surface-bg"
+                    >
+                      {badge.title}
+                    </TextHighlight>
+                  </div>
+                  <p className="mt-3 text-[15px] sm:text-[16px] leading-relaxed text-text-secondary max-w-md">
+                    {badge.tagline}
+                  </p>
                 </div>
               </div>
 
-              <div>
-                <div className="font-analog text-[30px] sm:text-[38px] font-medium leading-[112%] tracking-tight text-text-primary">
-                  <TextHighlight
-                    highlightClassName="inset-y-0 h-full top-0 translate-y-0 rounded-[2px]"
-                    className="inline-block px-2.5 py-1 text-text-primary dark:text-surface-bg"
+              <div
+                className={`border-t border-line-structure/80 pt-4 grid divide-x divide-line-structure/80 ${
+                  stats.length === 2 ? "grid-cols-2" : "grid-cols-3"
+                }`}
+              >
+                {stats.map((cell, idx) => (
+                  <div
+                    key={cell.label}
+                    className={idx === 0 ? "pr-4" : "pl-4 pr-2"}
                   >
-                    {badge.title}
-                  </TextHighlight>
-                </div>
-                <p className="mt-3 text-[14px] sm:text-[15px] leading-relaxed text-text-secondary max-w-md">
-                  {badge.tagline}
-                </p>
+                    <div className="font-analog text-[34px] sm:text-[40px] font-medium leading-none tracking-tight tabular-nums text-text-primary">
+                      {cell.value}
+                    </div>
+                    <div className="mt-2 text-[13px] sm:text-[14px] text-text-secondary">
+                      {cell.label}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div
-              className={`grid border border-line-structure divide-x divide-line-structure bg-surface-1 ${
-                stats.length === 2 ? "grid-cols-2" : "grid-cols-3"
-              }`}
-            >
-              {stats.map((cell) => (
-                <div
-                  key={cell.label}
-                  className={
-                    stats.length === 2
-                      ? "px-4 py-3.5 flex items-baseline gap-2.5"
-                      : "px-3.5 py-3"
-                  }
-                >
-                  <div className="font-analog text-[32px] sm:text-[38px] font-medium leading-none tracking-tight tabular-nums text-text-primary">
-                    {cell.value}
-                  </div>
-                  <div
-                    className={
-                      stats.length === 2
-                        ? "text-[13px] sm:text-[14px] font-medium leading-tight text-text-secondary"
-                        : "mt-1.5 text-[12px] font-medium leading-tight text-text-secondary"
-                    }
-                  >
-                    {cell.label}
-                  </div>
-                </div>
-              ))}
+            <div className="with-stripes min-h-11 border-t border-line-structure px-5 py-2.5 sm:px-6 flex items-center font-mono text-[13px] font-medium text-text-primary">
+              langfuse.com/wrapped
             </div>
           </div>
 
-          <div className="md:col-span-5 p-4 sm:p-5 bg-surface-1/70 flex flex-col justify-between gap-3">
-            <div className="flex flex-1 flex-col rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b border-line-structure bg-surface-1/60 px-3 py-2 font-mono text-[12px]">
-                <span className="inline-flex items-center gap-1.5 text-text-primary">
-                  <span
-                    className="h-2 w-2 rounded-full bg-text-code-blue"
-                    aria-hidden
-                  />
-                  Trace
-                </span>
-                <TextHighlight
-                  highlightClassName="inset-y-0 h-full top-0 translate-y-0 rounded-[2px]"
-                  className="px-1.5 py-0.5 text-[11px] text-text-primary dark:text-surface-bg"
-                >
-                  365d
-                </TextHighlight>
-              </div>
-              <div className="flex-1 pt-1">
-                <ObservationTree key={participant.login} nodes={treeNodes} />
-              </div>
+          {/* Right column: Langfuse design-system Trace waterfall */}
+          <div className="md:col-span-5 flex flex-col bg-surface-bg">
+            <div className="min-h-12 border-b border-line-structure px-5 py-2.5 flex items-center justify-between gap-2 font-mono text-[13px]">
+              <span className="inline-flex items-center gap-2 font-medium text-text-primary">
+                <span
+                  className="h-2.5 w-2.5 rounded-full border border-line-cta/50 bg-surface-cta-primary"
+                  aria-hidden
+                />
+                Trace
+              </span>
+              <span className="inline-flex items-center rounded-full border border-line-structure bg-surface-bg px-2.5 py-0.5 text-[12px] font-medium tabular-nums text-text-primary">
+                365d
+              </span>
+            </div>
+
+            <div className="flex-1 p-5 flex flex-col justify-center">
+              {rootRow && (
+                <CornerBox className="bg-surface-1 px-3.5 py-3">
+                  <div className="flex items-center gap-2 font-mono text-[13px] font-medium text-text-primary">
+                    <ObservationIcon kind={rootRow.kind} />
+                    <span className="truncate">{rootRow.label}</span>
+                  </div>
+                  <div className="mt-2.5 h-2 w-full rounded-[1px] bg-text-primary" />
+                </CornerBox>
+              )}
+
+              {childRows.length > 0 && (
+                <div className="mt-1 flex flex-col">
+                  {childRows.filter((row) => row.depth === 1).length > 0 && (
+                    <div className="ml-3.5 border-l border-line-structure pl-4 pt-3 pb-1 flex flex-col gap-3.5">
+                      {childRows
+                        .filter((row) => row.depth === 1)
+                        .map((row) => (
+                          <div key={row.id}>
+                            <div className="flex items-center justify-between gap-2 font-mono text-[13px]">
+                              <span className="inline-flex items-center gap-2 min-w-0 text-text-primary">
+                                <ObservationIcon kind={row.kind} />
+                                <span className="truncate">{row.label}</span>
+                              </span>
+                              {row.count && (
+                                <span className="shrink-0 tabular-nums text-text-tertiary text-[12px]">
+                                  {row.count}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-2 relative h-2 w-full rounded-[1px] bg-surface-2 overflow-hidden">
+                              <div
+                                className={
+                                  row.barVariant === "highlight"
+                                    ? "absolute inset-y-0 rounded-[1px] bg-surface-cta-primary border border-line-cta/55"
+                                    : "absolute inset-y-0 rounded-[1px] bg-text-tertiary"
+                                }
+                                style={{
+                                  left: `${Math.round(row.barStart * 100)}%`,
+                                  width: `${Math.round(row.barSpan * 100)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+
+                  {childRows.filter((row) => row.depth >= 2).length > 0 && (
+                    <div className="ml-7 mt-2.5 border-l border-line-structure pl-4 py-0.5 flex flex-col gap-3">
+                      {childRows
+                        .filter((row) => row.depth >= 2)
+                        .map((row) => (
+                          <div key={row.id}>
+                            <div className="flex items-center justify-between gap-2 font-mono text-[13px]">
+                              <span className="inline-flex items-center gap-2 min-w-0 text-text-primary">
+                                <ObservationIcon kind={row.kind} />
+                                <span className="truncate">{row.label}</span>
+                              </span>
+                              {row.count && (
+                                <span className="shrink-0 tabular-nums text-text-tertiary text-[12px]">
+                                  {row.count}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-2 relative h-2 w-full rounded-[1px] bg-surface-2 overflow-hidden">
+                              <div
+                                className="absolute inset-y-0 rounded-[1px] bg-text-tertiary"
+                                style={{
+                                  left: `${Math.round(row.barStart * 100)}%`,
+                                  width: `${Math.round(row.barSpan * 100)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="min-h-11 border-t border-line-structure px-5 py-2.5 flex items-center justify-between gap-2 font-mono text-[13px]">
               {extra?.highlightPr ? (
                 <a
                   href={extra.highlightPr.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block border-t border-line-structure bg-surface-1/60 px-3 py-2 text-[12px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                  className="inline-flex items-center gap-1 min-w-0 text-text-secondary hover:text-text-primary no-underline truncate"
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-text-tertiary">
-                    <span className="truncate">
-                      Featured PR: {extra.highlightPr.repo}#
-                      {extra.highlightPr.number}
-                    </span>
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                  </div>
-                  <div className="mt-0.5 line-clamp-1 text-text-primary">
-                    {extra.highlightPr.title}
-                  </div>
+                  <span className="truncate">
+                    {extra.highlightPr.repo}#{extra.highlightPr.number}
+                  </span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
               ) : (
-                <div className="border-t border-line-structure bg-surface-1/60 px-3 py-2 flex items-center justify-between font-mono text-[11px]">
-                  <span className="text-text-tertiary">2026</span>
-                  <span className="text-text-primary">
-                    {participant.prs > 0 ? "Shipped" : "Active"}
-                  </span>
-                </div>
+                <span className="text-text-tertiary">2026</span>
               )}
+              <span className="inline-flex items-center gap-1 shrink-0 rounded-full border border-line-cta/20 bg-surface-cta-primary px-2.5 py-0.5 text-[12px] font-medium text-text-primary">
+                <Check className="w-3 h-3" strokeWidth={2.25} />
+                {statusLabel}
+              </span>
             </div>
           </div>
-        </div>
-
-        <div className="border-t border-line-structure bg-surface-1/60 px-5 py-2.5 sm:px-6 flex items-center justify-between gap-2 font-mono text-[12px]">
-          <span className="text-text-primary">langfuse.com/wrapped</span>
-          <span className="text-text-tertiary">Langfuse Open Source</span>
         </div>
       </CornerBox>
 
