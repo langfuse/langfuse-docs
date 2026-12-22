@@ -1,8 +1,7 @@
 ---
 date: 2026-11-04
 title: Launching the Langfuse AI Gateway
-seoTitle: Langfuse AI Gateway public beta
-description: "The Langfuse AI Gateway is in public beta. Hand out gateway keys instead of provider keys and see cost per user, key, and model, with every call traced."
+description: "Hand out gateway keys instead of provider keys and see cost per user, key, and model, with every call traced."
 author: Hassieb Pakzad, Tobias Wochinger
 ogImage: /images/docs/ai-gateway/analytics.png
 ---
@@ -12,7 +11,7 @@ import { Book, Bot, KeyRound } from "lucide-react";
 
 <ChangelogHeader />
 
-The [Langfuse AI Gateway](/docs/gateway/overview) is now in public beta. Your application or coding agent sends its OpenAI or Anthropic requests to Langfuse instead of the provider. The gateway forwards the native request with a provider credential your organization stores in Langfuse, and records the call as a generation. You only change the base URL and the API key: no SDK, no code changes.
+The [Langfuse AI Gateway](/docs/gateway/overview) is now available. Your application or coding agent sends its OpenAI or Anthropic requests to Langfuse instead of the provider. The gateway forwards the native request with a provider credential your organization stores in Langfuse, and records the call as a generation. You only change the base URL and the API key: no SDK, no code changes.
 
 - **Give your team Claude Code or Codex without sharing provider keys.** Everyone gets their own gateway key, and the provider key never leaves Langfuse.
 - **See what your coding agents cost.** Break spend down by teammate, key, and model, and open the full trace of any session.
@@ -61,7 +60,7 @@ The AI Gateway is available on Langfuse Cloud in the EU, US, JP, and HIPAA regio
 
 Each recorded generation counts as a [billable unit](/docs/administration/billable-units), like any other observation. Your provider bills model usage to your own provider account.
 
-During the beta, the gateway supports OpenAI and Anthropic. Behavior, routes, and headers can still change. We'd love to hear how it works for you: share feedback via the chat or in our [GitHub Discussion](https://github.com/orgs/langfuse/discussions/19686).
+We'd love to hear how it works for you: share feedback via the chat or in our [GitHub Discussion](https://github.com/orgs/langfuse/discussions/19686).
 
 <Cards num={3}>
   <Card
