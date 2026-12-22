@@ -29,35 +29,43 @@ Each quarter, we host a Langfuse town hall to demo new features and discuss what
 
 ### New capabilities
 
-- **General availability of the [AI Gateway](/docs/gateway/overview)**
-  - Broaden model and provider support.
-  - Provision users via SCIM.
-  - Expand coding-agent spend controls with per-user and per-team model access.
+- **[AI Gateway](/docs/gateway/overview) and MCP Gateway improvements**
+  - Add OAuth and OIDC authentication for clients connecting to the AI Gateway and MCP Gateway without static gateway keys.
+  - Support Workload Identity Federation (OIDC) for upstream provider connections.
+  - Extend MCP Gateway with guardrails and meta-tools for large virtual MCP servers.
+  - Add cross-provider API format translation, broaden model and provider support, and streamline onboarding for coding agents.
+  - Add per-key IP allowlists, FIPS mode, and documented highly available self-hosted deployments.
 - **[Halo](/docs/api-and-data-platform/features/halo) improvements**
+  - Introduce Halo Automations and loops to continuously analyze production traces in the background, surface issues and patterns, run pre-approved actions, and send notifications using your own configured LLM provider.
+  - Introduce Halo Reports to generate structured, versioned insight dossiers on top of production traces and track how issues evolve over time.
+  - Introduce custom apps to build tailored, interactive views on top of your Langfuse data.
   - Help users complete workflows such as LLM-as-a-judge calibration with more capable sandbox tools.
-  - Introduce Halo loops to automate recurring workflows.
-  - Introduce Halo reports and apps to build custom views on top of your Langfuse data.
+- **[Topics](/docs/observability/features/topics) improvements**
+  - Extend Topics to session-level clustering to discover patterns across full multi-turn conversations.
+  - Track changes in topics over time to spot emerging user intents, regressions, and drift.
+  - Add LLM cost and billing controls for running Topics at high trace volumes.
 - **MCP server improvements**
   - Add OAuth authentication to the MCP server so it can respect user-level permissions.
   - Improve reliability and expose more opinionated tools to help agents perform better.
 - **Agent view**
   - Provide one overview page for each agent observed with Langfuse.
 - **Evaluation**
-  - Evaluate complete agent interactions with multi-span, session, and trajectory evaluations, using the observations-first data model.
+  - Expand trace-level evaluations to full session and trajectory evaluations across multi-turn agent interactions.
   - Add native support for the Harbor framework to run evaluations and experiments in sandboxed environments.
   - Add semantic value ranges to evaluation scores so results are easier to interpret.
 - **Security and authentication improvements**
   - Add granular permissions to API keys, including gateway-specific access.
   - Support user-owned and service-account API keys.
-  - Add organization-level API keys that can write across multiple projects.
   - Support custom user roles.
+  - Support row-level security (RLS) to restrict user access to a subset of data within a project.
+  - Support federated trust and short-lived tokens for workload authentication.
   - Restrict an organization to your email domain and automatically invite new teammates.
 - **Usage visibility and cost controls**
   - Break down Langfuse usage by project, environment, and span name for organization admins.
   - Control ingestion with server-side filters, sampling, usage limits, and data masking (including PII) before data is stored.
 - **Data platform**
   - Expose the query builder via API and MCP to run flexible metrics queries against your Langfuse data, programmatically or from coding agents.
-  - Speed up metadata analytics with performant group-bys and aggregations.
+  - Break down dashboard, API, and MCP charts by metadata keys with performant group-bys and aggregations.
 - **UI/UX**
   - Continued improvements to the new unified UI.
   - UI accessibility.

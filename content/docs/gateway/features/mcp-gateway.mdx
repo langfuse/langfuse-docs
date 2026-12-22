@@ -70,9 +70,9 @@ claude mcp add --transport http <server-name> https://gateway.cloud.langfuse.com
 
 <Tab>
 
-_**Requires** Node.js for `mcp-remote`._
+If you route Claude Desktop through the Langfuse AI Gateway, the downloadable [Claude Desktop profile](/integrations/developer-tools/claude-code-gateway#claude-desktop) already connects your accessible MCP Gateway servers over Streamable HTTP via `managedMcpServers`.
 
-Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**):
+To connect a single server with a `claude.ai` account instead (_**requires** Node.js for `mcp-remote`_), add it to `claude_desktop_config.json` (**Settings → Developer → Edit config**):
 
 ```jsonc filename="claude_desktop_config.json"
 {

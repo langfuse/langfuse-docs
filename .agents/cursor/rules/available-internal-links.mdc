@@ -18,6 +18,8 @@ Please make sure that all relative links match to what is available.
 - [Evaluation](/docs/evaluation/overview.md): Score production traces and experiments with LLM-as-a-judge, code evaluators, human annotation queues, or scores from your own pipelines.
 - [Experiments and datasets](/docs/evaluation/experiments/datasets.md): Compare prompts, models, and agent versions on datasets from the SDK, in CI, or in the UI.
 - [Prompt management](/docs/prompt-management/overview.md): Version, label, and cache prompts, and link each prompt version to the traces that used it.
+- [Skill management](/docs/skill-management/overview.md): Version agent skills (a `SKILL.md` file with supporting files), promote versions with labels, and [trace which skill versions an agent loaded](/docs/skill-management/tracing.md).
+- [AI Gateway](/docs/gateway/overview.md): Route model calls to OpenAI, Anthropic, Amazon Bedrock, Microsoft Azure, Google Vertex AI, and [other providers](/docs/gateway/features/models.md) through one endpoint, with gateway keys instead of provider credentials, spend budgets, guardrails, and a trace for every call. Open source, on Langfuse Cloud or self-hosted.
 - [Self-hosting](/self-hosting.md): Keep data in your own infrastructure. The core platform is MIT-licensed and runs on Docker or Kubernetes; Langfuse Cloud is available in EU, US, Japan, and HIPAA regions.
 
 ## Deprecated public API endpoints
@@ -40,12 +42,14 @@ On Langfuse Cloud, the legacy (Langfuse v3) public API endpoints are removed on 
 
 ## AI Gateway
 
-The Langfuse AI Gateway routes OpenAI and Anthropic API calls through Langfuse and traces every call with usage and cost, with no SDK or code changes. It is optional; the SDKs and OpenTelemetry integrations work without it.
+The Langfuse AI Gateway is one endpoint for all model calls. It serves the native OpenAI and Anthropic APIs for OpenAI, Anthropic, Amazon Bedrock, Microsoft Azure, Google Vertex AI, Google AI Studio, OpenRouter, and other providers, replaces provider credentials with gateway keys, and traces every call with usage and cost, with no SDK or code changes. It is optional; the SDKs and OpenTelemetry integrations work without it.
 
-- [Overview](/docs/gateway/overview.md): What the gateway does and its roadmap.
+- [Overview](/docs/gateway/overview.md): What the gateway does and how to get started.
 - [Concepts](/docs/gateway/concepts.md): How requests are routed, which keys and credentials are involved, and how each call becomes a trace.
 - [Send your first request](/docs/gateway/get-started/first-request.md): Create a personal gateway API key and connect a coding agent, SDK, or app.
 - [Set up the gateway as an admin](/docs/gateway/get-started/admin-setup.md): Ingestion project, provider credentials, models, and team access.
+- [Providers and models](/docs/gateway/features/models.md): Supported providers, custom base URLs, model access policies, and rate limits.
+- [Gateway keys](/docs/gateway/features/api-keys.md), [budgets](/docs/gateway/features/budgets.md), [guardrails](/docs/gateway/features/guardrails.md), and [virtual models](/docs/gateway/features/virtual-models.md): Keys per user and service, spend caps, request and response checks, and routing with fallbacks and load balancing.
 - [REST API](/docs/gateway/features/rest-api.md): Base URLs, authentication, and the OpenAI Responses, OpenAI Chat Completions, and Anthropic Messages endpoints.
 - Client setup: [Anthropic SDK](/integrations/model-providers/anthropic-gateway.md), [Claude Code](/integrations/developer-tools/claude-code-gateway.md), [Codex](/integrations/developer-tools/codex-gateway.md), [GitHub Copilot](/integrations/developer-tools/github-copilot-gateway.md), [OpenAI SDK](/integrations/model-providers/openai-gateway.md), [OpenCode](/integrations/developer-tools/opencode-gateway.md), [Pi](/integrations/developer-tools/pi-agent-gateway.md), [Vercel AI SDK](/integrations/frameworks/vercel-ai-sdk-gateway.md).
 - [Self-host the gateway](/self-hosting/configuration/ai-gateway.md): Deploy it next to self-hosted Langfuse with the Helm chart.
@@ -106,7 +110,7 @@ Before instrumenting an application with Langfuse, read [What does a good trace 
 
 Each index lists every page in its section as a Markdown link with a one-line description.
 
-- [Docs](/llms-docs.txt): Product documentation: tracing, evaluation, experiments and datasets, prompt management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.
+- [Docs](/llms-docs.txt): Product documentation: tracing, evaluation, experiments and datasets, prompt and skill management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.
 - [Integrations](/llms-integrations.txt): Setup guides for agent frameworks, model providers, gateways, coding agents, no-code tools, and OpenTelemetry. Install the Langfuse skill before implementing any integration.
 - [Self-hosting](/llms-self-hosting.txt): Deploying, configuring, scaling, and upgrading self-hosted Langfuse on Docker, Kubernetes, AWS, Azure, and GCP.
 - [Guides and cookbooks](/llms-guides.txt): End-to-end guides and runnable notebooks for common tracing, evaluation, and prompt workflows.
@@ -320,7 +324,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Trace the OpenAI Agents SDK with Langfuse](/integrations/frameworks/openai-agents.md): Open source tracing and observability for the OpenAI Agents SDK. See every tool call, handoff and LLM call of your agents in Langfuse to debug and evaluate them.
 - [Trace the OpenAI Agents SDK for JS/TS with Langfuse](/integrations/frameworks/openai-agents-js.md): Open source tracing and observability for the OpenAI Agents SDK in JS/TS. See every tool call, handoff and LLM call of your agents in Langfuse.
 - [Open Source Observability for Pipecat](/integrations/frameworks/pipecat.md): Trace real-time voice and multimodal conversations built with Pipecat using Langfuse.
-- [Observability for Pydantic AI with Langfuse Integration](/integrations/frameworks/pydantic-ai.md): Open source tracing and observability for Pydantic AI agents with Langfuse. Trace agent runs, LLM calls and tool calls.
+- [Observability for Pydantic AI with Langfuse Integration](/integrations/frameworks/pydantic-ai.md): Open source tracing and observability for Pydantic AI agents with Langfuse. Trace agent runs, LLM calls and tool calls, track token cost, and run evals.
 - [Integrating Langfuse with Quarkus LangChain4j Using OpenTelemetry](/integrations/frameworks/quarkus-langchain4j.md): Learn how to integrate Langfuse with Quarkus LangChain4j using OpenTelemetry for enhanced observability and performance monitoring in your AI applications.
 - [Run Ragas evaluations on Langfuse experiments and traces](/integrations/frameworks/ragas.md): Use Ragas metrics as evaluators in Langfuse experiments: run faithfulness and answer relevancy with run_experiment, and score production RAG traces.
 - [Trace Restate Agents with Langfuse](/integrations/frameworks/restate.md): Learn how to use Langfuse to monitor and evaluate resilient Restate agents and workflows via OpenTelemetry
@@ -444,7 +448,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Transactional Emails (self-hosted)](/self-hosting/configuration/transactional-emails.md): Learn how to configure transactional emails for your self-hosted Langfuse deployment.
 - [Deploy Langfuse on AWS with Terraform](/self-hosting/deployment/aws.md): Step-by-step guide to run Langfuse on AWS via Terraform.
 - [Deploy Langfuse on Azure with Terraform](/self-hosting/deployment/azure.md): Step-by-step guide to run Langfuse on Azure via Terraform.
-- [Docker Compose Deployment (Self-Hosted)](/self-hosting/deployment/docker-compose.md): Step-by-step guide to deploy and run Langfuse locally or on a VM using Docker Compose. The simplest way to self-host Langfuse with Docker.
+- [Docker Compose Deployment (Self-Hosted)](/self-hosting/deployment/docker-compose.md): Deploy Langfuse locally or on a single VM with Docker Compose, including VM sizing and backups. The simplest way to self-host Langfuse.
 - [Deploy Langfuse on GCP with Terraform](/self-hosting/deployment/gcp.md): Step-by-step guide to run Langfuse on GCP via Terraform.
 - [S3 / Blob Storage Configuration (Self-Hosted)](/self-hosting/deployment/infrastructure/blobstorage.md): Configure S3 or S3-compatible blob storage for self-hosted Langfuse. Store raw events, multi-modal inputs, and batch exports with Amazon S3, Google Cloud Storage, Azure Blob Storage, SeaweedFS, MinIO, or compatible services.
 - [Cache (Redis/Valkey) Configuration (Self-Hosted)](/self-hosting/deployment/infrastructure/cache.md): Configure Redis or Valkey as a caching layer and queue for self-hosted Langfuse. Includes Redis environment variables, connection options, and configuration best practices.
@@ -452,7 +456,7 @@ Each index lists every page in its section as a Markdown link with a one-line de
 - [Application Containers (self-hosted)](/self-hosting/deployment/infrastructure/containers.md): Langfuse uses Docker to containerize the application. The application is split into two containers (Langfuse Web and Langfuse Worker).
 - [LLM API connections (self-hosted)](/self-hosting/deployment/infrastructure/llm-api.md): Optionally, you can configure Langfuse to use an external LLM API or gateway for add-on features. Langfuse tracing does not need access to the LLM API as traces are captured client-side.
 - [Postgres Database (self-hosted)](/self-hosting/deployment/infrastructure/postgres.md): Langfuse requires a persistent Postgres database to store its state.
-- [Kubernetes (Helm) (self-hosted)](/self-hosting/deployment/kubernetes-helm.md): Step-by-step guide to run Langfuse on Kubernetes via Helm.
+- [Kubernetes (Helm) (self-hosted)](/self-hosting/deployment/kubernetes-helm.md): Run Langfuse on Kubernetes via Helm, with bundled data stores or your existing ClickHouse, Postgres, Redis, and S3.
 - [Run Langfuse locally on macOS](/self-hosting/deployment/macos.md): Run Langfuse on Apple silicon with Apple's container runtime and the Langfuse Helm chart.
 - [Deploy Langfuse v3 on Railway](/self-hosting/deployment/railway.md): Use this guide to deploy Langfuse v3 on Railway via the prebuilt template.
 - [Deploy Langfuse v4 on Render](/self-hosting/deployment/render.md): Use this guide to deploy Langfuse v4 at production scale on Render with a prebuilt Blueprint.
