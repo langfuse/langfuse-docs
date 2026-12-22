@@ -21,4 +21,6 @@ export const withDocsLinks = (
 ) =>
   publicBaseUrl
     ? markdown
-    : markdown.replaceAll(`](${LANGFUSE_DOCS_ORIGIN}/`, "](/");
+    : markdown
+        .replaceAll(`](${LANGFUSE_DOCS_ORIGIN}/`, "](/")
+        .replaceAll(`](${LANGFUSE_DOCS_ORIGIN})`, "](/)");

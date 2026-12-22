@@ -41,7 +41,7 @@ const pages = [
   {
     path: "/docs/observability/get-started",
     markdown:
-      '---\ntitle: "Get started with tracing"\n---\n\n# Get started with tracing\n\nInstall the [SDK](https://langfuse.com/docs/sdk).\n\n## Configure credentials\n\nSet LANGFUSE_BASE_URL and LANGFUSE_SECRET_KEY.\n\n<!-- agent-instructions -->\n## For agents\n\nUse the Docs MCP server.\n',
+      '---\ntitle: "Get started with tracing"\n---\n\n# Get started with tracing\n\nInstall the [SDK](https://langfuse.com/docs/sdk) from [Langfuse](https://langfuse.com).\n\n## Configure credentials\n\nSet LANGFUSE_BASE_URL and LANGFUSE_SECRET_KEY.\n\n<!-- agent-instructions -->\n## For agents\n\nPart of the [Langfuse](https://langfuse.com) docs. Index: <https://langfuse.com/llms.txt>.\n',
   },
   {
     path: "/changelog/2026-01-01-release",
@@ -187,6 +187,8 @@ test("returns docs paths instead of langfuse.com links when public links are off
   });
   assert.deepEqual(page._meta, { url: "/docs/observability/get-started.md" });
   assert.match(page.content[0].text, /\[SDK\]\(\/docs\/sdk\)/);
+  // The agent footer only points at the public site, so it is left out.
+  assert.doesNotMatch(page.content[0].text, /agent-instructions|For agents/);
 
   const overview = await call("getLangfuseOverview", {});
   for (const text of [

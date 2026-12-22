@@ -7,6 +7,14 @@ import { LANGFUSE_DOCS_ORIGIN, withDocsLinks } from "./docs-links";
 import { type DocsBundleManifest, readDocsBundle } from "./bundle-format";
 import { loadSearchIndex, SEARCH_INDEX_VERSION } from "./search-index";
 
+// The agent footer that copy_md_sources.js appends to every page points
+// agents at the public site (its search API, llms.txt, the homepage). Without
+// public links, none of it is reachable, so pages are served without it.
+const withoutAgentFooter = (markdown: string) => {
+  const footer = markdown.indexOf(AGENT_FOOTER_MARKER);
+  return footer === -1 ? markdown : markdown.slice(0, footer).trimEnd() + "\n";
+};
+
 const decodePath = (pathname: string) => {
   try {
     return decodeURIComponent(pathname);
@@ -55,7 +63,12 @@ export const loadBundleBackends = async ({
       if (markdown === undefined) {
         throw new Error(`Failed to fetch ${url}: 404`);
       }
-      return { markdown: withDocsLinks(markdown, publicBaseUrl), url };
+      return {
+        markdown: publicBaseUrl
+          ? markdown
+          : withDocsLinks(withoutAgentFooter(markdown), publicBaseUrl),
+        url,
+      };
     },
     getOverview: async () => overview,
   };
