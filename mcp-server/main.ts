@@ -8,7 +8,11 @@
 //   DOCS_MCP_BUNDLE_DIR    bundle directory (default ./bundle next to the server)
 //   DOCS_PUBLIC_BASE_URL   origin of page URLs in results (default https://langfuse.com)
 //   DOCS_PUBLIC_LINKS      false returns docs paths instead of links to the public site
-import { createServer, type IncomingMessage } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { createBundleMcpHandler } from "./handler";
@@ -47,23 +51,46 @@ const { handle, manifest } = await createBundleMcpHandler({
   publicBaseUrl,
 });
 
-const server = createServer(async (req, res) => {
-  const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+const sendJson = (res: ServerResponse, status: number, body: object) => {
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(body));
+};
+
+const badRequest = (res: ServerResponse) =>
+  sendJson(res, 400, { error: "Bad request" });
+
+const serve = async (req: IncomingMessage, res: ServerResponse) => {
+  let pathname: string;
+  try {
+    pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+  } catch {
+    badRequest(res); // an unparseable request target, such as `//`
+    return;
+  }
 
   if (pathname === "/healthz") {
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ status: "ok", ...manifest }));
+    sendJson(res, 200, { status: "ok", ...manifest });
     return;
   }
   if (pathname !== MCP_PATH) {
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "Not found" }));
+    sendJson(res, 404, { error: "Not found" });
     return;
   }
 
   const abort = new AbortController();
+  let request: Request;
+  try {
+    request = toWebRequest(req, abort.signal);
+  } catch {
+    badRequest(res); // a malformed Host header, or a method such as TRACE
+    return;
+  }
   res.on("close", () => abort.abort());
-  const response = await handle(toWebRequest(req, abort.signal));
+  const response = await handle(request);
 
   res.writeHead(response.status, Object.fromEntries(response.headers));
   if (!response.body) {
@@ -73,6 +100,15 @@ const server = createServer(async (req, res) => {
   Readable.fromWeb(response.body as never)
     .on("error", () => res.destroy())
     .pipe(res);
+};
+
+// A request must never reject this callback: Node exits on an unhandled
+// rejection, which would take down the container and every in-flight call.
+const server = createServer((req, res) => {
+  serve(req, res).catch((error) => {
+    console.error("Docs MCP request failed:", error);
+    sendJson(res, 500, { error: "Internal server error" });
+  });
 });
 
 server.listen(port, host, () => {
