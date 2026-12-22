@@ -132,21 +132,38 @@ async def run_traced_kling_image_flow() -> dict:
                     # 1. Verify OAuth session & available models
                     with langfuse.start_as_current_observation(as_type="tool", name="who_am_i") as auth_span:
                         auth_res = await session.call_tool("who_am_i", {"tools": ["text_to_image"]})
-                        auth_span.update(output={"auth_ok": not auth_res.isError})
+                        auth_span.update(
+                            level="ERROR" if auth_res.isError else "DEFAULT",
+                            output={"auth_ok": not auth_res.isError},
+                        )
 
                     # 2. Submit text_to_image task (redacting prompt in arguments)
+                    generation_id = None
+                    task_status = "submitted"
                     with langfuse.start_as_current_observation(
                         as_type="tool",
                         name="text_to_image",
                         input=_redact_payload(args),
                     ) as gen_span:
                         gen_res = await session.call_tool("text_to_image", args)
-                        payload = json.loads(gen_res.content[0].text) if gen_res.content else {}
+                        payload = {}
+                        if not gen_res.isError and gen_res.content:
+                            raw_text = getattr(gen_res.content[0], "text", "") or ""
+                            try:
+                                parsed = json.loads(raw_text)
+                                if isinstance(parsed, dict):
+                                    payload = parsed
+                            except ValueError:
+                                payload = {}
                         generation_id = payload.get("generationId") or payload.get("generation_id")
-                        gen_span.update(output={"is_error": gen_res.isError, "generation_id": generation_id})
+                        if gen_res.isError:
+                            task_status = "error"
+                        gen_span.update(
+                            level="ERROR" if gen_res.isError else "DEFAULT",
+                            output={"is_error": gen_res.isError, "generation_id": generation_id},
+                        )
 
                     # 3. Poll query_tasks by generationId for final status
-                    task_status = "submitted"
                     if generation_id:
                         with langfuse.start_as_current_observation(
                             as_type="tool",
