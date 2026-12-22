@@ -264,13 +264,13 @@ function LangfuseNode({ className }: { className?: string }) {
         <Wordmark width={120} height={32} className="h-8 w-auto self-start" />
         {FEATURE_GROUPS.map((group) => (
           <LangfuseSection key={group.title} title={group.title}>
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-1">
               {group.features.map((feature) => (
                 <li key={feature.label}>
                   <NextLink
                     href={feature.href}
                     className={cn(
-                      "block border border-line-structure px-2 py-1 text-[13px] leading-none text-text-secondary hover:text-text-primary",
+                      "block border border-line-structure px-1.5 py-1 text-[13px] leading-none text-text-secondary hover:text-text-primary",
                       CARD_HOVER,
                     )}
                   >
@@ -383,7 +383,7 @@ function MergeConnector() {
 }
 
 const DIAGRAM_GRID =
-  "grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)_44px_minmax(0,1.2fr)]";
+  "grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)_32px_minmax(0,1.3fr)]";
 
 function DiagramColumns() {
   return (
