@@ -386,7 +386,7 @@ Then ask Halo a docs question, such as `"How do I add a code execution sandbox?"
 
 #### What differs from the hosted server [#docs-mcp-differences]
 
-- **Links:** Answers link to the pages on `langfuse.com`. The server builds these links but never fetches them; users need internet access only to open them.
+- **Links:** Answers link to the pages on `langfuse.com`. The server builds these links but never fetches them; users need internet access only to open them. To leave out links to `langfuse.com`, for example when users cannot reach the public internet, set `DOCS_PUBLIC_LINKS=false` on the docs MCP container. Answers then refer to docs pages by path, such as `/docs/observability/overview`.
 - **Search:** Runs locally in the container, so results can rank differently from the hosted server.
 - **Feedback:** The `submitFeedback` tool is not available.
 

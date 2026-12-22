@@ -3,6 +3,7 @@
 import type { DocsMcpBackends } from "@/lib/docs-mcp-server";
 import { AGENT_FOOTER_MARKER } from "@/lib/agent-instructions-footer";
 import { docsMarkdownUrl } from "@/lib/docs-mcp-tools";
+import { LANGFUSE_DOCS_ORIGIN, withDocsLinks } from "./docs-links";
 import { type DocsBundleManifest, readDocsBundle } from "./bundle-format";
 import { loadSearchIndex, SEARCH_INDEX_VERSION } from "./search-index";
 
@@ -19,8 +20,11 @@ export const loadBundleBackends = async ({
   publicBaseUrl,
 }: {
   bundleDir: string;
-  /** Origin of the page URLs returned to clients, e.g. https://langfuse.com. */
-  publicBaseUrl: string;
+  /**
+   * Origin of the page URLs returned to clients, e.g. https://langfuse.com.
+   * null returns docs paths instead of links.
+   */
+  publicBaseUrl: string | null;
 }): Promise<{ backends: DocsMcpBackends; manifest: DocsBundleManifest }> => {
   const { pages, searchIndexJson, llmsTxt, manifest } =
     await readDocsBundle(bundleDir);
@@ -36,20 +40,24 @@ export const loadBundleBackends = async ({
     footerMarker: AGENT_FOOTER_MARKER,
   });
 
+  const overview = withDocsLinks(llmsTxt, publicBaseUrl);
   const backends: DocsMcpBackends = {
     search: async (query) => index.search(query),
     getPageMarkdown: async (pathname) => {
       // The same URL the hosted server fetches; its path is the page's key.
-      const url = docsMarkdownUrl(pathname, publicBaseUrl);
-      const markdown = pages.get(
-        decodePath(new URL(url).pathname).replace(/\.md$/, ""),
+      const markdownUrl = docsMarkdownUrl(
+        pathname,
+        publicBaseUrl ?? LANGFUSE_DOCS_ORIGIN,
       );
+      const markdownPath = decodePath(new URL(markdownUrl).pathname);
+      const url = publicBaseUrl ? markdownUrl : markdownPath;
+      const markdown = pages.get(markdownPath.replace(/\.md$/, ""));
       if (markdown === undefined) {
         throw new Error(`Failed to fetch ${url}: 404`);
       }
-      return { markdown, url };
+      return { markdown: withDocsLinks(markdown, publicBaseUrl), url };
     },
-    getOverview: async () => llmsTxt,
+    getOverview: async () => overview,
   };
 
   return { backends, manifest };

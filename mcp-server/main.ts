@@ -7,6 +7,7 @@
 //   HOST                   listen address (default 0.0.0.0)
 //   DOCS_MCP_BUNDLE_DIR    bundle directory (default ./bundle next to the server)
 //   DOCS_PUBLIC_BASE_URL   origin of page URLs in results (default https://langfuse.com)
+//   DOCS_PUBLIC_LINKS      false returns docs paths instead of links to the public site
 import { createServer, type IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -18,7 +19,9 @@ const bundleDir =
   process.env.DOCS_MCP_BUNDLE_DIR ||
   fileURLToPath(new URL("../bundle", import.meta.url));
 const publicBaseUrl =
-  process.env.DOCS_PUBLIC_BASE_URL || "https://langfuse.com";
+  process.env.DOCS_PUBLIC_LINKS === "false"
+    ? null
+    : process.env.DOCS_PUBLIC_BASE_URL || "https://langfuse.com";
 
 const MCP_PATH = "/api/mcp";
 

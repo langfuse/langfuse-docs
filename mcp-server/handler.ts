@@ -11,7 +11,7 @@ import { loadBundleBackends } from "./bundle-backends";
 
 export const createBundleMcpHandler = async (options: {
   bundleDir: string;
-  publicBaseUrl: string;
+  publicBaseUrl: string | null;
 }) => {
   const { backends, manifest } = await loadBundleBackends(options);
   const mcpHandler = createMcpHandler(

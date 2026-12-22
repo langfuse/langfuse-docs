@@ -41,7 +41,7 @@ const pages = [
   {
     path: "/docs/observability/get-started",
     markdown:
-      '---\ntitle: "Get started with tracing"\n---\n\n# Get started with tracing\n\nInstall the SDK.\n\n## Configure credentials\n\nSet LANGFUSE_BASE_URL and LANGFUSE_SECRET_KEY.\n\n<!-- agent-instructions -->\n## For agents\n\nUse the Docs MCP server.\n',
+      '---\ntitle: "Get started with tracing"\n---\n\n# Get started with tracing\n\nInstall the [SDK](https://langfuse.com/docs/sdk).\n\n## Configure credentials\n\nSet LANGFUSE_BASE_URL and LANGFUSE_SECRET_KEY.\n\n<!-- agent-instructions -->\n## For agents\n\nUse the Docs MCP server.\n',
   },
   {
     path: "/changelog/2026-01-01-release",
@@ -54,11 +54,13 @@ const pages = [
       "# Configuration via environment variables\n\nSet the variables before the first start.\n",
   },
 ];
+const llmsTxt =
+  "# Langfuse\n\n- [Get started](https://langfuse.com/docs/observability/get-started.md)\n";
 const bundleDir = join(temporaryDirectory, "bundle");
 await writeDocsBundle({
   outDir: bundleDir,
   pages,
-  llmsTxt: "# Langfuse\n",
+  llmsTxt,
   docsCommit: "abc",
   footerMarker: "<!-- agent-instructions -->",
 });
@@ -148,7 +150,7 @@ test("matches other forms of a word through stemming", async () => {
 
 test("serves llms.txt and rejects bodies over 64 KiB", async () => {
   const overview = await callTool("getLangfuseOverview", {});
-  assert.equal(overview.content[0].text, "# Langfuse\n");
+  assert.equal(overview.content[0].text, llmsTxt);
 
   const response = await handle(
     new Request("http://localhost/api/mcp", {
@@ -158,4 +160,41 @@ test("serves llms.txt and rejects bodies over 64 KiB", async () => {
     }),
   );
   assert.equal(response.status, 413);
+});
+
+test("returns docs paths instead of langfuse.com links when public links are off", async () => {
+  const { handle: offline } = await createBundleMcpHandler({
+    bundleDir,
+    publicBaseUrl: null,
+  });
+  const call = (name, args) =>
+    rpc(offline, "tools/call", { name, arguments: args });
+
+  const search = await call("searchLangfuseDocs", {
+    query: "LANGFUSE_BASE_URL",
+  });
+  assert.deepEqual(
+    search._meta.results.map((entry) => entry.path),
+    ["/docs/observability/get-started", "/changelog/2026-01-01-release"],
+  );
+  assert.match(
+    search.content[0].text,
+    /Path: \/docs\/observability\/get-started/,
+  );
+
+  const page = await call("getLangfuseDocsPage", {
+    pathOrUrl: "/docs/observability/get-started",
+  });
+  assert.deepEqual(page._meta, { url: "/docs/observability/get-started.md" });
+  assert.match(page.content[0].text, /\[SDK\]\(\/docs\/sdk\)/);
+
+  const overview = await call("getLangfuseOverview", {});
+  for (const text of [
+    search.content[0].text,
+    JSON.stringify(search._meta),
+    page.content[0].text,
+    overview.content[0].text,
+  ]) {
+    assert.doesNotMatch(text, /https:\/\/langfuse\.com/);
+  }
 });

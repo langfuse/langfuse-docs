@@ -3,6 +3,7 @@
 // (build-index.ts) and loaded from JSON at startup (bundle-backends.ts).
 import MiniSearch, { type Options, type SearchResult } from "minisearch";
 import { stemmer } from "stemmer";
+import { docsLink, withDocsLinks } from "./docs-links";
 
 export const SEARCH_INDEX_VERSION = 1;
 
@@ -194,7 +195,8 @@ export const loadSearchIndex = (
     pages: pageMarkdown,
     footerMarker,
   }: {
-    publicBaseUrl: string;
+    /** Origin of result links; null returns docs paths instead. */
+    publicBaseUrl: string | null;
     /** Page Markdown by path, the pages the index was built from. */
     pages: Map<string, string>;
     /** The footer marker the index was built with. */
@@ -246,11 +248,15 @@ export const loadSearchIndex = (
         );
         return {
           title: String(sections[0].title),
-          url: new URL(path, publicBaseUrl).href,
+          path,
+          link: docsLink(path, publicBaseUrl),
           sections: sections.map((section) => ({
             heading: String(section.heading),
             score: section.score,
-            text: chunks.get(String(section.id)) ?? "",
+            text: withDocsLinks(
+              chunks.get(String(section.id)) ?? "",
+              publicBaseUrl,
+            ),
           })),
         };
       });
@@ -260,7 +266,7 @@ export const loadSearchIndex = (
         ...results.map((result, index) =>
           [
             `## ${index + 1}. ${result.title}`,
-            `URL: ${result.url}`,
+            publicBaseUrl ? `URL: ${result.link}` : `Path: ${result.path}`,
             ...result.sections.map((section) =>
               [
                 section.heading ? `### ${section.heading}` : "",
@@ -279,7 +285,8 @@ export const loadSearchIndex = (
           backend: "local-full-text",
           query,
           results: results.map((result) => ({
-            url: result.url,
+            path: result.path,
+            ...(publicBaseUrl ? { url: result.link } : {}),
             title: result.title,
             sections: result.sections.map((section) => ({
               heading: section.heading,

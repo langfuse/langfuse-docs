@@ -14,7 +14,7 @@ Both deployments register their tools through `lib/docs-mcp-server.ts`, so names
 | `submitFeedback`      | Slack                                    | not offered                         |
 | Skills, telemetry     | bundled skills, PostHog                  | none                                |
 
-The bundled Markdown is produced by the same `scripts/copy_md_sources.js` that serves the `.md` pages on langfuse.com. Page URLs in results point at langfuse.com (`DOCS_PUBLIC_BASE_URL`).
+The bundled Markdown is produced by the same `scripts/copy_md_sources.js` that serves the `.md` pages on langfuse.com. Page URLs in results point at langfuse.com (`DOCS_PUBLIC_BASE_URL`). With `DOCS_PUBLIC_LINKS=false`, results, pages and `llms.txt` carry docs paths (`/docs/...`) instead of langfuse.com links.
 
 ## Build and run
 
@@ -28,12 +28,13 @@ The MCP endpoint is `http://<host>:3040/api/mcp`; `/healthz` returns the bundle 
 
 Without Docker: `pnpm build:mcp-bundle`, then `node mcp-server/dist/server.mjs`.
 
-| Env                    | Default                      |                                |
-| ---------------------- | ---------------------------- | ------------------------------ |
-| `PORT`                 | `3040`                       | Listen port                    |
-| `HOST`                 | `0.0.0.0`                    | Listen address                 |
-| `DOCS_MCP_BUNDLE_DIR`  | `bundle/` next to the server | Bundle location                |
-| `DOCS_PUBLIC_BASE_URL` | `https://langfuse.com`       | Origin of page URLs in results |
+| Env                    | Default                      |                                             |
+| ---------------------- | ---------------------------- | ------------------------------------------- |
+| `PORT`                 | `3040`                       | Listen port                                 |
+| `HOST`                 | `0.0.0.0`                    | Listen address                              |
+| `DOCS_MCP_BUNDLE_DIR`  | `bundle/` next to the server | Bundle location                             |
+| `DOCS_PUBLIC_BASE_URL` | `https://langfuse.com`       | Origin of page URLs in results              |
+| `DOCS_PUBLIC_LINKS`    | `true`                       | `false` returns docs paths instead of links |
 
 ## Tests
 
