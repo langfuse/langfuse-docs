@@ -256,7 +256,7 @@ To investigate a specific period, choose **New snapshot** in the map picker and 
 
 Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
 
-Once a facet has six or more topics, the map groups them under up to 20 **parent topics**, each summarizing the topics below it. Traces are assigned to topics, not to parents. Open the groups menu to switch between **Grouped** and **Flat**.
+Once a facet has six or more topics, the map groups them under up to 20 **parent topics**, each summarizing the topics below it. Facets whose topics are found per label show their labels instead. Open the groups menu to switch between **Grouped** and **Flat**.
 
 **Unassigned** includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content for the selected facet.
 
@@ -267,7 +267,8 @@ Treat topics as starting points for investigation. Similar traces can have diffe
   Their distances represent the distances in embedding space.
   A daily refresh keeps existing topics and their names. It adds a topic
   for a pattern that none of them covers and merges topics that describe the
-  same thing.
+  same thing. Topics are rebuilt, and their names can change, when a map's
+  traces have grown or shifted too far for the existing topics to fit.
 </Callout>
 
 ## Models and costs [#models-and-costs]

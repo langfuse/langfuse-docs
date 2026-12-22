@@ -1,33 +1,31 @@
 ---
 date: 2026-12-18
 title: Stable topics and parent topics for large maps
-description: Topics keep their names from one daily refresh to the next, topics that describe the same thing are merged, and large maps get parent topics.
+description: Topics keep their names from one daily refresh to the next, so you can follow a pattern over time, and large maps start with an overview of parent topics.
 badge: Beta
 author: Lysander Kiesel
 ---
 
 import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
-import { Book, Code } from "lucide-react";
+import { Book, Coins } from "lucide-react";
 
 <ChangelogHeader />
 
-A [Topics](/docs/observability/features/topics) map with hundreds of topics is now easier to read and to compare from day to day. Maps keep their topics from one daily refresh to the next, merge the ones that repeat, and group the rest under parent topics.
+A live map in [Topics](/docs/observability/features/topics) now keeps its topics from one daily refresh to the next and groups them under parent topics. You can watch a pattern grow or shrink over days, and a map with hundreds of topics opens on a short list of parent topics.
 
-- **Follow a topic over time:** A refresh keeps the map's topics with their names. It adds a topic only for a pattern that none of them covers.
-- **Start from an overview:** Intent, Issues, and other facets that are not grouped by label get up to 20 parent topics above their topics. Switch between **Grouped** and **Flat** in the groups menu.
-- **Count each pattern once:** After naming, the grouping model merges topics that describe the same thing, so near-identical topics no longer split a pattern's traces.
+- **Follow a pattern over time:** A topic keeps its name across refreshes, so today's map compares with last week's. A new topic appears only for a pattern that none of the existing ones covers, which points you to what changed in your traces.
+- **Read a large map top down:** Up to 20 parent topics summarize the topics below them. Start with the largest parent and open it to see its topics, or switch between **Grouped** and **Flat** in the groups menu.
+- **Trust the size of a topic:** Topics that describe the same thing are merged, so the traces of one pattern are counted together.
 
 <Video
   src="https://static.langfuse.com/changelog-videos/2026-12-18-topics-parent-topics.mp4"
   aspectRatio={16 / 9}
   gifStyle
   title="Parent topics in the Topics map"
-  description="The Intent map groups its topics under parent topics. Hovering a parent shows its topic and trace counts, clicking it opens its topics, and the groups menu switches between Flat and Grouped."
+  description="The Intent map groups its topics under parent topics. Hovering a parent shows its topic count, trace count, and share of traces, and clicking it opens its topics. The switcher in the group header jumps to another parent. Back on all groups, the groups menu switches between Flat and Grouped."
 />
 
-Clustering is faster as well. A facet with 10,000 summaries is grouped in less than half the time and with about a quarter of the memory.
-
-Merging and parent topics add calls to your grouping model on each refresh. Traces are still assigned to topics, not to parents, and the [Topics API](/docs/observability/features/topics#api) and MCP tools return topics only.
+Merging and parent topics add calls to your grouping model on each refresh (see [Models and costs](/docs/observability/features/topics#models-and-costs)).
 
 <Cards num={2}>
   <Card
@@ -37,9 +35,9 @@ Merging and parent topics add calls to your grouping model on each refresh. Trac
     arrow
   />
   <Card
-    title="Topics via API, MCP, and CLI"
-    href="/docs/observability/features/topics#api"
-    icon={<Code />}
+    title="Models and costs"
+    href="/docs/observability/features/topics#models-and-costs"
+    icon={<Coins />}
     arrow
   />
 </Cards>
