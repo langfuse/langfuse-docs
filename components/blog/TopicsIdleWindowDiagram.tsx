@@ -1,9 +1,3 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { TabButton } from "@/components/ui/tab-button";
-import { cn } from "@/lib/utils";
 import { Head } from "./diagram-primitives";
 import styles from "./diagram-fit.module.css";
 
@@ -63,89 +57,15 @@ const EVENTS: {
   },
 ];
 
-const STEP_MS = 2400;
-
-const fade = "transition-opacity duration-500 motion-reduce:transition-none";
-
 export function TopicsIdleWindowDiagram() {
-  const figureRef = useRef<HTMLElement>(null);
-  // Server render and reduced motion show the complete timeline.
-  const [step, setStep] = useState<Step>(3);
-  const [playing, setPlaying] = useState(false);
-  const autoplayed = useRef(false);
-
-  useEffect(() => {
-    const figure = figureRef.current;
-    if (
-      !figure ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || autoplayed.current) return;
-        autoplayed.current = true;
-        setStep(1);
-        setPlaying(true);
-      },
-      { threshold: 0.6 },
-    );
-    observer.observe(figure);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!playing) return;
-    if (step === 3) {
-      setPlaying(false);
-      return;
-    }
-    const timer = setTimeout(() => setStep((s) => (s + 1) as Step), STEP_MS);
-    return () => clearTimeout(timer);
-  }, [playing, step]);
-
-  const shown = (s: Step) => (s <= step ? "opacity-100" : "opacity-20");
-
   return (
     <figure
-      ref={figureRef}
       className={`not-prose my-8 leading-snug ${styles.figure}`}
       aria-label="Trace timeline. Spans arrive at 0, 8 and 22 seconds, and each one resets the idle countdown. Five minutes after the last span, at 5 minutes 22 seconds, the trace is dispatched in a ClickHouse batch and summarized. A late span at 9 minutes 10 seconds reopens the trace and restarts the five-minute window, so the next read covers the full trace."
     >
       <div className="border border-line-structure bg-surface-1 px-5 py-5 text-left">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-text-primary">
-            When a trace counts as done (not to scale)
-          </span>
-          <div className={`${styles.desktop} flex items-center gap-1`}>
-            <div role="group" aria-label="Timeline phase" className="flex">
-              {STEPS.map(({ step: s, label }) => (
-                <TabButton
-                  key={s}
-                  active={step === s}
-                  aria-pressed={step === s}
-                  onClick={() => {
-                    setPlaying(false);
-                    setStep(s);
-                  }}
-                >
-                  {s}. {label}
-                </TabButton>
-              ))}
-            </div>
-            <Button
-              variant="text"
-              size="small"
-              wrapperClassName="motion-reduce:hidden"
-              className="w-auto px-2"
-              onClick={() => {
-                setStep(1);
-                setPlaying(true);
-              }}
-            >
-              Replay
-            </Button>
-          </div>
+        <div className="mb-4 text-[11px] font-medium text-text-primary">
+          When a trace counts as done (not to scale)
         </div>
 
         <div className={`${styles.desktop} select-none`} aria-hidden="true">
@@ -158,21 +78,10 @@ export function TopicsIdleWindowDiagram() {
             ].map(({ s, left, width }) => (
               <div
                 key={s}
-                className={cn(
-                  "absolute bottom-0 flex flex-col items-center",
-                  fade,
-                  shown(s),
-                )}
+                className="absolute bottom-0 flex flex-col items-center"
                 style={{ left, width }}
               >
-                <span
-                  className={cn(
-                    "mb-1.5 whitespace-nowrap text-[11px]",
-                    step === s
-                      ? "font-medium text-text-primary"
-                      : "text-text-tertiary",
-                  )}
-                >
+                <span className="mb-1.5 whitespace-nowrap text-[11px] font-medium text-text-primary">
                   <span className="mr-1 font-mono text-[10px] text-text-tertiary">
                     {s}
                   </span>
@@ -184,32 +93,24 @@ export function TopicsIdleWindowDiagram() {
           </div>
 
           {/* Labels above the axis */}
-          <div className="relative mt-2 h-12">
+          <div className="relative mt-2 h-[68px]">
             {EVENTS.filter((e) => e.above).map((e) => (
               <div
                 key={e.title}
-                className={cn("absolute bottom-1", fade, shown(e.step))}
+                className="absolute bottom-1"
                 style={{ left: e.at, maxWidth: "20%" }}
               >
                 <EventLabel {...e} />
               </div>
             ))}
             <span
-              className={cn(
-                "absolute bottom-1 -translate-x-1/2 text-[11px] font-medium text-text-primary",
-                fade,
-                shown(1),
-              )}
+              className="absolute bottom-1 -translate-x-1/2 text-[11px] font-medium text-text-primary"
               style={{ left: "40%" }}
             >
               5 min idle window
             </span>
             <span
-              className={cn(
-                "absolute bottom-1 -translate-x-1/2 whitespace-nowrap text-[11px] text-text-tertiary",
-                fade,
-                shown(3),
-              )}
+              className="absolute bottom-1 -translate-x-1/2 whitespace-nowrap text-[11px] text-text-tertiary"
               style={{ left: "87%" }}
             >
               Window restarts
@@ -229,56 +130,33 @@ export function TopicsIdleWindowDiagram() {
             ].map((band) => (
               <div
                 key={band.left}
-                className={cn(
-                  "absolute top-1/2 h-2 -translate-y-1/2 border border-dashed border-line-cta/60",
-                  fade,
-                  shown(1),
-                )}
+                className="absolute top-1/2 h-2 -translate-y-1/2 border border-dashed border-line-cta/60"
                 style={band}
               />
             ))}
 
-            {/* Idle window: grows during phase 1, fills at expiry */}
+            {/* Idle window, from the last span to expiry */}
             <div
-              className="absolute top-1/2 h-2.5 -translate-y-1/2"
+              className="absolute top-1/2 h-2.5 -translate-y-1/2 border border-line-cta bg-surface-cta-primary"
               style={{ left: "24%", width: "32%" }}
-            >
-              <div
-                className={cn(
-                  "h-full origin-left border border-line-cta bg-surface-cta-primary transition-transform duration-700 ease-out motion-reduce:transition-none",
-                )}
-                style={{ transform: `scaleX(${step === 1 ? 0.35 : 1})` }}
-              />
-            </div>
+            />
 
             {/* Restarted window, still open */}
             <div
-              className={cn(
-                "absolute top-1/2 h-2.5 -translate-y-1/2 border border-dashed border-line-cta bg-surface-cta-primary/50",
-                fade,
-                step === 3 ? "opacity-100" : "opacity-0",
-              )}
+              className="absolute top-1/2 h-2.5 -translate-y-1/2 border border-dashed border-line-cta bg-surface-cta-primary/50"
               style={{ left: "75%", width: "23%" }}
             />
 
             {/* Dispatch marker */}
             <div
-              className={cn(
-                "absolute top-1/2 h-6 -translate-x-1/2 -translate-y-1/2 border-l-2 border-line-cta",
-                fade,
-                shown(2),
-              )}
+              className="absolute top-1/2 h-6 -translate-x-1/2 -translate-y-1/2 border-l-2 border-line-cta"
               style={{ left: "56%" }}
             />
 
             {EVENTS.filter((e) => e.step !== 2).map((e) => (
               <div
                 key={e.title}
-                className={cn(
-                  "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-cta bg-surface-bg",
-                  fade,
-                  shown(e.step),
-                )}
+                className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-cta bg-surface-bg"
                 style={{ left: e.at }}
               />
             ))}
@@ -289,7 +167,7 @@ export function TopicsIdleWindowDiagram() {
             {EVENTS.filter((e) => !e.above).map((e) => (
               <div
                 key={e.title}
-                className={cn("absolute top-0", fade, shown(e.step))}
+                className="absolute top-0"
                 style={{
                   left: e.at,
                   maxWidth: e.step === 3 ? "25%" : "18%",
@@ -301,7 +179,7 @@ export function TopicsIdleWindowDiagram() {
           </div>
         </div>
 
-        {/* Mobile: static, complete timeline */}
+        {/* Mobile: stacked list */}
         <ol className={`${styles.mobile} space-y-3`}>
           {STEPS.map(({ step: s, label }) => (
             <li key={s} className="border border-line-structure bg-surface-bg">

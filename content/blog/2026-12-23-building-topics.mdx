@@ -49,7 +49,7 @@ Instead, we treat a trace as done after an idle window. Topics setup defaults to
 
 <TopicsIdleWindowDiagram />
 
-The trade-off is latency. A trace is picked up only after its idle window expires and the next 60-second dispatcher cycle runs, and long-paused traces are summarized again when late spans arrive. For a map that updates daily, that is a fair price for a rule that works with every framework.
+The trade-off is latency. A trace is picked up only after its idle window expires and the next 60-second dispatcher cycle runs, and long-paused traces are summarized again when late spans arrive. For a map that updates daily, that is a fair price for an approach that works with every framework.
 
 ### Tracking every open trace in Redis
 
@@ -59,13 +59,13 @@ For each tracked trace, Redis holds three small entries and no span payloads:
 
 ```text
 {trace-dispatch:<shard>:<suffix>}:b:<trace hash>   earliest and latest span start, byte estimate
-{trace-dispatch:<shard>:<suffix>}:pending          hash: revision, matched rule IDs, failure count
+{trace-dispatch:<shard>:<suffix>}:pending          hash: revision, matched live map IDs, failure count
 {trace-dispatch:<shard>:<suffix>}:due              sorted set, score = arrival time + idle interval
 ```
 
 Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. In our all-traffic rollout, tracking itself was cheap: under 250 bytes per tracked trace and a few milliseconds per ingestion batch, with no lost or double-dispatched traces.
 
-The bottleneck was the dispatcher. A single dispatcher wakes up every 60 seconds to collect due traces and pack them into batches. At 100% sampling, its runs stretched to several minutes and a backlog built up. Batching Redis commands inside Lua cut internal commands on a large run by over 90%, but Redis CPU barely moved because per-call overhead dominated. Changing the key layout fixed it. We moved to one key per trace with a native TTL, and chose hash-tag suffixes that spread shards evenly across cluster primaries instead of sending half of all calls to one primary. Redis CPU dropped by about 20%.
+The bottleneck was the dispatcher. A single dispatcher wakes up every 60 seconds to collect due traces and pack them into batches. At 100% sampling, its runs stretched to several minutes and a backlog built up. Batching Redis commands inside Lua cut internal commands on a large run by over 90%, but Redis CPU barely moved because per-call overhead dominated. What helped was changing the key layout. We moved to one key per trace with a native TTL, and chose hash-tag suffixes that spread shards evenly across cluster primaries instead of sending half of all calls to one primary. Redis CPU dropped by about 20%.
 
 ## A hundred traces, one ClickHouse query
 
@@ -97,7 +97,7 @@ We write that transcript to S3 once per trace revision, and everything downstrea
 
 Solving this once paid off beyond Topics. The same transcript powers the [message view](/docs/observability/features/messages) in Trace View, the [session view](/docs/observability/features/sessions), and whole-trace evaluations.
 
-One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to over 90%.
+One thing surprised us late in testing: even after deduplication, the raw JSON transcript still let earlier session turns bleed into single-trace intent and sentiment. Adding a text renderer that separates earlier conversation from the current run pushed multi-turn Intent accuracy from 41% to 90%.
 
 The trade-off is a hard size cap: rendered transcripts over 800,000 characters are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
 
@@ -105,9 +105,9 @@ The trade-off is a hard size cap: rendered transcripts over 800,000 characters a
 
 On your model bill, keeping 100% sampling affordable came down to three things.
 
-**1. One LLM call summarizes every active facet per trace instead of one call per facet.** Standard [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) advice is to split criteria across separate calls so one dimension does not contaminate another. We tested both. On a test set of 40 agent traces, one call per trace sent 73% fewer input tokens than one call per facet, because the transcript goes out once instead of four times. Even with the transcript cached across separate calls, four calls still cost about 1.5x a single bundled call, and more as custom facets are added.
+**1. One LLM call summarizes every active facet per trace instead of one call per facet.** Standard [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) advice is to split criteria across separate calls so one dimension does not contaminate another. We tested both. On a test set of 40 agent traces, one call per trace sent 73% fewer input tokens than one call per facet, because the transcript goes out once instead of four times. Even with the transcript cached across separate calls, four calls still cost about 1.6x a single bundled call, and more as custom facets are added.
 
-Bundling needed work on quality. We graded how many of a user's scripted goals the Intent summary named, and naive bundling dropped that from 70% to 58% as outcomes leaked into intent. Explicit independence rules brought it to 83%.
+Bundling needed work on quality. We graded how many of a user's scripted goals the Intent summary named, and naive bundling dropped that from 70% to 58% as outcomes leaked into intent. Explicit independence instructions brought it to 83%.
 
 **2. Every request puts the static prompt prefix first.** The instructions and built-in facet definitions come first, followed by a project's custom facets and then the transcript. For a typical trace, that fixed prefix is the larger share of the prompt, so a provider's prompt cache can serve it at a fraction of the input price. How much you save depends on the provider. For OpenAI models on Amazon Bedrock we mark the prefix with explicit cache breakpoints; elsewhere we rely on the provider's automatic caching.
 
@@ -121,7 +121,7 @@ Embeddings are under 1% of the bill because facet summaries are short. Topic nam
 
 The surprise on our side of the bill was not Redis, ClickHouse or S3, the three systems that see the full volume. When you run a bring-your-own-key pipeline over large agent traces at high volume, your biggest internal infrastructure cost is network transfer through NAT gateways and outbound egress to external LLM providers. You barely notice it at small volume, and you notice it immediately at tens of millions of traces.
 
-## Embeddings and daily refits in Rust
+## Embeddings and the daily refit
 
 Each summary is embedded and stored in ClickHouse next to its text. Embeddings make up roughly 90% of a row, so precision drives storage cost. Moving the column from `Float32` to `BFloat16` cut storage by more than half, and 99.9% of each vector's ten nearest neighbors stayed the same.
 

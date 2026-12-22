@@ -7,7 +7,7 @@ const AXIS_MAX = 6;
 const at = (dollars: number) => `${(dollars / AXIS_MAX) * 100}%`;
 
 const ariaLabel =
-  "Two panels. Post-launch cost per 1,000 traces on gpt-6-luna, used on 89% of 2.6 million traces: large projects range from $0.25 to $5.60, the median trace costs $0.40 to $0.55 ($0.42 across the top five projects), and the volume-weighted average is $1.05, because long multi-step traces pull the mean above twice the median. Why one bundled call stays cheap: four separate facet calls cost about 155% to 165% of one bundled call; bundling cut input tokens by 73% and calls from 146 to 37 on a test set.";
+  "Two panels. Post-launch cost per 1,000 traces on gpt-6-luna, across the first 2.6 million summarized traces: large projects range from $0.25 to $5.60, at the median trace size 1,000 traces cost $0.40 to $0.55, and the volume-weighted average is $1.05, because long multi-step traces pull the mean above twice the median. Why one bundled call stays cheap: four separate facet calls cost about 155% to 165% of one bundled call; bundling cut input tokens by 73% on a test set.";
 
 export function TopicsCostBreakdownDiagram() {
   return (
@@ -21,7 +21,7 @@ export function TopicsCostBreakdownDiagram() {
       >
         <Panel
           title="Post-launch cost per 1,000 traces"
-          subtitle="gpt-6-luna, used on 89% of 2.6M traces"
+          subtitle="gpt-6-luna, first 2.6M summarized traces"
         >
           {/* Above the axis */}
           <div className="relative h-8 text-[10px]">
@@ -60,9 +60,6 @@ export function TopicsCostBreakdownDiagram() {
             >
               <span className="font-medium">$0.40 to $0.55</span>{" "}
               <span className="text-text-tertiary">median trace</span>
-              <span className="block text-text-tertiary">
-                Top 5 projects: $0.42
-              </span>
             </span>
             <span
               className="absolute top-1 -translate-x-full whitespace-nowrap border-r border-line-structure pr-1 text-right leading-tight text-text-tertiary"
@@ -133,8 +130,7 @@ export function TopicsCostBreakdownDiagram() {
             </div>
           </div>
           <p className="mt-3 text-[11px] leading-snug text-text-secondary">
-            Bundling cut input tokens by 73% and calls from 146 to 37 on a test
-            set.
+            Bundling cut input tokens by 73% on a test set.
           </p>
         </Panel>
       </div>

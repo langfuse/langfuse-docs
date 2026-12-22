@@ -1,7 +1,3 @@
-"use client";
-
-import { useState } from "react";
-import { TabButton } from "@/components/ui/tab-button";
 import { cn } from "@/lib/utils";
 import { VerticalArrow } from "./diagram-primitives";
 import styles from "./diagram-fit.module.css";
@@ -32,15 +28,11 @@ const TRANSCRIPT = [
 
 const CONSUMERS = ["Topics", "Trace View", "Sessions", "Evals"];
 
-type Mode = "raw" | "dedup";
-
 const ariaLabel =
   "Raw observations versus the deduplicated transcript. In a trace with 30 LLM generations, each step resends every earlier message plus one new part, totaling 472,000 tokens of raw JSON. Deduplicated at the message-part level, the canonical transcript keeps each part once: 55,000 tokens, 88% less. It is stored once in S3 and read by Topics, Trace View, Sessions and Evals.";
 
 export function TopicsTranscriptDedupDiagram() {
-  const [mode, setMode] = useState<Mode>("raw");
-
-  const raw = <RawPanel mode={mode} />;
+  const raw = <RawPanel />;
   const transcript = <TranscriptPanel />;
 
   return (
@@ -49,31 +41,8 @@ export function TopicsTranscriptDedupDiagram() {
       aria-label={ariaLabel}
     >
       <div className="border border-line-structure bg-surface-1 px-5 py-5 text-left">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-text-primary">
-            One agent trace, 30 LLM generations
-          </span>
-          <div
-            role="group"
-            aria-label="View"
-            className="flex motion-reduce:hidden"
-          >
-            {(
-              [
-                ["raw", "Raw observations"],
-                ["dedup", "Deduplicated transcript"],
-              ] as const
-            ).map(([value, label]) => (
-              <TabButton
-                key={value}
-                active={mode === value}
-                aria-pressed={mode === value}
-                onClick={() => setMode(value)}
-              >
-                {label}
-              </TabButton>
-            ))}
-          </div>
+        <div className="mb-4 text-[11px] font-medium text-text-primary">
+          One agent trace, 30 LLM generations
         </div>
 
         <div
@@ -98,16 +67,15 @@ export function TopicsTranscriptDedupDiagram() {
   );
 }
 
-function RawPanel({ mode }: { mode: Mode }) {
-  const dedup = mode === "dedup";
+function RawPanel() {
   return (
     <div className="min-w-0 border border-line-structure bg-surface-bg p-3">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-[11px] font-medium text-text-primary">
-          {dedup ? "Each part once" : "Raw observations"}
+          Raw observations
         </span>
         <span className="font-mono text-[10px] text-text-tertiary">
-          {dedup ? "55,000 tokens" : "472,000 tokens raw JSON"}
+          472,000 tokens raw JSON
         </span>
       </div>
 
@@ -125,13 +93,8 @@ function RawPanel({ mode }: { mode: Mode }) {
               </span>
               <div className="flex min-w-0 flex-1">
                 <div
-                  className={cn(
-                    "flex overflow-hidden transition-[width,opacity] duration-700 ease-in-out motion-reduce:transition-none",
-                    dedup ? "opacity-0" : "opacity-100",
-                  )}
-                  style={{
-                    width: dedup ? "0%" : `${(i === 4 ? 3 : i) * 25}%`,
-                  }}
+                  className="flex overflow-hidden"
+                  style={{ width: `${(i === 4 ? 3 : i) * 25}%` }}
                 >
                   {row.repeated.map((part, j) => (
                     <PartBlock key={j} repeated>
