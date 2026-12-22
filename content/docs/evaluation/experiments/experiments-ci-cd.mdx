@@ -15,6 +15,14 @@ The workflow is:
 4. Raise `RegressionError` when a score violates your threshold.
 5. Create a GitHub Actions workflow that runs the script with [langfuse/experiment-action](https://github.com/langfuse/experiment-action).
 
+<Callout type="info">
+  Experiments in CI are supported on Langfuse v4. If a CI script still calls the
+  dataset run endpoints (`GET /datasets/{name}/runs`, `POST /dataset-run-items`),
+  replace them with the Experiment runner SDK and the Experiments API
+  (`GET /experiments`, `GET /experiment-items`). The [dataset run
+  migration](/faq/all/deprecated-api-migration#dataset-runs) has the mapping.
+</Callout>
+
 ## Choose your release policy [#release-policy]
 
 Decide what should block a release before writing the gate:
@@ -370,6 +378,25 @@ If your experiment needs provider keys or other secrets, set them as environment
 ```
 
 Your experiment can read these values from `os.environ[...]` in Python or `process.env...` in TypeScript and JavaScript. See the [`langfuse/experiment-action` README](https://github.com/langfuse/experiment-action/blob/main/README.md#how-do-i-pass-extra-secrets-openai-keys-etc-to-my-experiment) for details.
+
+### Apps that already trace with Langfuse [#existing-tracing-apps]
+
+Your experiment task can call your application code directly, so the app's existing Langfuse tracing needs no changes. Python apps already have the experiment runner in the `langfuse` package. JS/TS apps that only installed the tracing packages need three things:
+
+- Add `@langfuse/client` at the same version as `@langfuse/tracing` and `@langfuse/otel`. The `@langfuse/*` packages are released together, and mixed versions break their imports.
+- Install dependencies from your lockfile and set `should_skip_sdk_installation`. Otherwise the action installs its own copy of the `@langfuse/*` packages, which can differ from the versions your app uses.
+- Do not rely on framework hooks such as the Next.js `instrumentation.ts` file. They do not run in an experiment script. The action sets up tracing for the script; in [other CI/CD systems](#other-cicd-systems), start and shut down `NodeSDK` yourself as shown there.
+
+```yaml title=".github/workflows/langfuse-experiment.yml"
+# package.json must include @langfuse/client, @langfuse/tracing, @langfuse/otel,
+# @opentelemetry/sdk-node, and tsx.
+- run: npm ci
+
+- uses: langfuse/experiment-action@<release tag>
+  with:
+    should_skip_sdk_installation: true
+    # ...
+```
 
 ## Compare against an approved baseline [#approved-baseline]
 
