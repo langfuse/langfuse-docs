@@ -198,17 +198,13 @@ The baseline file is a reviewed artifact in your repository. Its format and revi
 
 ## Run the gate in GitHub Actions [#github-actions]
 
-The workflow below runs the gate on pull requests that touch the agent, its prompts, or the experiment scripts. `dataset_version` pins the dataset to a timestamp, so reruns of the same pull request score the same items.
+The workflow below runs the gate on every pull request. `dataset_version` pins the dataset to a timestamp, so reruns of the same pull request score the same items. Keep it identical to `DATASET_VERSION` in the gate script, because the baseline check compares against that constant.
 
 ```yaml title=".github/workflows/llm-regression-gate.yml"
 name: LLM regression gate
 
 on:
   pull_request:
-    paths:
-      - "src/lib/support-agent.ts"
-      - "prompts/**"
-      - "experiments/**"
 
 permissions:
   contents: read

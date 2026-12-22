@@ -1,3 +1,4 @@
+import { SiGithub, SiLinear, SiSentry } from "@icons-pack/react-simple-icons";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { MonoLabel } from "@/components/home/academy-loop/shared";
@@ -19,9 +20,17 @@ const moreProviders: ProviderIcon[] = [
   heroProviders[4],
   ...heroMoreProviders.slice(0, 2),
 ];
+const MCP_CAPTION = "MCP servers";
+// GitHub and Sentry follow the text color, because their brand colors are too dark for dark mode.
+const mcpServers = [
+  { name: "GitHub", Icon: SiGithub },
+  { name: "Linear", Icon: SiLinear, brandColor: true },
+  { name: "Sentry", Icon: SiSentry },
+];
 const gatewaySteps = [
   "Authorizes the gateway key",
   "Maps the model to a provider",
+  "Routes tool calls to MCP servers",
 ];
 
 function Title({ children }: { children: ReactNode }) {
@@ -64,7 +73,7 @@ function IconTile({
 function ClientsPanel() {
   return (
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
-      <MonoLabel className="lowercase">{CLIENTS_CAPTION}</MonoLabel>
+      <MonoLabel>{CLIENTS_CAPTION}</MonoLabel>
       <ul className="flex flex-wrap gap-1.5">
         {clients.map((client) => (
           <li
@@ -82,7 +91,7 @@ function ClientsPanel() {
 function ProvidersPanel() {
   return (
     <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
-      <MonoLabel className="lowercase">{PROVIDERS_CAPTION}</MonoLabel>
+      <MonoLabel>{PROVIDERS_CAPTION}</MonoLabel>
       {/* One provider per row in the wide layout, two columns when stacked. */}
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[600px]/flow:grid-cols-1">
         {providers.map((provider) => (
@@ -98,6 +107,35 @@ function ProvidersPanel() {
             <IconTile key={provider.name} provider={provider} />
           ))}
           <MonoLabel className="ml-0.5 whitespace-nowrap">and more</MonoLabel>
+        </li>
+      </ul>
+    </CornerBox>
+  );
+}
+
+function McpServersPanel() {
+  return (
+    <CornerBox className="flex flex-col gap-2 bg-[var(--flow-panel)] p-4">
+      <MonoLabel>{MCP_CAPTION}</MonoLabel>
+      {/* Same rows as the provider list: one per row when wide, two columns when stacked. */}
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[600px]/flow:grid-cols-1">
+        {mcpServers.map(({ name, Icon, brandColor }) => (
+          <li key={name} className="flex items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-line-structure bg-surface-1 text-text-primary">
+              <Icon
+                aria-hidden
+                title=""
+                size={14}
+                color={brandColor ? "default" : "currentColor"}
+              />
+            </span>
+            <span className="text-[13px] leading-none text-text-secondary">
+              {name}
+            </span>
+          </li>
+        ))}
+        <li className="flex h-6 items-center">
+          <MonoLabel className="whitespace-nowrap">and more</MonoLabel>
         </li>
       </ul>
     </CornerBox>
@@ -215,7 +253,8 @@ function LangfusePanel() {
   );
 }
 
-// The three panels and both arrows center on one line.
+// Clients and the Langfuse panel center on one line. Model providers and MCP
+// servers stack on the right, each with its own connector from the Langfuse panel.
 function WideFlow() {
   return (
     <div
@@ -225,8 +264,12 @@ function WideFlow() {
       <ClientsPanel />
       <PanelArrow />
       <LangfusePanel />
-      <PanelArrow />
-      <ProvidersPanel />
+      <div className="col-span-2 grid grid-cols-subgrid gap-y-3">
+        <PanelArrow />
+        <ProvidersPanel />
+        <PanelArrow />
+        <McpServersPanel />
+      </div>
     </div>
   );
 }
@@ -249,7 +292,10 @@ function CompactFlow() {
       <DownArrow />
       <LangfusePanel />
       <DownArrow />
-      <ProvidersPanel />
+      <div className="flex flex-col gap-2">
+        <ProvidersPanel />
+        <McpServersPanel />
+      </div>
     </div>
   );
 }
@@ -263,10 +309,11 @@ export function GatewayFlowDiagram() {
         <figcaption className="sr-only">
           Coding agents such as Claude Code, Codex and OpenCode, and your own
           apps, send requests to the AI Gateway inside Langfuse. The gateway
-          authorizes the gateway key, maps the model to a provider and calls the
-          model provider, such as Anthropic, OpenAI, Google AI or Bedrock. On
-          the Langfuse Platform, you apply Evals, Topics, Alerts and more on
-          your traces.
+          authorizes the gateway key, maps the model to a provider and routes
+          tool calls to MCP servers. It calls the model provider, such as
+          Anthropic, OpenAI, Google AI or Bedrock, or the MCP server, such as
+          GitHub, Linear or Sentry. On the Langfuse Platform, you apply Evals,
+          Topics, Alerts and more on your traces.
         </figcaption>
       </figure>
     </CornerBox>
