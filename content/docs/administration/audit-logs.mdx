@@ -62,6 +62,14 @@ You can export audit logs directly from the UI. Thereby you can analyze your dat
 - Navigate to your audit logs table
 - Click the export button on the top right
 
+### Scheduled export to blob storage [#blob-storage-export]
+
+Organization owners and admins can export the change and access events of the organization and all of its projects to your own blob storage on a schedule, for example to feed a SIEM. Set it up in **Organization settings** → **Audit Logs** → **Blob Storage** → **Configure**, or with an organization-scoped API key through `/api/public/organizations/audit-log-export` (see the [API reference](https://api.reference.langfuse.com)).
+
+Bucket access, [IAM role authentication](/docs/api-and-data-platform/features/export-to-blob-storage#iam-role-auth), formats, and schedules work as for [project exports](/docs/api-and-data-platform/features/export-to-blob-storage#bucket-permissions). Each run writes one file to `{prefix}{org-id}/audit_logs/` and is complete once its [manifest](/docs/api-and-data-platform/features/export-to-blob-storage#run-manifest) exists in `{prefix}{org-id}/manifests/`.
+
+A run exports the events Langfuse stored during its window, so a file can contain events whose `timestamp` is older than the window. Deduplicate events by `id`. The client IP address, user agent, and request id are not exported.
+
 ## Retention [#retention]
 
 Langfuse Cloud retains customer audit logs (both change and read-access events) indefinitely. There is no automatic expiration, TTL, or cleanup job deleting audit logs, and project [data retention](/docs/administration/data-retention) does not apply to them.
@@ -83,7 +91,7 @@ When [read-access logging](#read-access) is on, access events add `list` and `re
 | **API Key**                  | create, delete, update                                      |
 | **Batch Action**             | create, delete                                              |
 | **Batch Export**             | create, download, export                                    |
-| **Blob Storage Integration** | update                                                      |
+| **Blob Storage Integration** | delete, runNow, update, validate                            |
 | **Comment**                  | create, delete                                              |
 | **Dataset**                  | create, delete, update                                      |
 | **Dataset Item**             | create, delete, update                                      |
