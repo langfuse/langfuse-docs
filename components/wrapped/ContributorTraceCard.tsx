@@ -42,15 +42,16 @@ export interface ContributorBadge {
 interface StatCell {
   value: string;
   label: string;
+  accent: "pink" | "amber" | "indigo" | "cyan";
 }
 
 function getStandingLabel(
   participant: TraceParticipant,
   extra?: TraceContributorExtra,
 ): string {
-  if (extra?.rank) return `Rank #${extra.rank}`;
+  if (extra?.rank) return `Top #${extra.rank} OSS`;
   if (participant.isTeam) return "Core team";
-  return "OSS 2026";
+  return "OSS Contributor";
 }
 
 function buildStatCells(
@@ -63,31 +64,41 @@ function buildStatCells(
     cells.push({
       value: String(participant.prs),
       label: participant.prs === 1 ? "Merged PR" : "Merged PRs",
+      accent: "pink",
     });
   }
   if (participant.issues > 0) {
     cells.push({
       value: String(participant.issues),
       label: participant.issues === 1 ? "Issue opened" : "Issues opened",
+      accent: "amber",
     });
   }
   if (participant.discussions > 0) {
     cells.push({
       value: String(participant.discussions),
       label: participant.discussions === 1 ? "Discussion" : "Discussions",
+      accent: "indigo",
     });
   }
   if (participant.repos.length > 0 && cells.length < 3) {
     cells.push({
       value: String(participant.repos.length),
       label: participant.repos.length === 1 ? "Repository" : "Repositories",
+      accent: "cyan",
     });
   }
   if (cells.length < 2) {
     if (participant.isTeam) {
-      cells.push({ value: "Core", label: "Langfuse team" });
+      cells.push({ value: "Core", label: "Langfuse team", accent: "indigo" });
+    } else if (extra?.rank) {
+      cells.push({
+        value: `#${extra.rank}`,
+        label: "Community rank",
+        accent: "indigo",
+      });
     } else {
-      cells.push({ value: "2026", label: "OSS contributor" });
+      cells.push({ value: "2026", label: "OSS contributor", accent: "indigo" });
     }
   }
 
@@ -250,9 +261,10 @@ function drawCornerBrackets(
   h: number,
   size: number,
   color: string,
+  lineWidth = 2,
 ) {
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = lineWidth;
   ctx.beginPath();
   // Top-left
   ctx.moveTo(x, y + size);
@@ -293,7 +305,8 @@ interface CanvasTraceRow {
   color: string;
   depth: number;
   selected?: boolean;
-  barRatio?: number;
+  barStart?: number;
+  barSpan?: number;
 }
 
 function drawObservationIcon(
@@ -306,12 +319,11 @@ function drawObservationIcon(
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.65;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
   if (kind === "agent") {
-    // Minimal bot head matching Lucide Bot
     drawRoundedRect(ctx, cx - 5.5, cy - 3.5, 11, 8.5, 2);
     ctx.stroke();
     ctx.beginPath();
@@ -329,7 +341,6 @@ function drawObservationIcon(
     ctx.arc(cx + 2.2, cy + 0.6, 0.9, 0, Math.PI * 2);
     ctx.fill();
   } else if (kind === "generation") {
-    // 4-point spark/fan matching generation observation
     ctx.beginPath();
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2;
@@ -345,7 +356,6 @@ function drawObservationIcon(
     ctx.closePath();
     ctx.stroke();
   } else if (kind === "span") {
-    // Horizontal double-headed arrow matching MoveHorizontal
     ctx.beginPath();
     ctx.moveTo(cx - 6, cy);
     ctx.lineTo(cx + 6, cy);
@@ -357,7 +367,6 @@ function drawObservationIcon(
     ctx.lineTo(cx + 3.5, cy + 2.6);
     ctx.stroke();
   } else if (kind === "tool") {
-    // Diagonal wrench matching Lucide Wrench
     ctx.beginPath();
     ctx.moveTo(cx - 4.8, cy + 4.8);
     ctx.lineTo(cx + 1.2, cy - 1.2);
@@ -366,7 +375,6 @@ function drawObservationIcon(
     ctx.arc(cx + 2.8, cy - 2.8, 3.1, 0.35 * Math.PI, 1.85 * Math.PI);
     ctx.stroke();
   } else {
-    // Hollow circle for event / overflow
     ctx.beginPath();
     ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
     ctx.stroke();
@@ -379,6 +387,7 @@ async function downloadContributorCard(
   participant: TraceParticipant,
   badge: ContributorBadge,
   name: string,
+  hasDistinctName: boolean,
   standing: string,
   stats: StatCell[],
   extra?: TraceContributorExtra,
@@ -392,20 +401,34 @@ async function downloadContributorCard(
   const token = (varName: string, fallback: string) =>
     rootStyles.getPropertyValue(varName).trim() || fallback;
 
-  const surfaceBg = token("--surface-bg", "#f6f6f3");
-  const surface1 = token("--surface-1", "#edede8");
-  const lineStructure = token("--line-structure", "#cfcfc9");
-  const lineCta = token("--line-cta", "#404039");
-  const textPrimary = token("--text-primary", "#222220");
-  const textSecondary = token("--text-secondary", "#3d3d38");
-  const textTertiary = token("--text-tertiary", "#6b6b66");
-  const colorAgent = token("--text-links", "#4f39f6");
-  const colorGen = token("--text-code-pink", "#d05376");
-  const colorSpan = token("--text-code-blue", "#438aa5");
-  const colorTool = token("--text-code-orange", "#c17e2e");
-  const highlightYellow = "#f8ff72";
-  const isDark = document.documentElement.classList.contains("dark");
-  const highlightInk = isDark ? surfaceBg : textPrimary;
+  // Always export in Langfuse's high-contrast dark obsidian + highlighter-yellow
+  // palette so shared cards pop on both light and dark social feeds.
+  const canvasBackdrop = "#0b0b09";
+  const cardBg = "#141411";
+  const headerBg = "#181814";
+  const panelBg = "#10100d";
+  const surfaceElevated = "#1b1b17";
+  const surfaceRowActive = "#22221d";
+  const borderColor = "#2c2c27";
+  const borderStrong = "#3f3f38";
+  const bracketWarm = "#b8b6a0";
+  const textPrimary = "#f2f2ee";
+  const textSecondary = "#b8b8b0";
+  const textTertiary = "#7e7e76";
+  const highlightYellow = "#fbff7a";
+  const highlightInk = "#11110f";
+  const colorAgent = "#7b8ff8";
+  const colorGen = "#e86b9a";
+  const colorSpan = "#6ab8cc";
+  const colorTool = "#e8935a";
+  const colorEmerald = "#4ade80";
+
+  const accentColorMap: Record<StatCell["accent"], string> = {
+    pink: colorGen,
+    amber: colorTool,
+    indigo: colorAgent,
+    cyan: colorSpan,
+  };
 
   const analogFont =
     token("--font-analog", "Georgia, serif") || "Georgia, serif";
@@ -425,15 +448,13 @@ async function downloadContributorCard(
   if (!ctx) return;
   ctx.scale(dpr, dpr);
 
-  // Outer architectural paper + subtle blueprint grid
-  ctx.fillStyle = isDark ? "#131312" : "#efefe9";
+  // Deep obsidian backdrop + crisp technical blueprint grid
+  ctx.fillStyle = canvasBackdrop;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = isDark
-    ? "rgba(255, 255, 255, 0.045)"
-    : "rgba(34, 34, 32, 0.045)";
+  ctx.strokeStyle = "rgba(242, 242, 238, 0.04)";
   ctx.lineWidth = 1;
-  const gridStep = 24;
+  const gridStep = 28;
   ctx.beginPath();
   for (let gx = gridStep; gx < width; gx += gridStep) {
     ctx.moveTo(gx + 0.5, 0);
@@ -445,38 +466,67 @@ async function downloadContributorCard(
   }
   ctx.stroke();
 
-  // Editorial card frame with subtle elevation shadow
-  const pad = 34;
+  // Outer card frame dimensions
+  const pad = 26;
   const cardX = pad;
   const cardY = pad;
   const cardW = width - pad * 2;
   const cardH = height - pad * 2;
   const headerH = 60;
-  const footerH = 42;
+  const footerH = 44;
   const bodyY = cardY + headerH;
   const bodyH = cardH - headerH - footerH;
-  const splitX = cardX + 648;
+  const splitX = cardX + 634;
 
+  // Card base + subtle deep elevation
   ctx.save();
-  ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.45)" : "rgba(34, 34, 32, 0.08)";
-  ctx.shadowBlur = 28;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+  ctx.shadowBlur = 32;
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 10;
-  ctx.fillStyle = surfaceBg;
+  ctx.shadowOffsetY = 12;
+  ctx.fillStyle = cardBg;
   ctx.fillRect(cardX, cardY, cardW, cardH);
   ctx.restore();
 
-  // Right column tinted panel + soft micro-grid
-  ctx.fillStyle = surface1;
-  ctx.fillRect(splitX, bodyY, cardX + cardW - splitX, bodyH);
-
+  // Subtle dual ambient radial spotlights clipped to the card body
   ctx.save();
   ctx.beginPath();
-  ctx.rect(splitX, bodyY, cardX + cardW - splitX, bodyH);
+  ctx.rect(cardX, bodyY, cardW, bodyH);
   ctx.clip();
-  ctx.fillStyle = isDark
-    ? "rgba(255, 255, 255, 0.045)"
-    : "rgba(34, 34, 32, 0.055)";
+
+  const yellowAura = ctx.createRadialGradient(
+    cardX + 190,
+    bodyY + 170,
+    10,
+    cardX + 190,
+    bodyY + 170,
+    360,
+  );
+  yellowAura.addColorStop(0, "rgba(251, 255, 122, 0.09)");
+  yellowAura.addColorStop(0.55, "rgba(251, 255, 122, 0.025)");
+  yellowAura.addColorStop(1, "rgba(251, 255, 122, 0)");
+  ctx.fillStyle = yellowAura;
+  ctx.fillRect(cardX, bodyY, splitX - cardX, bodyH);
+
+  // Right column recessed dark telemetry panel + subtle violet glow + dot matrix
+  ctx.fillStyle = panelBg;
+  ctx.fillRect(splitX, bodyY, cardX + cardW - splitX, bodyH);
+
+  const traceAura = ctx.createRadialGradient(
+    splitX + (cardX + cardW - splitX) * 0.62,
+    bodyY + bodyH * 0.35,
+    10,
+    splitX + (cardX + cardW - splitX) * 0.62,
+    bodyY + bodyH * 0.35,
+    310,
+  );
+  traceAura.addColorStop(0, "rgba(123, 143, 248, 0.14)");
+  traceAura.addColorStop(0.55, "rgba(232, 107, 154, 0.045)");
+  traceAura.addColorStop(1, "rgba(123, 143, 248, 0)");
+  ctx.fillStyle = traceAura;
+  ctx.fillRect(splitX, bodyY, cardX + cardW - splitX, bodyH);
+
+  ctx.fillStyle = "rgba(242, 242, 238, 0.055)";
   for (let dx = splitX + 16; dx < cardX + cardW; dx += 18) {
     for (let dy = bodyY + 16; dy < bodyY + bodyH; dy += 18) {
       ctx.fillRect(dx, dy, 1.25, 1.25);
@@ -484,8 +534,14 @@ async function downloadContributorCard(
   }
   ctx.restore();
 
-  // Card structural border & dividers
-  ctx.strokeStyle = lineStructure;
+  // Header & footer band fills
+  ctx.fillStyle = headerBg;
+  ctx.fillRect(cardX, cardY, cardW, headerH);
+  ctx.fillStyle = headerBg;
+  ctx.fillRect(cardX, bodyY + bodyH, cardW, footerH);
+
+  // Structural borders & internal dividers
+  ctx.strokeStyle = borderColor;
   ctx.lineWidth = 1.25;
   ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
 
@@ -498,14 +554,21 @@ async function downloadContributorCard(
   ctx.lineTo(splitX + 0.5, bodyY + bodyH);
   ctx.stroke();
 
-  // Signature corner brackets on outer card
-  drawCornerBrackets(ctx, cardX, cardY, cardW, cardH, 14, lineCta);
+  // Signature electric-yellow corner brackets on outer card frame
+  drawCornerBrackets(
+    ctx,
+    cardX,
+    cardY,
+    cardW,
+    cardH,
+    16,
+    highlightYellow,
+    2.25,
+  );
 
-  // Header strip: Langfuse logo + Wrapped 2026 + standing badge
+  // Header strip: White Langfuse logo + highlighter WRAPPED 2026 badge + standing pill
   try {
-    const logo = await loadImage(
-      isDark ? "/langfuse_logo_white.svg" : "/langfuse_logo.svg",
-    );
+    const logo = await loadImage("/langfuse_logo_white.svg");
     const logoH = 24;
     const logoW = (logo.width / logo.height) * logoH;
     ctx.drawImage(
@@ -517,18 +580,30 @@ async function downloadContributorCard(
     );
 
     const sepX = cardX + 30 + logoW + 16;
-    ctx.strokeStyle = lineStructure;
+    ctx.strokeStyle = borderStrong;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.moveTo(sepX, cardY + 20);
     ctx.lineTo(sepX, cardY + headerH - 20);
     ctx.stroke();
 
-    ctx.fillStyle = textSecondary;
-    ctx.font = `400 14.5px ${sansFont}`;
+    const wrappedText = "Wrapped 2026";
+    ctx.font = `600 12px ${monoFont}`;
+    const wrappedW = ctx.measureText(wrappedText).width + 16;
+    const wrappedH = 22;
+    const wrappedX = sepX + 16;
+    const wrappedY = cardY + (headerH - wrappedH) / 2;
+    ctx.fillStyle = highlightYellow;
+    drawRoundedRect(ctx, wrappedX, wrappedY, wrappedW, wrappedH, 2.5);
+    ctx.fill();
+    ctx.fillStyle = highlightInk;
     ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.fillText("Wrapped 2026", sepX + 16, cardY + headerH / 2 + 0.5);
+    ctx.textAlign = "center";
+    ctx.fillText(
+      wrappedText,
+      wrappedX + wrappedW / 2,
+      wrappedY + wrappedH / 2 + 0.5,
+    );
   } catch {
     ctx.fillStyle = textPrimary;
     ctx.font = `500 20px ${analogFont}`;
@@ -537,47 +612,48 @@ async function downloadContributorCard(
     ctx.fillText("Langfuse Wrapped 2026", cardX + 30, cardY + headerH / 2);
   }
 
-  // Right header standing badge
+  // Right header standing badge with status dot
   const isHighlightedStanding = Boolean(extra?.rank) || participant.isTeam;
-  ctx.font = `500 12.5px ${monoFont}`;
+  ctx.font = `500 12px ${monoFont}`;
   const pillTextW = ctx.measureText(standing).width;
-  const pillDotSpace = isHighlightedStanding ? 14 : 0;
-  const pillW = pillTextW + 24 + pillDotSpace;
+  const pillW = pillTextW + 34;
   const pillH = 28;
   const pillX = cardX + cardW - 30 - pillW;
   const pillY = cardY + (headerH - pillH) / 2;
 
-  if (isHighlightedStanding) {
-    ctx.fillStyle = textPrimary;
-    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 2.5);
-    ctx.fill();
-    ctx.fillStyle = highlightYellow;
-    ctx.beginPath();
-    ctx.arc(pillX + 14, pillY + pillH / 2, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = surfaceBg;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(standing, pillX + 24, pillY + pillH / 2 + 0.5);
-  } else {
-    ctx.fillStyle = surface1;
-    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 2.5);
-    ctx.fill();
-    ctx.strokeStyle = lineStructure;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = textPrimary;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(standing, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
-  }
+  ctx.fillStyle = surfaceElevated;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 3);
+  ctx.fill();
+  ctx.strokeStyle = isHighlightedStanding
+    ? "rgba(251, 255, 122, 0.45)"
+    : borderStrong;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = isHighlightedStanding ? highlightYellow : colorEmerald;
+  ctx.beginPath();
+  ctx.arc(pillX + 14, pillY + pillH / 2, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = textPrimary;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(standing, pillX + 24, pillY + pillH / 2 + 0.5);
 
   // Left column: Identity row
   const leftX = cardX + 36;
   const leftInnerW = splitX - cardX - 72;
-  const avatarR = 33;
+  const avatarR = 38;
   const avatarCx = leftX + avatarR;
-  const avatarCy = bodyY + 62;
+  const avatarCy = bodyY + 66;
+
+  // Soft halo behind avatar
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(avatarCx, avatarCy, avatarR + 6, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(251, 255, 122, 0.1)";
+  ctx.fill();
+  ctx.restore();
 
   let avatarDrawn = false;
   if (participant.avatarUrl) {
@@ -603,91 +679,103 @@ async function downloadContributorCard(
   }
 
   if (!avatarDrawn) {
-    ctx.fillStyle = surface1;
+    ctx.fillStyle = surfaceElevated;
     ctx.beginPath();
     ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = textPrimary;
-    ctx.font = `500 22px ${analogFont}`;
+    ctx.font = `500 24px ${analogFont}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(getInitials(name), avatarCx, avatarCy + 1);
   }
-  // Crisp double ring around avatar
-  ctx.strokeStyle = surfaceBg;
-  ctx.lineWidth = 2.5;
+
+  // Crisp double ring around avatar (dark gap + highlighter-yellow rim)
+  ctx.strokeStyle = cardBg;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(avatarCx, avatarCy, avatarR + 1, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1.25;
-  ctx.beginPath();
-  ctx.arc(avatarCx, avatarCy, avatarR + 2.5, 0, Math.PI * 2);
+  ctx.arc(avatarCx, avatarCy, avatarR + 1.5, 0, Math.PI * 2);
   ctx.stroke();
 
-  const nameX = leftX + avatarR * 2 + 20;
-  const nameMaxW = leftInnerW - avatarR * 2 - 20;
+  ctx.strokeStyle = "rgba(251, 255, 122, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(avatarCx, avatarCy, avatarR + 3.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const nameX = leftX + avatarR * 2 + 22;
+  const nameMaxW = leftInnerW - avatarR * 2 - 22;
+  const primaryIdentity = hasDistinctName ? name : `@${participant.login}`;
+  const secondaryIdentity = hasDistinctName
+    ? `@${participant.login}`
+    : participant.isTeam
+      ? "Langfuse Core Team"
+      : "GitHub Open Source";
+
   ctx.fillStyle = textPrimary;
-  ctx.font = `500 29px ${analogFont}`;
+  ctx.font = `500 31px ${analogFont}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(truncateText(ctx, name, nameMaxW), nameX, avatarCy - 2);
+  ctx.fillText(
+    truncateText(ctx, primaryIdentity, nameMaxW),
+    nameX,
+    avatarCy - 3,
+  );
 
   ctx.fillStyle = textTertiary;
   ctx.font = `400 15px ${monoFont}`;
   ctx.fillText(
-    truncateText(ctx, `@${participant.login}`, nameMaxW),
+    truncateText(ctx, secondaryIdentity, nameMaxW),
     nameX,
-    avatarCy + 22,
+    avatarCy + 23,
   );
 
-  // Archetype title with tailored marker highlight
-  const titleY = bodyY + 186;
-  let titleSize = 48;
+  // Archetype hero title on bold electric highlighter marker
+  const titleY = bodyY + 194;
+  const hlPadX = 11;
+  let titleSize = 52;
   ctx.font = `500 ${titleSize}px ${analogFont}`;
-  while (ctx.measureText(badge.title).width > leftInnerW && titleSize > 30) {
+  while (
+    ctx.measureText(badge.title).width + hlPadX * 2 > leftInnerW &&
+    titleSize > 30
+  ) {
     titleSize -= 2;
     ctx.font = `500 ${titleSize}px ${analogFont}`;
   }
   const titleMetrics = ctx.measureText(badge.title);
-  const hlH = titleSize * 0.62;
+  const hlH = titleSize * 1.02;
+  const hlY = titleY - titleSize * 0.8;
+
   ctx.fillStyle = highlightYellow;
-  drawRoundedRect(
-    ctx,
-    leftX - 4,
-    titleY - hlH * 0.84,
-    titleMetrics.width + 8,
-    hlH,
-    2,
-  );
+  drawRoundedRect(ctx, leftX, hlY, titleMetrics.width + hlPadX * 2, hlH, 3);
   ctx.fill();
 
   ctx.fillStyle = highlightInk;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(badge.title, leftX, titleY);
+  ctx.fillText(badge.title, leftX + hlPadX, titleY);
 
-  // Tagline
+  // Tagline beneath archetype
   ctx.fillStyle = textSecondary;
-  ctx.font = `400 18px ${sansFont}`;
+  ctx.font = `400 18.5px ${sansFont}`;
   const taglineLines = wrapLines(ctx, badge.tagline, leftInnerW, 2);
   taglineLines.forEach((line, idx) => {
-    ctx.fillText(line, leftX, titleY + 38 + idx * 26);
+    ctx.fillText(line, leftX, titleY + 46 + idx * 27);
   });
 
   // Bottom architectural stat strip on left column
-  const stripH = 114;
-  const stripY = bodyY + bodyH - 34 - stripH;
+  const stripH = 122;
+  const stripY = bodyY + bodyH - 30 - stripH;
 
   ctx.fillStyle = textTertiary;
-  ctx.font = `400 12px ${monoFont}`;
+  ctx.font = `500 12px ${monoFont}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillText("2026 contributions", leftX, stripY - 12);
 
-  ctx.fillStyle = surface1;
+  ctx.fillStyle = surfaceElevated;
   ctx.fillRect(leftX, stripY, leftInnerW, stripH);
-  ctx.strokeStyle = lineStructure;
+  ctx.strokeStyle = borderColor;
   ctx.lineWidth = 1.25;
   ctx.strokeRect(leftX + 0.5, stripY + 0.5, leftInnerW - 1, stripH - 1);
 
@@ -695,36 +783,104 @@ async function downloadContributorCard(
   stats.forEach((cell, idx) => {
     const cx = leftX + idx * cellW;
     if (idx > 0) {
-      ctx.strokeStyle = lineStructure;
+      ctx.strokeStyle = borderColor;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(cx + 0.5, stripY);
       ctx.lineTo(cx + 0.5, stripY + stripH);
       ctx.stroke();
     }
+
+    // Crisp colored observation top accent bar inside each stat cell
+    ctx.fillStyle = accentColorMap[cell.accent];
+    ctx.fillRect(cx + 20, stripY + 14, 24, 3);
+
     ctx.fillStyle = textPrimary;
-    ctx.font = `600 42px ${sansFont}`;
+    ctx.font = `600 46px ${sansFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(cell.value, cx + 20, stripY + 60);
+    ctx.fillText(cell.value, cx + 20, stripY + 72);
 
-    ctx.fillStyle = textTertiary;
+    ctx.fillStyle = textSecondary;
     ctx.font = `400 13.5px ${sansFont}`;
     ctx.fillText(
       truncateText(ctx, cell.label, cellW - 32),
       cx + 20,
-      stripY + 88,
+      stripY + 100,
     );
   });
-  drawCornerBrackets(ctx, leftX, stripY, leftInnerW, stripH, 8, lineCta);
+  drawCornerBrackets(
+    ctx,
+    leftX,
+    stripY,
+    leftInnerW,
+    stripH,
+    9,
+    bracketWarm,
+    1.75,
+  );
 
-  // Right column: Langfuse Contributor Observation Tree panel
-  const rightPad = 24;
+  // Right column: Full-height dark Langfuse Trace Inspector panel
+  const rightPad = 22;
   const panelX = splitX + rightPad;
+  const panelY = bodyY + rightPad;
   const panelW = cardX + cardW - splitX - rightPad * 2;
-  const hasHighlight = Boolean(extra?.highlightPr);
-  const highlightBoxH = hasHighlight ? 68 : 0;
+  const panelH = bodyH - rightPad * 2;
 
+  ctx.fillStyle = "#161613";
+  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 3);
+  ctx.fill();
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+  drawCornerBrackets(ctx, panelX, panelY, panelW, panelH, 9, borderStrong, 1.5);
+
+  // Inspector header bar
+  const inspectorBarH = 38;
+  ctx.fillStyle = "#1c1c18";
+  ctx.fillRect(panelX + 1, panelY + 1, panelW - 2, inspectorBarH - 1);
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(panelX, panelY + inspectorBarH + 0.5);
+  ctx.lineTo(panelX + panelW, panelY + inspectorBarH + 0.5);
+  ctx.stroke();
+
+  // Glowing live status dot + Trace title
+  ctx.fillStyle = "rgba(74, 222, 128, 0.22)";
+  ctx.beginPath();
+  ctx.arc(panelX + 18, panelY + inspectorBarH / 2, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = colorEmerald;
+  ctx.beginPath();
+  ctx.arc(panelX + 18, panelY + inspectorBarH / 2, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = textPrimary;
+  ctx.font = `500 12px ${monoFont}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Trace", panelX + 31, panelY + inspectorBarH / 2 + 0.5);
+
+  ctx.fillStyle = textTertiary;
+  ctx.font = `400 11px ${monoFont}`;
+  ctx.fillText("2026-oss", panelX + 74, panelY + inspectorBarH / 2 + 0.5);
+
+  // Duration chip on right of header
+  const durLabel = "365d";
+  ctx.font = `500 11px ${monoFont}`;
+  const durW = ctx.measureText(durLabel).width + 14;
+  const durH = 20;
+  const durX = panelX + panelW - 12 - durW;
+  const durY = panelY + (inspectorBarH - durH) / 2;
+  ctx.fillStyle = "#242420";
+  drawRoundedRect(ctx, durX, durY, durW, durH, 2.5);
+  ctx.fill();
+  ctx.fillStyle = textSecondary;
+  ctx.textAlign = "center";
+  ctx.fillText(durLabel, durX + durW / 2, durY + durH / 2 + 0.5);
+
+  // Build trace rows with staggered waterfall offsets
   const totalUnits = Math.max(
     participant.prs + participant.issues + participant.discussions,
     1,
@@ -738,6 +894,8 @@ async function downloadContributorCard(
       color: colorAgent,
       depth: 0,
       selected: true,
+      barStart: 0,
+      barSpan: 1,
     },
   ];
   if (participant.prs > 0) {
@@ -750,7 +908,8 @@ async function downloadContributorCard(
       kind: "generation",
       color: colorGen,
       depth: 1,
-      barRatio: Math.max(0.28, participant.prs / totalUnits),
+      barStart: 0.08,
+      barSpan: Math.min(0.86, Math.max(0.38, participant.prs / totalUnits)),
     });
   }
   if (participant.issues > 0) {
@@ -760,7 +919,8 @@ async function downloadContributorCard(
       kind: "tool",
       color: colorTool,
       depth: 1,
-      barRatio: Math.max(0.18, participant.issues / totalUnits),
+      barStart: 0.22,
+      barSpan: Math.min(0.7, Math.max(0.28, participant.issues / totalUnits)),
     });
   }
   if (participant.discussions > 0) {
@@ -768,9 +928,13 @@ async function downloadContributorCard(
       label: "discussions",
       meta: `${participant.discussions} ${participant.discussions === 1 ? "thread" : "threads"}`,
       kind: "event",
-      color: textTertiary,
+      color: colorAgent,
       depth: 1,
-      barRatio: Math.max(0.16, participant.discussions / totalUnits),
+      barStart: 0.34,
+      barSpan: Math.min(
+        0.6,
+        Math.max(0.24, participant.discussions / totalUnits),
+      ),
     });
   }
   if (participant.repos.length > 0) {
@@ -780,20 +944,23 @@ async function downloadContributorCard(
       kind: "span",
       color: colorSpan,
       depth: 1,
-      barRatio: Math.min(1, Math.max(0.25, participant.repos.length / 8)),
+      barStart: 0.16,
+      barSpan: Math.min(0.8, Math.max(0.36, participant.repos.length / 8)),
     });
     const shownRepos =
       participant.repos.length <= 3
         ? participant.repos
         : participant.repos.slice(0, 2);
-    for (const repo of shownRepos) {
+    shownRepos.forEach((repo, rIdx) => {
       traceRows.push({
         label: repo,
         kind: "tool",
         color: colorTool,
         depth: 2,
+        barStart: Math.min(0.55, 0.26 + rIdx * 0.14),
+        barSpan: 0.32,
       });
-    }
+    });
     if (participant.repos.length > 3) {
       traceRows.push({
         label: `+${participant.repos.length - 2} more`,
@@ -809,84 +976,47 @@ async function downloadContributorCard(
       kind: "span",
       color: colorSpan,
       depth: 1,
+      barStart: 0.15,
+      barSpan: 0.65,
     });
   }
 
-  // Size trace card snugly to its rows and vertically center the right stack
-  const inspectorBarH = 32;
-  const maxBodyPanelH = bodyH - 48 - (hasHighlight ? highlightBoxH + 14 : 0);
-  const rowHeights = traceRows.map((row) => (row.meta || row.chip ? 52 : 30));
+  // Reserve bottom footer block inside the right trace panel so the full height is balanced
+  const bottomBlockH = extra?.highlightPr ? 80 : 84;
+  const bottomBlockY = panelY + panelH - bottomBlockH;
+  const availableTreeH = bottomBlockY - (panelY + inspectorBarH) - 8;
+
+  const rowHeights = traceRows.map((row) => (row.meta || row.chip ? 46 : 30));
   let fittedRowsCount = 0;
   let fittedRowsH = 0;
   for (let i = 0; i < rowHeights.length; i++) {
-    if (inspectorBarH + fittedRowsH + rowHeights[i] + 10 <= maxBodyPanelH) {
+    if (fittedRowsH + rowHeights[i] <= availableTreeH) {
       fittedRowsH += rowHeights[i];
       fittedRowsCount++;
     } else {
       break;
     }
   }
-  const panelH = inspectorBarH + fittedRowsH + 10;
-  const stackH = panelH + (hasHighlight ? 14 + highlightBoxH : 0);
-  const panelY = bodyY + Math.max(24, Math.floor((bodyH - stackH) / 2));
 
-  // Trace panel shell
-  ctx.fillStyle = surfaceBg;
-  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 3);
-  ctx.fill();
-  ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1.25;
-  ctx.stroke();
-
-  // Trace inspector header bar
-  ctx.fillStyle = isDark ? "rgba(255,255,255,0.03)" : "rgba(34,34,32,0.03)";
-  ctx.fillRect(panelX + 1, panelY + 1, panelW - 2, inspectorBarH - 1);
-  ctx.strokeStyle = lineStructure;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(panelX, panelY + inspectorBarH + 0.5);
-  ctx.lineTo(panelX + panelW, panelY + inspectorBarH + 0.5);
-  ctx.stroke();
-
-  ctx.fillStyle = textSecondary;
-  ctx.font = `500 11.5px ${monoFont}`;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText("Trace", panelX + 14, panelY + inspectorBarH / 2 + 0.5);
-
-  ctx.fillStyle = "#16a34a";
-  ctx.beginPath();
-  ctx.arc(panelX + panelW - 58, panelY + inspectorBarH / 2, 3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = textTertiary;
-  ctx.font = `400 11px ${monoFont}`;
-  ctx.textAlign = "right";
-  ctx.fillText("365d", panelX + panelW - 14, panelY + inspectorBarH / 2 + 0.5);
-
-  let rowY = panelY + inspectorBarH;
+  let rowY = panelY + inspectorBarH + 5;
+  const barW = 78;
+  const barX = panelX + panelW - 14 - barW;
 
   traceRows.slice(0, fittedRowsCount).forEach((row, index) => {
     const rowH = rowHeights[index];
 
     if (row.selected) {
-      ctx.fillStyle = surface1;
-      ctx.fillRect(panelX + 1, rowY + 1, panelW - 2, rowH - 1);
-      drawCornerBrackets(
-        ctx,
-        panelX + 1,
-        rowY + 1,
-        panelW - 2,
-        rowH - 1,
-        6,
-        lineCta,
-      );
+      ctx.fillStyle = surfaceRowActive;
+      ctx.fillRect(panelX + 8, rowY, panelW - 16, rowH - 2);
+      ctx.fillStyle = highlightYellow;
+      ctx.fillRect(panelX + 8, rowY, 2.5, rowH - 2);
     }
 
     // Guide rails for nested rows
-    const baseLeft = panelX + 16;
+    const baseLeft = panelX + 20;
     const indentStep = 22;
     if (row.depth > 0) {
-      ctx.strokeStyle = lineStructure;
+      ctx.strokeStyle = borderStrong;
       ctx.lineWidth = 1.25;
       for (let level = 0; level < row.depth; level++) {
         const railX = baseLeft + level * indentStep + 6;
@@ -906,7 +1036,7 @@ async function downloadContributorCard(
             ctx.stroke();
           }
         } else {
-          const elbowY = rowY + 16;
+          const elbowY = rowY + 15;
           ctx.beginPath();
           ctx.moveTo(railX, rowY);
           ctx.lineTo(railX, elbowY - 5);
@@ -924,24 +1054,30 @@ async function downloadContributorCard(
     }
 
     const iconX = baseLeft + row.depth * indentStep + 6;
-    const iconY = rowY + 16;
+    const iconY = rowY + 15;
     drawObservationIcon(ctx, row.kind, iconX, iconY, row.color);
 
-    // Optional mini trace waterfall bar on right side of top-level children
-    const hasWaterfall = typeof row.barRatio === "number";
-    const barW = 54;
-    const barX = panelX + panelW - 14 - barW;
-    if (hasWaterfall && row.barRatio !== undefined) {
-      ctx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(34,34,32,0.07)";
+    // Waterfall timeline bar on right
+    const hasWaterfall =
+      typeof row.barStart === "number" && typeof row.barSpan === "number";
+    if (
+      hasWaterfall &&
+      row.barStart !== undefined &&
+      row.barSpan !== undefined
+    ) {
+      ctx.fillStyle = "rgba(242, 242, 238, 0.07)";
       drawRoundedRect(ctx, barX, iconY - 3, barW, 6, 2);
       ctx.fill();
+
+      const segX = barX + barW * row.barStart;
+      const segW = Math.max(10, barW * row.barSpan);
       ctx.fillStyle = row.color;
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = row.selected ? 0.9 : 0.82;
       drawRoundedRect(
         ctx,
-        barX,
+        segX,
         iconY - 3,
-        Math.max(8, barW * row.barRatio),
+        Math.min(segW, barX + barW - segX),
         6,
         2,
       );
@@ -950,9 +1086,9 @@ async function downloadContributorCard(
     }
 
     const textX = iconX + 15;
-    const rightReserve = hasWaterfall ? barW + 24 : 14;
+    const rightReserve = hasWaterfall ? barW + 24 : 16;
     const maxTextW = panelX + panelW - textX - rightReserve;
-    ctx.fillStyle = textPrimary;
+    ctx.fillStyle = row.selected ? textPrimary : "#dfdfd9";
     ctx.font = `${row.selected ? 500 : 400} 13.5px ${sansFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -960,7 +1096,7 @@ async function downloadContributorCard(
 
     if (row.meta || row.chip) {
       let curX = textX;
-      const metaY = rowY + 37;
+      const metaY = rowY + 33;
       if (row.meta) {
         ctx.fillStyle = textTertiary;
         ctx.font = `400 11.5px ${monoFont}`;
@@ -975,9 +1111,7 @@ async function downloadContributorCard(
           panelX + panelW - curX - 28,
         );
         const chipW = ctx.measureText(chipLabel).width + 14;
-        ctx.fillStyle = isDark
-          ? "rgba(255, 255, 255, 0.09)"
-          : "rgba(64, 61, 57, 0.09)";
+        ctx.fillStyle = "rgba(242, 242, 238, 0.09)";
         drawRoundedRect(ctx, curX, metaY - 9.5, chipW, 19, 3);
         ctx.fill();
         ctx.fillStyle = textPrimary;
@@ -988,43 +1122,107 @@ async function downloadContributorCard(
     rowY += rowH;
   });
 
-  // Optional featured PR box at bottom of right column
+  // Pinned bottom block inside right trace inspector
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(panelX, bottomBlockY + 0.5);
+  ctx.lineTo(panelX + panelW, bottomBlockY + 0.5);
+  ctx.stroke();
+
+  ctx.fillStyle = "#1a1a16";
+  ctx.fillRect(panelX + 1, bottomBlockY + 1, panelW - 2, bottomBlockH - 2);
+
   if (extra?.highlightPr) {
-    const prY = panelY + panelH + 14;
-    ctx.fillStyle = surfaceBg;
-    drawRoundedRect(ctx, panelX, prY, panelW, highlightBoxH, 3);
-    ctx.fill();
-    ctx.strokeStyle = lineStructure;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
+    // Featured PR callout with highlighter-yellow accent stripe
+    ctx.fillStyle = highlightYellow;
+    ctx.fillRect(panelX + 14, bottomBlockY + 16, 3, bottomBlockH - 32);
 
     ctx.fillStyle = textTertiary;
-    ctx.font = `400 11px ${monoFont}`;
+    ctx.font = `500 11px ${monoFont}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillText(
       `Featured PR: ${extra.highlightPr.repo}#${extra.highlightPr.number}`,
-      panelX + 14,
-      prY + 24,
+      panelX + 26,
+      bottomBlockY + 30,
     );
 
     ctx.fillStyle = textPrimary;
-    ctx.font = `400 13px ${sansFont}`;
-    ctx.fillText(
-      truncateText(ctx, extra.highlightPr.title, panelW - 28),
-      panelX + 14,
-      prY + 48,
-    );
+    ctx.font = `400 13.5px ${sansFont}`;
+    const prLines = wrapLines(ctx, extra.highlightPr.title, panelW - 42, 2);
+    prLines.forEach((line, idx) => {
+      ctx.fillText(line, panelX + 26, bottomBlockY + 52 + idx * 18);
+    });
+  } else {
+    // 2026 Trace Span Ruler + Shipped Status (keeps 1-PR cards rich and balanced)
+    ctx.fillStyle = textTertiary;
+    ctx.font = `500 11.5px ${monoFont}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("2026 timeline", panelX + 16, bottomBlockY + 26);
+
+    const statusText = participant.prs > 0 ? "Shipped" : "Active";
+    ctx.font = `600 10.5px ${monoFont}`;
+    const stW = ctx.measureText(statusText).width + 14;
+    const stX = panelX + panelW - 16 - stW;
+    const stY = bottomBlockY + 14;
+    ctx.fillStyle = "rgba(74, 222, 128, 0.14)";
+    drawRoundedRect(ctx, stX, stY, stW, 18, 2.5);
+    ctx.fill();
+    ctx.fillStyle = colorEmerald;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(statusText, stX + stW / 2, stY + 9.5);
+
+    // Ruler track + glowing colored telemetry bars
+    const trackX = panelX + 16;
+    const trackY = bottomBlockY + 42;
+    const trackW = panelW - 32;
+    ctx.fillStyle = "#252520";
+    drawRoundedRect(ctx, trackX, trackY, trackW, 8, 3);
+    ctx.fill();
+
+    // Colored span segments representing the contributor's 2026 footprint
+    const segments = [
+      { start: 0.04, span: 0.34, color: colorAgent },
+      { start: 0.42, span: 0.28, color: colorGen },
+      { start: 0.74, span: 0.22, color: colorSpan },
+    ];
+    segments.forEach((seg) => {
+      ctx.fillStyle = seg.color;
+      ctx.globalAlpha = 0.85;
+      drawRoundedRect(
+        ctx,
+        trackX + trackW * seg.start,
+        trackY,
+        trackW * seg.span,
+        8,
+        3,
+      );
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = textTertiary;
+    ctx.font = `400 10.5px ${monoFont}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("Jan 2026", trackX, bottomBlockY + 69);
+    ctx.textAlign = "right";
+    ctx.fillText("Dec 2026", trackX + trackW, bottomBlockY + 69);
   }
 
   // Footer strip
   const footerCenterY = bodyY + bodyH + footerH / 2 + 1;
-  ctx.fillStyle = textSecondary;
-  ctx.font = `400 12.5px ${monoFont}`;
+  ctx.fillStyle = highlightYellow;
+  ctx.font = `500 13px ${monoFont}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillText("langfuse.com/wrapped", cardX + 30, footerCenterY);
+
   ctx.fillStyle = textTertiary;
+  ctx.font = `400 12.5px ${monoFont}`;
   ctx.textAlign = "right";
   ctx.fillText("Langfuse Open Source", cardX + cardW - 30, footerCenterY);
 
@@ -1042,6 +1240,47 @@ async function downloadContributorCard(
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Scoped dark semantic design tokens matching `:root[class~="dark"]` in style.css
+// (sets both raw `--*` and Tailwind v4 `--color-*` vars because `@theme` resolves
+// `--color-*` on `:root` before inheritance) so the live preview matches the dark PNG.
+const DARK_CARD_TOKENS = {
+  "--surface-bg": "#141411",
+  "--color-surface-bg": "#141411",
+  "--surface-1": "#1b1b17",
+  "--color-surface-1": "#1b1b17",
+  "--surface-2": "#242420",
+  "--color-surface-2": "#242420",
+  "--surface-code": "#10100d",
+  "--color-surface-code": "#10100d",
+  "--surface-button-grey": "#ffffff1a",
+  "--color-surface-button-grey": "#ffffff1a",
+  "--line-structure": "#2c2c27",
+  "--color-line-structure": "#2c2c27",
+  "--line-cta": "#fbff7a",
+  "--color-line-cta": "#fbff7a",
+  "--text-primary": "#f2f2ee",
+  "--color-text-primary": "#f2f2ee",
+  "--text-secondary": "#b8b8b0",
+  "--color-text-secondary": "#b8b8b0",
+  "--text-tertiary": "#7e7e76",
+  "--color-text-tertiary": "#7e7e76",
+  "--text-links": "#7b8ff8",
+  "--color-text-links": "#7b8ff8",
+  "--text-code-pink": "#e86b9a",
+  "--color-text-code-pink": "#e86b9a",
+  "--text-code-blue": "#6ab8cc",
+  "--color-text-code-blue": "#6ab8cc",
+  "--text-code-orange": "#e8935a",
+  "--color-text-code-orange": "#e8935a",
+} as React.CSSProperties;
+
+const STAT_ACCENT_CLASS: Record<StatCell["accent"], string> = {
+  pink: "bg-text-code-pink",
+  amber: "bg-text-code-orange",
+  indigo: "bg-text-links",
+  cyan: "bg-text-code-blue",
+};
+
 export function ContributorTraceCard({
   participant,
   badge,
@@ -1054,7 +1293,11 @@ export function ContributorTraceCard({
   shareText: string;
 }) {
   const [downloading, setDownloading] = useState(false);
-  const name = extra?.name?.trim() || participant.login;
+  const trimmedName = extra?.name?.trim() || "";
+  const hasDistinctName =
+    Boolean(trimmedName) &&
+    trimmedName.toLowerCase() !== participant.login.toLowerCase();
+  const name = hasDistinctName ? trimmedName : participant.login;
   const standing = getStandingLabel(participant, extra);
   const stats = buildStatCells(participant, extra);
   const treeNodes = buildContributorTree(participant, extra);
@@ -1066,6 +1309,7 @@ export function ContributorTraceCard({
         participant,
         badge,
         name,
+        hasDistinctName,
         standing,
         stats,
         extra,
@@ -1077,121 +1321,170 @@ export function ContributorTraceCard({
 
   return (
     <div className="flex flex-col gap-3">
-      <CornerBox className="overflow-hidden">
-        <div className="border-b border-line-structure px-5 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/langfuse_logo.svg"
-              alt="Langfuse"
-              className="h-5 w-auto dark:hidden"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/langfuse_logo_white.svg"
-              alt="Langfuse"
-              className="hidden h-5 w-auto dark:block"
-            />
-            <span className="h-3.5 w-px bg-line-structure" aria-hidden />
-            <span className="text-[12px] text-text-tertiary">Wrapped 2026</span>
+      <div style={DARK_CARD_TOKENS}>
+        <CornerBox className="overflow-hidden bg-surface-bg text-text-primary">
+          <div className="border-b border-line-structure bg-surface-1/80 px-5 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/langfuse_logo_white.svg"
+                alt="Langfuse"
+                className="h-5 w-auto"
+              />
+              <span className="h-3.5 w-px bg-line-structure" aria-hidden />
+              <TextHighlight
+                highlightClassName="inset-y-0 h-full top-0 translate-y-0 rounded-[2px]"
+                className="px-1.5 py-0.5 font-mono text-[11px] font-semibold text-surface-bg"
+              >
+                Wrapped 2026
+              </TextHighlight>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line-structure bg-surface-2 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-text-links"
+                aria-hidden
+              />
+              {standing}
+            </span>
           </div>
-          <span className="inline-flex items-center rounded-[2px] border border-line-structure bg-surface-1 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary">
-            {standing}
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-line-structure">
-          <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-start gap-5">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                {participant.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={participant.avatarUrl}
-                    alt={name}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover border border-line-structure bg-surface-1"
-                  />
-                ) : (
-                  <span className="h-12 w-12 shrink-0 rounded-full border border-line-structure bg-surface-1 flex items-center justify-center font-analog text-[15px] font-medium text-text-primary">
-                    {getInitials(name)}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <div className="font-analog text-[20px] sm:text-[22px] font-medium leading-tight text-text-primary truncate">
-                    {name}
+          <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-line-structure">
+            <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-6 bg-surface-bg">
+              <div className="flex flex-col gap-5">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {participant.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={participant.avatarUrl}
+                      alt={name}
+                      className="h-14 w-14 shrink-0 rounded-full object-cover border border-line-cta bg-surface-1"
+                    />
+                  ) : (
+                    <span className="h-14 w-14 shrink-0 rounded-full border border-line-cta bg-surface-1 flex items-center justify-center font-analog text-[16px] font-medium text-text-primary">
+                      {getInitials(name)}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-analog text-[21px] sm:text-[23px] font-medium leading-tight text-text-primary truncate">
+                      {hasDistinctName ? name : `@${participant.login}`}
+                    </div>
+                    <a
+                      href={`https://github.com/${participant.login}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[12px] text-text-tertiary hover:text-text-primary no-underline mt-0.5"
+                    >
+                      <span>
+                        {hasDistinctName
+                          ? `@${participant.login}`
+                          : participant.isTeam
+                            ? "Langfuse Core Team"
+                            : "GitHub Open Source"}
+                      </span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
-                  <a
-                    href={`https://github.com/${participant.login}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[12px] text-text-tertiary hover:text-text-primary no-underline mt-0.5"
-                  >
-                    <span>@{participant.login}</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                </div>
+
+                <div>
+                  <div className="font-analog text-[26px] sm:text-[32px] font-medium leading-[118%] tracking-tight text-text-primary">
+                    <TextHighlight
+                      highlightClassName="inset-y-0 h-full top-0 translate-y-0 rounded-[2px]"
+                      className="inline-block px-2 py-0.5 text-surface-bg"
+                    >
+                      {badge.title}
+                    </TextHighlight>
+                  </div>
+                  <p className="mt-3 text-[13px] sm:text-[14px] leading-relaxed text-text-secondary max-w-md">
+                    {badge.tagline}
+                  </p>
                 </div>
               </div>
 
               <div>
-                <div className="font-analog text-[24px] sm:text-[28px] font-medium leading-[120%] tracking-tight text-text-primary">
-                  <TextHighlight
-                    highlightClassName="mix-blend-multiply dark:mix-blend-normal"
-                    className="inline-block dark:text-surface-bg"
-                  >
-                    {badge.title}
-                  </TextHighlight>
+                <div className="mb-1.5 font-mono text-[11px] text-text-tertiary">
+                  2026 contributions
                 </div>
-                <p className="mt-3.5 text-[13px] sm:text-[14px] leading-relaxed text-text-secondary max-w-md">
-                  {badge.tagline}
-                </p>
+                <div
+                  className={`grid border border-line-structure divide-x divide-line-structure bg-surface-1 ${
+                    stats.length === 2 ? "grid-cols-2" : "grid-cols-3"
+                  }`}
+                >
+                  {stats.map((cell) => (
+                    <div
+                      key={cell.label}
+                      className="px-3 py-3 sm:px-4 sm:py-3.5"
+                    >
+                      <span
+                        className={`mb-2 block h-0.5 w-5 ${STAT_ACCENT_CLASS[cell.accent]}`}
+                        aria-hidden
+                      />
+                      <div className="font-sans text-[24px] sm:text-[30px] font-semibold leading-none tracking-tight tabular-nums text-text-primary">
+                        {cell.value}
+                      </div>
+                      <div className="mt-1.5 text-[11px] sm:text-[12px] leading-tight text-text-secondary">
+                        {cell.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div
-              className={`grid border border-line-structure divide-x divide-line-structure bg-surface-1/40 ${
-                stats.length === 2 ? "grid-cols-2" : "grid-cols-3"
-              }`}
-            >
-              {stats.map((cell) => (
-                <div key={cell.label} className="px-2.5 py-3 sm:px-4 sm:py-3.5">
-                  <div className="font-sans text-[22px] sm:text-[28px] font-semibold leading-none tracking-tight tabular-nums text-text-primary">
-                    {cell.value}
-                  </div>
-                  <div className="mt-1.5 text-[11px] sm:text-[12px] leading-tight text-text-tertiary">
-                    {cell.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="md:col-span-5 p-4 sm:p-5 bg-surface-1/50 flex flex-col justify-between gap-3">
-            <div className="rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
-              <ObservationTree key={participant.login} nodes={treeNodes} />
-            </div>
-
-            {extra?.highlightPr && (
-              <a
-                href={extra.highlightPr.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-[2px] border border-line-structure bg-surface-bg px-3 py-2 text-[12px] text-text-secondary hover:text-text-primary transition-colors no-underline"
-              >
-                <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-text-tertiary">
-                  <span className="truncate">
-                    Featured PR: {extra.highlightPr.repo}#
-                    {extra.highlightPr.number}
+            <div className="md:col-span-5 p-4 sm:p-5 bg-surface-code flex flex-col justify-between gap-3">
+              <div className="flex flex-1 flex-col rounded-[2px] border border-line-structure bg-surface-bg overflow-hidden">
+                <div className="flex items-center justify-between gap-2 border-b border-line-structure bg-surface-1 px-3 py-1.5 font-mono text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-text-primary">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-text-code-blue"
+                      aria-hidden
+                    />
+                    Trace
+                    <span className="text-text-tertiary">2026-oss</span>
                   </span>
-                  <ExternalLink className="w-3 h-3 shrink-0" />
+                  <span className="rounded-[2px] bg-surface-2 px-1.5 py-0.5 text-[10.5px] text-text-secondary">
+                    365d
+                  </span>
                 </div>
-                <div className="mt-0.5 line-clamp-1 text-text-primary">
-                  {extra.highlightPr.title}
+                <div className="flex-1 pt-1">
+                  <ObservationTree key={participant.login} nodes={treeNodes} />
                 </div>
-              </a>
-            )}
+                {extra?.highlightPr ? (
+                  <a
+                    href={extra.highlightPr.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block border-t border-line-structure bg-surface-1/80 px-3 py-2 text-[12px] text-text-secondary hover:text-text-primary transition-colors no-underline"
+                  >
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-text-tertiary">
+                      <span className="truncate">
+                        Featured PR: {extra.highlightPr.repo}#
+                        {extra.highlightPr.number}
+                      </span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </div>
+                    <div className="mt-0.5 line-clamp-1 text-text-primary">
+                      {extra.highlightPr.title}
+                    </div>
+                  </a>
+                ) : (
+                  <div className="border-t border-line-structure bg-surface-1/80 px-3 py-2">
+                    <div className="flex items-center justify-between font-mono text-[10px] text-text-tertiary">
+                      <span>Jan 2026</span>
+                      <span>Dec 2026</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      </CornerBox>
+
+          <div className="border-t border-line-structure bg-surface-1/80 px-5 py-2 sm:px-6 flex items-center justify-between gap-2 font-mono text-[11px]">
+            <span className="text-text-primary">langfuse.com/wrapped</span>
+            <span className="text-text-tertiary">Langfuse Open Source</span>
+          </div>
+        </CornerBox>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
