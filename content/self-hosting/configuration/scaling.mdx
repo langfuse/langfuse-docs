@@ -122,7 +122,7 @@ In addition, ClickHouse stores observability data within its system tables.
 If you notice that your disk space is increasing significantly on S3/Blob Storage or ClickHouse, we can recommend the following.
 
 In general, the most effective way to free disk space is to configure a [data retention](/docs/data-retention) policy.
-Without a license key, [expire old data with ClickHouse TTLs and a blob storage lifecycle rule](/faq/all/self-hosted-delete-old-data-without-license) instead.
+Without an Enterprise license key, [expire old data with ClickHouse TTLs and a blob storage lifecycle rule](/faq/all/self-hosted-delete-old-data-without-license) instead.
 
 <Callout type="info">
 
@@ -152,7 +152,7 @@ Instead, we recommend using the [Langfuse data-retention feature](/docs/data-ret
 ### ClickHouse Disk Usage
 
 To automatically remove data within ClickHouse, you can use the [TTL](https://clickhouse.com/docs/guides/developer/ttl) feature.
-See [How do I delete old data automatically on self-hosted Langfuse without a license key?](/faq/all/self-hosted-delete-old-data-without-license) for the statements per table.
+See [How do I delete old data automatically on self-hosted Langfuse without an Enterprise license key?](/faq/all/self-hosted-delete-old-data-without-license) for the statements per table.
 
 The following query helps to identify the largest tables in Clickhouse:
 
