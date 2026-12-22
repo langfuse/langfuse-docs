@@ -1,0 +1,38 @@
+---
+date: 2026-12-22
+title: Group topics by label
+description: Group your Topics map by categories you define, such as sentiment, outcome, or product area, and choose which of them the map should focus on.
+badge: Beta
+author: Lysander Kiesel
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+A [Topics](/docs/observability/features/topics) facet can now assign each trace a [label](/docs/observability/features/topics#labels) from a list you define and find topics within each label. Smaller labels stay visible next to larger ones, and labels that are fine or routine can be collapsed.
+
+- **Lead with what needs attention:** Sentiment and Outcome now come with labels, with Neutral and Completed collapsed by default. Go straight to Negative to see what unhappy users have in common, or to Not completed to see where your agent stops short.
+- **Set your own priorities:** Give a custom facet your own labels, such as Billing, Onboarding, and Integrations, to see how large each category is and what users ask about within it.
+
+<Video
+  src="https://static.langfuse.com/changelog-videos/2026-12-22-topics-facet-labels-1920x1080.mp4"
+  aspectRatio={16 / 9}
+  gifStyle
+  title="Labels on the Topics map"
+  description="On the Outcome tab, topics are grouped under labels. Completed, more than half of all traces, sits collapsed at the side of the map and opens with one click. In the facet's label table, Not supported and Unconfirmed are set to collapsed by default as well, and the map shows the change right away."
+/>
+
+On the facet page, choose which labels are collapsed and pick a color per label.
+
+New projects start with the labeled Sentiment and Outcome. In an existing project, apply the update that Topics offers. It can backfill recent traces, so your current maps get labels without waiting for new traces.
+
+<Cards num={1}>
+  <Card
+    title="Labels"
+    href="/docs/observability/features/topics#labels"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
