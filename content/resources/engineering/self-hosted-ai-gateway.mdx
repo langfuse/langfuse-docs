@@ -12,7 +12,7 @@ Some companies can't send prompts, keys, or usage records through a third-party 
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** The [self-hosted Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) is a stateless container that runs next to self-hosted Langfuse. It accepts native OpenAI and Anthropic API requests, replaces gateway keys with your provider connections' API keys, streams responses back, and records every call as a Langfuse generation in your own database. It needs Langfuse `v4.75.0` or later on the v4 data model, a DNS name with TLS, and direct outbound HTTPS to your providers or to an internal endpoint.
+**TL;DR:** The [self-hosted Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) is a stateless container that runs next to self-hosted Langfuse. It accepts requests in the native OpenAI and Anthropic API formats for all [supported providers](/docs/gateway/features/models#supported-providers), including Amazon Bedrock, Microsoft Azure, and Google Vertex AI. It replaces gateway keys with your provider connections' credentials, enforces [budgets](/docs/gateway/features/budgets) and [guardrails](/docs/gateway/features/guardrails), streams responses back, and records every call as a Langfuse generation in your own database. It needs Langfuse `v4.75.0` or later on the v4 data model, a DNS name with TLS, and direct outbound HTTPS to your providers or to an internal endpoint.
 
 <Frame fullWidth>
   ![Langfuse AI Gateway overview with ingestion mode setting and setup steps](/images/docs/ai-gateway/setup-ingestion-mode.png)
