@@ -17,6 +17,8 @@ You can find it under **AI Gateway → Overview**. What you see depends on your 
   ![Gateway analytics page showing total cost, requests, tokens, cost over time, and cost and requests per user](/images/docs/ai-gateway/analytics.png)
 </Frame>
 
+MCP calls have their own **MCP** tab, see [MCP Gateway tracing and analytics](/docs/gateway/features/mcp-gateway#tracing-and-analytics).
+
 ## Charts are only using gateway data [#data-source]
 
 The charts read the generations the gateway records in its [ingestion project](/docs/gateway/get-started/admin-setup#configure-the-gateway), including [cancelled and interrupted requests](/docs/gateway/features/budgets#cancelled-requests). Only calls made with a gateway key are considered. SDK traces sent to the same project don't impact gateway analytics numbers.

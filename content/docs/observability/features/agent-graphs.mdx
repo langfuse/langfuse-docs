@@ -22,10 +22,11 @@ _Example trace with agent graph view ([public link](https://cloud.langfuse.com/p
 
 ## Get Started
 
-There are two ways a graph appears for a trace:
+The graph appears if a trace (with fewer than 5,000 observations) meets any of these:
 
-1. **Inferred from observations.** Have an observation with any observation type except `span`, `event`, or `generation` in your trace. Langfuse then interprets the trace as agentic and shows a graph, inferred automatically from the observations' timings and nesting.
-2. **From the LangGraph integration.** When you use the LangGraph integration, the graph shows automatically.
+- Includes an observation type other than `span`, `event`, or `generation`.
+- Has [LangGraph](/integrations/frameworks/langgraph) metadata (`langgraph_step`).
+- Has more than one distinct step (`span` or `generation`).
 
 **Observation Types**: See all available [Observation Types](/docs/observability/features/observation-types) and how to set them.
 **LangGraph**: See the [LangGraph integration guide](/integrations/frameworks/langgraph) for an end-to-end example on how to natively integrate LangGraph with Langfuse for LLM Agent tracing.

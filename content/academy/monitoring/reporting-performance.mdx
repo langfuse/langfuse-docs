@@ -1,0 +1,233 @@
+---
+title: Reporting on your agent
+sidebarTitle: Reporting
+description: How to translate traces, evaluations, and outcome signals into clear, honest updates for engineers, product owners, executives, compliance, customers, and end users.
+---
+
+export const references = [
+  {
+    id: "evals-faq-dashboards",
+    title: "What does a good eval dashboard look like for sharing with stakeholders? (Hamel Husain & Shreya Shankar)",
+    url: "https://hamel.dev/blog/posts/evals-faq/what-does-a-good-eval-dashboard-look-like.html",
+  },
+  {
+    id: "google-tricorder",
+    title: "Lessons from building static analysis tools at Google (Sadowski et al., CACM)",
+    url: "https://cacm.acm.org/research/lessons-from-building-static-analysis-tools-at-google/",
+  },
+  {
+    id: "salesforce-handoff",
+    title: "Salesforce used AI to cut support load by 5%, but the real win was teaching bots to say 'I'm sorry' (VentureBeat)",
+    url: "https://venturebeat.com/infrastructure/salesforce-used-ai-to-cut-support-load-by-5-but-the-real-win-was-teaching-bots-to-say-im-sorry",
+  },
+  {
+    id: "cursor-tab-rl",
+    title: "Improving Cursor Tab with online RL (Cursor)",
+    url: "https://cursor.com/blog/tab-rl",
+  },
+  {
+    id: "mckinsey-agent-economics",
+    title: "Where AI agents pay off: a practical guide to the economics of agentic workflows (McKinsey QuantumBlack)",
+    url: "https://www.mckinsey.com/capabilities/quantumblack/our-insights/where-ai-agents-pay-off-a-practical-guide-to-the-economics-of-agentic-workflows",
+  },
+];
+
+# Reporting on your agent
+
+After implementing a good AI engineering process, your agent (hopefully) starts picking up traffic. Soon after, someone outside your immediate build loop (a product lead, executive sponsor, a risk officer, ..) asks a deceptively simple question: **"How is the agent doing, and is it worth it?"**
+
+> _**Monitoring vs. reporting**_
+>
+> _In some cases these terms are used interchangeably, but there is a nuance that separates the two: you monitor your agent continuously through interpreting data, visualizing what's happening real-time with dashboards, etc. Reporting on the other hand, is about reporting the status of your agent at a specific point in time, to a specific audience._
+
+<MonitoringVsReportingDiagram />
+
+## How to not report on your agent [#why-reporting-is-different]
+
+Before going in how to report on your agent, let's first discuss what not to do. There are two common traps to avoid when reporting on your agent:
+
+The first is **forwarding an engineering dashboard**. A link to a set of charts puts the cognitive work on the reader to figure out whether a number is good or bad, why it moved, and what should happen next.<Ref refs={references} id="evals-faq-dashboards" /> Use the dashboard as an appendix instead: **lead with what changed, why it changed, and what decision follows, and link the dashboard underneath so anyone can check your work.**
+
+<ReportStructureDiagram />
+
+The second trap is **reporting activity as if it were value**. Looking at metrics, you can divide them into four buckets:
+
+<ReportingLevelsDiagram />
+
+Engineers see **Activity** and **Output** automatically; product owners, executives, and customers make decisions on **Outcome** and **Impact**.
+
+<SideBySide leftTitle="Tired" rightTitle="Wired">
+<Column>
+
+- _"420M tokens processed."_
+- _"80% of chats stayed with the bot."_
+- _"600 drafts generated."_
+
+</Column>
+<Column>
+
+- _"3,400 billing tickets solved ($1.20 per ticket vs. $4.80 manually)."_
+- _"74% of chats solved the user's problem; 6% of users gave up, and 20% went to a human."_
+- _"410 of 600 drafts were sent without edits, cutting response time from 6 days to 1.5 days."_
+
+</Column>
+</SideBySide>
+
+## Start from the reader's decision [#readers-decision]
+
+Whether communication is good depends on the audience. Different people are trying **to answer different questions**, and your reports should be structured accordingly.
+
+**Across different audiences, the underlying body of evidence for a report always stays the same.** Every audience should read views derived from the same data (traces, score definitions, evaluation runs). If the headline shown to executives cannot be traced back to the failure clusters your engineers inspect, reports will eventually contradict each other.
+
+<SharedEvidenceViewsDiagram />
+
+Some examples of how different audiences are looking for answers to different questions for the same agent:
+
+| Audience                        | Question behind "How is it going?"                                             |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| **Agent team (builders)**       | What broke, in which kind of case, and what do we fix next?                    |
+| **Product / workflow owner**    | Is it good enough to widen scope, and what workflow/fix moves the needle?      |
+| **Executives & budget holders** | Is the outcome worth the cost and risk compared to before (scale/hold/retire)? |
+| **Risk, compliance & audit**    | How is the agent doing in terms of risk/compliance?                            |
+
+<Callout type="info">
+**You can see this need for different communication tailored to audiences in most BI and analytics tools**, where companies build multiple dashboards on top of the same underlying tables: an operational view for engineers, a funnel view for product, etc.
+
+</Callout>
+
+## Your reporting changes at different stages of building your agent [#operating-modes]
+
+This is because:
+
+- what you can credibly report depends on the stage of the development process you are in
+- the questions people have about your agent also change throughout different stages
+
+| Stage                         | Focus                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Pre-launch / offline**      | Readiness against your launch bar on curated [datasets](/academy/datasets), scenario coverage, ...             |
+| **Human-reviewed / copilot**  | How often reviewers accept outputs without major edits, turnaround time saved, full cost per accepted output   |
+| **Live direct-to-user**       | Verified task success, negative [user signals](/academy/monitoring/capturing-signals), whether users come back |
+| **Background / async triage** | Share of agent notifications teammates act on (vs. dismiss as `Not useful`), ..                                |
+
+### A note on internal company agents [#internal-agents]
+
+Try to report on your internal agents in a way that's aligned with how much more productive it makes your colleagues instead of pure agent output.
+
+_A durable pattern comes from Google's **Tricorder** static-analysis platform, which posted automated review findings to internal developers.<Ref refs={references} id="google-tricorder" /> Google never judged analyzer agents by how many warnings they posted. Every comment carried `Apply fix`, `Please fix`, and `Not useful` links, and any analyzer whose `Not useful` rate reached **10% or higher** was placed on probation and disabled until fixed. Employee attention was treated as the scarce budget._
+
+## Best practices for designing good reports [#five-rules]
+
+Besides starting from the reader's decision, there are some other best practices to make reporting more successful.
+
+### 1. Make your graphs tell a story that empowers action [#story-and-action]
+
+**Your graphs need to back up what you are trying to say**, not the other way around.
+
+Start by analyzing the data to figure out what happened and what your reader should take away from it. Once that's clear, choose visualizations that tell this story and arrange them in order of importance: your main conclusion, supporting breakdowns underneath.
+
+Every chart in the report should help answer the reader's question and make the next step obvious:
+
+- **Title charts with the takeaway instead of the metric name**. _"Billing resolution dropped from 89% to 74% after last week's pricing update"_ >> _"Weekly resolution rate"_
+- **Agree on action thresholds beforehand.** Align on what triggers an action _before_ looking at the numbers (for example _"widen rollout above 85% verified resolution; pause rollout if harmful errors cross 1%"_)
+
+### 2. Put the definition next to the number [#definition-next-to-number]
+
+Every number should have a clear definition: what was counted, out of what denominator, over what window, who judged it (a rule, a human, or an [evaluator](/academy/evaluate/writing-evaluators)), etc.
+
+If we look at an example of what "resolved tickets" can mean, you can see that a metric definition is important:
+
+| Term                          | Definition                                                       |
+| ----------------------------- | ---------------------------------------------------------------- |
+| **Deflection / containment**  | The conversation never reached a human                           |
+| **Assumed resolution**        | The user left without asking for a human or objecting            |
+| **Confirmed resolution**      | The user clicked that the answer helped                          |
+| **Model-verified resolution** | An LLM read the transcript and judged it solved                  |
+| **Resolved and not reopened** | Solved, with no repeat contact on the same issue within _N_ days |
+
+#### Beware of visual noise
+
+While metric definitions are important, having a lot more text in your report comes at the cost of having a visually easy-to-scan document. When you can, try to
+
+- keep the definitions short
+- hide definitions in collapsible components/footnotes/..
+
+<MetricDefinitionExampleDiagram />
+
+### 3. Report numbers in pairs that pull against each other [#report-in-pairs]
+
+Any single metric can be pushed up by degrading something else. Some examples from the field:
+
+| Metric pair                                                              | Anecdote                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Automation rate**<br />**\<->**<br />**user effort or reopen rate**    | Salesforce's support team celebrated a `1%` human handoff rate until reading transcripts revealed frustrated customers trapped in bot loops; making escalation easier raised handoffs to `5%` and improved the experience.<Ref refs={references} id="salesforce-handoff" />                                                                                                                                                                    |
+| **Volume**<br />**\<->**<br />**acceptance or rework**                   | When Cursor trained its Tab model with online RL, it reported **21% fewer suggestions** paired with a **28% higher accept rate** (fewer interruptions, higher value).<Ref refs={references} id="cursor-tab-rl" />                                                                                                                                                                                                                              |
+| **Cost per run**<br />**\<->**<br />**all-in cost per accepted outcome** | An agent that costs `$0.10` a run and succeeds half the time costs at least `$0.20` per success in tokens alone. And in regulated workflows, model tokens often represent only **20-25% of variable run cost**, while human review and exception handling account for **70-75%**.<Ref refs={references} id="mckinsey-agent-economics" /> Report cost per accepted outcome (`p50` and `p95`) so retry tails and human review time stay visible. |
+
+### 4. Compare against a baseline [#compare-against-baseline]
+
+A standalone data point leaves readers asking _"Is this actually good?"_ Put these numbers into context:
+
+- The agent resolves 78% of billing tickets, _**compared to 62% before launch.**_
+- Each completed case costs $1.40 end to end, _**down from $4.90 manually.**_
+- Support costs rose 2% this quarter, _**while ticket volume grew 32%.**_
+
+### 5. Drilling down by segment can reveal interesting takes [#drill-down-by-segment]
+
+A **single blended average** might not tell you the full story. Drilling down by request category/user group/workflow often surfaces the most useful insights. By looking into segments, you can come up with data for more concrete decisions.
+
+<SegmentationDrilldownDiagram />
+
+_Look at the diagram above. The `82%` overall success rate looks steady but gives the team nothing to act on. The breakdown by segment however shows two decisions right away: password resets (`96%`) are ready for wider automation, while billing and refunds (`41%`) needs work._
+
+## Some examples [#report-templates]
+
+Here are three short examples showing how this structure adapts to different audiences:
+
+<Tabs items={["Weekly builder & product update", "Monthly executive summary", "Internal agent check-in"]}>
+<Tab>
+
+**Decision: Hold rollout at current traffic for one more week.**
+
+Overall resolution is steady and user drop-off stays low, but we are still just shy of our target bar to widen traffic. Almost all failures come from billing and refund requests where the agent cannot read partial-credit invoices yet.
+
+<WeeklyReportTemplateChart />
+
+**Next step:** Fix invoice lookup for partial refunds on Wednesday, then re-check billing traces before widening rollout. _[Open dashboard](/academy/monitoring), [Sample refund traces](/academy/monitoring/error-analysis)_
+
+</Tab>
+<Tab>
+
+**Decision: Expand scope to subscription plan changes next month.**
+
+Support volume grew sharply this quarter, and the agent absorbed the extra load without adding headcount or increasing customer reopens. All-in cost per solved ticket (including human review on escalations) stays far below our manual baseline.
+
+<ExecReportTemplateChart />
+
+**Next step:** Keep routing complex multi-invoice disputes straight to humans, and roll out tier-1 subscription changes next. _[Monthly scorecard](/academy/monitoring), [Risk & audit log](/academy/monitoring)_
+
+</Tab>
+<Tab>
+
+**Decision: Re-enable default PR comments across backend repositories.**
+
+After muting style-only nits, the review bot posts roughly half as many comments while developers act on a much higher share of them. Unhelpful noise is back inside our team's attention budget.
+
+<InternalReportTemplateChart />
+
+**Next step:** Keep flaky-test hints turned off while we rework their prompt; SQL migration checks remain our highest-signal rule. _[Trace breakdown](/academy/monitoring)_
+
+</Tab>
+</Tabs>
+
+## Where to start [#where-to-start]
+
+When you sit down to build/overhaul a report about your agent, work in this order:
+
+1. **Pick the audience.** Start with the main person asking "How is it going?", write down the expectations they have and any decision they need to make. If possible, agree beforehand on what numbers mean good or bad.
+2. **Analyze the data, drill down, and decide the story.** Look at your traces and outcome metrics, slice them by category or user group to see what actually moved (instead of stopping at a single average), and decide the main takeaway your reader needs.
+3. **Put the numbers into context.** Make it immediately obvious whether a result is good or bad, and by how much: compare against a baseline or previous period, show the agreed target, or pair the headline metric with a counterweight that pulls against it.
+4. **Pick visuals for that story and order by importance.** Put your plain-language takeaway and recommended action at the top, choose the charts that support it (with definitions), and link your dashboard and [error analysis](/academy/monitoring/error-analysis) traces at the bottom.
+
+## References
+
+<FurtherReading numbered resources={references} />

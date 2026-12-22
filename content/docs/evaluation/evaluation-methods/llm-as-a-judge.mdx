@@ -122,7 +122,7 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 After saving, you can:
 
 - Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
-- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
+- Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
 
@@ -265,7 +265,7 @@ In Advanced, use the score description and score reasoning fields to give the mo
 
 ### Backfill historical observation scores
 
-Use [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) to run an LLM-as-a-Judge evaluator on selected historical observations.
+Use [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) to run an LLM-as-a-Judge evaluator on selected historical observations.
 
 ## Debug LLM-as-a-Judge executions
 
@@ -329,7 +329,7 @@ Langfuse does not provide a requests-per-minute limit or a time-of-day execution
 2. Inspect executions with errors and open their traces to read the provider error and rendered prompt. A failed attempt may still have a scheduled retry; check whether the evaluation is **Delayed** or has reached terminal **Error** before rerunning it.
 3. Identify the original application data from the execution trace's `target_trace_id` and, for observation-level evaluation, `target_observation_id` metadata. Resolve the provider quota or configuration problem first.
 4. Open the evaluator and check for a blocked status or banner. After fixing the provider problem, **reactivate** the evaluator if it was paused so it can resume evaluating production traffic. See [LLM connection troubleshooting](/faq/all/observation-eval-not-executing#llm-connection).
-5. Return to the original application traces in the Traces table, select the affected rows, and choose **Actions → Evaluate**. Select the evaluator to run a new [batch evaluation](/docs/evaluation/core-concepts#batch-evaluation) on those observations. For a broader historical backfill, use [Also run on past observations](/docs/evaluation/core-concepts#backfill-evaluator-scores).
+5. Return to the original application traces in the Traces table, select the affected rows, and choose **Actions → Evaluate**. Select the evaluator to run a new [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) on those observations. For a broader historical backfill, use [Also run on past observations](/docs/evaluation/get-started/evaluate-production-traffic#backfill-evaluator-scores).
 
 <Callout type="info">
 Rerun the original application data, rather than the judge's execution traces. Batch evaluation creates new evaluations and can also score observations that already have scores; select the affected data carefully.
@@ -363,7 +363,9 @@ The most capable models generally produce the best evaluations. Models with stro
 <Details>
 <Summary>How much does LLM-as-a-Judge cost?</Summary>
 
-Cost depends on the judge model and the size of the inputs being evaluated. A typical evaluation costs $0.01-0.10 per assessment. You can manage costs by: (1) using sampling to evaluate a percentage of traces, (2) targeting specific observations instead of full traces, and (3) choosing cost-effective judge models for simpler evaluations.
+Langfuse Cloud has no per-project limit on the number of LLM-as-a-Judge evaluators or rules. Evaluator runs generate [billable units](/docs/administration/billable-units) in Langfuse, and your LLM provider charges separately for model usage.
+
+Model costs depend on the judge model and input size. A typical evaluation costs $0.01-0.10 per assessment. To manage costs, use [rule filters and sampling](/docs/evaluation/core-concepts#evaluators-and-rules) to run fewer evaluations, target specific observations instead of full traces, and choose cost-effective judge models for simpler evaluations.
 
 </Details>
 
