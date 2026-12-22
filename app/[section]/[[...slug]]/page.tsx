@@ -14,7 +14,7 @@ import { buildPageUrl } from "@/lib/og-url";
 import { getMDXComponents } from "@/mdx-components";
 import { WrappedDataProvider } from "@/components/wrapped/WrappedDataContext";
 import { DocBodyChrome } from "@/components/DocBodyChrome";
-import { usersSource, changelogSource } from "@/lib/source";
+import { usersSource } from "@/lib/source";
 import { sortCustomerStoriesByMetaOrder } from "@/lib/sortCustomerStoriesByMeta";
 import { cn } from "@/lib/utils";
 import {
@@ -73,14 +73,6 @@ export default async function SectionDocPage(props: PageProps) {
               ),
             })),
           ),
-          changelogPages: changelogSource.getPages().map((p) => ({
-            route: p.url,
-            name: p.data.title,
-            title: p.data.title,
-            frontMatter: primitiveOnly(
-              p.data as unknown as Record<string, unknown>,
-            ),
-          })),
         }}
       >
         {bodyClient}
@@ -92,9 +84,11 @@ export default async function SectionDocPage(props: PageProps) {
   // no docs prose chrome, copy toolbar, or extra content-column padding.
   if (isWrapped) {
     return (
-      <DocBodyChrome withProse={false} showCopyButton={false}>
-        {bodyClient}
-      </DocBodyChrome>
+      <div data-content-width="full" className="w-full">
+        <DocBodyChrome withProse={false} showCopyButton={false}>
+          {bodyClient}
+        </DocBodyChrome>
+      </div>
     );
   }
 

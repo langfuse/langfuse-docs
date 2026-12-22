@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const STATUS_SUFFIX = /^(.*\S)\s+\((beta)\)$/i;
 
 /**
- * Renders a trailing status in a `meta.json` / page title, e.g. "AI Gateway (beta)",
+ * Renders a trailing status in a `meta.json` / page title, e.g. "Topics (beta)",
  * as a pill so content keeps the plain-text title for breadcrumbs and Markdown output.
  */
 export function SidebarLabel({ name }: { name: ReactNode }) {

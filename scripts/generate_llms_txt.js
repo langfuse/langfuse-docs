@@ -38,7 +38,7 @@ const SECTION_CONFIG = {
     heading: "Docs",
     subFileHeading: "Langfuse Docs",
     description:
-      "Product documentation: tracing, evaluation, experiments and datasets, prompt management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.",
+      "Product documentation: tracing, evaluation, experiments and datasets, prompt and skill management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.",
   },
   integrations: {
     file: "llms-integrations.txt",
@@ -277,13 +277,24 @@ function generateSubFile(entries, config) {
   return content;
 }
 
+// Page URLs to index. By default they come from the sitemap, which exists only
+// after `next build`. With LLMS_TXT_SOURCE=pages they come from
+// .sitemap-all-pages.json (scripts/generate-sitemap-excludes.js), so llms.txt
+// can be built from the content tree alone, as the self-hosted Docs MCP bundle
+// does (mcp-server/build-bundle.mjs).
+async function loadPageUrls() {
+  if (process.env.LLMS_TXT_SOURCE === "pages") {
+    const pages = JSON.parse(fs.readFileSync(ALL_PAGES_PATH, "utf-8"));
+    return pages.map((page) => `https://langfuse.com${page.loc}`);
+  }
+  const sitemapContent = fs.readFileSync(SITEMAP_PATH, "utf-8");
+  const parser = new xml2js.Parser();
+  const result = await parser.parseStringPromise(sitemapContent);
+  return result.urlset.url.map((url) => url.loc[0]);
+}
+
 async function generateLLMsList() {
   try {
-    const sitemapContent = fs.readFileSync(SITEMAP_PATH, "utf-8");
-
-    const parser = new xml2js.Parser();
-    const result = await parser.parseStringPromise(sitemapContent);
-
     // Create a map to store URLs by section
     const urlsBySection = {};
     SECTION_KEYS.forEach((section) => {
@@ -296,7 +307,7 @@ async function generateLLMsList() {
     const pageMeta = loadPageMeta();
 
     // Sort URLs into sections
-    const urls = result.urlset.url.map((url) => url.loc[0]);
+    const urls = await loadPageUrls();
     urls.forEach((url) => {
       const pathname = new URL(url).pathname;
       const urlPath = pathname.split("/")[1]; // Get first part of path
@@ -343,6 +354,7 @@ async function generateLLMsList() {
     markdownContent += `- [Evaluation](https://langfuse.com/docs/evaluation/overview.md): Score production traces and experiments with LLM-as-a-judge, code evaluators, human annotation queues, or scores from your own pipelines.\n`;
     markdownContent += `- [Experiments and datasets](https://langfuse.com/docs/evaluation/experiments/datasets.md): Compare prompts, models, and agent versions on datasets from the SDK, in CI, or in the UI.\n`;
     markdownContent += `- [Prompt management](https://langfuse.com/docs/prompt-management/overview.md): Version, label, and cache prompts, and link each prompt version to the traces that used it.\n`;
+    markdownContent += `- [Skill management](https://langfuse.com/docs/skill-management/overview.md): Version agent skills (a \`SKILL.md\` file with supporting files), promote versions with labels, and [trace which skill versions an agent loaded](https://langfuse.com/docs/skill-management/tracing.md).\n`;
     markdownContent += `- [AI Gateway](https://langfuse.com/docs/gateway/overview.md): Route model calls to OpenAI, Anthropic, Amazon Bedrock, Microsoft Azure, Google Vertex AI, and [other providers](https://langfuse.com/docs/gateway/features/models.md) through one endpoint, with gateway keys instead of provider credentials, spend budgets, guardrails, and a trace for every call. Open source, on Langfuse Cloud or self-hosted.\n`;
     markdownContent += `- [Self-hosting](https://langfuse.com/self-hosting.md): Keep data in your own infrastructure. The core platform is MIT-licensed and runs on Docker or Kubernetes; Langfuse Cloud is available in EU, US, Japan, and HIPAA regions.\n\n`;
 

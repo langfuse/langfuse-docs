@@ -1,6 +1,6 @@
 ---
 title: Data Regions & Availability
-description: Details on Langfuse Cloud data regions, high availability, and the self-hosted option.
+description: Langfuse Cloud data regions (EU in AWS Ireland, US, Japan, HIPAA), isolation between regions, backups, high availability, and the self-hosted option.
 ---
 
 # Data Regions & Availability
@@ -98,6 +98,33 @@ All secondary regions are within the same legal jurisdiction as their primary re
 ## Self-hosted Instances
 
 Alternatively, you can self-host Langfuse for full control over your data and infrastructure. For installation and configuration, see: [Self-hosting guide](/self-hosting).
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="eu-region-location">
+<Summary>Is the EU region hosted in Ireland or Frankfurt?</Summary>
+
+In Ireland (AWS `eu-west-1`). Frankfurt (AWS `eu-central-1`) only holds the daily Postgres backup copy described in [Cross-Region Backup](#cross-region-backup). Tracing data and media stay in Ireland.
+
+</Details>
+
+<Details id="subprocessors-and-dpa">
+<Summary>Where can I find the subprocessors, the DPA, and GDPR information?</Summary>
+
+See the [subprocessor list](/subprocessors), the [DPA](/dpa), and the [GDPR page](/security/gdpr).
+
+</Details>
+
+<Details id="data-access-vs-retention">
+<Summary>Does the data access window of my plan delete older data?</Summary>
+
+No. The data access window, for example 30 days on the Hobby plan, limits how much history you can view. Langfuse only deletes data on a schedule if you configure [data retention](/docs/administration/data-retention) for a project. See [data access vs. data retention](/faq/all/data-access-vs-data-retention).
+
+</Details>
+
+</FaqDetails>
 
 ## Contact
 
