@@ -383,6 +383,8 @@ async function generateLLMsList() {
     markdownContent += `- [Set up the gateway as an admin](https://langfuse.com/docs/gateway/get-started/admin-setup.md): Ingestion project, provider credentials, models, and team access.\n`;
     markdownContent += `- [Providers and models](https://langfuse.com/docs/gateway/features/models.md): Supported providers, custom base URLs, model access policies, and rate limits.\n`;
     markdownContent += `- [Gateway keys](https://langfuse.com/docs/gateway/features/api-keys.md), [budgets](https://langfuse.com/docs/gateway/features/budgets.md), [guardrails](https://langfuse.com/docs/gateway/features/guardrails.md), and [virtual models](https://langfuse.com/docs/gateway/features/virtual-models.md): Keys per user and service, spend caps, request and response checks, and routing with fallbacks and load balancing.\n`;
+    markdownContent += `- [MCP Gateway](https://langfuse.com/docs/gateway/features/mcp-gateway.md): Centralized OAuth, virtual MCP servers, tool access policies, and native tracing.\n`;
+    markdownContent += `- [Analytics](https://langfuse.com/docs/gateway/features/analytics.md): Cost, requests, and tokens per user, API key, and model.\n`;
     markdownContent += `- [REST API](https://langfuse.com/docs/gateway/features/rest-api.md): Base URLs, authentication, and the OpenAI Responses, OpenAI Chat Completions, and Anthropic Messages endpoints.\n`;
     const gatewayIntegrationLinks = formatGatewayIntegrationLinks();
     if (gatewayIntegrationLinks) {
