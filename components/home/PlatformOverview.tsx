@@ -74,6 +74,7 @@ const FEATURE_GROUPS: {
         href: "/docs/metrics/features/custom-dashboards",
       },
       { label: "Alerts", href: "/docs/observability/features/alerts" },
+      { label: "Topics", href: "/docs/observability/features/topics" },
     ],
   },
   {
@@ -435,7 +436,7 @@ function PairedDownArrows() {
 }
 
 const DIAGRAM_CAPTION =
-  "Personal agents, custom agents, and copilots reach Langfuse either directly, instrumented with the Langfuse SDKs or any OpenTelemetry exporter, or through the Langfuse AI Gateway or your own gateway. In Langfuse you observe with tracing, dashboards, and alerts, manage prompts and skills, and evaluate with evals, datasets, and experiments. The in-app agent Halo, or your own agent, works with this data, and every feature is available via MCP, CLI, API, and SDKs.";
+  "Personal agents, custom agents, and copilots reach Langfuse either directly, instrumented with the Langfuse SDKs or any OpenTelemetry exporter, or through the Langfuse AI Gateway or your own gateway. In Langfuse you observe with tracing, dashboards, alerts, and topics, manage prompts and skills, and evaluate with evals, datasets, and experiments. The in-app agent Halo, or your own agent, works with this data, and every feature is available via MCP, CLI, API, and SDKs.";
 
 function CompactDiagram() {
   return (
