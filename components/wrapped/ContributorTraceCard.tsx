@@ -263,12 +263,13 @@ function wrapLines(
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
+    if (lines.length === maxLines - 1) {
+      current = candidate;
+    } else if (ctx.measureText(candidate).width <= maxWidth) {
       current = candidate;
     } else {
       if (current) lines.push(current);
       current = word;
-      if (lines.length === maxLines - 1) break;
     }
   }
   if (current) lines.push(current);
