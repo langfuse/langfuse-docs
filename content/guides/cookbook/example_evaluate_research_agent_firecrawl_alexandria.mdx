@@ -130,6 +130,8 @@ REVIEWED_RECORDS = [
     ("elixrbio:seed:2026-12-18", "Elixrbio", "2026-12-18", 15.0, ["Red Sea Ventures"], "https://www.forbes.com/sites/amyfeldman/2026/12/18/meet-the-biotech-startup-taking-on-gray-hair"),
     ("enmacc:series_c:2026-12-17", "enmacc", "2026-12-17", 80.3, ["Sixth Street"], "https://enmacc.com/news/series-c/"),
 ]
+# Amounts as announced for the non-USD rounds, so the evaluator can flag figures returned without FX conversion.
+NATIVE_AMOUNTS = {"orca-computing:series_b:2026-12-17": 32.0, "beo:series_a:2026-12-16": 44.0, "enmacc:series_c:2026-12-17": 75.0}
 
 records = [
     (r["id"], r["company"]["name"], r["announced_on"], r["amount"]["usd_millions"], r["lead_investors"], (r.get("sources") or [{}])[0].get("url"))
@@ -183,7 +185,10 @@ for rec_id, company, announced_on, usd, leads, source_url in records:
             "question": f"Which investor led {company}'s funding round announced on {announced_on}, and how much did it raise?",
             "company": company, "announced_on": announced_on,
         },
-        expected_output={"amount_usd_millions": usd, "lead_investors": leads, "source_url": source_url},
+        expected_output={
+            "amount_usd_millions": usd, "amount_native_millions": NATIVE_AMOUNTS.get(rec_id),
+            "lead_investors": leads, "source_url": source_url,
+        },
     )
 print(f"Upserted {len(records)} items into '{DATASET_NAME}'.")
 ```
@@ -283,7 +288,7 @@ def run_agent(item_input: dict, scrape: bool = False) -> dict:
 
 We define three item-level evaluators and three run-level averages using Langfuse's `Evaluation` interface (see [Experiments via SDK](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk)):
 
-- **`amount_match`**: checks whether the extracted USD amount is within 15% of the expected figure (allowing for exchange-rate variance on EUR/GBP rounds).
+- **`amount_match`**: checks whether the extracted USD amount is within 15% of the expected figure (allowing for exchange-rate variance on EUR/GBP rounds), and scores a miss when the agent returns the native EUR/GBP figure without converting it.
 - **`lead_match`**: scores **co-lead recall** (`matched / len(expected_leads)`), normalizing punctuation, legal suffixes (`Limited`, `Ltd`, `LLC`), parenthetical abbreviations (`(NEA)`), and common aliases so finding only 1 of 2 co-leads scores `0.5` instead of hiding snippet truncation behind a `1.0`.
 - **`grounded_citation`**: normalizes host/path formatting and checks that the cited `source_url` appeared in the URLs actually retrieved by Firecrawl.
 
@@ -311,8 +316,12 @@ def norm_investor(name: str) -> set[str]:
 
 def amount_match(*, output, expected_output, **kwargs):
     got, want = output.get("amount_usd_millions"), expected_output["amount_usd_millions"]
-    ok = isinstance(got, (int, float)) and not isinstance(got, bool) and abs(got - want) <= 0.15 * want
-    return Evaluation(name="amount_match", value=1.0 if ok else 0.0, comment=f"got ${got}M, expected ${want}M")
+    native = expected_output.get("amount_native_millions")
+    is_num = isinstance(got, (int, float)) and not isinstance(got, bool)
+    unconverted = is_num and native is not None and abs(got - native) <= 0.01 * native
+    ok = is_num and not unconverted and abs(got - want) <= 0.15 * want
+    note = " (native currency, not converted)" if unconverted else ""
+    return Evaluation(name="amount_match", value=1.0 if ok else 0.0, comment=f"got ${got}M, expected ${want}M{note}")
 
 def lead_match(*, output, expected_output, **kwargs):
     got = set().union(*(norm_investor(n) for n in (output.get("lead_investors") or [])))
@@ -374,17 +383,17 @@ print(scraped_run.format())
     
     ──────────────────────────────────────────────────
     🧪 Experiment: research-agent-snippets
-    📋 Run name: research-agent-snippets - 2026-12-22T18:54:24.285829Z
+    📋 Run name: research-agent-snippets - 2026-12-22T19:15:27.656939Z
     12 items
     Evaluations:
-      • lead_match
-      • amount_match
       • grounded_citation
+      • amount_match
+      • lead_match
     
     Average Scores:
-      • lead_match: 0.792
-      • amount_match: 0.917
       • grounded_citation: 1.000
+      • amount_match: 0.917
+      • lead_match: 0.792
     
     Run Evaluations:
       • amount_match_avg: 0.917
@@ -392,31 +401,31 @@ print(scraped_run.format())
       • grounded_citation_avg: 1.000
     
     🔗 Experiment:
-       https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/experiments/results?baseline=2a7845a7281d722f
+       https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/experiments/results?baseline=52204b4b865ca2d7
     Individual Results: Hidden (12 items)
     💡 Set include_item_results=True to view them
     
     ──────────────────────────────────────────────────
     🧪 Experiment: research-agent-scraped
-    📋 Run name: research-agent-scraped - 2026-12-22T18:54:35.030198Z
+    📋 Run name: research-agent-scraped - 2026-12-22T19:15:38.912862Z
     12 items
     Evaluations:
-      • lead_match
-      • amount_match
       • grounded_citation
+      • amount_match
+      • lead_match
     
     Average Scores:
-      • lead_match: 1.000
-      • amount_match: 0.917
-      • grounded_citation: 0.917
+      • grounded_citation: 0.833
+      • amount_match: 0.833
+      • lead_match: 0.917
     
     Run Evaluations:
-      • amount_match_avg: 0.917
-      • lead_match_avg: 1.000
-      • grounded_citation_avg: 0.917
+      • amount_match_avg: 0.833
+      • lead_match_avg: 0.917
+      • grounded_citation_avg: 0.833
     
     🔗 Experiment:
-       https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/experiments/results?baseline=7c2de1e7a7c55a08
+       https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/experiments/results?baseline=9cf091bacd9a495d
 
 
 ### Step 9 - Open and inspect failing traces in Langfuse
@@ -442,18 +451,22 @@ print_failures(scraped_run, "research-agent-scraped")
 ```
 
     --- Misses in research-agent-snippets ---
-    enmacc | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/78be65aeddbd32dc4cbf014f67730f8b
+    enmacc | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/f4205bc43c7dcfcd26ccbb14ac0265d4
       amount_match=0.00 (got $NoneM, expected $80.3M)
-    Bean | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/dfba617d8ab4c8dd0b829377fa650d11
+    Bean | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/a0a5d6b5d265a8730337bb7e21433808
       lead_match=0.00 (matched 0/1: got [], expected ['Headline'])
-    ORCA Computing | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/3e2e9b9eb7ca8bc9b77f263bee25a887
+    ORCA Computing | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/cfbeb61f5600de09be084dbb9c82f7ed
       lead_match=0.50 (matched 1/2: got ['Quantonation', 'Moulton'], expected ['Quantonation', 'Moulton Goodies'])
-    SuperDial | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/a37c7882bb9630f9c25de81856551beb
+    SuperDial | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/4586b7c9651c8c650ffd0990ca4f5d4d
       lead_match=0.00 (matched 0/1: got [], expected ['N47'])
     --- Misses in research-agent-scraped ---
-    ORCA Computing | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/51df334b9d65b2a54ba5443c3cb08782
+    enmacc | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/f77afeb5aa01d26d0036638750bdf602
+      amount_match=0.00 (got $NoneM, expected $80.3M)
+      lead_match=0.00 (matched 0/1: got [], expected ['Sixth Street'])
+      grounded_citation=0.00 (cited None)
+    ORCA Computing | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/ddd980dc65ff3f28a9f728086c14229a
       amount_match=0.00 (got $NoneM, expected $40.9M)
-    SuperDial | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/347bacb0fc94622894db982b46ccdd19
+    SuperDial | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/45b4c516dc9bd695be78bbfd61f8c238
       grounded_citation=0.00 (cited https://www.finsmes.com/2026/12/superdial-raises-38-5m-in-series-b-funding.html)
 
 
