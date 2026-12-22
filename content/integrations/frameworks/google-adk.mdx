@@ -1,11 +1,11 @@
 ---
 source: ⚠️ Jupyter Notebook
 title: Observability for Google Agent Development Kit with Langfuse
-seoTitle: Google ADK tracing and observability
 sidebarTitle: Google ADK
 logo: /images/integrations/google_adk_icon.png
 description: Learn how to instrument Google ADK agents with Langfuse via OpenTelemetry
 category: Integrations
+seoTitle: Google ADK tracing and observability
 ---
 
 # Integrate Langfuse with Google's Agent Development Kit (ADK)
@@ -188,6 +188,8 @@ with propagate_attributes(trace_name="research-pipeline", tags=["google-adk", "m
 
     [researcher] * Langfuse is an open-source LLM (Large Language Model) engineering platform designed for tracing, debugging, and monitoring AI applications.
     * It provides features for prompt management, tracking API costs and latency, and evaluating the quality of LLM outputs using both automated and manual methods.
+
+
     [writer] Langfuse is a wonderful open-source LLM engineering platform that helps you easily monitor, debug, and optimize your AI applications by tracking costs, managing prompts, and evaluating output quality all in one place!
 
 The trace now contains one `agent_run` span per pipeline stage, each with its own generation.
@@ -241,6 +243,10 @@ Head over to your **Langfuse dashboard → Traces**. Example 1 produces a trace 
 [Link to a public example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/fdd35393ced5a5be64ce8b8a947aef24?timestamp=2026-07-23T09%3A47%3A56.387Z&display=details)
 
 </Steps>
+
+## Manage agent skills
+
+ADK agents load [skills](https://adk.dev/skills/) (a `SKILL.md` file with optional supporting files) through a `SkillToolset`. Langfuse [Skill Management](https://langfuse.com/docs/skill-management/overview) versions these skill folders and promotes them with labels such as `staging` and `production`. [Install them with the CLI](https://langfuse.com/docs/skill-management/get-started#cli-install) into the directory your agent reads, and [report available skills and trace skill loads](https://langfuse.com/docs/skill-management/tracing) to see which versions a trace used.
 
 import LearnMore from "@/components-mdx/integration-learn-more.mdx";
 
