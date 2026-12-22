@@ -44,11 +44,10 @@ Teams tend to evaluate an AX-to-Langfuse move for a few recurring reasons:
   Enterprise governance modules need an [Enterprise license](/pricing-self-host) when self-hosted.
 - **Data plane and portability.** AX Cloud stores telemetry in [adb](https://arize.com/blog/introducing-adb-arizes-proprietary-olap-database),
   a proprietary OLAP engine. Lakehouse sync via [Data Fabric](https://arize.com/docs/ax/security-and-settings/data-fabric)
-  is an Enterprise feature and, as of August 2026, waitlisted. Langfuse is [API-first](/docs/api-and-data-platform/features/public-api)
+  is an Enterprise feature. Langfuse is [API-first](/docs/api-and-data-platform/features/public-api)
   on every plan, runs on [ClickHouse](/self-hosting), and can [export to blob storage](/docs/api-and-data-platform/features/export-to-blob-storage).
 - **One product for the production loop.** AX covers tracing, datasets, experiments, prompt hub, and
-  online evals. Adjacent capabilities such as Signal, Alyx, and
-  Data Fabric sit on separate product surfaces and plans. Langfuse keeps that loop on one MIT codebase: production
+  online evals. Langfuse keeps that loop on one MIT codebase: production
   traces feed [datasets](/docs/evaluation/experiments/datasets) and
   [experiments](/docs/evaluation/experiments/experiments-via-sdk),
   [managed evaluators](/docs/evaluation/overview) can run on live traffic, and

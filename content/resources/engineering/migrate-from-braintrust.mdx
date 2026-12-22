@@ -22,8 +22,8 @@ This guide walks through migrating LLM observability and evaluation from [Braint
 
 Teams tend to evaluate a Braintrust-to-Langfuse move for a few recurring reasons:
 
-- **Open source and full self-hosting.** Langfuse's core is MIT-licensed open source, and [self-hosting](/self-hosting) runs the entire stack (UI, API, and data) in your own infrastructure. Braintrust's self-hosted option is a hybrid model: you deploy the data plane into your own AWS, GCP, or Azure account (Terraform for AWS, Helm for GCP/Azure) while Braintrust hosts the control plane (web app, auth, and metadata), as described in their [architecture docs](https://www.braintrust.dev/docs/admin/self-hosting/architecture) (as of September 2026; a BYOC variant, where Braintrust operates the data plane in your cloud, exists too). The hybrid model keeps your event data in your environment, but a fully self-contained or air-gapped deployment is only possible with software you can run end-to-end.
-- **Usage-based pricing.** Each trace, observation, score, and facet result counts as one Langfuse Cloud unit. The [free plan](/pricing) includes 50,000 units per month. Braintrust bills on processed data, measured in GB ingested across logs, experiments, and datasets, plus separately metered scores and model credits, with paid plans starting at $249 per month ([Braintrust pricing](https://www.braintrust.dev/pricing), as of September 2026). Byte-based billing scales with payload size rather than request count, which matters if your traces carry large contexts or attachments, and every autoevals or LLM-judge score adds to the score meter.
+- **Open source and full self-hosting.** Langfuse's core is MIT-licensed open source, and [self-hosting](/self-hosting) runs the entire stack (UI, API, and data) in your own infrastructure. Braintrust's customer-cloud option is a hybrid model: with BYOC, an Enterprise feature, Braintrust operates the data plane in your cloud account while it hosts the control plane (web app, auth, and metadata) itself, as described in their [architecture docs](https://www.braintrust.dev/docs/admin/deployment/architecture) (as of December 2026; new BYOC deployments are AWS-only, and the self-hosting guides cover only organizations that already operate a data plane). The hybrid model keeps your event data in your environment, but a fully self-contained or air-gapped deployment is only possible with software you can run end-to-end.
+- **Usage-based pricing.** Each trace, observation, score, and facet result counts as one Langfuse Cloud unit. The [free plan](/pricing) includes 50,000 units per month. Braintrust bills on processed data, measured in GB ingested across logs, experiments, and datasets, plus separately metered scores and credits for AI features, with paid plans starting at $249 per month ([Braintrust pricing](https://www.braintrust.dev/pricing), as of December 2026). Byte-based billing scales with payload size rather than request count, which matters if your traces carry large contexts or attachments, and every autoevals or LLM-judge score adds to the score meter.
 - **Ingestion-level sampling.** Langfuse SDKs include a built-in [sample rate](/docs/observability/features/sampling) (`LANGFUSE_SAMPLE_RATE`) that keeps a configurable fraction of traces at the source, a direct dial for controlling volume and cost on high-traffic applications.
 
 Braintrust remains a polished platform with a tight evaluation loop, a capable playground, and a managed hybrid deployment, and if it serves your team well there is no urgency to move. This guide is for teams that have decided to consolidate on Langfuse. For a feature-by-feature comparison, see [Langfuse vs. Braintrust](/compare/braintrust).
@@ -42,10 +42,10 @@ Braintrust and Langfuse map almost one-to-one, which keeps the mental migration 
 | Human review                              | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues)                                                                    | Structured human scoring on traces                         |
 | Playgrounds                               | [Playground](/docs/prompt-management/features/playground)                                                                                     | Iterate on prompts against real traces                     |
 | Prompts                                   | [Prompt management](/docs/prompt-management)                                                                                                  | Versions and deployment labels via SDK                     |
-| Gateway (formerly AI proxy)               | Not needed; pair with a gateway like [LiteLLM](/integrations/gateways/litellm) if you want one                                                | Langfuse observes asynchronously, outside the request path |
+| Gateway (formerly AI proxy)               | Optional: the [Langfuse AI Gateway](/docs/gateway/overview)                                                                                   | Langfuse observes asynchronously, outside the request path |
 | BTQL                                      | [Metrics API](/docs/metrics/features/metrics-api) and [custom dashboards](/docs/metrics/features/custom-dashboards)                           | Aggregated metrics via REST API and in-UI dashboards       |
 
-One architectural difference is worth knowing before you start: Braintrust's optional [gateway](https://www.braintrust.dev/docs/deploy/gateway) (which replaced its deprecated AI proxy) sits in the request path between your app and the model providers. Langfuse never proxies your LLM calls. The SDKs batch and send telemetry asynchronously, so a Langfuse outage cannot add latency to or drop your production traffic.
+One architectural difference is worth knowing before you start: Braintrust's optional [gateway](https://www.braintrust.dev/docs/deploy/gateway) (which replaced its deprecated AI proxy) sits in the request path between your app and the model providers. Langfuse tracing does not proxy your LLM calls, and the [Langfuse AI Gateway](/docs/gateway/overview) is optional. The SDKs batch and send telemetry asynchronously, so a Langfuse outage cannot add latency to or drop your production traffic.
 
 ## Supported data types [#supported-data-types]
 
@@ -444,7 +444,7 @@ No, and most teams do not. Old logs remain in Braintrust for their retention win
 <Details id="gateway">
 <Summary>Does Langfuse have an LLM gateway or proxy like Braintrust?</Summary>
 
-No, by design. Langfuse SDKs send telemetry asynchronously outside the request path, so observability cannot add latency or become a point of failure for model calls. If you want gateway features such as routing, caching, or failover, Langfuse integrates with dedicated gateways like [LiteLLM](/integrations/gateways/litellm) and receives traces from them.
+Yes, and it is optional. The [Langfuse AI Gateway](/docs/gateway/overview) routes model calls and records each one as a trace. Tracing does not depend on it: Langfuse SDKs send telemetry asynchronously outside the request path, so observability cannot add latency or become a point of failure for model calls.
 
 </Details>
 
@@ -465,7 +465,7 @@ Only the API host: set `BRAINTRUST_API_URL` (for example `https://api-eu.braintr
 <Details id="open-source">
 <Summary>Is Langfuse open source where Braintrust is not?</Summary>
 
-Langfuse's core platform is MIT-licensed and fully self-hostable, including the UI and storage layer. Braintrust's SDKs and the autoevals library are MIT-licensed open source, but the platform itself is proprietary; its self-hosted option is a hybrid deployment where the data plane runs in your cloud account and Braintrust hosts the control plane (as of September 2026). Check both models against your compliance requirements, particularly if you need air-gapped operation.
+Langfuse's core platform is MIT-licensed and fully self-hostable, including the UI and storage layer. Braintrust's SDKs and the autoevals library are MIT-licensed open source, but the platform itself is proprietary; its customer-cloud option (BYOC) is a hybrid deployment where the data plane runs in your cloud account and Braintrust hosts the control plane (as of December 2026). Check both models against your compliance requirements, particularly if you need air-gapped operation.
 
 </Details>
 

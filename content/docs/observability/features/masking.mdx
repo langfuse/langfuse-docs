@@ -14,7 +14,7 @@ Masking gives you control over the [tracing](/docs/tracing/overview) data sent t
 
 Learn more about Langfuse's data security and privacy measures concerning the stored data in our [security and compliance overview](/security).
 
-## Configure masking
+## Configure masking [#configure-masking]
 
 <LangTabs items={["Python SDK", "JS/TS SDK", "LangChain (JS/TS)"]}>
 <Tab title="Python SDK">
@@ -229,7 +229,7 @@ langfuse = Langfuse(mask_otel_spans=mask_otel_spans)
 </Tab>
 <Tab title="JS/TS SDK">
 
-To prevent sensitive data from being sent to Langfuse, you can provide a `mask` function to the `LangfuseSpanProcessor`. This function will be applied to the `input`, `output`, and `metadata` of every observation.
+To prevent sensitive data from being sent to Langfuse, you can provide a `mask` function to the `LangfuseSpanProcessor`. This function runs on `langfuse.*` attributes (`input`, `output`, and `metadata`).
 
 The function receives an object `{ data }`, where `data` is the stringified JSON of the attribute's value. It should return the masked data.
 
@@ -254,6 +254,12 @@ const sdk = new NodeSDK({
 
 sdk.start();
 ```
+
+<Callout type="info">
+
+`LangfuseSpanProcessor`'s `mask` option does not inspect raw third-party OpenTelemetry attributes such as `gen_ai.*`. Redact sensitive payloads before setting them on a span, or apply [OpenTelemetry masking](#masking-with-opentelemetry) in a custom span processor or Collector.
+
+</Callout>
 
 See [JS/TS SDK docs](/docs/sdk/typescript/guide) for more details.
 
@@ -286,7 +292,7 @@ const handler = new CallbackHandler();
 </Tab>
 </LangTabs>
 
-## Masking with OpenTelemetry
+## Masking with OpenTelemetry [#masking-with-opentelemetry]
 
 In a pure OpenTelemetry tracing setup, mask sensitive span attributes before they reach Langfuse. You can apply masking in two places:
 

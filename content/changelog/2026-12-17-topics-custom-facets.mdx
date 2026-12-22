@@ -13,9 +13,8 @@ import { Book, Coins } from "lucide-react";
 
 You can now create [your own facets](/docs/observability/features/topics#custom-facets) in Topics, from scratch or by adapting a built-in one to your product and domain. A facet is the question Topics answers about each trace before it groups the answers into topics.
 
-- **Split a single-purpose agent the way your business does:** When Intent puts most traces of a docs assistant into one broad topic, your own facet such as "Which product area is the question about?" breaks it down.
-- **Adapt a built-in facet to your domain:** Choose **Duplicate to customize** on Intent, Sentiment, Outcome, or Issues and edit its instructions. Tell Intent to summarize the user's task and skip routing or guardrail calls, or teach Outcome what counts as completed for your agent.
-- **Watch for what the built-in facets leave out:** "Did a tool result or a file contain instructions aimed at the agent?" surfaces injection attempts, including the ones your agent ignored.
+- **Ask your own question:** Write a facet from scratch for an angle no built-in facet covers, for example "Why did the agent hand the conversation to a human?"
+- **Adapt a built-in facet to your needs:** Choose **Duplicate to customize** on a built-in facet and edit its instructions. Tell Issues which problems are specific to your product or high priority for you, and it catches those.
 
 <Video
   src="https://static.langfuse.com/changelog-videos/2026-12-17-topics-custom-facets.mp4?v=2"
@@ -25,9 +24,7 @@ You can now create [your own facets](/docs/observability/features/topics#custom-
   description="From the Topics map, New facet opens the facet page. Instructions asking which product area a request is about are pasted in, tested on a sample trace, and saved as Product area. In the dialog, the live map stays selected with a 1,000-trace backfill, the cost is estimated, and the facet is added to the map. The map then shows the Product area tab with traces grouped into areas such as hotels and payments, flights, and travel documents."
 />
 
-On the **Topics** page, click **New facet** (**+**) next to the facet tabs and write the instructions. Run the draft on a sampled trace and read the summary and the model's evidence before you save. Then pick the live maps that should use the facet. By default, Topics also summarizes the last 1,000 traces of each map, so topics appear in about an hour without waiting for new traces. The dialog shows the billable units this adds, and **Estimate cost** forecasts the model cost.
-
-A facet can also give each trace one of your own labels and find topics within each label or across all of them.
+You can test instructions on sample traces before saving, backfill recent traces, and estimate model cost when adding a facet to live maps (see [Custom facets](/docs/observability/features/topics#custom-facets)).
 
 A custom facet result counts as one [billable unit](/docs/observability/features/topics#models-and-costs), like a built-in one.
 

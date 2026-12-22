@@ -363,7 +363,9 @@ The most capable models generally produce the best evaluations. Models with stro
 <Details>
 <Summary>How much does LLM-as-a-Judge cost?</Summary>
 
-Cost depends on the judge model and the size of the inputs being evaluated. A typical evaluation costs $0.01-0.10 per assessment. You can manage costs by: (1) using sampling to evaluate a percentage of traces, (2) targeting specific observations instead of full traces, and (3) choosing cost-effective judge models for simpler evaluations.
+Langfuse Cloud has no per-project limit on the number of LLM-as-a-Judge evaluators or rules. Evaluator runs generate [billable units](/docs/administration/billable-units) in Langfuse, and your LLM provider charges separately for model usage.
+
+Model costs depend on the judge model and input size. A typical evaluation costs $0.01-0.10 per assessment. To manage costs, use [rule filters and sampling](/docs/evaluation/core-concepts#evaluators-and-rules) to run fewer evaluations, target specific observations instead of full traces, and choose cost-effective judge models for simpler evaluations.
 
 </Details>
 
