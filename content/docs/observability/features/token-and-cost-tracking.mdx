@@ -615,7 +615,7 @@ If you don't see cost on your generations, check the following:
 - **Usage or cost must be present.** Langfuse can only infer cost if usage is ingested. If neither cost nor usage is ingested, no cost is calculated. Check that your integration captures provider usage, or [ingest usage or cost manually](#ingest).
 - **The model must match a definition.** Inferred cost requires a model definition whose `match_pattern` matches the generation's `model` value. If no model matches, add a [custom model definition](#custom-model-definitions).
 - **Model definition changes only apply to new generations.** If you change or add a model definition, the updated costs are applied only to generations logged afterward.
-- **Inferred cost needs a model.** Langfuse infers cost from a model definition, so it applies to observations that carry a `model`, usually `generation` and `embedding`. Cost you ingest yourself is stored on any observation type ([details](#cost-on-non-generation-observations)).
+- **Observations without a `model` get no inferred cost.** On spans, tools, and other observation types, [ingest the cost yourself](#cost-on-non-generation-observations).
 - **Custom cost keys need a `total`.** Without it, the observation's total cost stays empty ([details](#cost-on-non-generation-observations)).
 - **Gateways:** If you use [OpenRouter](/integrations/gateways/openrouter#cost-tracking), Langfuse can directly capture the OpenRouter cost information. If you use LiteLLM, Langfuse directly captures the cost information returned in each LiteLLM response.
 
