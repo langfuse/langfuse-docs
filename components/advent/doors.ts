@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BarChart3,
+  Activity,
   Boxes,
   CloudCog,
   Cpu,
@@ -471,6 +471,26 @@ export const ADVENT_DOORS: AdventDoor[] = [
   },
   {
     day: 22,
+    title: "Trace coding agents with zero plugins",
+    description:
+      "Connect Claude Code, Codex, GitHub Copilot, OpenCode, or Pi by changing only the base URL and API key. The gateway automatically groups turns into sessions and records model calls, cached and reasoning tokens, cost, and latency without hooks or plugins.",
+    icon: Activity,
+    link: {
+      type: "docs",
+      href: `/docs/gateway/get-started/first-request?${ADVENT_UTM}`,
+    },
+    animation: {
+      kind: "trace",
+      rows: [
+        { label: "claude-code:turn", start: 0, width: 100 },
+        { label: "plan (claude-sonnet)", start: 5, width: 30 },
+        { label: "edit_file (claude-sonnet)", start: 39, width: 29 },
+        { label: "review (claude-sonnet)", start: 72, width: 25 },
+      ],
+    },
+  },
+  {
+    day: 23,
     title: "Govern and trace MCP servers",
     description:
       "Route, govern, and trace MCP servers through the AI Gateway with one gateway API key while upstream OAuth and API keys stay centralized. Bundle tools from multiple servers into a virtual MCP server, enforce tool access policies per group, user, or key, and trace every tool call in Langfuse.",
@@ -488,18 +508,6 @@ export const ADVENT_DOORS: AdventDoor[] = [
         { name: "github__delete_repo", badge: "-*:delete_*", allowed: false },
       ],
     },
-  },
-  {
-    day: 23,
-    title: "Track spend per user, key, and model",
-    description:
-      "See total cost, requests, and tokens broken down by user, gateway key, and model on the AI Gateway Analytics page. Because gateway calls are stored as regular Langfuse traces, you can also build custom dashboards and spend alerts by team or cost center.",
-    icon: BarChart3,
-    link: {
-      type: "docs",
-      href: `/docs/gateway/features/analytics?${ADVENT_UTM}`,
-    },
-    animation: { kind: "chart" },
   },
   {
     day: 24,
