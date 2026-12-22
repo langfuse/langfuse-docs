@@ -19,6 +19,7 @@ This guide covers the infrastructure setup for the self-hosted Halo. For an intr
 2. [Connect Halo with your Langfuse MCP](#langfuse-mcp)
 3. [Enable Halo](#turn-on-the-assistant)
 4. [Add a code execution sandbox](#sandbox) (optional)
+5. [Self-host the docs MCP server](#docs-mcp) (optional, beta)
 
 Deploying with Docker Compose, Helm, or AWS Terraform? Copy a complete config in [Deployment examples](#deployment-recipes) to set all environment variables at once, then turn on AI Features in [Enable Halo](#turn-on-the-assistant).
 
@@ -306,6 +307,91 @@ MicroVM images are version-locked to your Langfuse release. Whenever you upgrade
 
 </details>
 
+### Self-host the docs MCP server (optional, beta) [#docs-mcp]
+
+Halo searches the Langfuse documentation through the hosted docs MCP server at `https://langfuse.com/api/mcp`. If `langfuse-worker` can reach it, skip this step. In air-gapped or restricted-egress deployments, run the docs MCP server yourself: a container with the docs pages and a search index built in, which makes no network calls at runtime.
+
+<Callout type="info">
+  The self-hosted docs MCP server is in beta and requires Langfuse `>=v4.103.0`. Langfuse does not publish an image yet, so you build it from the [`langfuse-docs`](https://github.com/langfuse/langfuse-docs) repository. You can switch back to the hosted server at any time by unsetting `LANGFUSE_IN_APP_AGENT_DOCS_MCP_URL`.
+</Callout>
+
+<details>
+<summary>Build and run the docs MCP server</summary>
+
+#### Build the image [#build-the-docs-mcp-image]
+
+Build on a machine with internet access. The build downloads dependencies and docs content; the running container needs neither.
+
+```bash
+git clone https://github.com/langfuse/langfuse-docs.git
+cd langfuse-docs
+docker build -f mcp-server/Dockerfile --build-arg DOCS_COMMIT=$(git rev-parse HEAD) -t langfuse-docs-mcp .
+```
+
+The image contains the docs as of the commit you build. Rebuild it to pick up newer docs, for example when you upgrade Langfuse. For air-gapped deployments, push it to your internal registry, or move it with `docker save` and `docker load`.
+
+#### Run the server [#run-the-docs-mcp-server]
+
+The server needs no configuration, credentials, or volumes. It listens on port `3040`, serves MCP at `/api/mcp`, and reports health at `/healthz`.
+
+<Tabs items={["Docker Compose", "Kubernetes (Helm)"]}>
+<Tab>
+
+Add a service to `docker-compose.yml`, and set the docs server URL in the `langfuse-worker` environment block (`docker-compose.yml` does not forward it from `.env`):
+
+```yaml filename="docker-compose.yml"
+services:
+  langfuse-worker:
+    environment:
+      LANGFUSE_IN_APP_AGENT_DOCS_MCP_URL: http://langfuse-docs-mcp:3040/api/mcp
+
+  langfuse-docs-mcp:
+    image: langfuse-docs-mcp
+    restart: always
+```
+
+</Tab>
+<Tab>
+
+Run the server as a sidecar of each worker pod, so the worker reaches it on `localhost`:
+
+```yaml filename="values.yaml"
+langfuse:
+  worker:
+    pod:
+      extraContainers:
+        - name: docs-mcp
+          image: <your-registry>/langfuse-docs-mcp:<tag>
+          ports:
+            - containerPort: 3040
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3040
+      additionalEnv:
+        - name: LANGFUSE_IN_APP_AGENT_DOCS_MCP_URL
+          value: http://localhost:3040/api/mcp
+```
+
+</Tab>
+</Tabs>
+
+To verify, call `/healthz` from inside `langfuse-worker`: `http://langfuse-docs-mcp:3040/healthz` on Docker Compose, `http://localhost:3040/healthz` on Helm. Expect a JSON response with the docs commit and build date:
+
+```bash
+curl http://langfuse-docs-mcp:3040/healthz
+```
+
+Then ask Halo a docs question, such as `"How do I add a code execution sandbox?"`, and check that it cites Langfuse docs pages.
+
+#### What differs from the hosted server [#docs-mcp-differences]
+
+- **Links:** Answers link to the pages on `langfuse.com`. The server builds these links but never fetches them; users need internet access only to open them.
+- **Search:** Runs locally in the container, so results can rank differently from the hosted server.
+- **Feedback:** The `submitFeedback` tool is not available.
+
+</details>
+
 </Steps>
 
 ## Deployment examples [#deployment-recipes]
@@ -450,7 +536,7 @@ Automatic deletion of expired Halo conversations follows [project data retention
 
 - **Split-role workers:** If `LANGFUSE_IN_APP_AGENT_ENABLED=true` is shared across services and you want specific worker pools not to execute Halo runs, set `QUEUE_CONSUMER_IN_APP_AGENT_RUN_QUEUE_IS_ENABLED=false` on those workers.
 - **Fixed run limits:** 5-minute queue timeout, 15-minute maximum run duration, 20 steps per turn, and 24-hour tool approval TTL. Concurrency limits can be tuned in the [Halo environment variable reference](/self-hosting/configuration#langfuse-assistant).
-- **Outbound docs search:** On each run, the worker also connects to `https://langfuse.com/api/mcp` for Langfuse documentation search. In air-gapped or restricted-egress environments, it logs a warning and continues without docs search. See [Hostnames contacted by Langfuse](/self-hosting/security/telemetry#hostnames-containers).
+- **Outbound docs search:** On each run, the worker also connects to `https://langfuse.com/api/mcp` for Langfuse documentation search. In air-gapped or restricted-egress environments, it logs a warning and continues without docs search, unless you [self-host the docs MCP server](#docs-mcp). See [Hostnames contacted by Langfuse](/self-hosting/security/telemetry#hostnames-containers).
 - **Usage telemetry:** Self-hosted [usage telemetry](/self-hosting/security/telemetry) includes a weekly count of Halo runs (`assistantRuns`), with no prompts, messages, or project data.
 
 ### Further reading

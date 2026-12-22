@@ -277,13 +277,24 @@ function generateSubFile(entries, config) {
   return content;
 }
 
+// Page URLs to index. By default they come from the sitemap, which exists only
+// after `next build`. With LLMS_TXT_SOURCE=pages they come from
+// .sitemap-all-pages.json (scripts/generate-sitemap-excludes.js), so llms.txt
+// can be built from the content tree alone, as the self-hosted Docs MCP bundle
+// does (mcp-server/build-bundle.mjs).
+async function loadPageUrls() {
+  if (process.env.LLMS_TXT_SOURCE === "pages") {
+    const pages = JSON.parse(fs.readFileSync(ALL_PAGES_PATH, "utf-8"));
+    return pages.map((page) => `https://langfuse.com${page.loc}`);
+  }
+  const sitemapContent = fs.readFileSync(SITEMAP_PATH, "utf-8");
+  const parser = new xml2js.Parser();
+  const result = await parser.parseStringPromise(sitemapContent);
+  return result.urlset.url.map((url) => url.loc[0]);
+}
+
 async function generateLLMsList() {
   try {
-    const sitemapContent = fs.readFileSync(SITEMAP_PATH, "utf-8");
-
-    const parser = new xml2js.Parser();
-    const result = await parser.parseStringPromise(sitemapContent);
-
     // Create a map to store URLs by section
     const urlsBySection = {};
     SECTION_KEYS.forEach((section) => {
@@ -296,7 +307,7 @@ async function generateLLMsList() {
     const pageMeta = loadPageMeta();
 
     // Sort URLs into sections
-    const urls = result.urlset.url.map((url) => url.loc[0]);
+    const urls = await loadPageUrls();
     urls.forEach((url) => {
       const pathname = new URL(url).pathname;
       const urlPath = pathname.split("/")[1]; // Get first part of path
