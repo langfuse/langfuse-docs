@@ -1,0 +1,22 @@
+# Build context for mcp-server/Dockerfile: only what the bundle build reads.
+# Everything is excluded and the needed paths are listed back in.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!content/**
+!md-override/**
+!components-mdx/**
+!components/**/*.json
+!components/**/*.ts
+!lib/**
+!scripts/**
+!src/**
+!data/**
+!cookbook/_routes.json
+!mcp-server/**
+# Generated during the build.
+content/workshop
+mcp-server/dist
+mcp-server/bundle

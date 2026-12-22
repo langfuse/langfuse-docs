@@ -1,0 +1,243 @@
+---
+title: LangGraph observability without LangSmith
+description: "Trace LangGraph agents in Python and TypeScript without LangSmith: turn off bundled LangSmith tracing, add the Langfuse callback, and flush on ECS."
+tags: [guide]
+---
+
+import { Details, Summary } from "@/components/Details";
+
+# LangGraph observability without LangSmith
+
+LangGraph does not require a LangSmith account or API key. LangGraph runs on LangChain's callback system, so passing the open-source Langfuse `CallbackHandler` to a graph records each node, LLM call, and tool call with latency, token usage, and cost in Langfuse Cloud or a self-hosted deployment.
+
+**TL;DR:**
+
+- LangGraph traces to Langfuse in Python and TypeScript through one callback handler, and the run renders as an agent graph.
+- `langchain-core` and `@langchain/core` install the `langsmith` package as a dependency. Set `LANGSMITH_TRACING` and `LANGCHAIN_TRACING_V2` to `false` and remove LangSmith keys so containers send nothing to LangSmith.
+- Short-lived ECS tasks and queue workers must flush before exit, with `get_client().flush()` in Python and `forceFlush()` on the span processor in TypeScript.
+- Langfuse is MIT-licensed and self-hosts on Docker Compose, Kubernetes, or AWS with no seat fees.
+
+## Disable the bundled LangSmith tracing [#disable-langsmith-tracing]
+
+Installing `langgraph` installs `langchain-core` (Python) or `@langchain/core` (JS/TS), and both depend on the `langsmith` client, even when your code never imports it. If a developer `.env`, a CI secret, or a base container image sets `LANGSMITH_TRACING=true` or the legacy `LANGCHAIN_TRACING_V2=true`, the graph tries to send runs to `api.smith.langchain.com`.
+
+Set both flags to `false` in the container or ECS task definition, and remove `LANGSMITH_API_KEY` and `LANGCHAIN_API_KEY` from its secrets:
+
+```bash filename=".env"
+# Turn off LangSmith tracing in langchain-core
+LANGSMITH_TRACING="false"
+LANGCHAIN_TRACING_V2="false"
+
+# Langfuse credentials
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
+LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+LANGFUSE_BASE_URL="https://cloud.langfuse.com"
+```
+
+## Trace LangGraph with the Langfuse callback handler [#callback-handler]
+
+The Langfuse `CallbackHandler` goes into the graph's `config`, and node code stays unchanged. The [LangChain and LangGraph integration](/integrations/frameworks/langchain) documents the handler in full; the examples below add what a worker needs: user and session attributes, and a flush after each job.
+
+### Python SDK [#python]
+
+Python SDK v5 requires `langchain-core>=1`.
+
+```bash
+pip install langfuse langgraph langchain-openai
+```
+
+```python filename="agent_graph.py"
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_openai import ChatOpenAI
+from langfuse import get_client, propagate_attributes
+from langfuse.langchain import CallbackHandler
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+
+
+class AgentState(TypedDict):
+    messages: Annotated[list[BaseMessage], add_messages]
+
+
+llm = ChatOpenAI(model="gpt-5-mini")
+
+
+def triage_node(state: AgentState) -> dict:
+    return {"messages": [llm.invoke(state["messages"])]}
+
+
+builder = StateGraph(AgentState)
+builder.add_node("triage", triage_node)
+builder.add_edge(START, "triage")
+builder.add_edge("triage", END)
+graph = builder.compile()
+
+
+def run_job(user_id: str, session_id: str, prompt: str) -> str:
+    langfuse = get_client()
+    handler = CallbackHandler()
+
+    try:
+        with propagate_attributes(
+            trace_name="langgraph-support-triage",
+            user_id=user_id,
+            session_id=session_id,
+            tags=["langgraph", "ecs-worker"],
+        ):
+            result = graph.invoke(
+                {"messages": [HumanMessage(content=prompt)]},
+                config={"callbacks": [handler], "run_name": "triage-graph"},
+            )
+        return str(result["messages"][-1].content)
+    finally:
+        # Export buffered spans before the task exits
+        langfuse.flush()
+```
+
+LangGraph Server invokes the graph itself, so attach the handler when you compile it: `builder.compile().with_config({"callbacks": [CallbackHandler()]})`. The [LangGraph cookbook](/integrations/frameworks/langgraph) covers multi-agent graphs and scoring.
+
+### JS/TS SDK [#js-ts]
+
+`@langfuse/langchain` v6 requires `@langchain/core@^1` and Node.js 22+.
+
+```bash
+npm install @langfuse/langchain @langfuse/otel \
+  "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" \
+  @langchain/core @langchain/langgraph @langchain/openai
+```
+
+```typescript filename="agent-graph.ts"
+import { HumanMessage } from "@langchain/core/messages";
+import {
+  END,
+  MessagesAnnotation,
+  START,
+  StateGraph,
+} from "@langchain/langgraph";
+import { ChatOpenAI } from "@langchain/openai";
+import { CallbackHandler } from "@langfuse/langchain";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+
+// Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, and LANGFUSE_BASE_URL
+const langfuseProcessor = new LangfuseSpanProcessor();
+const otelSdk = new NodeSDK({ spanProcessors: [langfuseProcessor] });
+otelSdk.start();
+
+const model = new ChatOpenAI({ model: "gpt-5-mini" });
+
+const graph = new StateGraph(MessagesAnnotation)
+  .addNode("triage", async (state: typeof MessagesAnnotation.State) => ({
+    messages: [await model.invoke(state.messages)],
+  }))
+  .addEdge(START, "triage")
+  .addEdge("triage", END)
+  .compile();
+
+export async function runJob(
+  userId: string,
+  sessionId: string,
+  prompt: string,
+): Promise<string> {
+  const langfuseHandler = new CallbackHandler();
+
+  try {
+    const result = await graph.invoke(
+      { messages: [new HumanMessage(prompt)] },
+      {
+        callbacks: [langfuseHandler],
+        runName: "triage-graph",
+        tags: ["langgraph", "ecs-worker"],
+        metadata: { langfuseUserId: userId, langfuseSessionId: sessionId },
+      },
+    );
+    return String(result.messages[result.messages.length - 1].content);
+  } finally {
+    // Export buffered spans before the task exits
+    await langfuseProcessor.forceFlush();
+  }
+}
+
+process.on("SIGTERM", async () => {
+  await otelSdk.shutdown();
+  process.exit(0);
+});
+```
+
+LangChain JS runs callbacks in the background by default. Set `LANGCHAIN_CALLBACKS_BACKGROUND=false` in short-lived workers so the callbacks finish before `forceFlush()` runs.
+
+Each run appears in Langfuse as a trace with nested observations and an [agent graph](/docs/observability/features/agent-graphs) of the nodes it visited.
+
+## Flush spans before ECS tasks exit [#ecs-flush]
+
+The Langfuse SDKs [queue and batch spans](/docs/observability/features/queuing-batching) in the background, so a task that exits right after its last node can lose the final spans. The fix depends on how the task runs:
+
+- **ECS services** that run for a long time handle `SIGTERM` and call `get_client().shutdown()` (Python) or `await otelSdk.shutdown()` (TypeScript) within the task's `stopTimeout`.
+- **ECS RunTask workers and queue consumers** flush in a `finally` block after each job, as in the examples above.
+
+## Self-host Langfuse on Docker or AWS [#self-host]
+
+Self-hosted Langfuse is the same MIT-licensed product as Langfuse Cloud. Point `LANGFUSE_BASE_URL` at your internal load balancer to keep trace traffic inside your VPC.
+
+- **Trials on a single VM** use [Docker Compose](/self-hosting/deployment/docker-compose), which runs the full stack on one machine with at least 4 cores and 16 GiB of memory. [Headless initialization](/self-hosting/administration/headless-initialization) creates the project and API keys from environment variables, so the worker's keys exist before the first deploy.
+- **Production on AWS** uses the [AWS Terraform module](/self-hosting/deployment/aws) or the [Kubernetes Helm chart](/self-hosting/deployment/kubernetes-helm) with managed Postgres, Redis, S3, and ClickHouse. The [production checklist](/resources/engineering/self-hosted-langfuse-production-checklist) lists minimum sizing, sign-up hardening, and backups.
+- **Restricted egress** needs `TELEMETRY_ENABLED=false` on the Langfuse containers to turn off [usage telemetry](/self-hosting/security/telemetry).
+
+## Langfuse, LangSmith, and Arize Phoenix for LangGraph [#comparison]
+
+LangSmith and Arize Phoenix are the two tools teams most often weigh against Langfuse for LangGraph. The table summarizes the [Langfuse vs. LangSmith](/compare/langsmith) and [Langfuse vs. Arize Phoenix](/compare/arize-phoenix) comparisons, which link each fact to its source. Competitor facts were checked in December 2026.
+
+| Capability          | Langfuse                                                | LangSmith                                         | Arize Phoenix                                    |
+| ------------------- | ------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------ |
+| License             | MIT (open source)                                       | Proprietary platform, open-source client SDKs     | Elastic License 2.0 (source-available)           |
+| Self-hosting        | Every tier, including free                              | Enterprise plan only                              | Free, single-tenant                              |
+| Storage             | ClickHouse on Cloud and self-hosted                     | SmithDB (proprietary)                             | SQLite or Postgres                               |
+| LangGraph tracing   | Callback handler (Python and JS/TS) or OpenTelemetry    | One environment variable                          | OpenInference instrumentation on OpenTelemetry   |
+| Cloud seat fees     | None                                                    | $39 per seat per month on Plus                    | No managed cloud; Arize AX is a separate product |
+| Cloud trace history | 30 days Hobby, 90 days Core, 3 years Pro and Enterprise | 14 days included, 180 days maximum (paid upgrade) | No managed cloud                                 |
+
+LangSmith is the lowest-friction choice for teams that are all in on LangChain and want the vendor to also host the agent runtime. Phoenix suits teams that want a single container on SQLite. Teams with a LangGraph app already on LangSmith can follow the [LangSmith migration guide](/resources/engineering/migrate-from-langsmith) to send traces to both platforms before cutting over.
+
+## Version agent instructions outside the container image [#prompts-and-skills]
+
+LangGraph nodes usually load their instructions from files baked into the Docker image, so every prompt change is a redeploy. [Prompt Management](/docs/prompt-management/overview) versions single prompt templates and links each version to the generations that used it. [Skill Management](/docs/skill-management/overview) versions multi-file instruction sets (a root `SKILL.md` plus reference files or scripts). Both promote and roll back versions through labels such as `staging` and `production`.
+
+## FAQ
+
+<Details id="does-langgraph-require-langsmith">
+<Summary>Does LangGraph require a LangSmith account or API key?</Summary>
+
+No. LangGraph runs without LangSmith. Passing the Langfuse `CallbackHandler` in the graph's `config` records each node, LLM call, and tool call in Langfuse Cloud or self-hosted Langfuse, with no LangSmith credentials.
+
+</Details>
+
+<Details id="why-does-my-container-call-langsmith">
+<Summary>Why does my LangGraph container still try to reach api.smith.langchain.com?</Summary>
+
+`langchain-core` and `@langchain/core` depend on the `langsmith` client and turn tracing on whenever `LANGSMITH_TRACING=true` or `LANGCHAIN_TRACING_V2=true` is set. Set both to `false` in the container or ECS task definition and remove `LANGSMITH_API_KEY` and `LANGCHAIN_API_KEY`.
+
+</Details>
+
+<Details id="ecs-tasks-drop-last-spans">
+<Summary>How do I stop ECS tasks from dropping the last spans of a LangGraph run?</Summary>
+
+In Python, call `get_client().flush()` after each job and `get_client().shutdown()` on `SIGTERM`. In TypeScript, set `LANGCHAIN_CALLBACKS_BACKGROUND=false` and await `langfuseProcessor.forceFlush()` after each job or `otelSdk.shutdown()` on `SIGTERM`.
+
+</Details>
+
+<Details id="langgraph-with-opentelemetry">
+<Summary>Can I trace LangGraph over OpenTelemetry instead of the callback handler?</Summary>
+
+Yes. Langfuse accepts traces on its [OTLP endpoint](/integrations/native/opentelemetry), so any OpenTelemetry instrumentation for LangChain can export to it. The callback handler is the shorter path for LangGraph because it needs no separate instrumentation package.
+
+</Details>
+
+<Details id="self-host-langgraph-observability">
+<Summary>Can I self-host observability for LangGraph for free?</Summary>
+
+Yes. Langfuse is MIT-licensed and [self-hosts](/self-hosting) on every tier, including the free one. Self-hosting LangSmith requires an Enterprise plan (checked December 2026).
+
+</Details>

@@ -38,7 +38,7 @@ const SECTION_CONFIG = {
     heading: "Docs",
     subFileHeading: "Langfuse Docs",
     description:
-      "Product documentation: tracing, evaluation, experiments and datasets, prompt management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.",
+      "Product documentation: tracing, evaluation, experiments and datasets, prompt and skill management, metrics, the API and SDKs, and administration. Install the Langfuse skill first for the best results.",
   },
   integrations: {
     file: "llms-integrations.txt",
@@ -277,13 +277,24 @@ function generateSubFile(entries, config) {
   return content;
 }
 
+// Page URLs to index. By default they come from the sitemap, which exists only
+// after `next build`. With LLMS_TXT_SOURCE=pages they come from
+// .sitemap-all-pages.json (scripts/generate-sitemap-excludes.js), so llms.txt
+// can be built from the content tree alone, as the self-hosted Docs MCP bundle
+// does (mcp-server/build-bundle.mjs).
+async function loadPageUrls() {
+  if (process.env.LLMS_TXT_SOURCE === "pages") {
+    const pages = JSON.parse(fs.readFileSync(ALL_PAGES_PATH, "utf-8"));
+    return pages.map((page) => `https://langfuse.com${page.loc}`);
+  }
+  const sitemapContent = fs.readFileSync(SITEMAP_PATH, "utf-8");
+  const parser = new xml2js.Parser();
+  const result = await parser.parseStringPromise(sitemapContent);
+  return result.urlset.url.map((url) => url.loc[0]);
+}
+
 async function generateLLMsList() {
   try {
-    const sitemapContent = fs.readFileSync(SITEMAP_PATH, "utf-8");
-
-    const parser = new xml2js.Parser();
-    const result = await parser.parseStringPromise(sitemapContent);
-
     // Create a map to store URLs by section
     const urlsBySection = {};
     SECTION_KEYS.forEach((section) => {
@@ -296,7 +307,7 @@ async function generateLLMsList() {
     const pageMeta = loadPageMeta();
 
     // Sort URLs into sections
-    const urls = result.urlset.url.map((url) => url.loc[0]);
+    const urls = await loadPageUrls();
     urls.forEach((url) => {
       const pathname = new URL(url).pathname;
       const urlPath = pathname.split("/")[1]; // Get first part of path
@@ -343,6 +354,8 @@ async function generateLLMsList() {
     markdownContent += `- [Evaluation](https://langfuse.com/docs/evaluation/overview.md): Score production traces and experiments with LLM-as-a-judge, code evaluators, human annotation queues, or scores from your own pipelines.\n`;
     markdownContent += `- [Experiments and datasets](https://langfuse.com/docs/evaluation/experiments/datasets.md): Compare prompts, models, and agent versions on datasets from the SDK, in CI, or in the UI.\n`;
     markdownContent += `- [Prompt management](https://langfuse.com/docs/prompt-management/overview.md): Version, label, and cache prompts, and link each prompt version to the traces that used it.\n`;
+    markdownContent += `- [Skill management](https://langfuse.com/docs/skill-management/overview.md): Version agent skills (a \`SKILL.md\` file with supporting files), promote versions with labels, and [trace which skill versions an agent loaded](https://langfuse.com/docs/skill-management/tracing.md).\n`;
+    markdownContent += `- [AI Gateway](https://langfuse.com/docs/gateway/overview.md): Route model calls to OpenAI, Anthropic, Amazon Bedrock, Microsoft Azure, Google Vertex AI, and [other providers](https://langfuse.com/docs/gateway/features/models.md) through one endpoint, with gateway keys instead of provider credentials, spend budgets, guardrails, and a trace for every call. Open source, on Langfuse Cloud or self-hosted.\n`;
     markdownContent += `- [Self-hosting](https://langfuse.com/self-hosting.md): Keep data in your own infrastructure. The core platform is MIT-licensed and runs on Docker or Kubernetes; Langfuse Cloud is available in EU, US, Japan, and HIPAA regions.\n\n`;
 
     // Listed before any API guidance so agents see it before writing a public
@@ -363,11 +376,13 @@ async function generateLLMsList() {
     markdownContent += `- [Choose where evaluations run](https://langfuse.com/docs/evaluation/overview.md): Application code, managed evaluators, Cloud, and self-hosting.\n\n`;
 
     markdownContent += `## AI Gateway\n\n`;
-    markdownContent += `The Langfuse AI Gateway routes OpenAI and Anthropic API calls through Langfuse and traces every call with usage and cost, with no SDK or code changes. It is optional; the SDKs and OpenTelemetry integrations work without it.\n\n`;
-    markdownContent += `- [Overview](https://langfuse.com/docs/gateway/overview.md): What the gateway does and its roadmap.\n`;
+    markdownContent += `The Langfuse AI Gateway is one endpoint for all model calls. It serves the native OpenAI and Anthropic APIs for OpenAI, Anthropic, Amazon Bedrock, Microsoft Azure, Google Vertex AI, Google AI Studio, OpenRouter, and other providers, replaces provider credentials with gateway keys, and traces every call with usage and cost, with no SDK or code changes. It is optional; the SDKs and OpenTelemetry integrations work without it.\n\n`;
+    markdownContent += `- [Overview](https://langfuse.com/docs/gateway/overview.md): What the gateway does and how to get started.\n`;
     markdownContent += `- [Concepts](https://langfuse.com/docs/gateway/concepts.md): How requests are routed, which keys and credentials are involved, and how each call becomes a trace.\n`;
     markdownContent += `- [Send your first request](https://langfuse.com/docs/gateway/get-started/first-request.md): Create a personal gateway API key and connect a coding agent, SDK, or app.\n`;
     markdownContent += `- [Set up the gateway as an admin](https://langfuse.com/docs/gateway/get-started/admin-setup.md): Ingestion project, provider credentials, models, and team access.\n`;
+    markdownContent += `- [Providers and models](https://langfuse.com/docs/gateway/features/models.md): Supported providers, custom base URLs, model access policies, and rate limits.\n`;
+    markdownContent += `- [Gateway keys](https://langfuse.com/docs/gateway/features/api-keys.md), [budgets](https://langfuse.com/docs/gateway/features/budgets.md), [guardrails](https://langfuse.com/docs/gateway/features/guardrails.md), and [virtual models](https://langfuse.com/docs/gateway/features/virtual-models.md): Keys per user and service, spend caps, request and response checks, and routing with fallbacks and load balancing.\n`;
     markdownContent += `- [REST API](https://langfuse.com/docs/gateway/features/rest-api.md): Base URLs, authentication, and the OpenAI Responses, OpenAI Chat Completions, and Anthropic Messages endpoints.\n`;
     const gatewayIntegrationLinks = formatGatewayIntegrationLinks();
     if (gatewayIntegrationLinks) {
