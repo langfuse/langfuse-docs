@@ -1,7 +1,7 @@
 ---
 date: 2026-12-18
 title: Group topics by label
-description: A Topics facet can now return a label with its summary, so the map groups topics under categories you define. Sentiment and Outcome come with labels.
+description: Topics facets can now sort traces into categories you define and find topics within each one, so small but important categories such as negative feedback keep their own topics.
 badge: Beta
 author: Lysander Kiesel
 ---
@@ -11,23 +11,22 @@ import { Book } from "lucide-react";
 
 <ChangelogHeader />
 
-A [Topics](/docs/observability/features/topics) facet can now return a [label](/docs/observability/features/topics#labels) with its summary. Use labels when you already know the categories you report on and want to see what happens inside each one. When topics are found within each label, the treemap and the scatter plot group them under that label.
+A [Topics](/docs/observability/features/topics) facet can now sort each trace into one of your categories with a [label](/docs/observability/features/topics#labels) and find topics within each label. You see how large every category you report on is and which patterns drive it, and a small but important category such as negative feedback keeps its own topics next to the large ones.
 
-- **Bring the categories your business uses:** Give a custom facet 2 to 20 labels, such as Billing, Onboarding, and Integrations, each with a note on when it applies. Every trace gets one label, so you can count and compare them. Add a fallback such as Other for traces that fit none.
-- **Start from unhappy users:** Sentiment labels each trace Negative, Positive, or Neutral. Open Negative to see what those traces have in common.
-- **See where your agent stops short:** Outcome separates Completed from Partial, Not completed, Needs input, Unconfirmed, and Not supported.
+- **Report in the categories your business uses:** Give a custom facet labels such as Billing, Onboarding, and Integrations. The map shows how many traces fall into each one and what users ask about within it.
+- **Start with the traces that need attention:** Sentiment and Outcome now come with labels. Open Negative to see what unhappy users have in common, or Not completed to see where your agent stops short. Neutral and Completed are collapsed by default.
 
 <Video
   src="https://static.langfuse.com/changelog-videos/2026-12-18-topics-facet-labels.mp4"
   aspectRatio={16 / 9}
   gifStyle
   title="Labels on the Topics map"
-  description="On the Outcome tab, topics are grouped under labels such as Needs input, Partial, and Not completed. In the facet's label table, one label gets a new color and another is collapsed by default, and the map shows the change right away."
+  description="On the Outcome tab, topics are grouped under labels. Completed, more than half of all traces, sits collapsed at the side of the map and opens with one click. In the facet's label table, Not supported and Unconfirmed are set to collapsed by default as well, and the map shows the change right away."
 />
 
-On the facet page, pick a color per label, collapse the labels you rarely open, and choose whether topics are found within each label or across all traces. Sentiment and Outcome find topics within each label, and Neutral and Completed are collapsed by default, so the map leads with the traces that need attention.
+You decide which labels the map leads with: on the facet page, collapse the ones you rarely open and pick a color per label.
 
-New projects start with the labeled Sentiment and Outcome. In an existing project, apply the update when Topics offers it. By default it backfills your last 1,000 traces. The dialog shows the billable units this adds, and **Estimate cost** forecasts the model cost. The first refresh after the update builds the topics of both facets from scratch.
+New projects start with the labeled Sentiment and Outcome. In an existing project, apply the update that Topics offers. It can backfill recent traces, so your current maps get labels without waiting for new traces.
 
 <Cards num={1}>
   <Card
