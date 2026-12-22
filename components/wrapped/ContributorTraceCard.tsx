@@ -814,25 +814,27 @@ async function downloadContributorCard(
     ctx.font = `500 ${handleSize}px ${analogFont}`;
   }
 
+  const secondaryIdentity = hasDistinctName
+    ? `@${participant.login}`
+    : participant.isTeam
+      ? "Langfuse Core Team"
+      : "GitHub Open Source";
+
   ctx.fillStyle = ink;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  if (hasDistinctName) {
-    ctx.fillText(
-      truncateText(ctx, primaryIdentity, nameMaxW),
-      nameX,
-      avatarCy - 12,
-    );
-    ctx.fillStyle = textMuted;
-    ctx.font = `500 18px ${monoFont}`;
-    ctx.fillText(
-      truncateText(ctx, `@${participant.login}`, nameMaxW),
-      nameX,
-      avatarCy + 20,
-    );
-  } else {
-    ctx.fillText(truncateText(ctx, primaryIdentity, nameMaxW), nameX, avatarCy);
-  }
+  ctx.fillText(
+    truncateText(ctx, primaryIdentity, nameMaxW),
+    nameX,
+    avatarCy - 12,
+  );
+  ctx.fillStyle = textMuted;
+  ctx.font = `500 18px ${monoFont}`;
+  ctx.fillText(
+    truncateText(ctx, secondaryIdentity, nameMaxW),
+    nameX,
+    avatarCy + 20,
+  );
 
   // Hero archetype in bold #fbff7a highlighter block with hard ink shadow
   const hlPadX = 18;
