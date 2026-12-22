@@ -33,7 +33,9 @@ const BANNER_ITEMS = [
 
 export function Banner() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const isPaused = isHovered || isFocused;
 
   useEffect(() => {
     if (isPaused) return;
@@ -47,12 +49,12 @@ export function Banner() {
     <FumadocsBanner
       height="2rem"
       className="bg-black px-2 text-white sm:px-4 [&_a]:text-white"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setIsPaused(false);
+          setIsFocused(false);
         }
       }}
     >
