@@ -74,6 +74,7 @@ const FEATURE_GROUPS: {
         href: "/docs/metrics/features/custom-dashboards",
       },
       { label: "Alerts", href: "/docs/observability/features/alerts" },
+      { label: "Topics", href: "/docs/observability/features/topics" },
     ],
   },
   {
@@ -263,13 +264,13 @@ function LangfuseNode({ className }: { className?: string }) {
         <Wordmark width={120} height={32} className="h-8 w-auto self-start" />
         {FEATURE_GROUPS.map((group) => (
           <LangfuseSection key={group.title} title={group.title}>
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-1">
               {group.features.map((feature) => (
                 <li key={feature.label}>
                   <NextLink
                     href={feature.href}
                     className={cn(
-                      "block border border-line-structure px-2 py-1 text-[13px] leading-none text-text-secondary hover:text-text-primary",
+                      "block border border-line-structure px-1.5 py-1 text-[13px] leading-none text-text-secondary hover:text-text-primary",
                       CARD_HOVER,
                     )}
                   >
@@ -382,7 +383,7 @@ function MergeConnector() {
 }
 
 const DIAGRAM_GRID =
-  "grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)_44px_minmax(0,1.2fr)]";
+  "grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)_32px_minmax(0,1.3fr)]";
 
 function DiagramColumns() {
   return (
@@ -435,7 +436,7 @@ function PairedDownArrows() {
 }
 
 const DIAGRAM_CAPTION =
-  "Personal agents, custom agents, and copilots reach Langfuse either directly, instrumented with the Langfuse SDKs or any OpenTelemetry exporter, or through the Langfuse AI Gateway or your own gateway. In Langfuse you observe with tracing, dashboards, and alerts, manage prompts and skills, and evaluate with evals, datasets, and experiments. The in-app agent Halo, or your own agent, works with this data, and every feature is available via MCP, CLI, API, and SDKs.";
+  "Personal agents, custom agents, and copilots reach Langfuse either directly, instrumented with the Langfuse SDKs or any OpenTelemetry exporter, or through the Langfuse AI Gateway or your own gateway. In Langfuse you observe with tracing, dashboards, alerts, and topics, manage prompts and skills, and evaluate with evals, datasets, and experiments. The in-app agent Halo, or your own agent, works with this data, and every feature is available via MCP, CLI, API, and SDKs.";
 
 function CompactDiagram() {
   return (
