@@ -172,7 +172,7 @@ from langfuse import Langfuse
 langfuse = Langfuse()
 ```
 
-To keep Langfuse spans out of Datadog, pass an [isolated TracerProvider](/docs/observability/sdk/advanced-features#isolated-tracer-provider). JS/TS still registers a `LangfuseSpanProcessor` on your `NodeSDK`. A collector can also fan out one export to both backends.
+To keep Langfuse spans out of Datadog, pass an [isolated TracerProvider](/docs/observability/sdk/advanced-features#isolated-tracer-provider). JS/TS still registers a `LangfuseSpanProcessor` on your `NodeSDK`. A collector can also fan out one export to both backends. For a TypeScript example with `dd-trace` and Amazon Bedrock, see [Run Langfuse alongside Datadog APM for Amazon Bedrock](/resources/engineering/langfuse-alongside-datadog-apm-bedrock).
 
 ### Node.js services with `dd-trace` [#dd-trace]
 
