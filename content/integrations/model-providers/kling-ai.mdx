@@ -1,0 +1,194 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace Kling AI MCP Tool Calls with Langfuse
+sidebarTitle: Kling AI
+logo: /images/integrations/kling-ai_icon.svg
+description: Add tracing and observability for Kling AI Remote MCP tool calls with Langfuse. Monitor auth checks, task status, latency, and errors.
+category: Integrations
+---
+
+# Trace Kling AI MCP Tool Calls with Langfuse
+
+This notebook shows how to trace tool calls to **Kling AI**'s official dual-region Remote MCP servers with **Langfuse**, recording auth verification (`who_am_i`), generation latency, task polling status (`query_tasks`), and error types while redacting credentials, prompts, and media URLs.
+
+> **What is Kling AI?** [Kling AI](https://kling.ai) is an AI creative platform for video, image, and audio generation (including **Kling 4.5 Preview**, **Image 4.0**, **Elements**, and **Motion Control**). Its hosted Streamable HTTP Remote MCP server (`/mcp/plugin`) supports OAuth 2.1 (PKCE + Dynamic Client Registration) across Global and China Mainland regions.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace, debug, and evaluate LLM and agent workflows. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+## Step 1: Install Dependencies
+
+```python
+%pip install langfuse mcp -U
+```
+
+## Step 2: Set Up Environment Variables
+
+Get your Langfuse keys from the project settings in [Langfuse Cloud](https://langfuse.com/cloud) or set up [self-hosting](https://langfuse.com/self-hosting).
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://langfuse.com/cloud
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");
+
+os.environ.setdefault("KLING_MCP_URL", "https://kling.ai/mcp/plugin");  # Use https://klingai.com/mcp/plugin for China Mainland
+os.environ.setdefault("KLING_OAUTH_ACCESS_TOKEN", "<your-kling-oauth-access-token>");  # Obtained via OAuth 2.1 PKCE / DCR
+```
+
+With the environment variables set, initialize the Langfuse client. `get_client()` picks up the env vars above and returns a client bound to your project.
+
+```python
+from langfuse import get_client
+
+langfuse = get_client()
+
+# Verify connection
+if langfuse.auth_check():
+    print("Langfuse client is authenticated and ready!")
+else:
+    print("Authentication failed. Please check your credentials and host.")
+```
+
+## Step 3: Regional Endpoints & Auth Scope
+
+Kling AI exposes isolated Global and China Mainland Remote MCP endpoints with identical MCP tool schemas and OAuth 2.1 (PKCE + Dynamic Client Registration). Always keep the `/mcp/plugin` suffix when configuring clients or connectors.
+
+<Tabs items={["Global (kling.ai)", "China Mainland (klingai.com)"]}>
+<Tab>
+- **Remote MCP Endpoint:** ``https://kling.ai/mcp/plugin``
+- **Setup Guide:** [kling.ai/app/mcp/guide](https://kling.ai/app/mcp/guide)
+- **Account & Auth Scope:** Isolated to Global Kling AI accounts (`kling.ai`) using OAuth 2.1 PKCE + DCR.
+
+</Tab>
+<Tab>
+- **Remote MCP Endpoint:** ``https://klingai.com/mcp/plugin``
+- **Setup Guide:** [klingai.com/app/mcp/guide](https://klingai.com/app/mcp/guide)
+- **Account & Auth Scope:** Isolated to China Mainland Kling AI accounts (`klingai.com`) with regional compliance and account credits; identical MCP tool schema and OAuth 2.1 flow.
+
+</Tab>
+
+</Tabs>
+
+## Step 4: Trace a Kling AI Image Generation MCP Flow
+
+The helper below connects to Kling AI's Remote MCP server via Streamable HTTP (`mcp.client.streamable_http`), verifies authentication (`who_am_i`), invokes `text_to_image` using Kling's `model` + `arguments` envelope, and polls `query_tasks` by `generationId` inside a Langfuse trace. Prompts, tokens, and returned asset URLs are redacted before recording trace attributes.
+
+```python
+import json
+import os
+import time
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
+
+
+def _redact_payload(data: dict) -> dict:
+    """Strip sensitive prompts, tokens, and media URLs before logging to Langfuse."""
+    redacted_keys = {"prompt", "negative_prompt", "url", "image_url", "token", "authorization"}
+    cleaned = {}
+    for k, v in data.items():
+        if k.lower() in redacted_keys:
+            cleaned[k] = "[REDACTED]"
+        elif k == "arguments" and isinstance(v, list):
+            cleaned[k] = [
+                {
+                    "name": item.get("name"),
+                    "value": "[REDACTED]" if str(item.get("name", "")).lower() in redacted_keys else item.get("value"),
+                }
+                for item in v
+                if isinstance(item, dict)
+            ]
+        else:
+            cleaned[k] = v
+    return cleaned
+
+
+async def run_traced_kling_image_flow() -> dict:
+    mcp_url = os.environ["KLING_MCP_URL"]
+    headers = {"Authorization": f"Bearer {os.environ['KLING_OAUTH_ACCESS_TOKEN']}"}
+    args = {
+        "model": "kling-image-v4_0",
+        "arguments": [
+            {"name": "prompt", "value": "minimal studio lamp"},
+            {"name": "aspect_ratio", "value": "16:9"},
+            {"name": "img_resolution", "value": "2k"},
+        ],
+    }
+
+    with langfuse.start_as_current_observation(
+        as_type="span",
+        name="kling-mcp-image-generation",
+        input={"endpoint": mcp_url, "request": _redact_payload(args)},
+    ) as root_span:
+        t0 = time.perf_counter()
+        try:
+            async with streamablehttp_client(mcp_url, headers=headers) as (read, write, _):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+
+                    # 1. Verify OAuth session & available models
+                    with langfuse.start_as_current_observation(as_type="tool", name="who_am_i") as auth_span:
+                        auth_res = await session.call_tool("who_am_i", {"tools": ["text_to_image"]})
+                        auth_span.update(output={"auth_ok": not auth_res.isError})
+
+                    # 2. Submit text_to_image task (redacting prompt in arguments)
+                    with langfuse.start_as_current_observation(
+                        as_type="tool",
+                        name="text_to_image",
+                        input=_redact_payload(args),
+                    ) as gen_span:
+                        gen_res = await session.call_tool("text_to_image", args)
+                        payload = json.loads(gen_res.content[0].text) if gen_res.content else {}
+                        generation_id = payload.get("generationId") or payload.get("generation_id")
+                        gen_span.update(output={"is_error": gen_res.isError, "generation_id": generation_id})
+
+                    # 3. Poll query_tasks by generationId for final status
+                    task_status = "submitted"
+                    if generation_id:
+                        with langfuse.start_as_current_observation(
+                            as_type="tool",
+                            name="query_tasks",
+                            input={"generationId": generation_id},
+                        ) as poll_span:
+                            poll_res = await session.call_tool("query_tasks", {"generationId": generation_id})
+                            task_status = "error" if poll_res.isError else "checked"
+                            poll_span.update(
+                                level="ERROR" if poll_res.isError else "DEFAULT",
+                                output={"is_error": poll_res.isError, "task_status": task_status},
+                            )
+
+                    summary = {
+                        "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                        "task_status": task_status,
+                    }
+                    root_span.update(output=summary)
+                    return summary
+        except Exception as exc:
+            root_span.update(
+                level="ERROR",
+                status_message=type(exc).__name__,
+                output={"error_type": type(exc).__name__, "latency_ms": round((time.perf_counter() - t0) * 1000, 1)},
+            )
+            raise
+
+
+# In Jupyter, run with: await run_traced_kling_image_flow()
+langfuse.flush()
+```
+
+## Step 5: View Traces in Langfuse
+
+After running the example, open [Langfuse Cloud](https://langfuse.com/cloud) (or your self-hosted Langfuse instance) to inspect the `kling-mcp-image-generation` trace, including nested `who_am_i`, `text_to_image`, and `query_tasks` tool spans, latency, task status, and any error types.
+
+See the [Langfuse MCP Tracing documentation](https://langfuse.com/docs/observability/features/mcp-tracing) for additional details on OpenTelemetry context propagation and PII masking.
+
+<!-- TODO(Langfuse team): add verified trace screenshot and public example trace URL after end-to-end test -->
+
+</Steps>
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
