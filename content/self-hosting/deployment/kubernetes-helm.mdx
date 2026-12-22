@@ -90,7 +90,7 @@ Go ahead and register, create a new organization, project, and explore Langfuse.
 
 ## Use existing data stores [#existing-infrastructure]
 
-If you already run ClickHouse, PostgreSQL, Redis or Valkey, or S3-compatible blob storage, set `deploy: false` for that store and point the chart at it. With all four external, the chart deploys only the Langfuse application containers, and the cluster does not need the ClickHouse operator or cert-manager.
+If you already run ClickHouse, PostgreSQL, Redis or Valkey, or S3-compatible blob storage, set `deploy: false` for that store and point the chart at it. With all four external, the chart deploys only the Langfuse application containers, and the cluster does not need the ClickHouse operator or cert-manager. The example reads the credentials from a Secret named `langfuse-data-stores` that you create in the release namespace.
 
 ```yaml filename="values.yaml"
 postgresql:
@@ -99,9 +99,9 @@ postgresql:
   auth:
     username: langfuse
     database: langfuse
-    existingSecret: langfuse-postgresql-auth
+    existingSecret: langfuse-data-stores
     secretKeys:
-      userPasswordKey: password
+      userPasswordKey: postgres-password
 
 clickhouse:
   deploy: false
@@ -111,15 +111,15 @@ clickhouse:
   #   enabled: false
   auth:
     username: default
-    existingSecret: langfuse-clickhouse-auth
-    existingSecretKey: password
+    existingSecret: langfuse-data-stores
+    existingSecretKey: clickhouse-password
 
 redis:
   deploy: false
   host: <redis-host>
   auth:
-    existingSecret: langfuse-redis-auth
-    existingSecretPasswordKey: password
+    existingSecret: langfuse-data-stores
+    existingSecretPasswordKey: redis-password
 
 s3:
   deploy: false
@@ -129,12 +129,12 @@ s3:
   forcePathStyle: false
   accessKeyId:
     secretKeyRef:
-      name: langfuse-s3-auth
-      key: access-key-id
+      name: langfuse-data-stores
+      key: s3-access-key-id
   secretAccessKey:
     secretKeyRef:
-      name: langfuse-s3-auth
-      key: secret-access-key
+      name: langfuse-data-stores
+      key: s3-secret-access-key
 ```
 
 ```bash
