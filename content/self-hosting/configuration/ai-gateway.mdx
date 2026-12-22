@@ -7,11 +7,11 @@ sidebarTitle: "AI Gateway"
 
 # AI Gateway
 
-The [Langfuse AI Gateway](/docs/gateway/overview) sends model requests from your applications and coding agents to your LLM providers and records every call as a generation in Langfuse. This page covers the concepts and settings that apply to every deployment. Once it runs, follow [Set up the AI Gateway](/docs/gateway/get-started/admin-setup) to connect your providers and create API keys.
+The [Langfuse AI Gateway](/docs/gateway/overview) sends model requests and [MCP server](/docs/gateway/features/mcp-gateway) calls from your applications and coding agents to your providers and upstream MCP servers, recording every call in Langfuse. This page covers the concepts and settings that apply to every deployment. Once it runs, follow [Set up the AI Gateway](/docs/gateway/get-started/admin-setup) to connect your providers and create API keys.
 
 ## Requirements [#requirements]
 
-- **The [Helm chart](/self-hosting/deployment/kubernetes-helm#ai-gateway)** in a release after `2.2.0` (`2.3.0` or later for the [Terraform modules](#deploy) and automatic Redis wiring for [budgets](/docs/gateway/features/budgets)), **or the [Docker Compose](/self-hosting/deployment/docker-compose#ai-gateway) setup**. To run it another way, run the gateway image with the [gateway variables](#configuration) and set the web variables on Langfuse Web.
+- **The [Helm chart](/self-hosting/deployment/kubernetes-helm#ai-gateway)** in a release after `2.2.0` (`2.3.0` or later for the [Terraform modules](#deploy) and automatic Redis wiring for [budgets](/docs/gateway/features/budgets) and [rate limits](/docs/gateway/features/models#rate-limits)), **or the [Docker Compose](/self-hosting/deployment/docker-compose#ai-gateway) setup**. To run it another way, run the gateway image with the [gateway variables](#configuration) and set the web variables on Langfuse Web.
 - **Langfuse `v4.75.0` or later** for web and the gateway image, and the same version for both. With Docker Compose, use a release newer than `v4.75.0`. Image tags have no `v` prefix, for example `4.75.0`.
 - **The v4 data model.** The gateway is unavailable while `LANGFUSE_MIGRATION_V4_WRITE_MODE=legacy`, because gateway generations are only stored in the v4 tables. `events_only` (the default) and `dual` work. See the [v4 upgrade guide](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#step-2).
 - **A DNS name for the gateway**, such as `gateway.langfuse.example.com`, with a TLS certificate that covers it. See [TLS](#tls).
@@ -20,7 +20,7 @@ The [Langfuse AI Gateway](/docs/gateway/overview) sends model requests from your
 
 ## How it works [#architecture]
 
-The gateway is a separate, stateless container ([`langfuse/ai-gateway`](https://hub.docker.com/r/langfuse/ai-gateway)) on its own host. It has no Postgres, ClickHouse, or S3 credentials; it talks to Langfuse Web, your LLM providers, and optionally Redis when you use [budgets](/docs/gateway/features/budgets).
+The gateway is a separate, stateless container ([`langfuse/ai-gateway`](https://hub.docker.com/r/langfuse/ai-gateway)) on its own host. It has no Postgres, ClickHouse, or S3 credentials; it talks to Langfuse Web, your LLM providers, and optionally Redis when you use [budgets](/docs/gateway/features/budgets) or [rate limits](/docs/gateway/features/models#rate-limits).
 
 import ArchitectureDiagram from "@/components-mdx/architecture-diagram-v3.mdx";
 
@@ -68,7 +68,7 @@ In releases after `v4.76.0`, the gateway applies the same [outbound URL allowlis
 
 <Callout type="warning">
 
-`LANGFUSE_LLM_CONNECTION_ALLOWED_HOSTS` also applies to the official provider hosts. If you set it, include the hosts of every provider you use, or web and the gateway reject requests to them: `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `api.x.ai`, `ai-gateway.vercel.sh`, and `generativelanguage.googleapis.com`. For Amazon Bedrock, include both `bedrock.<region>.amazonaws.com` and `bedrock-runtime.<region>.amazonaws.com` for each region. For Microsoft Azure, include `<resource>.services.ai.azure.com` for each resource. For Google Vertex AI, include `aiplatform.googleapis.com` for `global`, `aiplatform.us.rep.googleapis.com` or `aiplatform.eu.rep.googleapis.com` for multi-region `us` and `eu`, or `<location>-aiplatform.googleapis.com` for each single region. For Alibaba Cloud, include `<workspace-id>.<region>.maas.aliyuncs.com` for each workspace-dedicated connection, or the legacy DashScope host (`dashscope-intl.aliyuncs.com`, `dashscope-us.aliyuncs.com`, `cn-hongkong.dashscope.aliyuncs.com`, or `dashscope.aliyuncs.com`). For external guardrail providers, also include `eu.api.openai.com` for EU OpenAI Moderation and `eu.api.lakera.ai`, `us.api.lakera.ai`, or `ap-southeast-1.api.lakera.ai` for Lakera Guard. Hosts must match exactly, so wildcards don't work.
+`LANGFUSE_LLM_CONNECTION_ALLOWED_HOSTS` also applies to the official provider hosts. If you set it, include the hosts of every provider you use, or web and the gateway reject requests to them: `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `api.x.ai`, `ai-gateway.vercel.sh`, and `generativelanguage.googleapis.com`. For Amazon Bedrock, include both `bedrock.<region>.amazonaws.com` and `bedrock-runtime.<region>.amazonaws.com` for each region. For Microsoft Azure, include `<resource>.services.ai.azure.com` for each resource. For Google Vertex AI, include `aiplatform.googleapis.com` for `global`, `aiplatform.us.rep.googleapis.com` or `aiplatform.eu.rep.googleapis.com` for multi-region `us` and `eu`, or `<location>-aiplatform.googleapis.com` for each single region. For Alibaba Cloud, include `<workspace-id>.<region>.maas.aliyuncs.com` for each workspace-dedicated connection, or the legacy DashScope host (`dashscope-intl.aliyuncs.com`, `dashscope-us.aliyuncs.com`, `cn-hongkong.dashscope.aliyuncs.com`, or `dashscope.aliyuncs.com`). For external guardrail providers, also include `eu.api.openai.com` for EU OpenAI Moderation and `eu.api.lakera.ai`, `us.api.lakera.ai`, or `ap-southeast-1.api.lakera.ai` for Lakera Guard. For [MCP Gateway](/docs/gateway/features/mcp-gateway) servers, also include the host of each upstream MCP server (and its OAuth discovery/token host if using OAuth). Hosts must match exactly, so wildcards don't work.
 
 </Callout>
 

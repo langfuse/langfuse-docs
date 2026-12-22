@@ -970,7 +970,21 @@ const sections: Section[] = [
         },
       },
       {
-        name: "Group Budgets, Group Policies, Group Rate Limits, and Group Guardrail Targets",
+        name: "MCP Gateway",
+        description:
+          "Route, govern, and trace upstream MCP servers with centralized OAuth/API keys, virtual MCP servers, and tool-level access policies.",
+        href: "/docs/gateway/features/mcp-gateway",
+        tiers: {
+          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "Group-based Budgets, Policies, Rate Limits, and Guardrail Targets",
         href: "/docs/gateway/features/budgets#group-budgets",
         tiers: {
           cloud: {
@@ -978,6 +992,11 @@ const sections: Section[] = [
             Core: false,
             Pro: TEAMS_ADDON,
             Enterprise: true,
+          },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
           },
         },
       },
