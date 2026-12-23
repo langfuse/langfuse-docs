@@ -233,14 +233,7 @@ Organization owners and admins control which tools callers can list and invoke u
 - **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**. If you delete it, only callers with a custom policy keep MCP access.
 - **Custom policies and precedence:** Assign a custom policy under **Applies to** to specific [groups](#group-policies), users, or [Gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
 
-Patterns match `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a leading `-` to exclude. Virtual servers match `<virtual-server>:<source-server>__<tool>`, and excludes targeting `<source-server>:<tool>` carry over automatically. Every policy requires at least one include pattern:
-
-| Patterns                          | The policy allows                                                  |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `github:*`, `linear:*`            | All tools on `github` and `linear`                                 |
-| `github:create_*`, `github:get_*` | Tools starting with `create_` or `get_` on `github`                |
-| `eng-bundle:github__*`            | All `github` tools on the `eng-bundle` virtual server              |
-| `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
+A policy lists tools as `<server>:<tool>` patterns, with `*` as a wildcard and a leading `-` to exclude. It needs at least one include. For example, `github:*` with `-github:delete_*` allows every tool on `github` except those starting with `delete_`. For virtual servers and more examples, see [how patterns match](#policy-patterns).
 
 Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
 
@@ -290,6 +283,24 @@ Responses include `langfuse-request-id`, `langfuse-organization-id`, and `langfu
 ## FAQ [#faq]
 
 <FaqDetails>
+
+<Details id="policy-patterns">
+<Summary>How do access policy patterns match tools?</Summary>
+
+The part before the first `:` matches the server name, and the part after it matches the tool name. Matching is case-insensitive.
+
+- **Without `:`:** The pattern matches tool names on every server.
+- **Excludes:** They win over includes in the same policy.
+- **Virtual servers:** Use the tool's original name without the `<source-server>__` prefix, such as `eng-bundle:create_issue`. Excludes for a source server also block its tools on virtual servers, but includes for a source server don't grant access to them.
+
+| Patterns                          | The policy allows                                                  |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `github:create_*`, `github:get_*` | Tools starting with `create_` or `get_` on `github`                |
+| `search_*`                        | Tools starting with `search_` on every server                      |
+| `eng-bundle:*`, `-github:*`       | All tools on the `eng-bundle` virtual server except `github` tools |
+| `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
+
+</Details>
 
 <Details id="limits">
 <Summary>What are the limits for MCP servers and virtual MCP servers?</Summary>
