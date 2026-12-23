@@ -1,21 +1,17 @@
 ---
 date: 2026-12-23
-title: Topic groups and stable topics for large maps
-description: Topics now puts similar topics into groups, so a map with hundreds of topics starts with an overview, and topics keep their names from one daily refresh to the next.
+title: Explore overarching patterns with topic groups
+description: Topics now puts similar topics into groups, so you start with an overview of your map and open a group to see its fine-grained topics.
 badge: Beta
 author: Lysander Kiesel
 ---
 
 import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
-import { Book, Coins } from "lucide-react";
+import { Book } from "lucide-react";
 
 <ChangelogHeader />
 
-[Topics](/docs/observability/features/topics) now puts similar topics into groups. This matters most at scale: open-ended facets such as Intent and Issues discover their topics from your traces with HDBSCAN instead of sorting them into a fixed list, so a busy map can hold hundreds of topics. Live maps now also keep their topics from one daily refresh to the next.
-
-- **Read a large map top down:** Up to 20 groups summarize the topics they hold. Start with the largest group and open it to see its topics, or switch between **Grouped** and **Flat** in the **Groups** menu.
-- **Follow a pattern over time:** A topic keeps its name across refreshes, so today's map compares with last week's. A new topic appears only for a pattern that none of the existing ones covers, which points you to what changed in your traces.
-- **Trust the size of a topic:** Topics that describe the same thing are merged, so the traces of one pattern are counted together.
+Open-ended facets such as Intent now show their topics in groups in [Topics](/docs/observability/features/topics). Start with the groups to explore the overarching patterns in your data, then open one to dive into its fine-grained, distinct topics. The **Groups** menu switches between **Grouped** and **Flat**.
 
 <Video
   src="https://static.langfuse.com/changelog-videos/2026-12-23-topics-parent-topics.mp4"
@@ -25,19 +21,15 @@ import { Book, Coins } from "lucide-react";
   description="The Intent map shows its topics in groups. Hovering a group shows its topic count, trace count, and share of traces, and clicking it opens its topics. The switcher in the group header jumps to another group. Back on all groups, the Groups menu switches between Flat and Grouped."
 />
 
-Merging and grouping add calls to your grouping model on each refresh (see [Models and costs](/docs/observability/features/topics#models-and-costs)).
+We also improved the clustering behind live maps: topics that describe the same thing are merged, and topics keep their names from one daily refresh to the next. Later releases will build on this.
 
-<Cards num={2}>
+Grouping and merging add calls to your grouping model on each refresh (see [Models and costs](/docs/observability/features/topics#models-and-costs)).
+
+<Cards num={1}>
   <Card
     title="Explore your topics"
     href="/docs/observability/features/topics#explore"
     icon={<Book />}
-    arrow
-  />
-  <Card
-    title="Models and costs"
-    href="/docs/observability/features/topics#models-and-costs"
-    icon={<Coins />}
     arrow
   />
 </Cards>
