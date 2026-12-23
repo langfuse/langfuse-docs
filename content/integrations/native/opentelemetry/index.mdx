@@ -178,7 +178,7 @@ Get started by following the [SDK overview](/docs/observability/sdk/overview).
 
 ### Custom via OpenTelemetry SDKs
 
-You can use the OpenTelemetry SDKs to directly export traces to Langfuse with the configuration mentioned above. Thereby, Language support of Langfuse is extended to other languages than the ones supported by the [Langfuse SDKs](/docs/sdk/overview) (Python and JS/TS).
+You can use the OpenTelemetry SDKs to directly export traces to Langfuse with the configuration mentioned above. Thereby, Language support of Langfuse is extended to other languages than the ones supported by the [Langfuse SDKs](/docs/sdk/overview) (Python and JS/TS). See the [Go guide](/resources/engineering/go-opentelemetry-llm-observability) for a complete example.
 
 ### Run experiments via OpenTelemetry [#experiments-ingesting-experiment-spans]
 
@@ -282,7 +282,7 @@ Any OpenTelemetry compatible instrumentation can be used to export traces to Lan
 - [LlamaIndex](/integrations/frameworks/llamaindex)
 - [LlamaIndex Workflows](/integrations/frameworks/llamaindex-workflows)
 
-### Export from OpenTelemetry Collector
+### Export from OpenTelemetry Collector [#export-from-opentelemetry-collector]
 
 ```mermaid
 graph LR
@@ -327,7 +327,7 @@ service:
       exporters: [otlphttp/langfuse]
 ```
 
-#### Filtering Spans sent to Langfuse
+#### Filtering Spans sent to Langfuse [#filtering-spans-sent-to-langfuse]
 
 In case you want to selectively send OTel Spans to Langfuse, you can use the OTel Collector [filterprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/filterprocessor/README.md).
 It enables you to filter spans based on attributes, span names, and more.
