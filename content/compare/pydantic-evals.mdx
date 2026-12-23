@@ -1,0 +1,198 @@
+---
+title: Langfuse vs. Pydantic Evals
+shortTitle: Pydantic Evals
+seoTitle: "Pydantic Evals Alternative: Langfuse vs. Pydantic Evals"
+description: Langfuse is an open-source platform for datasets, experiments, and evaluators with a self-hosted UI. December 2026 comparison with the Pydantic Evals library, including how to run both.
+tags: [comparison]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+import { Cloud, MessageSquare } from "lucide-react";
+
+# Langfuse vs. Pydantic Evals
+
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). **[Pydantic Evals](https://pydantic.dev/docs/ai/evals/evals/)** is a code-first Python library for evaluating AI systems. This guide outlines how they differ and how to run an existing Pydantic Evals suite with Langfuse. All Pydantic Evals facts were checked against public Pydantic pages in December 2026.
+
+## TL;DR
+
+- **A library and a platform.** Pydantic Evals is an MIT-licensed Python package: datasets, evaluators, and a runner that live in your repository. Langfuse is a platform with an MIT-licensed core: it stores [datasets](#datasets), [experiment runs](#experiments), scores, and the trace of every case, on Cloud or [self-hosted](/self-hosting).
+- **A UI you can self-host for free.** Pydantic Evals prints a report in the terminal; its hosted views are in Pydantic Logfire, a commercial platform whose self-hosting is an Enterprise deployment. Langfuse's [experiment comparison](#review), annotation queues, and dashboards ship in the free self-hosted distribution.
+- **Golden tests that gate pull requests.** Both run in CI. Pydantic Evals fails a pytest run on an assertion pass rate. Langfuse adds [`langfuse/experiment-action`](#experiments) for GitHub Actions, results as a pull request comment, and a per-case check against an approved baseline.
+- **Evaluators in your code, in the platform, or both.** Pydantic Evals evaluators run in your process, in tests and on live traffic. Langfuse runs [LLM-as-a-judge and code evaluators](#evaluators) inside the platform on live observations and experiments, and accepts scores from evaluators in your code.
+- **Python and TypeScript.** Pydantic Evals is a Python library. The Langfuse experiment runner is available in the [Python and JS/TS SDKs](/docs/evaluation/experiments/experiments-via-sdk).
+- **No rewrite.** [Keep the Pydantic Evals cases and evaluators](#use-both) in Git and run them through `langfuse.run_experiment(...)`.
+
+**Choose Langfuse** if several people need to see and compare evaluation results: hosted and versioned datasets filled from production traces, experiment runs linked to traces, judges that run without evaluator code in your application, human review, and a UI you can self-host.
+
+**Choose Pydantic Evals** if a typed Python test suite is all you need: cases and evaluators in the repository, a terminal report, and a pytest gate, with Logfire as the optional place to view results.
+
+---
+
+## Scope and license [#scope-and-license]
+
+Pydantic Evals is part of the [Pydantic AI repository](https://github.com/pydantic/pydantic-ai) and installs with `pip install pydantic-evals`. A `Dataset` holds `Case` objects, each case runs through your task function, and `Evaluator` classes score the outputs. The result is an `EvaluationReport` that prints as a table in the terminal. It evaluates any Python function, so the application under test does not have to be a Pydantic AI agent.
+
+The library has no server or web UI of its own. It records the evaluation with OpenTelemetry, and the [Logfire integration](https://pydantic.dev/docs/ai/evals/how-to/logfire-integration/) shows cases, scores, and traces in Logfire. The [Langfuse vs. Pydantic Logfire comparison](/compare/logfire) covers that platform.
+
+Langfuse covers evaluation together with [tracing](/docs/observability/overview) and [prompt management](/docs/prompt-management/overview). The core is [MIT-licensed](https://github.com/langfuse/langfuse), and [self-hosting](/pricing-self-host) it is free.
+
+|                 | Langfuse                                                            | Pydantic Evals                                                |
+| --------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
+| What it is      | Platform: datasets, experiments, evaluators, traces, prompts        | Python library: datasets, evaluators, runner                  |
+| License         | **[MIT](https://github.com/langfuse/langfuse)** core                | MIT                                                           |
+| Languages       | Python and JS/TS SDKs; other languages via OpenTelemetry or the API | Python                                                        |
+| Results         | Stored per run and case, linked to traces, compared in the UI       | Terminal report; hosted views in Logfire                      |
+| Self-hosted UI  | **[Free distribution](/pricing-self-host)**                         | None in the library; Logfire self-hosting is Enterprise       |
+| Framework scope | Any framework or model provider                                     | Any Python function; first-party integration with Pydantic AI |
+
+---
+
+## Datasets and golden cases [#datasets]
+
+Pydantic Evals defines cases in Python or in YAML and JSON files, so the golden set is versioned with the code and reviewed in pull requests. Logfire can also [host a dataset](https://pydantic.dev/docs/logfire/evaluate/datasets-and-experiments/) that a team edits in its UI.
+
+Langfuse [datasets](/docs/evaluation/experiments/datasets) are hosted and [versioned](/docs/evaluation/experiments/datasets#versioning), with optional [schema enforcement](/docs/evaluation/experiments/datasets#schema-enforcement). Items can be created from production traces, so a failure seen in production becomes a test case without copying data by hand. Experiments also accept local data, so cases can stay in Git. See [golden dataset evaluation](/resources/engineering/golden-dataset-evaluation) for how to build the set.
+
+|                        | Langfuse                                       | Pydantic Evals                                |
+| ---------------------- | ---------------------------------------------- | --------------------------------------------- |
+| Where cases live       | Hosted datasets, or local data passed to a run | Python, YAML, or JSON in the repository       |
+| Versioning             | Dataset versions; Git for local data           | Git                                           |
+| From production traces | In the UI, SDK, or API                         | Through hosted datasets in Logfire            |
+| Edited by              | Engineers and non-engineers in the UI          | Engineers in code; hosted datasets in Logfire |
+
+---
+
+## Evaluators [#evaluators]
+
+Pydantic Evals ships [built-in evaluators](https://pydantic.dev/docs/ai/evals/evaluators/built-in/) such as `EqualsExpected`, `Contains`, `IsInstance`, `MaxDuration`, and `LLMJudge`, and custom evaluators are Python classes. `HasMatchingSpan` checks the OpenTelemetry spans of a run, for example whether a tool was called. Report-level evaluators add a confusion matrix or a precision-recall curve over the whole run. All of them execute in the process that runs the suite.
+
+Langfuse has three ways to produce a [score](/docs/evaluation/scores/overview):
+
+- **[LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)** evaluators are configured in the UI and run in Langfuse on your own [LLM connection](/docs/administration/llm-connection).
+- **[Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)** run Python or TypeScript checks in Langfuse.
+- **[SDK evaluators](/docs/evaluation/experiments/experiments-via-sdk#evaluators)** are functions in your experiment script, which is where existing Pydantic Evals evaluators plug in.
+
+The first two run on experiments and on live observations, so the check that gates a pull request also scores production traffic.
+
+|                       | Langfuse                                                                   | Pydantic Evals                                          |
+| --------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Deterministic checks  | Code evaluators in the platform; functions in the SDK                      | Built-in and custom `Evaluator` classes                 |
+| LLM judge             | Configured in the UI, runs in Langfuse on your model connection            | `LLMJudge` and other judge classes, run in your process |
+| Trajectory checks     | Evaluators read the observations of a trace                                | `HasMatchingSpan` queries the span tree                 |
+| Human labels          | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) | Not part of the library                                 |
+| Judge vs. human check | [Score analytics](/docs/evaluation/scores/score-analytics)                 | Not part of the library                                 |
+
+---
+
+## Experiments and CI [#experiments]
+
+In Pydantic Evals, `dataset.evaluate_sync(task)` runs every case and returns the report. For CI, the [pytest integration](https://pydantic.dev/docs/ai/evals/how-to/pytest/) fails a test when a task or evaluator raises or when the assertion pass rate is below a minimum, which defaults to all assertions passing.
+
+In Langfuse, [`run_experiment`](/docs/evaluation/experiments/experiments-via-sdk) runs a task over a dataset or local data, stores each output with its trace and scores, and returns the results to the script. A script raises `RegressionError` to fail the job. [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) runs the script on GitHub Actions and posts the scores as a pull request comment. The same page covers [Pytest, Vitest, and other CI systems](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems).
+
+An average can hide a newly failing case. The [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline) pattern keeps a reviewed pass or fail verdict per case in the repository and blocks a pull request when a case that passed before now fails. [LLM regression testing](/resources/engineering/llm-regression-testing) describes the release policies.
+
+|              | Langfuse                                                                                  | Pydantic Evals                                     |
+| ------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Runner       | `run_experiment` in the Python and JS/TS SDKs                                             | `Dataset.evaluate` in Python                       |
+| Without code | [Prompt and model experiments in the UI](/docs/evaluation/experiments/experiments-via-ui) | Not part of the library                            |
+| CI gate      | `RegressionError`, GitHub Action with pull request comment, Pytest or Vitest              | pytest assertion on the report                     |
+| Baseline     | Per-case comparison against an approved baseline                                          | Baseline run chosen in Logfire's experiment review |
+| Run history  | Every run stored with traces and scores                                                   | Terminal output; history in Logfire                |
+
+---
+
+## Reviewing results [#review]
+
+A Pydantic Evals report is a terminal table with inputs, outputs, scores, assertions, and averages. That is enough for the engineer who ran it. Sharing a run with a reviewer, or looking at last month's run, goes through Logfire.
+
+Langfuse stores every run. [Compare experiments](/docs/evaluation/experiments/compare-experiments) puts a candidate next to a baseline, lists the cases that got worse, and opens the trace of each one to show the model calls and tool calls behind the output. Failing cases can go to an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) for a domain expert to label.
+
+---
+
+## Evaluating production traffic [#production]
+
+Pydantic Evals supports [online evaluation](https://pydantic.dev/docs/ai/evals/online-evaluation/): the `@evaluate` decorator or the `OnlineEvaluation` capability attaches evaluators to a function or agent, and they run in the background of your application on a sampled share of calls. Results are emitted as OpenTelemetry events, and Logfire shows them in its Live Evaluations view.
+
+Langfuse evaluators run on the traces your application already sends. A judge or code evaluator is added or changed in Langfuse without a deploy, and a rule sets which observations it scores through filters and a sampling rate.
+
+---
+
+## Use both: run Pydantic Evals as a Langfuse experiment [#use-both]
+
+The two are not exclusive. The `Case` lists and `Evaluator` classes stay in Git, and a small adapter passes them to `langfuse.run_experiment(...)`, so each case is stored with its trace and scores and can be compared between runs. The [Pydantic AI observability and evals guide](/resources/engineering/pydantic-ai-observability-and-evals#pydantic-evals-ci) has the full script, including a pull request gate against an approved baseline.
+
+The adapter covers evaluators that read inputs, outputs, and expected outputs and return booleans or numbers. Evaluators that inspect the span tree, such as `HasMatchingSpan`, still need the Pydantic Evals runner.
+
+For tracing, [Pydantic AI](/integrations/frameworks/pydantic-ai) emits OpenTelemetry spans that Langfuse ingests, so the agent runs behind each case appear in Langfuse without Logfire.
+
+---
+
+## Which should you choose [#which-should-you-choose]
+
+Choose **Langfuse** if evaluation is **a team workflow**: datasets that product and domain experts edit, runs that reviewers compare in a UI, judges on production traffic, human annotation, and a pull request gate, on Cloud or self-hosted for free.
+
+Choose **Pydantic Evals** if evaluation is **a test suite**: typed cases and evaluators next to the code, run with pytest, read in the terminal.
+
+Run **both** when the suite already exists: keep it in Pydantic Evals and send the runs to Langfuse.
+
+---
+
+## Start free: Cloud or self-host [#get-started]
+
+[Langfuse Cloud](https://cloud.langfuse.com) Hobby includes 50k units/month, no credit card. Or [self-host](/self-hosting) the MIT stack. The [example project](/docs/demo) is populated before you instrument anything.
+
+<Cards num={2}>
+  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
+
+---
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="is-langfuse-a-pydantic-evals-alternative">
+<Summary>Is Langfuse a Pydantic Evals alternative?</Summary>
+
+Yes, for teams that want datasets, experiment history, evaluators, and human review in an open-source platform with a UI. Pydantic Evals is a library, so it can also stay in place and report its runs to Langfuse. See [Use both](#use-both).
+
+</Details>
+
+<Details id="does-pydantic-evals-have-a-ui">
+<Summary>Does Pydantic Evals have a UI?</Summary>
+
+Not in the library. Reports print in the terminal, and the hosted views are in Pydantic Logfire. Langfuse's experiment UI is part of its open-source core and can be [self-hosted](/self-hosting).
+
+</Details>
+
+<Details id="rewrite-pydantic-evals-suite">
+<Summary>Do we have to rewrite a Pydantic Evals suite to use Langfuse?</Summary>
+
+No. Keep the cases and evaluators and run them through `langfuse.run_experiment(...)` with the adapter from the [Pydantic AI guide](/resources/engineering/pydantic-ai-observability-and-evals#pydantic-evals-ci).
+
+</Details>
+
+<Details id="pydantic-ai-evals-github-actions">
+<Summary>How do we evaluate Pydantic AI agents in GitHub Actions?</Summary>
+
+Write an experiment script that calls the agent for each case and raises `RegressionError` on a failed check, then run it with [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd). The action posts the scores as a pull request comment and fails the workflow on a regression.
+
+</Details>
+
+<Details id="does-pydantic-evals-require-pydantic-ai">
+<Summary>Does Pydantic Evals require a Pydantic AI agent?</Summary>
+
+No. It evaluates any Python function. Langfuse experiments also take any task function, in Python or TypeScript.
+
+</Details>
+
+</FaqDetails>
+
+<Callout type="info">
+  This comparison is out of date? Please [raise a pull request](https://github.com/langfuse/langfuse-docs/blob/main/content/compare/pydantic-evals.mdx) with up-to-date information.
+</Callout>
+
+<SignupCTA className="my-6" />

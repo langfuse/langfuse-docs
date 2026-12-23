@@ -126,6 +126,10 @@ The comparisons below show how Langfuse differs from LangSmith, Braintrust, Ariz
         { linkLabel: "Langfuse vs. Galileo", link: "/compare/galileo" },
         { linkLabel: "Langfuse vs. Raindrop", link: "/compare/raindrop" },
         { linkLabel: "Langfuse vs. Logfire", link: "/compare/logfire" },
+        {
+          linkLabel: "Langfuse vs. Pydantic Evals",
+          link: "/compare/pydantic-evals",
+        },
         { linkLabel: "Langfuse vs. Sentry", link: "/compare/sentry" },
         { linkLabel: "Langfuse vs. MLflow", link: "/compare/mlflow" },
         {
