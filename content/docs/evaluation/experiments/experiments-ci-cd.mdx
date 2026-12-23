@@ -182,7 +182,7 @@ See the full input reference in the [`langfuse/experiment-action` README](https:
 | `result_json` | Normalized JSON result for downstream workflow steps.                              |
 | `failed`      | `true` if any experiment script errored or raised a regression; otherwise `false`. |
 
-### Failing on regressions
+### Failing on regressions [#failing-on-regressions]
 
 Raise `RegressionError` when a result should block the workflow. The example below fails when average exact-match accuracy is below the threshold.
 
@@ -395,6 +395,95 @@ Your experiment task can call your application code directly, so the app's exist
     should_skip_sdk_installation: true
     # ...
 ```
+
+## Turn a failed production trace into a regression case [#failed-trace-regression-case]
+
+When a production trace shows a wrong answer, add it to the dataset of your gate. The pull request with the fix then has to pass this case, and later changes cannot reintroduce the failure.
+
+<Steps>
+
+### Add the trace to the dataset
+
+Create a dataset item from the trace's input and the output you expected instead. Keep the input in the shape your experiment task reads. You can also add the item in the UI, see [Create items from production data](/docs/evaluation/experiments/datasets#create-items-from-production-data).
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab>
+
+```python
+import json
+
+from langfuse import get_client
+
+langfuse = get_client()
+
+trace_id = "<trace_id>"
+
+# The observation without a parent holds the input your application received.
+observations = langfuse.api.observations.get_many(
+    trace_id=trace_id,
+    parent_observation_id="",
+    fields="core,basic,io",
+)
+root = observations.data[0]
+
+langfuse.create_dataset_item(
+    dataset_name="support-agent-regression-set",
+    # Inputs are returned as strings. Skip json.loads if your input is plain text.
+    input=json.loads(root.input),
+    expected_output="<the answer the application should have given>",
+    source_trace_id=trace_id,
+    source_observation_id=root.id,
+)
+```
+
+</Tab>
+<Tab>
+
+```ts
+import { LangfuseClient } from "@langfuse/client";
+
+const langfuse = new LangfuseClient();
+
+const traceId = "<trace_id>";
+
+// The observation without a parent holds the input your application received.
+const observations = await langfuse.api.observations.getMany({
+  traceId,
+  parentObservationId: "",
+  fields: "core,basic,io",
+});
+const root = observations.data[0];
+
+await langfuse.dataset.createItem({
+  datasetName: "support-agent-regression-set",
+  // Inputs are returned as strings. Skip JSON.parse if your input is plain text.
+  input: JSON.parse(root.input as string),
+  expectedOutput: "<the answer the application should have given>",
+  sourceTraceId: traceId,
+  sourceObservationId: root.id,
+});
+```
+
+</Tab>
+</LangTabs>
+
+### Confirm that the gate fails without the fix
+
+Re-run the gate on a commit that does not contain the fix, for example the latest gate run of an open pull request. The action loads the latest dataset version, so the run includes the new case and must end in a `RegressionError`.
+
+If the run passes, the gate cannot see the failure yet. Either your evaluators do not detect it, or an average threshold hides one failing case among many passing ones. Tighten the evaluator, or require every case to pass by setting `THRESHOLD = 1.0` in the [gate script](#failing-on-regressions).
+
+### Fix the application and open a pull request
+
+Change the prompt, retrieval, or code, and open a pull request. The gate now passes on the new case, and the pull request comment links to Langfuse, where you can [compare](/docs/evaluation/experiments/compare-experiments) the outputs of the failing and the passing run.
+
+</Steps>
+
+<Callout type="info">
+  Until the fix is merged, the new case fails the gate on every other pull
+  request. To avoid this, pin `dataset_version` in the workflow and update it
+  in the pull request that contains the fix.
+</Callout>
 
 ## Compare against an approved baseline [#approved-baseline]
 
