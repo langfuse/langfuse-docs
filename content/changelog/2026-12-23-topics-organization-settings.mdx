@@ -1,7 +1,7 @@
 ---
 date: 2026-12-23
 title: Manage Topics models and sampling across your organization
-description: Organization owners and admins can now choose the Topics models for every project and set a maximum sampling rate to keep Topics cost-efficient.
+description: Organization owners and admins can now choose the Topics models for every project and set a maximum sampling rate for live maps.
 badge: Beta
 author: Lysander Kiesel
 ogImage: /images/changelog/2026-12-23-topics-organization-settings.png
@@ -15,27 +15,16 @@ import { Book } from "lucide-react";
 
 <Frame className="my-6" fullWidth>
   ![Organization Topics settings with Manage models for all projects turned on,
-  the three recommended models selected, and a maximum sampling rate of 25
+  three models selected, and a maximum sampling rate of 25
   percent](/images/changelog/2026-12-23-topics-organization-settings.png)
 </Frame>
 
-Organization owners and admins can now decide which models [Topics](/docs/observability/features/topics) uses and how many traces live maps analyze in every project, in **Organization Settings > Topics**. With cost-efficient models and a maximum sampling rate, Topics runs cost-efficiently across many projects, for both LLM cost and billable units.
+In **Organization Settings > Topics**, choose the summary, embedding, and grouping models for every project and set a maximum sampling rate for live maps. This keeps [Topics](/docs/observability/features/topics) cost-efficient across many projects. Projects still choose their own facets and maps.
 
-- **Approved models in every project:** Choose the summary, embedding, and grouping models once from your organization LLM connections. Topics then runs in every project on models you approved: cost-efficient ones, on connections with the rate limits your trace volume needs. Projects show the models read-only.
-- **A maximum sampling rate for live maps:** Set the largest share of matching traces a live map may analyze. A team that sets a live map to 100% on a high-volume project still runs at your limit, which means fewer model calls and fewer billable units.
-
-Projects keep choosing their own facets and maps.
-
-<Cards num={2}>
+<Cards num={1}>
   <Card
-    title="Manage models for all projects"
-    href="/docs/observability/features/topics#organization-models"
-    icon={<Book />}
-    arrow
-  />
-  <Card
-    title="Limit live map sampling"
-    href="/docs/observability/features/topics#organization-sampling-limit"
+    title="Topics organization settings"
+    href="/docs/observability/features/topics#organization-settings"
     icon={<Book />}
     arrow
   />

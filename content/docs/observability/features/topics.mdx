@@ -204,7 +204,7 @@ Add an [LLM connection](/docs/administration/llm-connection) under **Settings > 
 - **Embeddings**: encodes the trace summaries. Choose a small and fast model here. You should not change this later, as you would have to regenerate all summaries + embeddings.
 - **Grouping**: a stronger model can produce clearer topic names. Think OpenAI Terra/Sol or Anthropic Sonnet.
 
-If your organization [manages the Topics models](#organization-models), they are already selected and cannot be changed in the project.
+If your organization [manages the Topics models](#organization-settings), they are already selected and cannot be changed in the project.
 
 <Callout type="info">
   Members, Admins, and Owners can configure Topics; Viewers can explore results.
@@ -379,28 +379,16 @@ Open the map picker or a run in **Settings -> History** to see **Estimated costs
 
 ## Organization settings [#organization-settings]
 
-Organization Owners and Admins can choose the Topics models and set a maximum sampling rate for every project in **Organization Settings > Topics**. With cost-efficient models and a sampling limit, Topics runs cost-efficiently across many projects, for both LLM cost and [billable units](#models-and-costs).
+Organization Owners and Admins can set the models and a maximum sampling rate for every project in **Organization Settings > Topics**. This keeps Topics cost-efficient across many projects.
 
 <Frame fullWidth>
   ![Organization Topics settings with Manage models for all projects turned on,
-  the three recommended models selected, and a maximum sampling rate of 25
+  three models selected, and a maximum sampling rate of 25
   percent](/images/changelog/2026-12-23-topics-organization-settings.png)
 </Frame>
 
-### Manage models for all projects [#organization-models]
-
-Use this to run Topics in every project on models you approved: cost-efficient ones, on connections with the rate limits your trace volume needs. Otherwise each project picks its own models from any connection it can use.
-
-Turn on **Manage models for all projects** and choose the summary, embedding, and grouping models from your [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections). Every project then uses these models and shows them read-only. Projects still choose their own facets and maps.
-
-- **Projects with existing topics:** If a project already has topics from another embedding model or number of dimensions, Langfuse names it and asks you to confirm. Its topics stay visible, and the daily update rebuilds each map from the traces analyzed after the change, once there are at least 10.
-- **Turning it off:** Topics pauses in every project until someone selects models there and turns processing back on.
-
-### Limit live map sampling [#organization-sampling-limit]
-
-Every analyzed trace costs model tokens and adds billable units, so one live map set to 100% on a high-volume project adds a lot of both. A maximum sampling rate caps that share in every project at once, without reviewing each project's maps.
-
-Set **Maximum sampling rate (%)** to the largest share of matching traces a live map may analyze. A live map with a higher rate runs at the limit and keeps its saved rate, so removing the limit restores it. Snapshots are not limited.
+- **Manage models for all projects:** Every project uses the summary, embedding, and grouping models you choose from your [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) and shows them read-only. If projects already have topics from another embedding model, Langfuse asks you to confirm, and the daily update rebuilds their maps. If you disable the organization-level model settings again, Topics pauses in each project until someone selects models there and turns it back on.
+- **Maximum sampling rate:** Live maps in every project analyze at most this share of matching traces. A live map with a higher rate keeps its saved rate, so removing the limit restores it. Snapshots are not limited.
 
 ## Access results via API, MCP, and CLI [#api]
 
