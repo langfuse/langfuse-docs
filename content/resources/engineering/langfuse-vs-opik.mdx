@@ -20,7 +20,7 @@ import { Cloud, MessageSquare } from "lucide-react";
 - **Both are open source, and both run on ClickHouse.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-self-hosting); additional Enterprise features require a license. Opik is Apache-2.0. Self-hosting either one means running ClickHouse, a relational database, Redis, and object storage.
 - **SSO and RBAC without an Enterprise contract.** Self-hosted Langfuse includes user management, Enterprise SSO, SSO enforcement, and organization-level RBAC in the [free distribution](/pricing-self-host). Opik's docs state that the self-hosted version [has no user management features](#open-source-and-self-hosting), and its pricing page lists SSO and RBAC under Enterprise only.
 - **Longer history and more regions on Cloud.** Langfuse Cloud keeps 90 days on Core and [3 years on Pro](#pricing), in the US, EU, or Japan on every plan. Opik Cloud keeps 60 days on Free and Pro, sells 400-day retention as a per-span add-on, and lists the US as the only data region below Enterprise.
-- **Opik's entry price is lower.** Opik Pro is $19 a month with extra spans at $5 per 100k. Langfuse Core is $29 with extra units at $8 per 100k. Langfuse becomes the cheaper option [once you need more than 60 days of history](#worked-example).
+- **Opik's entry price is lower.** Opik Pro is $19 a month with extra spans at $5 per 100k. Langfuse Core is $29 with extra units at $8 per 100k. Langfuse becomes the cheaper option [once you need more than 60 days of history](#pricing).
 - **OpenTelemetry on both, SDKs built on it in Langfuse.** Both accept OTLP over HTTP. The Langfuse [Python and JS/TS SDKs](#tracing) are built on OpenTelemetry, so spans from other OpenTelemetry libraries land in the same trace.
 
 **Choose Langfuse** if you want user management, SSO, and RBAC in the free self-hosted distribution, more than 60 days of history at a published price, an EU or Japan Cloud region, or a platform that is proven at 21 of the Fortune 50.
@@ -69,22 +69,6 @@ Langfuse counts each trace, observation, score, and facet result as one [unit](/
 | Enterprise  | [$2,499/month published](/pricing)                       | Custom                                                |
 
 Opik prices are from the [Comet pricing page](https://www.comet.com/site/pricing/), checked in December 2026.
-
-### Worked example [#worked-example]
-
-500,000 traces/month, 10 spans (observations) per trace, 1 score per trace.
-
-|                   | History  | **Total/month** |
-| ----------------- | -------- | --------------- |
-| **Opik Pro**      | 60 days  | **$264**        |
-| **Langfuse Core** | 90 days  | **$451**        |
-| **Langfuse Pro**  | 3 years  | **$621**        |
-| **Opik Pro**      | 400 days | **$1,714**      |
-
-Public list prices:
-
-- **Opik Pro:** 5,000,000 spans → $19 base + $245 (4,900,000 spans beyond the included 100k, at $5/100k) = **$264** with 60 days of history. The 400-day add-on is listed at $29 per 100k spans; applied to all 5,000,000 spans it adds $1,450, for **$1,714**. The pricing page does not say whether traces or feedback scores count toward the span meter, so none are included here.
-- **Langfuse:** 6,000,000 units (500,000 traces + 5,000,000 observations + 500,000 scores), 100k included → $72 (100k–1M at $8/100k) + $350 (1M–6M at $7/100k) = $422 usage. With the $29 Core base that is **$451** and 90 days of history; with the $199 Pro base it is **$621** and 3 years.
 
 See [Langfuse pricing](/pricing) for current rates, [start free](https://cloud.langfuse.com), or [talk to us](/talk-to-us) about Enterprise volumes.
 
@@ -178,7 +162,7 @@ Both run on ClickHouse plus a relational database, Redis, and object storage, an
 <Details id="is-opik-cheaper-than-langfuse">
 <Summary>Is Opik cheaper than Langfuse?</Summary>
 
-At 60 days of history, yes: Opik Pro is $19 a month with extra spans at $5 per 100k, and Langfuse Core is $29 with extra units at $8 per 100k and 90 days of history. For longer history, Langfuse Pro includes 3 years for $199 a month, while Opik lists 400-day retention at $29 per 100k spans. See the [worked example](#worked-example).
+At 60 days of history, yes: Opik Pro is $19 a month with extra spans at $5 per 100k, and Langfuse Core is $29 with extra units at $8 per 100k and 90 days of history. For longer history, Langfuse Pro includes 3 years for $199 a month, while Opik lists 400-day retention at $29 per 100k spans. See [Pricing](#pricing).
 
 </Details>
 
