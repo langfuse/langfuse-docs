@@ -65,18 +65,20 @@ If Codex was already running, run `codex app-server daemon restart` first so it 
 codex
 ```
 
-Each turn appears in Langfuse as one trace.
+Each turn appears in Langfuse as [one trace](#turn-grouping).
 
 </Steps>
 
 ## Turn grouping [#turn-grouping]
 
-Codex sends its own turn ID, so the gateway groups all model rounds of a turn into one trace named `codex`, with no extra setup. Each model round is an `openai.responses` generation, and the session is `codex:<thread id>`.
+The gateway groups everything Codex does in a turn into one trace, with no extra setup. This includes subagents and [MCP Gateway](/docs/gateway/features/mcp-gateway) tool calls. All turns of a conversation share one session.
 
-- The trace's input and output are copied from the turn's **last** round.
-- Compaction calls appear in the same trace with `agent.request_kind=compaction`.
+- The trace's input and output come from the main agent's **last** model call, not from subagents.
+- MCP tool calls made by a subagent appear in the same session but in their own trace.
 
 ## Troubleshooting and FAQ [#troubleshooting-and-faq]
+
+For `400` errors and other error messages, see [gateway error codes](/faq/all/ai-gateway-error-codes).
 
 <FaqDetails>
 
@@ -93,13 +95,6 @@ If `LANGFUSE_GATEWAY_KEY` is set in both places, the value in `~/.codex/.env` wi
 <Summary>Why is the input missing on long sessions?</Summary>
 
 Codex sends `store: false` and replays the **whole conversation** on every round. Each generation's input is the full history, so long sessions can exceed the 5 MiB input capture limit, and the input is then dropped. See [known limitations](/faq/all/ai-gateway-known-limitations).
-
-</Details>
-
-<Details id="model-400">
-<Summary>A model fails with a 400 error</Summary>
-
-A global `model_reasoning_effort` makes non-reasoning models fail with a `400`. Some small models reject Codex's `tool_search` tool.
 
 </Details>
 
