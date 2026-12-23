@@ -70,7 +70,7 @@ Deleted assets cannot be recovered. If you need to preserve data beyond the rete
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Traces, observations, and scores   | Deleted when they fall outside the retention window, including those linked to datasets or experiments.                 |
 | Halo conversations                 | Deleted based on their last update, together with their runs and events. See [Halo conversations](#halo-conversations). |
-| Audit logs                         | Unaffected by project retention.                                                                                        |
+| Audit logs                         | Unaffected by project retention. See [audit log retention](/docs/administration/audit-logs#retention).                  |
 | Datasets and dataset items         | Unaffected. Saved input, expected output, and metadata remain available.                                                |
 | Dataset runs and dataset run items | The records remain, but their linked experiment traces, observations, and scores can expire.                            |
 | Media assets stored in Langfuse    | Deleted when they expire, unless associated with saved dataset items.                                                   |
@@ -109,3 +109,5 @@ External URLs are references to files hosted elsewhere. Saving an external URL i
 To use the Data Retention feature in a self-hosted environment, you need to grant `s3:DeleteObject` to the Langfuse IAM role on all buckets (see [Blob Storage (S3) docs](/self-hosting/deployment/infrastructure/blobstorage)).
 Note that Langfuse only issues delete statements on the API.
 If you use versioned buckets, delete markers and non-current versions need to be removed manually or with a lifecycle rule.
+
+Without an Enterprise license key, you can [expire old data with ClickHouse TTLs and a blob storage lifecycle rule](/faq/all/self-hosted-delete-old-data-without-license).

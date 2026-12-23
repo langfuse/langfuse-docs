@@ -52,7 +52,7 @@ Work through these questions in order. The first hard constraint decides.
 - **Upgrades are yours.** Langfuse ships often. Upgrade regularly and read the [upgrade guides](/self-hosting/upgrade) instead of jumping many versions.
 - **Sizing follows instrumentation.** Volume depends on observations per trace, not on requests. Measure a typical day before planning capacity, see [scaling](/self-hosting/configuration/scaling).
 
-For the steps before go-live, see the [production checklist for self-hosted Langfuse](/resources/engineering/self-hosted-langfuse-production-checklist).
+For the deployment paths from a single VM to Kubernetes, see [how to self-host Langfuse](/resources/engineering/how-to-self-host-langfuse). For the steps before go-live, see the [production checklist for self-hosted Langfuse](/resources/engineering/self-hosted-langfuse-production-checklist).
 
 ## Cost [#cost]
 
@@ -95,7 +95,7 @@ ClickHouse BYOC runs managed ClickHouse in your own cloud account, and self-host
 <Details id="kubernetes">
 <Summary>Do I need Kubernetes to self-host?</Summary>
 
-No, but most production deployments use the [Helm chart](/self-hosting/deployment/kubernetes-helm) or the AWS, Azure, or GCP Terraform modules. [Docker Compose](/self-hosting/deployment/docker-compose) is for local use and testing, without high availability or backups.
+No, but most production deployments use the [Helm chart](/self-hosting/deployment/kubernetes-helm) or the AWS, Azure, or GCP Terraform modules. [Docker Compose](/self-hosting/deployment/docker-compose) is for local use and small single-VM deployments, without high availability, and you schedule the [backups](/self-hosting/deployment/docker-compose#backups) yourself.
 
 </Details>
 

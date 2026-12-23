@@ -1,6 +1,6 @@
 ---
 title: Kubernetes (Helm) (self-hosted)
-description: Step-by-step guide to run Langfuse on Kubernetes via Helm.
+description: Run Langfuse on Kubernetes via Helm, with bundled data stores or your existing ClickHouse, Postgres, Redis, and S3.
 label: "Version: v4"
 sidebarTitle: "Kubernetes (Helm)"
 ---
@@ -14,7 +14,7 @@ For the purposes of this guide, we will use a local minikube instance, but each 
 If you would rather not run any infrastructure, use [Langfuse Cloud](/cloud): hosted by Langfuse, with a free tier and no infrastructure to run. The SDKs and integrations work identically against Langfuse Cloud and a self-hosted instance.
 
 By default, the chart will deploy the Langfuse application containers and data stores ([architecture overview](/self-hosting#architecture)).
-You can optionally point to an existing PostgreSQL, ClickHouse, Redis, and blob storage instance.
+You can optionally [point to an existing PostgreSQL, ClickHouse, Redis, and blob storage instance](#existing-infrastructure).
 For production, we recommend a managed blob storage service such as Amazon S3, Google Cloud Storage, or Azure Blob Storage over the bundled [SeaweedFS](/self-hosting/deployment/infrastructure/blobstorage#seaweedfs-helm) instance.
 See [Readme](https://github.com/langfuse/langfuse-k8s/blob/main/README.md) for more details.
 
@@ -88,9 +88,64 @@ Use `kubectl get services -n langfuse` and search for `langfuse-web` to see the 
 Create a port-forward via `kubectl port-forward svc/langfuse-web -n langfuse <local-port>:<nodeport>` and access the UI via `http://localhost:<local-port>` in your browser.
 Go ahead and register, create a new organization, project, and explore Langfuse.
 
+## Use existing data stores [#existing-infrastructure]
+
+If you already run ClickHouse, PostgreSQL, Redis or Valkey, or S3-compatible blob storage, set `deploy: false` for that store and point the chart at it. With all four external, the chart deploys only the Langfuse application containers, and the cluster does not need the ClickHouse operator or cert-manager. The example reads the credentials from a Secret named `langfuse-data-stores` that you create in the release namespace.
+
+```yaml filename="values.yaml"
+postgresql:
+  deploy: false
+  host: <postgres-host>
+  auth:
+    username: langfuse
+    database: langfuse
+    existingSecret: langfuse-data-stores
+    secretKeys:
+      userPasswordKey: postgres-password
+
+clickhouse:
+  deploy: false
+  host: <clickhouse-host>
+  # For a single-node, non-replicated instance, also set:
+  # cluster:
+  #   enabled: false
+  auth:
+    username: default
+    existingSecret: langfuse-data-stores
+    existingSecretKey: clickhouse-password
+
+redis:
+  deploy: false
+  host: <redis-host>
+  auth:
+    existingSecret: langfuse-data-stores
+    existingSecretPasswordKey: redis-password
+
+s3:
+  deploy: false
+  bucket: <bucket>
+  region: <region>
+  endpoint: https://s3.<region>.amazonaws.com
+  forcePathStyle: false
+  accessKeyId:
+    secretKeyRef:
+      name: langfuse-data-stores
+      key: s3-access-key-id
+  secretAccessKey:
+    secretKeyRef:
+      name: langfuse-data-stores
+      key: s3-secret-access-key
+```
+
+```bash
+helm upgrade --install langfuse langfuse/langfuse -n langfuse -f values.yaml
+```
+
+You can also keep some stores bundled and set `deploy: false` only for the others. The [ClickHouse](/self-hosting/deployment/infrastructure/clickhouse), [PostgreSQL](/self-hosting/deployment/infrastructure/postgres), [Redis/Valkey](/self-hosting/deployment/infrastructure/cache), and [blob storage](/self-hosting/deployment/infrastructure/blobstorage) guides list each store's requirements, and the [Readme](#readme) lists further values, such as TLS and the ClickHouse Cloud ports.
+
 ## AI Gateway [#ai-gateway]
 
-The chart deploys the [AI Gateway](/self-hosting/configuration/ai-gateway) (beta) in releases after `2.2.0`. Read the [gateway guide](/self-hosting/configuration/ai-gateway) for the requirements and concepts. Enable it and give it its own Ingress host in your `values.yaml`:
+The chart deploys the [AI Gateway](/self-hosting/configuration/ai-gateway) in releases after `2.2.0`. Read the [gateway guide](/self-hosting/configuration/ai-gateway) for the requirements and concepts. Enable it and give it its own Ingress host in your `values.yaml`:
 
 ```yaml filename="values.yaml"
 langfuse:

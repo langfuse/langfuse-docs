@@ -54,7 +54,7 @@ Set up your Langfuse, OpenAI, and Temporal credentials. You can get Langfuse key
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");  # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -72,28 +72,23 @@ TASK_QUEUE = "langfuse-tracing-task-queue"
 
 ## 3. Connect OpenTelemetry to Langfuse
 
-Create a tracer provider with [`create_tracer_provider`](https://python.temporal.io/temporalio.contrib.opentelemetry.html) from the Temporal SDK and attach a standard OTLP exporter pointed at Langfuse's OpenTelemetry endpoint. Langfuse authenticates OTLP requests with Basic auth built from your project API keys.
+Create a tracer provider with [`create_tracer_provider`](https://python.temporal.io/temporalio.contrib.opentelemetry.html) from the Temporal SDK and attach a standard OTLP exporter pointed at Langfuse's OpenTelemetry endpoint.
 
 The provider returned by `create_tracer_provider` is what makes tracing safe under Temporal's durable execution model: span IDs are generated deterministically from workflow state, and spans are not re-exported when Temporal replays workflow code — each logical span reaches Langfuse exactly once.
 
 ```python
-import base64
-
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from temporalio.contrib.opentelemetry import create_tracer_provider
 
-LANGFUSE_AUTH = base64.b64encode(
-    f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
-).decode()
-
 exporter = OTLPSpanExporter(
     # Langfuse's OTLP endpoint is HTTP-based, so use the http exporter (not grpc).
     endpoint=f"{os.environ['LANGFUSE_BASE_URL'].rstrip('/')}/api/public/otel/v1/traces",
     headers={
-        "Authorization": f"Basic {LANGFUSE_AUTH}",
+        "Authorization": f"Bearer {os.environ['LANGFUSE_SECRET_KEY']}",
+        "langfuse-project-id": os.environ["LANGFUSE_PUBLIC_KEY"],
         "x-langfuse-ingestion-version": "4",  # real-time ingestion
     },
 )
@@ -115,7 +110,10 @@ import urllib.request
 
 request = urllib.request.Request(
     f"{os.environ['LANGFUSE_BASE_URL'].rstrip('/')}/api/public/projects",
-    headers={"Authorization": f"Basic {LANGFUSE_AUTH}"},
+    headers={
+        "Authorization": f"Bearer {os.environ['LANGFUSE_SECRET_KEY']}",
+        "langfuse-project-id": os.environ["LANGFUSE_PUBLIC_KEY"],
+    },
 )
 try:
     with urllib.request.urlopen(request, timeout=10):

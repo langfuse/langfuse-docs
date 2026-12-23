@@ -5,19 +5,34 @@ import { Button } from "@/components/ui/button";
 import { CornerBox } from "@/components/ui/corner-box";
 import { Input } from "@/components/ui/input";
 import { FeatureSketch } from "./GatewayFeatureSketch";
-import { updatesSketch } from "./content";
+import {
+  updatesSketch,
+  type FeatureSketch as FeatureSketchData,
+} from "./content";
 
 type SignupState = "idle" | "sending" | "done" | "failed";
 
-const STATUS: Record<SignupState, string> = {
-  idle: "Gateway updates only, no spam.",
-  sending: "Gateway updates only, no spam.",
-  done: "Subscribed. Thanks.",
-  failed: "That did not work. Try again in a moment.",
-};
-
-/** Closing section of /gateway: the email signup in a box. */
-export function GatewayUpdateSignup() {
+/** Closing section of /gateway, and other landing pages: the email signup in a box. */
+export function GatewayUpdateSignup({
+  list = "gateway",
+  source = "gateway",
+  description = "Get an email when we ship new features and providers.",
+  note = "Gateway updates only, no spam.",
+  sketch = updatesSketch,
+}: {
+  /** Loops mailing list, as accepted by /api/productUpdateSignup. */
+  list?: "product" | "oss" | "gateway";
+  source?: string;
+  description?: string;
+  note?: string;
+  sketch?: FeatureSketchData;
+}) {
+  const status: Record<SignupState, string> = {
+    idle: note,
+    sending: note,
+    done: "Subscribed. Thanks.",
+    failed: "That did not work. Try again in a moment.",
+  };
   const [email, setEmail] = useState("");
   const [state, setState] = useState<SignupState>("idle");
 
@@ -27,7 +42,7 @@ export function GatewayUpdateSignup() {
     try {
       const res = await fetch("/api/productUpdateSignup", {
         method: "POST",
-        body: JSON.stringify({ email, source: "gateway", list: "gateway" }),
+        body: JSON.stringify({ email, source, list }),
         headers: { "Content-Type": "application/json" },
       });
       setState(res.ok ? "done" : "failed");
@@ -52,7 +67,7 @@ export function GatewayUpdateSignup() {
             Get Updates
           </h2>
           <p className="mt-4 text-[16px] leading-[1.5] text-text-secondary">
-            Get an email when we ship new features and providers.
+            {description}
           </p>
           <form
             onSubmit={onSubmit}
@@ -78,11 +93,11 @@ export function GatewayUpdateSignup() {
               </Button>
             </div>
             <p role="status" className="text-[13px] text-text-tertiary">
-              {STATUS[state]}
+              {status[state]}
             </p>
           </form>
         </div>
-        <FeatureSketch sketch={updatesSketch} className="hidden @3xl:block" />
+        <FeatureSketch sketch={sketch} className="hidden @3xl:block" />
       </CornerBox>
     </section>
   );

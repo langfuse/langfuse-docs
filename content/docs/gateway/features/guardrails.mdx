@@ -1,14 +1,12 @@
 ---
 title: Guardrails
-seoTitle: "Langfuse AI Gateway guardrails: block, redact, or log PII and secrets (beta)"
+seoTitle: "AI Gateway guardrails: block, redact, or log PII & secrets"
 description: Block, redact, or log PII, secrets, prompt injection, and harmful content with built-in rules, external providers, or decision models across AI Gateway requests and responses.
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
+import { GhDiscussionsPreview } from "@/components/gh-discussions/GhDiscussionsPreview";
 
 # Guardrails
-
-<AiGatewayBetaCallout />
 
 Guardrails inspect model requests and responses against pattern rules, external providers, or decision models to block, redact, or log sensitive content such as PII and secrets. Organization owners and admins manage guardrails under **AI Gateway → Guardrails**; other members with gateway access have a read-only view.
 
@@ -66,13 +64,13 @@ Choose what each guardrail inspects under **Runs on**:
 
 ## Built-in rules [#built-in-rules]
 
-| Guardrail                        | Matches                                                                                                     |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **PII**                          | Emails, US SSNs and ITINs, UK NINOs, EU VAT and German tax IDs, phone numbers, cards, IBANs, and IPs        |
-| **Secrets and API keys**         | Provider API keys, tokens, database connection URLs, JWTs, PEM private keys, and up to 20 prefixes          |
-| **Prompt injection (heuristic)** | Instruction override, system prompt extraction, jailbreak phrases, and hidden Unicode (defaults to **Log**) |
-| **Keyword list**                 | Up to 500 ASCII words or phrases (one per line, max 100 chars each), whole-word and case-insensitive        |
-| **Custom regex**                 | Custom Rust regular expressions in ASCII mode (up to 500 chars)                                             |
+| Guardrail                        | Matches                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **PII**                          | Emails, US SSNs and ITINs, UK NINOs, EU VAT and German tax IDs, local formats, phone numbers, cards, IBANs, and IPs |
+| **Secrets and API keys**         | Provider API keys, tokens, database connection URLs, JWTs, PEM private keys, and up to 20 prefixes                  |
+| **Prompt injection (heuristic)** | Instruction override, system prompt extraction, jailbreak phrases, and hidden Unicode (defaults to **Log**)         |
+| **Keyword list**                 | Up to 500 ASCII words or phrases (one per line, max 100 chars each), whole-word and case-insensitive                |
+| **Custom regex**                 | Custom Rust regular expressions in ASCII mode (up to 500 chars)                                                     |
 
 <Callout type="info">
   **Prompt injection (heuristic)** matches common prompt injection phrases
@@ -91,9 +89,13 @@ Connect an external guardrail under **AI Gateway → Guardrails → Add guardrai
 | [Lakera Guard](#lakera-guard)           | **Block**, **Log**   | **EU** (`eu.api.lakera.ai`, default), **US** (`us.api.lakera.ai`), **Singapore** (`ap-southeast-1.api.lakera.ai`) |
 | [Decision model](#decision-model)       | **Block**, **Log**   | Existing OpenAI or Vercel AI Gateway connection                                                                   |
 
+Missing a guardrail? [Request a new guardrail](#request-guardrail) in GitHub Discussions.
+
 ### Decision model [#decision-model]
 
-Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
+Evaluates up to 20 yes/no questions using a decision model on an enabled OpenAI or Vercel AI Gateway [connection](/docs/gateway/features/models) (no separate API key needed), triggering **Block** or **Log** when any question meets its threshold. Set a probability threshold on each question. Before you save, enter sample prompts in the dialog's test panel to see each question's probability and whether the guardrail would trigger.
+
+Requests over 1 MiB, or guardrails whose connection or model is later disabled or deleted, fail closed for **Block** rules.
 
 <Frame fullWidth>
   ![Decision-model guardrail dialog showing a prompt-injection and off-topic check on typesafe-ai/jev with thresholds and test results in the side panel](/images/docs/ai-gateway/decision-model-guardrail.png)
@@ -115,7 +117,7 @@ Under **Applies to**, assign a guardrail to **Everyone** in the organization or 
   }}
 />
 
-Assigning a guardrail to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all requests made with user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group targets don't apply to them. Members who can't manage the gateway see targeted groups redacted as `Group` in the read-only view.
+Assigning a guardrail to an [organization group](/docs/administration/rbac#groups) applies it to all requests made with user keys of its members. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so group targets don't apply to them. Members who can't manage the gateway see targeted groups redacted as `Group` in the read-only view.
 
 ## Flagged requests and traces [#monitoring]
 
@@ -180,3 +182,9 @@ Calls [Lakera Guard](https://docs.lakera.ai/docs/api/guard) (`POST /v2/guard`) a
 </Details>
 
 </FaqDetails>
+
+## Request a new guardrail [#request-guardrail]
+
+We use GitHub Discussions to track interest in new AI Gateway guardrails. Upvote an existing request or add a new one below.
+
+<GhDiscussionsPreview labels={["feat-ai-gateway-guardrails"]} filterCategory="Ideas" />

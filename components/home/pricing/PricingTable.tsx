@@ -969,6 +969,37 @@ const sections: Section[] = [
           },
         },
       },
+      {
+        name: "MCP Gateway",
+        description:
+          "Route, govern, and trace upstream MCP servers with centralized OAuth/API keys, virtual MCP servers, and tool-level access policies.",
+        href: "/docs/gateway/features/mcp-gateway",
+        tiers: {
+          cloud: { Hobby: true, Core: true, Pro: true, Enterprise: true },
+          selfHosted: {
+            "Open Source": true,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
+      {
+        name: "Group-based Budgets, Policies, Rate Limits, and Guardrail Targets",
+        href: "/docs/gateway/features/budgets#group-budgets",
+        tiers: {
+          cloud: {
+            Hobby: false,
+            Core: false,
+            Pro: TEAMS_ADDON,
+            Enterprise: true,
+          },
+          selfHosted: {
+            "Open Source": false,
+            Enterprise: true,
+            Government: true,
+          },
+        },
+      },
     ],
   },
   {
@@ -1035,8 +1066,8 @@ const sections: Section[] = [
         tiers: {
           cloud: {
             Hobby: "100 requests / day",
-            Core: "100 requests / hour",
-            Pro: "500 requests / hour",
+            Core: "200 requests / hour",
+            Pro: "1,000 requests / hour",
             Enterprise: "Custom",
           },
         },

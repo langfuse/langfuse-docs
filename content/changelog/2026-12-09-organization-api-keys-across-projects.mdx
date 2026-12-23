@@ -1,0 +1,43 @@
+---
+date: 2026-12-09
+title: Use one API key across all your projects
+description: Organization API keys now work with the SDKs, the public API, and the MCP server in every project of your organization.
+author: Mark Salpeter
+canonical: /docs/administration/rbac#api-keys
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, Plug } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now use an organization API key with the SDKs, the public API, and the MCP server in any project of your organization. Each request names its project by ID, and the key's role decides what it may do there.
+
+- Trace several applications into their own projects from one deployment with a single key.
+- Give a coding agent one MCP connection that lists your projects with `listProjects` and works in the one you ask for.
+- Script reports or exports across every project in your organization.
+
+<Callout type="info">
+Existing project API keys keep working unchanged, with their public key or the project ID.
+</Callout>
+
+<Cards num={3}>
+  <Card
+    title="API keys"
+    href="/docs/administration/rbac#api-keys"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Public API authentication"
+    href="/docs/api-and-data-platform/features/public-api#authentication"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="MCP server setup"
+    href="/docs/api-and-data-platform/features/mcp-server#set-up"
+    icon={<Plug />}
+    arrow
+  />
+</Cards>

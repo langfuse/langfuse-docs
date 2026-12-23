@@ -33,6 +33,7 @@ import {
   spendStats,
   topModels,
   valueProps,
+  virtualModel,
   type ValueProp,
 } from "./content";
 
@@ -46,7 +47,7 @@ const usdWhole = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
-function ScreenHeader({
+export function ScreenHeader({
   title,
   prefix,
   children,
@@ -75,7 +76,7 @@ function Select({ value }: { value: string }) {
   );
 }
 
-function Chip({
+export function Chip({
   children,
   revoked,
 }: {
@@ -89,7 +90,11 @@ function Chip({
   );
 }
 
-function Stats({ stats }: { stats: { label: string; value: string }[] }) {
+export function Stats({
+  stats,
+}: {
+  stats: { label: string; value: string }[];
+}) {
   return (
     <div className={styles.appStats}>
       {stats.map((stat) => (
@@ -102,7 +107,7 @@ function Stats({ stats }: { stats: { label: string; value: string }[] }) {
   );
 }
 
-function Section({
+export function Section({
   title,
   note,
   children,
@@ -123,7 +128,7 @@ function Section({
 }
 
 // `value` is the bar length, from 0 to 1.
-function BarRow({
+export function BarRow({
   name,
   value,
   label,
@@ -419,6 +424,60 @@ function ModelsPanel() {
   );
 }
 
+function RoutingPanel() {
+  return (
+    <>
+      <ScreenHeader prefix="Virtual model" title={virtualModel.id}>
+        <Chip>{virtualModel.steps.length} steps</Chip>
+      </ScreenHeader>
+      <div className={styles.appBody}>
+        {virtualModel.steps.map((step, i) => (
+          <Section
+            key={step.name}
+            title={`${i + 1}. ${step.name}`}
+            note={step.note}
+          >
+            <div className={cn(styles.appBars, styles.appBarsStack)}>
+              {step.targets.map((target) =>
+                target.weight === undefined ? (
+                  <span key={target.model}>{target.model}</span>
+                ) : (
+                  <BarRow
+                    key={target.model}
+                    name={target.model}
+                    value={target.weight / 100}
+                    label={`${target.weight}%`}
+                  />
+                ),
+              )}
+            </div>
+          </Section>
+        ))}
+        <Section title="Requests" note="Every attempt traced">
+          <div className={cn(styles.appTable, styles.appFade)}>
+            <div className={cn(styles.appRow, styles.appRowHead)}>
+              <span>Target</span>
+              <span>Step</span>
+              <span>Status</span>
+            </div>
+            {virtualModel.attempts.map((row, i) => (
+              <div key={i} className={styles.appRow}>
+                <span>{row.target}</span>
+                <span>
+                  <Chip>{row.step}</Chip>
+                </span>
+                <span>
+                  <Chip revoked={row.failed}>{row.status}</Chip>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+      </div>
+    </>
+  );
+}
+
 const haloMax = Math.max(...halo.workflows.map((w) => w.sessions));
 const count = new Intl.NumberFormat("en-US");
 
@@ -501,6 +560,7 @@ const panels: Record<ValueProp["panel"], () => React.ReactElement> = {
   spend: SpendPanel,
   budgets: BudgetsPanel,
   models: ModelsPanel,
+  routing: RoutingPanel,
   halo: HaloPanel,
 };
 

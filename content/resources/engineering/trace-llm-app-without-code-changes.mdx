@@ -22,14 +22,12 @@ Adding an observability SDK means touching code, getting a review, and deploying
 
 The gateway accepts the native OpenAI and Anthropic APIs, so the app keeps using its existing client library. It forwards each request to the provider with the organization's provider connection, streams the response back, and records the call. The app doesn't know it is being traced, apart from the different base URL and key.
 
-| You change            | To                                                                           |
-| --------------------- | ---------------------------------------------------------------------------- |
-| OpenAI base URL       | `https://gateway.cloud.langfuse.com/openai/v1`                               |
-| Anthropic base URL    | `https://gateway.cloud.langfuse.com/anthropic`                               |
-| API key               | A gateway key from **AI Gateway → Gateway keys**                             |
-| Model name, if needed | A [model ID](/docs/gateway/features/models#model-ids) your connections allow |
-
-The hosts above are for the EU region. Use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) for US, Japan, HIPAA, or a self-hosted deployment.
+| You change            | To                                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| OpenAI base URL       | `<your-gateway-host>/openai/v1` (see [gateway hosts](/docs/gateway/features/rest-api#gateway-hosts)) |
+| Anthropic base URL    | `<your-gateway-host>/anthropic` (see [gateway hosts](/docs/gateway/features/rest-api#gateway-hosts)) |
+| API key               | A gateway key from **AI Gateway → Gateway keys**                                                     |
+| Model name, if needed | A [model ID](/docs/gateway/features/models#model-ids) your connections allow                         |
 
 ## Set it up [#setup]
 
@@ -38,6 +36,7 @@ The hosts above are for the EU region. Use your region's [gateway host](/docs/ga
 3. Change the app's configuration. Many OpenAI clients read `OPENAI_BASE_URL` and `OPENAI_API_KEY` from the environment:
 
 ```sh
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export OPENAI_BASE_URL="https://gateway.cloud.langfuse.com/openai/v1"
 export OPENAI_API_KEY="<gateway-key>"
 ```
@@ -56,7 +55,7 @@ To add context without code, send optional [request headers](/docs/gateway/featu
   Check the [supported providers](/docs/gateway/features/models#supported-providers)
   before you switch. The gateway does not translate between API formats, so an app keeps calling the
   provider API it was written for. Retries, fallbacks, and caching are not
-  part of the gateway during the beta. See [known
+  part of the gateway. See [known
   limitations](/faq/all/ai-gateway-known-limitations).
 </Callout>
 

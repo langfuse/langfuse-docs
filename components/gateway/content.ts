@@ -57,7 +57,7 @@ export type ValuePropText = string | { text: string; href: string };
 export type ValueProp = {
   title: string;
   body: ValuePropText[];
-  panel: "spend" | "budgets" | "models" | "halo";
+  panel: "spend" | "budgets" | "models" | "routing" | "halo";
 };
 
 export const valueProps: ValueProp[] = [
@@ -102,9 +102,28 @@ export const valueProps: ValueProp[] = [
         text: "Revoke keys",
         href: "/docs/gateway/features/api-keys#key-types",
       },
-      " instantly, and add ",
+      " instantly, decide which ",
+      { text: "MCP servers", href: "/docs/gateway/features/mcp-gateway" },
+      " and tools each team can call, and add ",
       { text: "guardrails", href: "/docs/gateway/features/guardrails" },
       " for PII and secrets.",
+    ],
+  },
+  {
+    title: "Keep agents running",
+    panel: "routing",
+    body: [
+      "When a provider is down or rate limited, requests ",
+      {
+        text: "fall back",
+        href: "/docs/gateway/features/virtual-models#routing",
+      },
+      " to the next model, without changing client code. ",
+      {
+        text: "Virtual models",
+        href: "/docs/gateway/features/virtual-models",
+      },
+      " put one model name in front of several providers and split traffic between them by weight.",
     ],
   },
   {
@@ -200,6 +219,43 @@ export const gatewayKeys = [
   },
 ];
 
+// One virtual model: a weighted primary step, a fallback step, and the attempts traced for it.
+export const virtualModel = {
+  id: "route:coding",
+  steps: [
+    {
+      name: "Primary",
+      note: "Traffic split by weight",
+      targets: [
+        { model: "anthropic-prod:claude-sonnet", weight: 70 },
+        { model: "bedrock-prod:claude-sonnet", weight: 30 },
+      ],
+    },
+    {
+      name: "Fallback",
+      note: "If step 1 fails",
+      targets: [{ model: "azure-prod:claude-sonnet" }],
+    },
+  ] as {
+    name: string;
+    note: string;
+    targets: { model: string; weight?: number }[];
+  }[],
+  attempts: [
+    { target: "anthropic-prod:claude-sonnet", step: "Primary", status: "OK" },
+    {
+      target: "anthropic-prod:claude-sonnet",
+      step: "Primary",
+      status: "429",
+      failed: true,
+    },
+    { target: "azure-prod:claude-sonnet", step: "Fallback", status: "OK" },
+    { target: "bedrock-prod:claude-sonnet", step: "Primary", status: "OK" },
+    { target: "anthropic-prod:claude-sonnet", step: "Primary", status: "OK" },
+    { target: "bedrock-prod:claude-sonnet", step: "Primary", status: "OK" },
+  ] as { target: string; step: string; status: string; failed?: boolean }[],
+};
+
 // Halo answering a question about the team's coding agent sessions.
 export const halo = {
   question:
@@ -244,7 +300,20 @@ export type FeatureSketch =
   | { kind: "models"; rows: { label: string; on: boolean }[] }
   | { kind: "agents"; agents: string[]; result: string }
   | { kind: "tracing"; spans: { label: string; cost: string }[] }
-  | { kind: "hosting"; options: { label: string; detail: string }[] };
+  | {
+      kind: "hosting";
+      /** tone colours the cell's two status dots; green when left out. */
+      options: { label: string; detail: string; tone?: SketchTone }[];
+      /** false leaves the status dots out. */
+      dots?: boolean;
+    }
+  | {
+      kind: "providers";
+      hub: string;
+      /** Provider names per row, each with its logo file. */
+      rows: { name: string; icon: string }[][];
+      more: string;
+    };
 
 export type FeatureCard = {
   title: string;
@@ -253,38 +322,68 @@ export type FeatureCard = {
   sketch: FeatureSketch;
 };
 
-export const providerCard = {
-  title: "Your providers, one endpoint",
-  description:
-    "Connect your own provider accounts, with no markup on tokens. Each provider keeps its own API format.",
-  href: "/docs/gateway/features/models#supported-providers",
-  hub: "AI Gateway",
-  chips: [
-    "OpenAI",
-    "Anthropic",
-    "Amazon Bedrock",
-    "Google AI Studio",
-    "Google Vertex AI",
-    "Microsoft Azure (Foundry)",
-    "OpenRouter",
-    "Vercel AI Gateway",
-    "xAI",
-  ],
-  // Logo shown before each chip's name.
-  icons: {
-    OpenAI: "/images/integrations/openai_icon.svg",
-    Anthropic: "/images/integrations/anthropic_icon.png",
-    "Amazon Bedrock": "/images/integrations/bedrock_icon.svg",
-    "Google AI Studio": "/images/integrations/google_gemini_icon.svg",
-    "Google Vertex AI": "/images/integrations/vertexai_icon.png",
-    "Microsoft Azure (Foundry)": "/images/integrations/microsoft_icon.svg",
-    OpenRouter: "/images/integrations/openrouter_icon.svg",
-    "Vercel AI Gateway": "/images/integrations/vercel_ai_gateway_icon.svg",
-    xAI: "/images/integrations/xai_icon.svg",
-  } as Record<string, string>,
-};
-
-export const featureCardsTop: FeatureCard[] = [
+// Nine cards, three per row.
+export const featureCards: FeatureCard[] = [
+  {
+    title: "Your providers, one endpoint",
+    description:
+      "Connect your own provider accounts, with no markup on tokens. Each provider keeps its own API format.",
+    href: "/docs/gateway/features/models#supported-providers",
+    sketch: {
+      kind: "providers",
+      hub: "AI Gateway",
+      rows: [
+        [
+          { name: "OpenAI", icon: "/images/integrations/openai_icon.svg" },
+          {
+            name: "Anthropic",
+            icon: "/images/integrations/anthropic_icon.png",
+          },
+        ],
+        [
+          { name: "Bedrock", icon: "/images/integrations/bedrock_icon.svg" },
+          { name: "Vertex AI", icon: "/images/integrations/vertexai_icon.png" },
+        ],
+        [
+          { name: "Azure", icon: "/images/integrations/microsoft_icon.svg" },
+          {
+            name: "OpenRouter",
+            icon: "/images/integrations/openrouter_icon.svg",
+          },
+        ],
+      ],
+      more: "and more",
+    },
+  },
+  {
+    title: "Budgets",
+    description:
+      "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
+    href: "/docs/gateway/features/budgets",
+    sketch: {
+      kind: "budget",
+      label: "platform",
+      usedPercent: 86,
+      warnAtPercent: [85, 95],
+      warning: "warning",
+    },
+  },
+  {
+    title: "MCP Gateway",
+    description:
+      "Decide which tools each team can call and trace every tool call. Give agents one endpoint for your MCP servers.",
+    href: "/docs/gateway/features/mcp-gateway",
+    sketch: {
+      kind: "providers",
+      hub: "MCP Gateway",
+      rows: [
+        [{ name: "GitHub", icon: "/images/integrations/github_icon.svg" }],
+        [{ name: "Linear", icon: "/images/integrations/linear_icon.svg" }],
+        [{ name: "Sentry", icon: "/images/integrations/sentry_icon.svg" }],
+      ],
+      more: "and more",
+    },
+  },
   {
     title: "Gateway keys",
     description:
@@ -314,21 +413,21 @@ export const featureCardsTop: FeatureCard[] = [
     },
   },
   {
-    title: "Budgets",
+    title: "Virtual models",
     description:
-      "Avoid overspending by setting spend limits per key, per user, or for the whole organization. Get notified before hitting the limit.",
-    href: "/docs/gateway/features/budgets",
+      "Route one model name across several providers. Split traffic by weight and fall back to the next model when a provider fails.",
+    href: "/docs/gateway/features/virtual-models",
     sketch: {
-      kind: "budget",
-      label: "platform",
-      usedPercent: 86,
-      warnAtPercent: [85, 95],
-      warning: "warning",
+      kind: "keys",
+      group: "coding agent",
+      heading: "route:coding",
+      rows: [
+        { label: "anthropic", value: "70%", tone: "ok" },
+        { label: "bedrock", value: "30%", tone: "ok" },
+        { label: "azure", value: "fallback", tone: "warn" },
+      ],
     },
   },
-];
-
-export const featureCardsBottom: FeatureCard[] = [
   {
     title: "Model controls",
     description:

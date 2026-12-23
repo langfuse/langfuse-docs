@@ -1,8 +1,8 @@
 ---
 title: Langfuse AI Gateway overview
 shortTitle: Overview
-seoTitle: "Langfuse AI Gateway overview (beta)"
-description: Send OpenAI and Anthropic API calls through Langfuse to trace every model call, keep provider keys in one place, and track cost, with no SDK or code changes.
+seoTitle: "Langfuse AI Gateway overview"
+description: Route model calls through one endpoint to trace every call, cap spend, approve models, and apply guardrails, with no SDK or code changes.
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
@@ -10,10 +10,6 @@ import { GatewayFlowDiagram } from "@/components/gateway/GatewayFlowDiagram";
 import GatewayUpdateSignup from "@/components-mdx/gateway-update-signup.mdx";
 
 # AI Gateway
-
-<Callout type="info">
-  **Beta.** The **Langfuse AI Gateway** is in public beta and can still change.
-</Callout>
 
 <GatewayUpdateSignup />
 
@@ -39,26 +35,14 @@ If you have feedback, questions, or feature requests, please [share them on GitH
 
 Most gateways tell you what AI costs. Because every call through the **Langfuse AI Gateway** becomes a full Langfuse trace, it's more powerful than that.
 
-- **See your spend.** Cost and usage for every call land in one [AI spend dashboard](/docs/gateway/features/analytics), by model and provider.
-- **Know who spends it.** Every [key](/docs/gateway/features/api-keys) belongs to a person or service and can carry a team or cost center, so AI spend breaks down the way your company is organized.
-- **Understand what it's spent on.** Each call can be logged as a [complete trace](/docs/gateway/features/tracing). You can see what an application or a team actually did with a model, and use the same search, evaluations, and annotation you already use in Langfuse. Or simply ask [Halo](/docs/api-and-data-platform/features/halo): "What does this team use Claude Code for?"
-- **Control model usage.** [Approve models](/docs/gateway/features/models) centrally, so expensive or unvetted ones don't creep in unnoticed.
-- **Cap spend.** Set [budgets](/docs/gateway/features/budgets) per key, per user, or for the whole organization.
+- **See and cap your spend.** Track cost and usage in the [AI spend dashboard](/docs/gateway/features/analytics) and set [budgets](/docs/gateway/features/budgets) per key, user, [group](/docs/gateway/features/budgets#group-budgets), or organization.
+- **Control model and tool usage.** [Approve models](/docs/gateway/features/models) centrally, so expensive or unvetted ones don't creep in unnoticed, [cap reasoning effort or disallow fast mode](/docs/gateway/features/models#request-options) per policy, and decide which [MCP servers and tools](/docs/gateway/features/mcp-gateway) each team can call.
 - **Enforce guardrails.** Block, redact, or log PII, secrets, prompt injection, and custom patterns on requests and responses with [guardrails](/docs/gateway/features/guardrails).
-- **Incrementally adopt deeper tracing.** Enforce logging every model call by mandating the gateway, and allow teams to incrementally add more detail (for example, tool call executions of complex agents) to AI traces in Langfuse via [OpenTelemetry](/integrations/native/opentelemetry) or one of our 50+ [integrations](/integrations). OpenTelemetry distributed tracing merges these traces within Langfuse.
-- **Use Langfuse as memory for agents.** All data in Langfuse is available via [MCP](/docs/api-and-data-platform/features/mcp-server) and the [CLI](/docs/api-and-data-platform/features/cli), so you can give agents access to search all AI requests they made in the past, which is the foundation for self-improvement loops.
-- **Export metrics and raw logs to a [data lake](/docs/api-and-data-platform/features/export-to-blob-storage).** This enables any custom downstream process in finance and data teams.
+- **Observe usage.** Log every call as a [complete trace](/docs/gateway/features/tracing) you can extend with [OpenTelemetry](/integrations/native/opentelemetry), use Langfuse as memory for agents via [MCP](/docs/api-and-data-platform/features/mcp-server) and the [CLI](/docs/api-and-data-platform/features/cli), and [export metrics and raw logs](/docs/api-and-data-platform/features/export-to-blob-storage) to a data lake.
 
-## Roadmap [#roadmap]
+## Features [#sidebar-folder-docs-gateway-features]
 
-This is only the beginning. We have a strong roadmap for the AI Gateway to help govern AI usage:
-
-- **Reliability:** fallbacks between providers
-- **Access:** user provisioning (SCIM)
-- **More providers:** custom providers that support the gateway's API formats
-- **Model routing:** automatically pick the best model for the task
-
-If you are interested in being a design partner on one of these, [reach out to us](/talk-to-us).
+Browse the [Features section](#sidebar-folder-docs-gateway-features) in the sidebar for a complete list of AI Gateway features.
 
 ## Getting Started [#getting-started]
 
@@ -67,6 +51,6 @@ Depending on your role, you're likely looking to:
 - [set up the gateway for your organization](/docs/gateway/get-started/admin-setup) (admin)
 - [start using your organization's gateway to send your LLM calls](/docs/gateway/get-started/first-request) (user)
 
-For more information on how the gateway, keys, and model routing fit together, read [Core Concepts](/docs/gateway/concepts).
+For more information on how the gateway, keys, and connections fit together, read [Core Concepts](/docs/gateway/concepts).
 
 <SignupCTA className="my-6" />

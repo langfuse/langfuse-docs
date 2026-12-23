@@ -22,26 +22,20 @@ Begin by installing the necessary Python packages. In this example, we need the 
 
 ## Step 2: Configure Environment Variables
 
-Before sending any requests, configure your environment with the necessary credentials and endpoints. Here, we set up Langfuse authentication by combining your public and secret keys into a Base64-encoded token. We also specify the Langfuse endpoint based on your desired [data region](https://langfuse.com/security/data-regions) (EU, US, Japan, or HIPAA) and provide your OpenAI API key.
+Before sending any requests, configure your environment with the necessary credentials and endpoints. Here, we set up Langfuse authentication with your project ID and secret key. We also specify the Langfuse endpoint based on your desired [data region](https://langfuse.com/security/data-regions) (EU, US, Japan, or HIPAA) and provide your OpenAI API key.
 
 ```python
 import os
-import base64
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
 
-# Build Basic Auth header.
-LANGFUSE_AUTH = base64.b64encode(
-    f"{os.environ.get('LANGFUSE_PUBLIC_KEY')}:{os.environ.get('LANGFUSE_SECRET_KEY')}".encode()
-).decode()
-
 # Configure OpenTelemetry endpoint & headers
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = os.environ.get("LANGFUSE_BASE_URL") + "/api/public/otel"
-os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Basic {LANGFUSE_AUTH}"
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Bearer {os.environ.get('LANGFUSE_SECRET_KEY')},langfuse-project-id={os.environ.get('LANGFUSE_PUBLIC_KEY')}"
 
 # Your openai key
 os.environ.setdefault("OPENAI_API_KEY", "sk-proj-...");
@@ -72,7 +66,10 @@ from traceloop.sdk import Traceloop
 
 Traceloop.init(disable_batch=True,
                api_endpoint=os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"),
-               headers=os.environ.get(f"Authorization=Basic {LANGFUSE_AUTH}"),)
+               headers={
+                   "Authorization": f"Bearer {os.environ.get('LANGFUSE_SECRET_KEY')}",
+                   "langfuse-project-id": os.environ.get("LANGFUSE_PUBLIC_KEY"),
+               },)
 ```
 
     [39m

@@ -1,0 +1,257 @@
+---
+title: "What can a self-evolving agent learn from Langfuse traces?"
+date: 2026/12/15
+description: "A browser agent filled a grid and left without saving. We used Langfuse traces to find what went wrong and tested the revised instructions across layouts."
+ogImage: /images/blog/2026-12-15-self-evolving-agent-langfuse-traces/cover.png
+tag: engineering, agents, evaluation
+author: Jules Belveze
+---
+
+import { Frame } from "@/components/Frame";
+import { BlogHeader } from "@/components/blog/BlogHeader";
+
+<BlogHeader
+  title="What can a self-evolving agent learn from Langfuse traces?"
+  description="A browser agent filled a grid and left without saving. We used Langfuse traces to find what went wrong and tested the revised instructions across layouts."
+  date="December 15, 2026"
+  authors={["julesbelveze"]}
+  image="/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/cover.png"
+/>
+
+<Callout type="info">
+  This is a guest post by Jules Belveze, Agent Researcher at H Company,
+  originally published on the [H Company
+  blog](https://hcompany.ai/blog/langfuse-traces-browser-agent).
+</Callout>
+
+We asked a browser agent to arrange items on a grid and save the result. In [one run](https://cloud.langfuse.com/project/cmx3sw2yi02scad0j0hqbw4ux/traces/aa00724939825f578aafcb9d74c7f184), it placed every item and stopped before clicking Save. In another, it never found a way to fit them all. Both runs scored zero. We wanted to see if a second agent could look back at what happened and work out what to change. {/* pragma: allowlist secret */}
+
+We call that second agent the evolution agent. It can change how the browser agent is set up, including its instructions, skills, and run settings. It tests each change in fresh runs and uses the results to decide what to try next.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![The browser runs the task and leaves a trace in Langfuse. The evolution agent reads that record and proposes a change. The replay runner tests the change in fresh browser sessions and compares the results with the original version.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/overview-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    The browser runs the task and leaves a trace in Langfuse. The evolution
+    agent reads that record and proposes a change. The replay runner tests the
+    change in fresh browser sessions and compares the results with the original
+    version.
+  </figcaption>
+</figure>
+
+## The Pallet Planner task [#the-pallet-planner-task]
+
+In Pallet Planner, the browser agent has to fit ten crates onto a grid around two fixed obstacles. Six crates start on the grid, and four wait in the inventory. The agent can move or rotate crates.
+
+Pallet Planner is a simplified version of a planning task from one of our deployments. We cut it down so we could reload the same starting layout and check the result the app saved. A run passed if all ten crates covered the usable cells without overlap and the browser saved the layout. At least three of the six crates already on the grid had to keep their original positions and orientations. The app recorded the arrangement only after the agent clicked Save.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![The board before the browser takes its first action. The four waiting crates are in the inventory on the right.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/repair-initial-crop-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    The board before the browser takes its first action. The four waiting crates
+    are in the inventory on the right.
+  </figcaption>
+</figure>
+
+We tested the early changes one at a time on the original layout. The evolution agent first tried changing the browser's instructions. When that still left the browser without a valid save, it wrote a JavaScript solver. The browser would give it the crates' starting positions and ask it to find a layout.
+
+## Why the browser couldn't find a layout [#why-the-browser-couldnt-find-a-layout]
+
+An early version of the solver treated all six crates on the board as fixed. The task let the browser move up to three, which gave the solver more layouts to try. By the sixth experiment, we could give it the right starting positions and get back a valid layout. Then we ran the browser on the same board. The solver came back with `no solution`.
+
+### What coordinates did the browser send the solver?
+
+We opened the failed call in the [Langfuse trace](/docs/observability/data-model#observations-and-traces) and found this entry for crate I in the `run_helper` input.
+
+```json
+{
+  "id": "I",
+  "w": 3,
+  "h": 4,
+  "x": 3,
+  "y": 4
+}
+```
+
+We plotted the coordinates from the call over the screenshot. Crate I was in the wrong spot, along with three other crates. The browser was looking at one board and asking the solver to pack a different one. Those wrong positions left the solver with no valid arrangement to return.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![The dashed outlines show the four positions sent to the solver. The arrows point to where those crates were on screen.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/repair-overlay-full-crop-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    The dashed outlines show the four positions sent to the solver. The arrows
+    point to where those crates were on screen.
+  </figcaption>
+</figure>
+
+For the seventh experiment, the evolution agent started from the two failed browser traces from experiment six, with a note that the crate positions in the solver call didn't match the board. Both the original instructions and the new version now had `screenshot_geometry`, a tool that reports the position and size of solid-color regions in a screenshot. We gave the evolution agent an example of the tool's output from the original board.
+
+The evolution agent kept its solver byte for byte and rewrote the browser's instructions. The browser would measure the grid, turn the rectangles into row and column coordinates, and then call the same solver. In a [successful replay](https://cloud.langfuse.com/project/cmx3sw2yi02scad0j0hqbw4ux/traces/0c1507815cd554e787ead74deaecd5d5), the solver got the right position for crate I. This time, the browser agent saved a valid plan. {/* pragma: allowlist secret */}
+
+Here's what changed across the seven experiments. The first six edits produced no valid saves in two runs each.
+
+| Version               | What changed                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Original instructions | Baseline. The browser's instructions from before the experiments.                                                          |
+| First edit            | Instructions. Asked the browser to place crates largest first, using the app's placement feedback.                         |
+| Second edit           | Solver. Added a JavaScript solver to find a layout from the crate positions the browser supplied.                          |
+| Third edit            | Solver. Fixed a size cap in the solver that shortened a crate that was seven cells wide.                                   |
+| Fourth edit           | Solver. Let the solver move up to three crates already on the board. It passed a check with accurate inputs.               |
+| Fifth edit            | Instructions. Kept the solver and spelled out how to select and place crates, then save the plan.                          |
+| Sixth edit            | Solver + instructions. Added a solver boundary check and updated the instructions to send several clicks in one tool call. |
+| Seventh edit          | Instructions. Kept the sixth edit's solver and told the browser to measure the board before calling it.                    |
+
+## What held up across layouts [#what-held-up-across-layouts]
+
+The results below compare the original instructions with the seventh edit. We started with two fresh runs per version on the original layout. Both used the same model and run limits. Both could measure the screen and send several clicks in one tool call. We recorded each run's result alongside its Langfuse trace so the evolution agent could see how it played out. With the seventh edit, the browser saved a valid plan in both runs. With the original instructions, it saved none. We kept the solver and the new instructions fixed for the later tests.
+
+We tested the seventh edit on two new layouts. It won on one and tied on the other. We had planned to call the unseen test a success only if the edit improved on both layouts, so by our own rule it didn't pass. We went back to the original layout to see if the edit would hold up across more runs. We planned eight fresh runs with the original instructions and eight with the seventh edit. With the seventh edit, the browser saved a valid plan in all eight runs. With the original instructions, it saved none.
+
+For the next test, we kept the app and browser window size fixed and changed where the crates and obstacles started. We ran each version twice on each of the 12 new layouts. With the seventh edit, the browser saved a valid plan in 23 of 24 runs. With the original instructions, it saved 15 of 24.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![Each dot is one fresh run. Filled dots mark valid saves. The seventh edit includes the solver and the new instructions for calling it.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/repair-replays-harness-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    Each dot is one fresh run. Filled dots mark valid saves. The seventh edit
+    includes the solver and the new instructions for calling it.
+  </figcaption>
+</figure>
+
+### Replay data and scoring protocol
+
+We fixed the 12 additional layouts and run settings before launching any runs on them. The window size stayed fixed because the new instructions used the app's colors and the positions of its controls.
+
+| Layout                       | Original instructions | Seventh edit |
+| ---------------------------- | --------------------- | ------------ |
+| Development board, follow-up | 0 / 8                 | 8 / 8        |
+| Unseen pallet A              | 1 / 2                 | 2 / 2        |
+| Unseen pallet B              | 2 / 2                 | 2 / 2        |
+| 12 additional unseen layouts | 15 / 24               | 23 / 24      |
+
+Each pair in the development-board follow-up had one run per version on the same board. In all eight pairs, the browser saved a valid plan with the seventh edit and failed to save one with the original instructions.
+
+We set the bar before the follow-up. The seventh edit had to produce at least three more valid saves and reach p ≤ 0.05 on a one-sided sign test, which counts how many pairs favor each version. The edit met both conditions (p = 0.0039). The exact 95% confidence intervals for the save rates on this board were 63% to 100% with the edit and 0% to 37% with the original instructions.
+
+The browser still made progress with the original instructions. Those eight runs ended with 48 to 110 usable cells covered, with a median of 67. One run filled all 110 cells and stopped before clicking Save.
+
+We used [Holo4-27B](https://huggingface.co/Hcompany/Holo4-27B) for both agents. Each browser run had a 52-step limit and a 300-second budget. A prepared-click shortcut, available only with the seventh edit, went unused in all 76 scored sessions, including the initial comparison.
+
+### Comparison screenshots and trace timing
+
+We joined each Langfuse trace to the app's saved state by [session ID](/docs/observability/features/sessions). The grader checks crate positions and sizes against the obstacles and starting placements. In the first pair below, the browser running the original instructions covered 84 of the 110 usable cells and left no saved plan. With the seventh edit, the browser saved a valid plan covering all 110.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![Original instructions on the first follow-up pair. The browser left without a valid saved plan.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/repair-full-control-crop-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    [Original instructions](https://cloud.langfuse.com/project/cmx3sw2yi02scad0j0hqbw4ux/traces/1afc606e30e6598fa445adef197d9087) {/* pragma: allowlist secret */}
+    on the first follow-up pair. The browser left without a valid saved plan.
+  </figcaption>
+</figure>
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![Seventh edit on the other run in the same pair. The browser saved a plan covering all 110 usable cells.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/repair-full-candidate-crop-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    Seventh edit on the other run in the same pair. The browser saved a plan
+    covering all 110 usable cells.
+  </figcaption>
+</figure>
+
+We used the browser's tool-call logs to plot when the solver ran, when the browser clicked, and when it saved in the eight follow-up runs with the seventh edit. We checked the call counts against Langfuse.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![Time starts at the first screenshot measurement. The solver ran once per session, 12 to 29 seconds in. Triangles mark solver calls, stacks mark click batches, dots mark single clicks, and checkmarks mark saves.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/repair-timeline-v2.png)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    Time starts at the first screenshot measurement. The solver ran once per
+    session, 12 to 29 seconds in. Triangles mark solver calls, stacks mark click
+    batches, dots mark single clicks, and checkmarks mark saves.
+  </figcaption>
+</figure>
+
+## Finding cases to replay without an exact grader [#finding-cases-to-replay]
+
+For Pallet Planner, we could grade a run by inspecting the layout the app saved. For many customer tasks, we start with a request and a trace. Before the evolution agent can test a fix for a specific problem, it needs runs where that problem occurred.
+
+Suppose someone asks a browser agent to update a spreadsheet, keep its formulas, and export the file. Searching for "export" brings back successful runs too. A failure filter still groups together runs where the file never arrived and runs where it arrived with broken formulas.
+
+Delphi, our in-house [agent-as-a-judge](https://arxiv.org/abs/2410.10934), reads the completed Langfuse trace and checks the task requirements. It marks each check as met, unmet, or unsettled and cites the evidence behind it.
+
+If the trace shows the file was exported but gives no evidence that the formulas survived, Delphi can mark the export as met and leave formula preservation unsettled. That still blocks an overall pass because the user explicitly asked to keep the formulas.
+
+We attach that report to the original Langfuse trace as an [evaluator observation](/docs/observability/features/observation-types#available-types). The evolution agent can open one trace and go from a judgment to the browser actions behind it. We also put the structured requirement checks in the [verdict score](/docs/evaluation/evaluation-methods/scores-via-sdk)'s metadata so our search can find matching traces before the agent reads them.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![The evaluator observation shows the evidence behind the judgment. The verdict score carries the checks the evolution agent can search.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/system-map-v2.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    The evaluator observation shows the evidence behind the judgment. The
+    verdict score carries the checks the evolution agent can search.
+  </figcaption>
+</figure>
+
+Here's the `requirement_checks` field our search reads from one saved Delphi judgment. This run met its deliverable.
+
+```json
+{
+  "requirement_checks": [
+    {
+      "kind": "deliverable",
+      "met": "met"
+    }
+  ]
+}
+```
+
+To look for missing exports, the evolution agent can scope the search to spreadsheet export tasks and look for a deliverable marked `unmet`. This is the filter we pass to `search_traces`.
+
+```json
+{
+  "semantic": {
+    "field": "requirement",
+    "kind": "deliverable",
+    "status": "unmet"
+  }
+}
+```
+
+On an earlier pallet puzzle, ten judgments were in scope. Six had a deliverable check, and none marked it unmet. The four without a deliverable check included all three runs Delphi rated as failures. The evolution agent could find those runs through the overall failure verdict and inspect their traces directly.
+
+For the spreadsheet example, we'd also look for runs where the export worked and the formulas survived. A [Langfuse Dataset item](/docs/evaluation/experiments/datasets) can hold the request, a reference to the input workbook, and a link back to the source trace. Replaying those cases alongside the failures checks whether the edit fixes the export while preserving behavior that already worked. The pallet replays didn't use Datasets. They loaded fixed layouts directly.
+
+## How the evolution agent decides what to test [#how-the-evolution-agent-decides]
+
+The evolution agent reads the failed run in Langfuse to see where the browser went wrong. It checks how earlier edits fared before choosing what to keep and what to change in the next experiment.
+
+[Agentic Harness Engineering](https://arxiv.org/abs/2604.25850) also puts earlier runs to work, asking the agent to make a prediction for each edit and check it in the next round. Microsoft Research uses a similar setup in [SHAPER](https://www.microsoft.com/en-us/research/publication/self-evolving-embodied-agents-via-skill-harness-evolution/), where a frozen model can both plan actions and refine the skills it uses. Prime Agent, a separate project, builds on [Continual Harness](https://arxiv.org/abs/2605.09998), which uses the run so far to revise prompts, skills, and memory while the agent is still working.
+
+When the agent asks to run an experiment, it describes the proposed change, says what it expects to improve, and points to the Langfuse runs that support it. We decide which jobs it can launch, which tasks they can use, and how many runs they can spend. The launch service turns down requests that include tasks outside the approved set or ask for more runs than we've allowed. Once the request passes those checks, it starts an optimization job, the replay runner from the first diagram, in the background. The job can test one edit or try several and score them. If we've set aside tasks for a final check, it can run the chosen edit and the starting version on those tasks.
+
+<figure className="flex flex-col items-center text-center">
+  <Frame fullWidth>
+    ![The diagram shows the general workflow. For the pallet, the job tested one edit against the original instructions and scored what each version saved.](/images/blog/2026-12-15-self-evolving-agent-langfuse-traces/evolution-loop.svg)
+  </Frame>
+  <figcaption className="mt-3 text-sm text-text-tertiary">
+    The diagram shows the general workflow. For the pallet, the job tested one
+    edit against the original instructions and scored what each version saved.
+  </figcaption>
+</figure>
+
+When the job finishes, the service saves what changed, how it scored, and which Langfuse traces led to the edit. The next time the evolution agent investigates the task, it can see what's already been tried and open those traces to see what happened.
+
+## What the evolution agent kept [#what-the-evolution-agent-kept]
+
+With the misread positions flagged, the evolution agent kept the solver it had refined over the earlier experiments and changed only how the browser fed it. The browser would measure the grid and work out where the crates were before asking the solver for a layout.
+
+The browser finally clicked Save, and the successful run joined the failures in Langfuse. The evolution agent now had a trace of what got the browser through the task, too. Could it carry that experience over to a different task and use it to choose a better first experiment?

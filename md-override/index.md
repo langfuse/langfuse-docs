@@ -18,8 +18,8 @@ Instrument your agents with the SDKs or OpenTelemetry, or route model calls thro
 
 - **Your agents** — personal agents (coding and desktop assistants such as Claude Code, Codex, Cursor, and GitHub Copilot), custom agents (support, voice, RAG, workflows), and copilots and no-code tools (low-code and workflow builders such as Copilot Studio, n8n, Dify, and Flowise). See all [integrations](/integrations).
 - **SDKs / OpenTelemetry** — instrument your agents with the [Langfuse SDKs](/docs/observability/sdk/overview) or any [OpenTelemetry](/integrations/native/opentelemetry) exporter.
-- **[Langfuse AI Gateway](/docs/gateway/overview) (new)** — gateway keys, model access, and cost per user for OpenAI and Anthropic calls, all traced automatically. You can also bring your own gateway.
-- **Langfuse** — observe with [tracing](/docs/observability/overview), [dashboards](/docs/metrics/features/custom-dashboards), and [alerts](/docs/observability/features/alerts); manage [prompts](/docs/prompt-management/overview) and [skills](/docs/skill-management/overview); evaluate with [evals](/docs/evaluation/overview), [datasets](/docs/evaluation/experiments/datasets), and [experiments](/docs/evaluation/experiments/experiments-via-sdk). The in-app agent [Halo](/docs/api-and-data-platform/features/halo) works with your Langfuse data, or you can [bring your own agent](/docs/api-and-data-platform/features/agent-skill). Every feature is available via [MCP](/docs/api-and-data-platform/features/mcp-server), [CLI](/docs/api-and-data-platform/features/cli), [API](/docs/api-and-data-platform/features/public-api), and [SDKs](/docs/observability/sdk/overview).
+- **[Langfuse AI Gateway](/docs/gateway/overview) (new)** — gateway keys, model access, budgets, and cost per user across your model providers, all traced automatically. You can also bring your own gateway.
+- **Langfuse** — observe with [tracing](/docs/observability/overview), [dashboards](/docs/metrics/features/custom-dashboards), [alerts](/docs/observability/features/alerts), and [topics](/docs/observability/features/topics); manage [prompts](/docs/prompt-management/overview) and [skills](/docs/skill-management/overview); evaluate with [evals](/docs/evaluation/overview), [datasets](/docs/evaluation/experiments/datasets), and [experiments](/docs/evaluation/experiments/experiments-via-sdk). The in-app agent [Halo](/docs/api-and-data-platform/features/halo) works with your Langfuse data, or you can [bring your own agent](/docs/api-and-data-platform/features/agent-skill). Every feature is available via [MCP](/docs/api-and-data-platform/features/mcp-server), [CLI](/docs/api-and-data-platform/features/cli), [API](/docs/api-and-data-platform/features/public-api), and [SDKs](/docs/observability/sdk/overview).
 
 ## Learn how the best teams build with AI
 
@@ -30,7 +30,7 @@ Langfuse is the platform. The [Langfuse Academy](/academy) is how you, and your 
 One integrated platform to trace, manage prompts, evaluate, and experiment from prototype to production scale. Every component works standalone, and they excel when used together.
 
 - **[Observability](/docs/observability/overview)** — hierarchical traces capture every LLM call, tool invocation, and retrieval step. Filter by user, session, cost, latency, or custom metadata.
-- **[AI Gateway](/docs/gateway/overview)** (new) — swap the base URL and API key to route your OpenAI and Anthropic calls through Langfuse. Gateway keys show cost per user and key, and every call is traced automatically.
+- **[AI Gateway](/docs/gateway/overview)** (new) — swap the base URL and API key to route your model calls through Langfuse. Gateway keys show cost per user and key, and every call is traced automatically.
 - **[Evaluation](/docs/evaluation/overview)** — LLM-as-a-judge, heuristic functions, or human review. Run evaluators on production data or during experiments.
 - **[Prompt management](/docs/prompt-management/overview)** — separate prompts from code with one-click deployments and rollbacks.
 - **[Playground](/docs/prompt-management/features/playground)** — test prompts on real production inputs and compare models side by side.
@@ -61,12 +61,12 @@ Langfuse is built on open standards and data portability, and will not lock in y
 
 ## Made for developers, loved by agents
 
-Work in the app or from your IDE. [Halo](/docs/api-and-data-platform/features/halo), the Langfuse assistant, investigates production and takes approved actions, and `SKILL.md`, the CLI, and MCP connect coding agents to Langfuse.
+Work in the app or from your IDE. [Halo](/docs/api-and-data-platform/features/halo), the Langfuse assistant, investigates production and takes approved actions, and `SKILL.md`, MCP, and the CLI connect coding agents to Langfuse.
 
 - **[Halo](/docs/api-and-data-platform/features/halo), the Langfuse Assistant** (in-app) — automate the AI engineering loop: investigate production data, understand what happened, and turn findings into approved actions without leaving Langfuse. Debug traces, optimize spend, and build evals.
 - **[SKILL.md](https://github.com/langfuse/skills)** (coding agents) — a ready-made skill for managing prompts, traces, and evals through natural language.
+- **[Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server)** (any MCP client) — structured access for coding agents to run evals, manage prompts, and query traces, scores, and metrics.
 - **[Langfuse CLI](/docs/api-and-data-platform/features/cli)** (terminal) — full API access for agent workflows, scripts, and CI/CD.
-- **[Langfuse MCP server](/docs/api-and-data-platform/features/mcp-server)** (IDE agents) — structured access for IDE agents to run evals, manage prompts, and query traces, scores, and metrics.
 - **[Langfuse docs MCP server](/docs/docs-mcp)** — search the Langfuse documentation directly from your AI editor.
 
 Markdown versions of any page on this site are available by appending `.md` to the URL, or by requesting it with `Accept: text/markdown`. See [llms.txt](/llms.txt) for a machine-readable index.
@@ -92,7 +92,7 @@ Langfuse is the most widely adopted open-source LLM engineering platform. Develo
 - **100+ integrations** — works with any model, framework, and stack.
 - **Built for scale** — a ClickHouse backend queries millions of traces in milliseconds.
 - **Async by default** — tracing never blocks your application, with background processing and automatic batching.
-- **Loved by agents** — CLI, MCP, and accessible docs.
+- **Loved by agents** — MCP, CLI, and accessible docs.
 - **Production-proven** — 50,000+ companies, billions of events per month, Fortune 50 deployments.
 - **Shipping velocity** — the AI space changes fast, and Langfuse ships daily.
 

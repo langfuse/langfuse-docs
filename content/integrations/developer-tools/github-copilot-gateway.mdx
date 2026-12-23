@@ -8,12 +8,9 @@ logoAppearance: dark
 category: Integrations
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-intro.mdx";
 
 # GitHub Copilot with the Langfuse AI Gateway
-
-<AiGatewayBetaCallout />
 
 <AiGatewayIntegrationIntro title="What is GitHub Copilot?">
 [GitHub Copilot](https://github.com/features/copilot) is GitHub's AI coding assistant. Its agent mode in [VS Code](https://code.visualstudio.com/docs/copilot/overview) and the [Copilot CLI](https://github.com/github/copilot-cli) can understand your codebase, edit files, run commands, and complete multi-step coding tasks autonomously.
@@ -44,6 +41,7 @@ Copilot CLI reads its BYOK provider from environment variables. See GitHub's [BY
 <Tab>
 
 ```sh
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export COPILOT_PROVIDER_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"
 export COPILOT_PROVIDER_TYPE="anthropic"
 export COPILOT_PROVIDER_API_KEY="<your-gateway-key>"
@@ -55,6 +53,7 @@ copilot
 <Tab>
 
 ```sh
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export COPILOT_PROVIDER_BASE_URL="https://gateway.cloud.langfuse.com/openai/v1"
 export COPILOT_PROVIDER_TYPE="openai"
 export COPILOT_PROVIDER_WIRE_API="responses"
@@ -93,7 +92,7 @@ See GitHub's [guide to adding models to the Copilot app](https://docs.github.com
 
 1. Open **Settings → Model providers**, select **Add provider**, then choose **Custom endpoint**.
 2. Set **Display name** to `Langfuse`.
-3. Set **Base URL** to `https://gateway.cloud.langfuse.com/openai/v1`.
+3. Set **Base URL** to `https://gateway.cloud.langfuse.com/openai/v1` (replace URL with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)).
 4. Set **Wire API** to `responses`. With `completions`, requests to OpenAI's GPT-5 models fail.
 5. Paste your gateway key as **API key**. The app stores it in your OS keychain.
 6. Optional: add [request headers](/docs/gateway/features/tracing#request-headers) under **Custom headers**, for example:

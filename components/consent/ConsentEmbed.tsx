@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import {
   COOKIEYES_LOAD_TIMEOUT_MS,
   grantConsentCategory,
+  hasGlobalPrivacyControl,
   openCookieSettings,
+  readActiveLaw,
   waitForCookieYes,
 } from "@/lib/cookie-consent";
 import { cn } from "@/lib/utils";
@@ -163,7 +165,12 @@ function ConsentEmbedPlaceholder({
   const { name, company, content, openLabel } =
     CONSENT_EMBED_PROVIDERS[provider];
   const headingId = useId();
-  const [cookieYes, setCookieYes] = useCookieYesAvailability();
+  const { cookieYes, setCookieYes, banner } = useCookieYes();
+  const openSettings = async () => {
+    if (!(await waitForCookieYes()) || !openCookieSettings()) {
+      setCookieYes("unavailable");
+    }
+  };
 
   return (
     <div
@@ -181,13 +188,33 @@ function ConsentEmbedPlaceholder({
       </p>
       <p className="max-w-md text-[14px] leading-[150%] text-text-tertiary">
         Loading it lets {company} set cookies and receive data such as your IP
-        address. To show it here, allow functional cookies.
+        address.
+        {banner === "gpc"
+          ? null
+          : banner === "opt-out"
+            ? " To show it here, turn off Do Not Sell or Share in Cookie settings."
+            : " To show it here, allow functional cookies."}
       </p>
-      {cookieYes === "unavailable" ? (
+      {banner === "gpc" ? (
+        <p className="max-w-md text-[14px] leading-[150%] text-text-tertiary">
+          Your browser&apos;s Global Privacy Control setting is on, so this
+          content is not loaded here.
+        </p>
+      ) : cookieYes === "unavailable" ? (
         <p className="max-w-md text-[14px] leading-[150%] text-text-tertiary">
           Cookie settings are unavailable, possibly because a browser extension
           blocks them.
         </p>
+      ) : banner === "opt-out" ? (
+        // The opt-out panel has no per-category switches to grant from here.
+        <Button
+          type="button"
+          aria-label="Cookie settings"
+          className="w-auto"
+          onClick={openSettings}
+        >
+          Cookie settings
+        </Button>
       ) : (
         <div className="flex flex-wrap items-center justify-center gap-1">
           <Button
@@ -207,11 +234,7 @@ function ConsentEmbedPlaceholder({
             variant="secondary"
             aria-label="Cookie settings"
             className="w-auto"
-            onClick={async () => {
-              if (!(await waitForCookieYes()) || !openCookieSettings()) {
-                setCookieYes("unavailable");
-              }
-            }}
+            onClick={openSettings}
           >
             Cookie settings
           </Button>
@@ -240,11 +263,22 @@ function ConsentEmbedPlaceholder({
 
 type CookieYesAvailability = "pending" | "available" | "unavailable";
 
-function useCookieYesAvailability() {
+// Which CookieYes banner applies, as CookieYes reports it. "opt-in" until
+// CookieYes has loaded, so the server render matches the default banner.
+type BannerType = "opt-in" | "opt-out" | "gpc";
+
+function readBannerType(): BannerType {
+  if (readActiveLaw() !== "ccpa") return "opt-in";
+  return hasGlobalPrivacyControl() ? "gpc" : "opt-out";
+}
+
+function useCookieYes() {
   const [state, setState] = useState<CookieYesAvailability>("pending");
+  const [banner, setBanner] = useState<BannerType>("opt-in");
 
   useEffect(() => {
     const check = () => {
+      setBanner(readBannerType());
       const available = typeof window.revisitCkyConsent === "function";
       if (available) setState("available");
       return available;
@@ -268,5 +302,5 @@ function useCookieYesAvailability() {
     };
   }, []);
 
-  return [state, setState] as const;
+  return { cookieYes: state, setCookieYes: setState, banner };
 }

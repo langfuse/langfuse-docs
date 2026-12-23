@@ -36,7 +36,7 @@ type Args = {
 
 const DEFAULT_DATASET_NAME = "SDK integration docs grounding";
 const DEFAULT_RUN_SERIES = "sdk-integration-grounding";
-const DEFAULT_MODEL = "gpt-5";
+const DEFAULT_MODEL = "gpt-6.2-sol";
 const DEFAULT_PROMPT_LABEL = "production";
 const DEFAULT_MAX_CONCURRENCY = 3;
 const DEFAULT_MCP_URL = "https://langfuse.com/api/mcp";
@@ -212,7 +212,7 @@ function requireEnv(name: string) {
 }
 
 function isReasoningModel(model: string) {
-  return /^gpt-5|^o\d/.test(model);
+  return /^gpt-([5-9]|\d{2,})|^o\d/.test(model);
 }
 
 function compileExperimentMessages(

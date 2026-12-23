@@ -7,12 +7,9 @@ logo: /images/integrations/pi-agent_icon.svg
 category: Integrations
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-intro.mdx";
 
 # Pi with the Langfuse AI Gateway
-
-<AiGatewayBetaCallout />
 
 <AiGatewayIntegrationIntro title="What is Pi?">
 [Pi](https://pi.dev) is a minimal, extensible AI coding agent that runs in your terminal. It supports 15+ providers and hundreds of models, and adapts to your workflows through extensions, skills, prompt templates, and themes.
@@ -52,8 +49,9 @@ npm install -g @earendil-works/pi-coding-agent
 
 Add gateway providers to `~/.pi/agent/models.json` (or `$PI_CODING_AGENT_DIR/models.json`). `$VAR` interpolation works in `apiKey` and in headers.
 
-```json
+```jsonc
 {
+  // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
   "providers": {
     "langfuse-anthropic": {
       "baseUrl": "https://gateway.cloud.langfuse.com/anthropic",

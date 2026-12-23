@@ -322,6 +322,8 @@ class Scene {
     cw: number,
     ch: number,
     R = 36,
+    /** Colour of each cell's two status dots; null leaves them out. */
+    tones: (Tone | null)[] = [],
   ) {
     const x1 = x + cw * cells.length;
     const y1 = y + ch;
@@ -345,19 +347,25 @@ class Scene {
       return (
         <Fragment key={i}>
           {i > 0 && <path d={`M${cx} ${y}V${y1}`} {...hair} />}
-          {[27.8, 17.5].map((d) => (
-            <Fragment key={d}>
-              <circle
-                cx={cx + cw - d}
-                cy={by + 2}
-                r={4.8}
-                fill="none"
-                stroke={C.line}
-                strokeWidth={0.9}
-              />
-              <circle cx={cx + cw - d} cy={by + 2} r={3.6} fill={TONE.ok} />
-            </Fragment>
-          ))}
+          {tones[i] !== null &&
+            [27.8, 17.5].map((d) => (
+              <Fragment key={d}>
+                <circle
+                  cx={cx + cw - d}
+                  cy={by + 2}
+                  r={4.8}
+                  fill="none"
+                  stroke={C.line}
+                  strokeWidth={0.9}
+                />
+                <circle
+                  cx={cx + cw - d}
+                  cy={by + 2}
+                  r={3.6}
+                  fill={TONE[tones[i] ?? "ok"]}
+                />
+              </Fragment>
+            ))}
           {lines.map((t, j) => (
             <text
               key={j}
@@ -802,7 +810,17 @@ const drawTracing: Draw<"tracing"> = (s, d) => {
 
 /** One slab with an equal cell per option; its edges and seams run on across the floor. */
 const drawHosting: Draw<"hosting"> = (s, d) => {
-  const cw = 216;
+  // Every cell takes the widest cell's width: the next grid step that holds both lines.
+  const cw = Math.max(
+    144,
+    ...d.options.map(
+      (o) =>
+        Math.ceil(
+          Math.max(o.label.length * 10.8 + 73, o.detail.length * 10.8 + 56) /
+            36,
+        ) * 36,
+    ),
+  );
   const ch = 108;
   const W = cw * d.options.length;
   d.options.forEach((_, i) => s.rule(i * cw, -190, i * cw, ch + 190));
@@ -814,6 +832,8 @@ const drawHosting: Draw<"hosting"> = (s, d) => {
     d.options.map((o) => [o.label, o.detail]),
     cw,
     ch,
+    36,
+    d.options.map((o) => (d.dots === false ? null : (o.tone ?? "ok"))),
   );
   return { rx: 420 };
 };
@@ -834,44 +854,28 @@ function draw(s: Scene, sketch: FeatureSketchData): View {
       return drawTracing(s, sketch);
     case "hosting":
       return drawHosting(s, sketch);
+    case "providers":
+      return drawProviders(s, sketch);
   }
 }
 
-/** Three providers on the first row under the gateway button, two on each row after. */
-function providerRows(providers: string[]) {
-  const rows = [providers.slice(0, 3)];
-  for (let i = 3; i < providers.length; i += 2) {
-    rows.push(providers.slice(i, i + 2));
-  }
-  return rows;
-}
-
-/** Gateway button with the providers hanging off its trunk, wrapped into rows. */
-function drawProviders(
-  s: Scene,
-  hub: string,
-  providers: string[],
-  icons?: Record<string, string>,
-): View {
-  const rows = providerRows(providers);
-  s.line(`M${TX} ${BLOCK_H}V${FIRST_ROW + (rows.length - 1) * PITCH + 18}`);
-  rows.forEach((names, i) => {
-    const y = FIRST_ROW + i * PITCH;
+/** Gateway button with its providers or MCP servers hanging off the trunk, one or more per row, then a row for the rest. */
+const drawProviders: Draw<"providers"> = (s, d) => {
+  const y = (i: number) => FIRST_ROW + i * PITCH;
+  s.line(`M${TX} ${BLOCK_H}V${y(d.rows.length) + 18}`);
+  d.rows.forEach((providers, i) => {
     let x = IND;
-    s.branch(TX, y + 18, x);
-    names.forEach((name, j) => {
-      if (j) s.line(`M${x - 18} ${y + 18}H${x}`);
-      const logo = icons?.[name];
-      x +=
-        s.row(x, y, [
-          ...(logo ? [{ icon: logo }] : []),
-          { t: name, fill: C.mid },
-        ]) + 18;
+    s.branch(TX, y(i) + 18, x);
+    providers.forEach(({ name, icon }, j) => {
+      if (j) s.line(`M${x - 18} ${y(i) + 18}H${x}`);
+      x += s.row(x, y(i), [{ icon }, { t: name, fill: C.mid }]) + 18;
     });
   });
-  s.block(0, 0, [{ t: hub, fill: C.ink }], { w: 180, center: true });
-  return { px: 280, rx: 440, ry: 300 };
-}
+  s.branch(TX, y(d.rows.length) + 18, IND);
+  s.row(IND, y(d.rows.length), [{ t: d.more }]);
+  s.block(0, 0, [{ t: d.hub, fill: C.ink }], { w: 180, center: true });
+  return {};
+};
 
 const DEFAULT_PX = 232;
 
@@ -982,31 +986,6 @@ export function FeatureSketch({
     <div
       className={cn(styles.sketch, regularMono.className, className)}
       style={{ height: view.px || DEFAULT_PX }}
-      aria-hidden
-    >
-      <Drawing scene={scene} view={view} />
-    </div>
-  );
-}
-
-export function ProviderSketch({
-  hub,
-  providers,
-  icons,
-  className,
-}: {
-  hub: string;
-  providers: string[];
-  /** Logo file per provider name; a provider without one shows its name only. */
-  icons?: Record<string, string>;
-  className?: string;
-}) {
-  const scene = new Scene(useSceneId());
-  const view = drawProviders(scene, hub, providers, icons);
-  return (
-    <div
-      className={cn(styles.wideSketch, regularMono.className, className)}
-      style={{ height: view.px }}
       aria-hidden
     >
       <Drawing scene={scene} view={view} />

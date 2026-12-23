@@ -99,6 +99,8 @@ Dedicated Langfuse deployment for government and regulated industries.
 | Users                                                                                                                   | Unlimited                   | Unlimited                                  | Unlimited             |
 | **AI Gateway**                                                                                                          |                             |                                            |                       |
 | AI Gateway                                                                                                              | Yes                         | Yes                                        | Yes                   |
+| [MCP Gateway](/docs/gateway/features/mcp-gateway)                                                                       | Yes                         | Yes                                        | Yes                   |
+| [Group-based budgets, policies, rate limits, and guardrail targets](/docs/gateway/features/budgets#group-budgets)       | --                          | Yes                                        | Yes                   |
 | **API**                                                                                                                 |                             |                                            |                       |
 | [Extensive public API](/docs/api-and-data-platform/features/public-api)                                                 | Yes                         | Yes                                        | Yes                   |
 | [Metrics & Observations APIs (v2)](/docs/metrics/features/metrics-api#v2)                                               | Langfuse v4+                | Langfuse v4+                               | Langfuse v4+          |
@@ -153,6 +155,8 @@ Dedicated Langfuse deployment for government and regulated industries.
 | -------------------- | ------------------------------- | --------------------------------- |
 | Early-stage startups | US$2,000 in credits, first year | [Learn more and apply](/startups) |
 | Research / Students  | US$2,000 in credits             | [Learn more and apply](/research) |
+
+See [how to redeem a discount code](/faq/all/redeem-coupon-code).
 
 ## Frequently Asked Questions
 

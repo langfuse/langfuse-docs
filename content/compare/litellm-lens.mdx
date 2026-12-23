@@ -2,7 +2,7 @@
 title: Langfuse vs. LiteLLM Lens
 shortTitle: LiteLLM Lens
 seoTitle: "LiteLLM Lens Alternative: Langfuse vs. LiteLLM Lens"
-description: Langfuse is the open-source alternative to LiteLLM Lens. October 2026 comparison of release status, Cloud and self-hosting, ClickHouse retention, pricing, and the improvement loop.
+description: Langfuse is the open-source alternative to LiteLLM Lens. December 2026 comparison of release status, self-hosting, storage, pricing, and the improvement loop.
 tags: [comparison]
 ---
 
@@ -13,19 +13,19 @@ import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-data
 
 # Langfuse vs. LiteLLM Lens
 
-**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide outlines how it differs from **[LiteLLM Lens](https://docs.litellm.ai/docs/proxy/lens)** to help engineering teams choose the right AI engineering platform. All Lens facts were checked against the public LiteLLM docs and the Lens GitHub repository in October 2026.
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide outlines how it differs from **[LiteLLM Lens](https://docs.litellm.ai/docs/proxy/lens)** to help engineering teams choose the right AI engineering platform. All Lens facts were checked against the public LiteLLM docs and the Lens GitHub repository in December 2026.
 
 ## TL;DR
 
-- **A shipped product with an open-source core, on Cloud or self-hosted.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-deployment) with versioned releases on Cloud and self-hosted; additional Enterprise features require a license, and Enterprise SSO is in the free distribution. Lens launched on October 1, 2026 as early access; it is MIT-licensed, self-run only, and its releases page says to build from source until a release is published.
-- **3 years of history, with the platform on top of ClickHouse.** Both products store traces in ClickHouse. Langfuse is [part of ClickHouse](#storage), keeps 3 years on Pro, and puts APIs, dashboards, SQL when self-hosting, and scheduled exports on Pro with the Teams add-on, Enterprise, and self-hosted on that table. Lens defaults to 14 days of retention, configurable by the operator, on a single ClickHouse server you operate.
-- **Published pricing.** Langfuse Cloud publishes [Core at $29, Pro at $199 with unlimited users, and Enterprise at $2,499](#pricing); self-hosting is free. Lens has no license fee and no hosted plan; the cost is the service, its ClickHouse, and the analysis-model spend each investigation caps.
-- **The loop runs in one project, prompts included.** Langfuse [judges and code evaluators](#improvement-loop) score incoming observations, prompt experiments run in the UI and applications through the SDK, annotation queues are on every plan, and prompt labels carry model and tool config. Lens investigates a sample of stored traces with an analysis model and gates pull requests through a GitHub Action; prompt management and annotation queues are not documented.
+- **A shipped product with an open-source core, on Cloud or self-hosted.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-deployment) with versioned releases on Cloud and self-hosted; additional Enterprise features require a license, and Enterprise SSO is in the free distribution. Lens launched on October 1, 2026 and is labeled beta in the LiteLLM docs; it is MIT-licensed and self-run only, as a service you deploy and upgrade separately from the gateway.
+- **3 years of history, with the platform on top of ClickHouse.** Both products store traces in ClickHouse. Langfuse is [part of ClickHouse](#storage), keeps 3 years on Pro, and puts APIs, dashboards, SQL when self-hosting, and scheduled exports on Pro with the Teams add-on, Enterprise, and self-hosted on that table. Lens defaults to 14 days of retention, configurable by the operator, on a ClickHouse you run or your own ClickHouse Cloud service.
+- **Published pricing.** Langfuse Cloud publishes [Core at $29, Pro at $199 with unlimited users, and Enterprise at $2,499](#pricing); self-hosting is free. Lens has no license fee and no hosted plan; the cost is the service, its ClickHouse, and the judge and analysis models it calls.
+- **The loop runs in one project, prompts included.** Langfuse [judges and code evaluators](#improvement-loop) score incoming observations, prompt experiments run in the UI and applications through the SDK, annotation queues are on every plan, and prompt labels carry model and tool config. Lens flags runs with signals and runs evals on saved datasets from its UI or in CI; its prompt management is documented as a preview that needs a connected LiteLLM gateway, and annotation queues are not documented.
 - **Keep LiteLLM, switch the quality record the same day.** [Add the Langfuse SDK or OpenTelemetry exporter](#switching-from-lens) next to the proxy integration; exported Lens datasets import via SDK, API, or CSV. Most teams see first traces in Langfuse the same day.
 
 **Choose Langfuse** if the system of record has to include review, experiments, and prompt versions: an open-source core on Cloud or self-hosted including air-gapped, a published price with 3 years of history on Pro, and observations in ClickHouse you can query and export, with the LiteLLM gateway kept for routing, keys, and budgets. Proven at 21 of the Fortune 50.
 
-**Choose Lens** if you are already running LiteLLM, want its investigator over agent traces on infrastructure you operate, and can build and pin it from source. You accept early-access status with no published release, a 14-day default retention on one ClickHouse server, no hosted option, and a loop without prompt management or annotation queues.
+**Choose Lens** if you are already running LiteLLM and want its signals, evals, and usage views over agent traces on infrastructure you operate. You accept beta status, a 14-day default retention, no hosted option, and a loop where prompt management is a preview and annotation queues are missing.
 
 ---
 
@@ -33,18 +33,18 @@ import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-data
 
 Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed and available on Cloud or self-hosted; additional Enterprise features require a license. [Self-hosting](/self-hosting) runs the UI, login, and data in your environment on every tier, including [air-gapped operation](/self-hosting/security/networking), and Enterprise SSO and organization-level RBAC ship in the [free distribution](/pricing-self-host). Langfuse Cloud is covered by [SOC 2 Type II and ISO 27001 audits, is GDPR compliant](/security), and signs a BAA from the Pro plan in the [HIPAA region](/security/hipaa). Langfuse is used by [21 of the Fortune 50 and 129 of the Fortune 500](/enterprise).
 
-Lens [launched on October 1, 2026](https://docs.litellm.ai/blog/litellm-lens-launch) and its overview is labeled early access. The [repository](https://github.com/BerriAI/lens) is MIT-licensed outside an `enterprise/` directory. Lens runs as its own service with ClickHouse, standalone behind an admin token or inside the LiteLLM sidebar using LiteLLM's identity, and its [releases page](https://docs.litellm.ai/docs/proxy/lens/deployment/releases) states that, as of October 9, 2026, there is no published GitHub release and the quickstart builds from source.
+Lens [launched on October 1, 2026](https://docs.litellm.ai/blog/litellm-lens-launch) and its overview labels it [beta](https://docs.litellm.ai/docs/development_stages), a stage LiteLLM says can introduce breaking changes. The [repository](https://github.com/BerriAI/lens) is MIT-licensed outside an `enterprise/` directory. Lens runs as its own service with ClickHouse, standalone behind an admin token or inside the LiteLLM sidebar using LiteLLM's identity. Its [releases](https://github.com/BerriAI/lens/releases) ship as versioned container images and a Helm chart, upgraded separately from the gateway.
 
-|                       | Langfuse                                                                                                                                                                            | LiteLLM Lens                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| License               | **[MIT](https://github.com/langfuse/langfuse)** core: tracing, evaluation, prompts, APIs; Enterprise features licensed separately                                                   | MIT, except an `enterprise/` directory                 |
-| GitHub stars          | [![Langfuse GitHub stars](https://img.shields.io/github/stars/langfuse/langfuse?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/langfuse/langfuse) | Repository published October 2026                      |
-| Release status        | Versioned Cloud and [self-hosted releases](/self-hosting/upgrade)                                                                                                                   | Early access; no published release as of October 9     |
-| Hosted option         | **Langfuse Cloud**, US, EU, Japan, and HIPAA regions                                                                                                                                | None; self-run only                                    |
-| Self-hosting          | **[Every tier, including free](/pricing-self-host)**; Docker Compose, Helm, Terraform                                                                                               | Docker Compose or Helm, built from source              |
-| Sign-in               | **Enterprise SSO in free OSS**; Cloud via the [Teams add-on](/pricing)                                                                                                              | Admin token standalone; LiteLLM identity when embedded |
-| Air-gapped operation  | Supported                                                                                                                                                                           | Not described                                          |
-| Published Cloud price | **[$29 / $199 / $2,499](/pricing)**                                                                                                                                                 | No hosted plan                                         |
+|                       | Langfuse                                                                                                                                                                            | LiteLLM Lens                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| License               | **[MIT](https://github.com/langfuse/langfuse)** core: tracing, evaluation, prompts, APIs; Enterprise features licensed separately                                                   | MIT, except an `enterprise/` directory                               |
+| GitHub stars          | [![Langfuse GitHub stars](https://img.shields.io/github/stars/langfuse/langfuse?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/langfuse/langfuse) | Repository published October 2026                                    |
+| Release status        | Versioned Cloud and [self-hosted releases](/self-hosting/upgrade)                                                                                                                   | Beta; versioned [releases](https://github.com/BerriAI/lens/releases) |
+| Hosted option         | **Langfuse Cloud**, US, EU, Japan, and HIPAA regions                                                                                                                                | None; self-run only                                                  |
+| Self-hosting          | **[Every tier, including free](/pricing-self-host)**; Docker Compose, Helm, Terraform                                                                                               | Docker Compose or Helm, published images                             |
+| Sign-in               | **Enterprise SSO in free OSS**; Cloud via the [Teams add-on](/pricing)                                                                                                              | Admin token standalone; LiteLLM identity when embedded               |
+| Air-gapped operation  | Supported                                                                                                                                                                           | Not described                                                        |
+| Published Cloud price | **[$29 / $199 / $2,499](/pricing)**                                                                                                                                                 | No hosted plan                                                       |
 
 ---
 
@@ -54,23 +54,23 @@ Lens [launched on October 1, 2026](https://docs.litellm.ai/blog/litellm-lens-lau
 
 Both products store traces in ClickHouse. Langfuse works directly with ClickHouse's core team as [part of ClickHouse](/blog/joining-clickhouse) and runs it as the primary store for the whole application on Cloud and self-hosted, on a managed cluster, [ClickHouse Cloud](/self-hosting/deployment/infrastructure/clickhouse), or your own. Every LLM call, tool execution, and agent step is written once to a wide, immutable observations table ([details](/blog/2026-03-10-simplify-langfuse-for-scale)). High-volume reads go through the [Observations](/docs/api-and-data-platform/features/public-api#v2) and [Metrics](/docs/metrics/features/metrics-api#v2) APIs, [scheduled exports](/docs/api-and-data-platform/features/export-to-blob-storage) (Pro with the Teams add-on, Enterprise, and self-hosted) land JSONL or Parquet in your own bucket, [dashboards](/docs/metrics/features/custom-dashboards) and [Pulse](/docs/observability/features/pulse) read the same table, and self-hosters query ClickHouse in SQL.
 
-Lens stores traces and its own state in a ClickHouse database you operate. Its [configuration reference](https://docs.litellm.ai/docs/proxy/lens/deployment/configuration) sets trace retention with `AGENT_TRACING_RETENTION_DAYS`, default 14 days, and its [storage page](https://docs.litellm.ai/docs/proxy/lens/deployment/storage) supports one ClickHouse server shared by the Lens replicas, with multi-server load balancing and automatic failover listed as unsupported.
+Lens stores traces and its own state in ClickHouse: the server its Compose file and Helm chart include, one you supply, or [ClickHouse Cloud](https://docs.litellm.ai/docs/proxy/lens/deployment/managed-clickhouse). Its [configuration reference](https://docs.litellm.ai/docs/proxy/lens/deployment/configuration) sets trace retention with `AGENT_TRACING_RETENTION_DAYS`, default 14 days.
 
 |                  | Langfuse                                                                                                                                                                                                            | LiteLLM Lens                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Data store       | **ClickHouse**, [launched 2016 (OSS)](https://clickhouse.com/blog/open-source-10), Apache 2.0; same engine on Cloud and self-hosted                                                                                 | ClickHouse, operated by you                         |
-| Topology         | Managed on Cloud; cluster or ClickHouse Cloud when self-hosting                                                                                                                                                     | One ClickHouse server; failover unsupported         |
+| Data store       | **ClickHouse**, [launched 2016 (OSS)](https://clickhouse.com/blog/open-source-10), Apache 2.0; same engine on Cloud and self-hosted                                                                                 | ClickHouse, provided by you                         |
+| Topology         | Managed on Cloud; cluster or ClickHouse Cloud when self-hosting                                                                                                                                                     | Self-managed ClickHouse or ClickHouse Cloud         |
 | Retention        | 30 days Hobby, 90 days Core, **3 years** Pro and Enterprise                                                                                                                                                         | 14 days by default, configurable                    |
 | Getting data out | SQL on ClickHouse when self-hosting; Observations and Metrics APIs; [scheduled export](/docs/api-and-data-platform/features/export-to-blob-storage) to your bucket (Pro with Teams add-on, Enterprise, self-hosted) | Tracing API, SQL on your ClickHouse, dataset export |
-| Analytics on top | Dashboards, Pulse, alerts, full-text search                                                                                                                                                                         | Investigation findings linked to steps              |
+| Analytics on top | Dashboards, Pulse, alerts, [Topics](/docs/observability/features/topics) (public beta), full-text search                                                                                                            | Usage and spend views, signals, Slack alerts        |
 
 ---
 
 ## Pricing [#pricing]
 
-Langfuse Cloud publishes its prices: Core at $29, Pro at $199 with 3 years of history and unlimited users, Enterprise at $2,499, plus graduated [unit pricing](/pricing) where each trace, observation, score, and facet result counts as one unit. Judge inference runs on your own model connection, and scheduled bucket exports and Cloud SSO are the Teams add-on. Self-hosted Langfuse OSS has no license fee; you run the infrastructure.
+Langfuse Cloud publishes its [prices](/pricing) transparently, including graduated [unit pricing](/pricing) where each trace, observation, score, and facet result counts as one unit. Judge and [Topics](/docs/observability/features/topics#models-and-costs) inference runs on your own model connections, and scheduled bucket exports and Cloud SSO are the Teams add-on. Self-hosted Langfuse OSS has no license fee; you run the infrastructure.
 
-Lens has no license fee and no hosted plan. You run the service and its ClickHouse, and every [investigation](https://docs.litellm.ai/docs/proxy/lens/investigations) carries its own monthly spending limit in USD for the analysis model, with provider charges on top; routing that analysis through a LiteLLM key applies that key's budgets as well.
+Lens has no license fee and no hosted plan. You run the service and its ClickHouse and pay your model provider for the judge and analysis models it calls. Model signals have no spending limit of their own in Lens, so the cap is the budget on the provider or LiteLLM key they use.
 
 See [Langfuse pricing](/pricing) or [talk to us](/talk-to-us) about Enterprise volumes.
 
@@ -78,26 +78,27 @@ See [Langfuse pricing](/pricing) or [talk to us](/talk-to-us) about Enterprise v
 
 ## The improvement loop [#improvement-loop]
 
-Langfuse runs the loop in one project. [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) score incoming observations and [backfill history](/docs/evaluation/core-concepts#batch-evaluation), [alerts](/docs/observability/features/alerts) fire on those metrics, and [Halo](/docs/api-and-data-platform/features/halo) investigates traces and creates datasets, prompts, and dashboards on request; it is on every Cloud plan and in public beta for self-hosted. A failure becomes a [dataset](/docs/evaluation/experiments/datasets) item, a [prompt experiment](/docs/evaluation/experiments/experiments-via-ui) in the UI or a full-application experiment through the [SDK](/docs/evaluation/experiments/experiments-via-sdk) that you [compare to a baseline](/docs/evaluation/experiments/compare-experiments), a row in an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues), and a [prompt label](/docs/prompt-management/features/prompt-version-control) that carries [model and tool config](/docs/prompt-management/features/config) your application reads at runtime, with a [CI gate](/docs/evaluation/experiments/experiments-ci-cd) on the result.
+Langfuse runs the loop in one project. [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), and [decision model evaluators](/docs/evaluation/evaluation-methods/decision-models) score incoming observations and [backfill history](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and score [whole traces](/changelog/2026-12-04-trace-evaluations-beta) (beta); [alerts](/docs/observability/features/alerts) fire on those metrics. [Topics](/docs/observability/features/topics) (public beta) clusters traces into named topics by intent, sentiment, outcome, issues, or a question you write, on your own LLM connections, and [Halo](/docs/api-and-data-platform/features/halo) investigates traces and creates datasets, prompts, and dashboards on request; it is on every Cloud plan and in public beta for self-hosted. A failure becomes a [dataset](/docs/evaluation/experiments/datasets) item, a [prompt experiment](/docs/evaluation/experiments/experiments-via-ui) in the UI or a full-application experiment through the [SDK](/docs/evaluation/experiments/experiments-via-sdk) that you [compare to a baseline](/docs/evaluation/experiments/compare-experiments), a row in an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues), and a [prompt label](/docs/prompt-management/features/prompt-version-control) that carries [model and tool config](/docs/prompt-management/features/config) your application reads at runtime, with a [CI gate](/docs/evaluation/experiments/experiments-ci-cd) on the result.
 
-Lens investigations take a time window, a sample percentage, and a description of what the agent should do, send the selected traces to an analysis model, and group findings with quotes linked to the original step, on demand or on a schedule. Signals flag traces that match yes/no questions through a separate evaluation provider, saved runs become datasets, and the repository documents [PR evals](https://github.com/BerriAI/lens/blob/main/docs/github-evals.md) that run the agent in a GitHub Action and fail the check on a regression. Prompt management and annotation queues are not documented.
+Lens signals flag runs that break a rule on duration or model errors, or that match a yes/no question answered by an evaluation model. Saved runs become versioned datasets, and evals run a dataset against a registered agent endpoint from the UI or from a test in CI, compared to a baseline; the repository documents PR evals that fail the GitHub check on a regression. In the Internal view, a decision model classifies sessions by work type into categories an admin sets. Prompt management is in preview and needs a connected LiteLLM gateway.
 
-|                                 | Langfuse                                                                                                    | LiteLLM Lens                                    |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Finding a failure in production | Judges and code evaluators on each observation; Pulse; alerts                                               | Scheduled investigations over a sample; Signals |
-| Who runs the experiment         | Prompts and models in the UI; applications through the SDK, compared in Langfuse                            | SDK adapter and GitHub Action                   |
-| Human review                    | Annotation queues on every plan                                                                             | Feedback on findings                            |
-| Prompt release                  | [Python and JS/TS](/docs/prompt-management/get-started), labels with model and tool config your app applies | Not documented                                  |
-| CI                              | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd) on experiment results                       | GitHub Action PR eval                           |
-| Non-engineers                   | Queues, the prompt UI, and Halo                                                                             | The investigation UI                            |
+|                                 | Langfuse                                                                                                    | LiteLLM Lens                                                                                                                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finding a failure in production | Judges, code evaluators, and decision models on observations and traces (beta); Pulse; alerts               | Signals: rules and model-judged questions                                                                                                                                                         |
+| Patterns across traces          | [Topics](/docs/observability/features/topics) (public beta): clusters found per facet, built-in or your own | [Work types](https://docs.litellm.ai/docs/proxy/lens/work) from categories an admin sets; [Potential Skills](https://docs.litellm.ai/docs/proxy/lens/potential-skills) from repeated instructions |
+| Who runs the experiment         | Prompts and models in the UI; applications through the SDK, compared in Langfuse                            | Agent endpoint from the UI; a test in CI                                                                                                                                                          |
+| Human review                    | Annotation queues on every plan                                                                             | Yes/No labels on traces to tune signals. No annotation queues.                                                                                                                                    |
+| Prompt release                  | [Python and JS/TS](/docs/prompt-management/get-started), labels with model and tool config your app applies | Preview; needs a connected LiteLLM gateway                                                                                                                                                        |
+| CI                              | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd) on experiment results                       | GitHub Action PR eval                                                                                                                                                                             |
+| Non-engineers                   | Queues, the prompt UI, and Halo                                                                             | The Internal view of usage and spend                                                                                                                                                              |
 
 ---
 
 ## Using Langfuse and LiteLLM together [#coexistence]
 
-LiteLLM stays the gateway for routing, virtual keys, and budgets. The [LiteLLM integration](/integrations/gateways/litellm) records proxy traffic in Langfuse, and the Langfuse SDK or [OpenTelemetry](/integrations/native/opentelemetry) adds the retrieval, tool, and application spans the proxy does not see. The [Langfuse AI Gateway](/docs/gateway/overview) (public beta) calls [multiple LLM providers](/docs/gateway/features/models#supported-providers) with built-in tracing.
+LiteLLM can stay the gateway for routing, virtual keys, and budgets. The [LiteLLM integration](/integrations/gateways/litellm) records proxy traffic in Langfuse, and the Langfuse SDK or [OpenTelemetry](/integrations/native/opentelemetry) adds the retrieval, tool, and application spans the proxy does not see. The [Langfuse AI Gateway](/docs/gateway/overview) calls [multiple LLM providers](/docs/gateway/features/models#supported-providers) with built-in tracing.
 
-If you trial Lens beside Langfuse, decide which store holds datasets and human labels before both accumulate a partial copy; running two investigators over the same traffic doubles analysis-model spend.
+[Langfuse AI Gateway](/docs/gateway/overview) is available on Langfuse Cloud and [self-hosted](/self-hosting/configuration/ai-gateway). It serves the native OpenAI and Anthropic API formats with your own provider credentials, every call becomes a Langfuse trace, and it adds [budgets](/docs/gateway/features/budgets), [guardrails](/docs/gateway/features/guardrails), [model access policies](/docs/gateway/features/models#model-access-policies), [rate limits](/docs/gateway/features/models#rate-limits), and [virtual models](/docs/gateway/features/virtual-models#routing) with fallbacks and load balancing.
 
 ---
 
@@ -105,9 +106,9 @@ If you trial Lens beside Langfuse, decide which store holds datasets and human l
 
 Choose **Langfuse** if you want **a shipped, independent platform for the LLM application**: an open-source core on Cloud or self-hosted including air-gapped with SSO and organization RBAC in the free distribution, prompt experiments in the UI and application experiments through the SDK, annotation queues, prompt labels, and CI gates in one project, 3 years of observations in ClickHouse you can query and export, and a published price.
 
-Choose **Lens** if you are **already running LiteLLM**, want its investigator over agent traces on infrastructure you operate, and can build and pin it from source.
+Choose **Lens** if you are already running LiteLLM and want its beta features for signals, evals, and usage views on infrastructure you operate.
 
-Keep **LiteLLM** for the gateway either way. See [Using Langfuse and LiteLLM together](#coexistence).
+You can keep **LiteLLM** as the gateway either way. See [Using Langfuse and LiteLLM together](#coexistence).
 
 ---
 
@@ -115,10 +116,10 @@ Keep **LiteLLM** for the gateway either way. See [Using Langfuse and LiteLLM tog
 
 The same reasons recur when teams evaluate both.
 
-- **The artifact you deploy matters.** Lens's releases page says to build from source until a release is published, and a gateway upgrade does not carry a Lens service deployed beside it. Langfuse Cloud and the [self-hosted release](/self-hosting/upgrade) are the shipped product, with the [same open-source core](#open-source-and-deployment) on both.
-- **Retention default and topology.** Lens defaults to 14-day retention, configurable by the operator. Its documented topology supports one ClickHouse server shared by Lens replicas; multi-server load balancing and automatic failover are unsupported. Langfuse Pro keeps **3 years** on a [managed or clustered ClickHouse](#storage), with APIs, dashboards, and scheduled exports on Pro with the Teams add-on, Enterprise, and self-hosted on the same table.
-- **Prompts and review are missing from the loop.** Lens investigates, flags, and gates pull requests; it documents no prompt management or annotation queue. Langfuse runs [judges, experiments, queues, prompt labels, and CI](#improvement-loop) in one project.
-- **No hosted option and no published price.** Lens is self-run only, with analysis-model spend capped per investigation on a ClickHouse you operate. Langfuse Cloud publishes [Core, Pro, and Enterprise](#pricing) with unlimited users, and self-hosting is free.
+- **The release stage matters.** Lens is in beta and a gateway upgrade does not carry a Lens service deployed beside it. Langfuse Cloud and the [self-hosted release](/self-hosting/upgrade) are the shipped product, with the [same open-source core](#open-source-and-deployment) on both.
+- **Retention default and operations.** Lens defaults to 14-day retention, configurable by the operator, and you run its ClickHouse or bring a ClickHouse Cloud service. Langfuse Pro keeps **3 years** on a [managed or clustered ClickHouse](#storage), with APIs, dashboards, and scheduled exports on Pro with the Teams add-on, Enterprise, and self-hosted on the same table.
+- **Prompts and review are thin in the loop.** Lens flags runs and runs evals; its prompt management is a preview tied to the LiteLLM gateway, and it documents no annotation queue. Langfuse runs [judges, experiments, queues, prompt labels, and CI](#improvement-loop) in one project.
+- **No hosted option.** Lens is self-run only. Langfuse Cloud publishes [Core, Pro, and Enterprise](#pricing) with unlimited users, and self-hosting is free.
 
 ---
 
@@ -162,14 +163,14 @@ Leave the gateway in place and move the quality record. Most teams see first tra
 <Details id="does-langfuse-replace-litellm">
 <Summary>Does Langfuse replace LiteLLM?</Summary>
 
-No. LiteLLM remains the gateway for routing, keys, and budgets. Langfuse traces that traffic through the [LiteLLM integration](/integrations/gateways/litellm) and is the AI engineering platform on top: experiments, annotation queues, prompt labels, and 3 years of history on Pro. Lens is the piece to compare when the question is trace investigation. See [Using Langfuse and LiteLLM together](#coexistence).
+It does not have to. LiteLLM can remain the gateway for routing, keys, and budgets. Langfuse traces that traffic through the [LiteLLM integration](/integrations/gateways/litellm) and is the AI engineering platform on top: experiments, annotation queues, prompt labels, and 3 years of history on Pro. The [Langfuse AI Gateway](/docs/gateway/overview) is the alternative if you want routing in the same system; it forwards native OpenAI and Anthropic requests and does not translate between formats as LiteLLM does. Lens is the piece to compare when the question is where traces are evaluated. See [Using Langfuse and LiteLLM together](#coexistence).
 
 </Details>
 
 <Details id="is-litellm-lens-open-source">
 <Summary>Is LiteLLM Lens open source?</Summary>
 
-Yes. The Lens repository is MIT-licensed outside an `enterprise/` directory. As of its releases page, dated October 9, 2026, there is no published GitHub release, and the quickstart builds from source. Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed with versioned Cloud and self-hosted releases; additional Enterprise features require a license. See [Open source and deployment](#open-source-and-deployment).
+Yes. The Lens repository is MIT-licensed outside an `enterprise/` directory. The LiteLLM docs label it beta, with versioned releases on GitHub. Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed with versioned Cloud and self-hosted releases; additional Enterprise features require a license. See [Open source and deployment](#open-source-and-deployment).
 
 </Details>
 
@@ -183,14 +184,14 @@ Yes. Its setup guide says standalone Lens stores data in ClickHouse and does not
 <Details id="how-much-does-lens-cost">
 <Summary>How much does LiteLLM Lens cost?</Summary>
 
-There is no license fee and no hosted plan. You operate the service and its ClickHouse, and each investigation has a monthly USD cap for the analysis model. Langfuse Cloud publishes plan and unit prices, and self-hosting is free. See [Pricing](#pricing).
+There is no license fee and no hosted plan. You operate the service and its ClickHouse and pay your model provider for its judge and analysis models. Langfuse Cloud publishes plan and unit prices, and self-hosting is free. See [Pricing](#pricing).
 
 </Details>
 
 <Details id="do-both-products-use-clickhouse">
 <Summary>Do Langfuse and Lens both use ClickHouse?</Summary>
 
-Yes. Lens stores traces in a ClickHouse database you operate, with 14 days of retention by default, configurable. Langfuse stores observations in ClickHouse on Cloud and self-hosted, keeps 3 years on Pro, and is part of ClickHouse. See [Storage and retention](#storage).
+Yes. Lens stores traces in a ClickHouse database you provide, with 14 days of retention by default, configurable. Langfuse stores observations in ClickHouse on Cloud and self-hosted, keeps 3 years on Pro, and is part of ClickHouse. See [Storage and retention](#storage).
 
 </Details>
 

@@ -1,18 +1,18 @@
 ---
-title: "Self-host an open source AI gateway"
-description: "Run the open source Langfuse AI Gateway in your own infrastructure: what it does, how it fits next to self-hosted Langfuse, sizing, and beta limits."
+title: "Self-host Langfuse AI Gateway"
+description: "Run the open source Langfuse AI Gateway in your own infrastructure: what it does, how it fits next to self-hosted Langfuse, sizing, and limits."
 tags: [guide]
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
-# Self-host an open source AI gateway
+# Self-host Langfuse AI Gateway
 
 Some companies can't send prompts, keys, or usage records through a third-party service, even one that only routes requests. For them, an AI gateway has to run in their own network, next to the rest of their infrastructure. The Langfuse AI Gateway ships with open source Langfuse and deploys with the same Helm chart or Docker Compose setup.
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** The [self-hosted Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) is a stateless container that runs next to self-hosted Langfuse. It accepts native OpenAI and Anthropic API requests, replaces gateway keys with your provider connections' API keys, streams responses back, and records every call as a Langfuse generation in your own database. It needs Langfuse `v4.75.0` or later on the v4 data model, a DNS name with TLS, and direct outbound HTTPS to your providers or to an internal endpoint. It is in beta, as of November 2026.
+**TL;DR:** The [self-hosted Langfuse AI Gateway](/self-hosting/configuration/ai-gateway) is a stateless container that runs next to self-hosted Langfuse. It accepts requests in the native OpenAI and Anthropic API formats for all [supported providers](/docs/gateway/features/models#supported-providers), including Amazon Bedrock, Microsoft Azure, and Google Vertex AI. It replaces gateway keys with your provider connections' credentials, enforces [budgets](/docs/gateway/features/budgets) and [guardrails](/docs/gateway/features/guardrails), streams responses back, and records every call as a Langfuse generation in your own database. It needs Langfuse `v4.75.0` or later on the v4 data model, a DNS name with TLS, and direct outbound HTTPS to your providers or to an internal endpoint.
 
 <Frame fullWidth>
   ![Langfuse AI Gateway overview with ingestion mode setting and setup steps](/images/docs/ai-gateway/setup-ingestion-mode.png)
@@ -37,7 +37,7 @@ Self-hosting adds one ingestion mode that Cloud doesn't have: `NONE`, which rout
 | Langfuse Web                           | Resolves gateway keys, stores encrypted provider connections, ingests generations          | Uses your Postgres            |
 | Langfuse Worker, ClickHouse, Redis, S3 | Store and serve traces, like any other Langfuse trace                                      | Your existing stack           |
 
-The gateway has no Postgres, ClickHouse, or S3 credentials. It talks to Langfuse Web, the providers, and optionally Redis when you use [budgets](/docs/gateway/features/budgets). Keep the connection between gateway and web on a private network or encrypted, because web's responses contain provider API keys.
+The gateway has no Postgres, ClickHouse, or S3 credentials. It talks to Langfuse Web, the providers, and optionally Redis when you use [budgets](/docs/gateway/features/budgets) or [rate limits](/docs/gateway/features/models#rate-limits). Keep the connection between gateway and web on a private network or encrypted, because web's responses contain provider API keys.
 
 ## Requirements [#requirements]
 
@@ -79,7 +79,7 @@ The gateway on [Langfuse Cloud](/docs/gateway/overview) needs no deployment and 
 <Details id="license">
 <Summary>Is the self-hosted AI gateway open source?</Summary>
 
-Yes. It is part of open source Langfuse and deploys with the same Helm chart and Docker Compose setup. It is in beta, so its configuration may change in minor releases.
+Yes. It is part of open source Langfuse and deploys with the same Helm chart and Docker Compose setup.
 
 </Details>
 

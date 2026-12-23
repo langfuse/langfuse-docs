@@ -17,7 +17,6 @@ import {
   Playground,
 } from "@/components/docs";
 import { AvailabilityBanner } from "@/components/Availability";
-import { EvaluationTargetsTree } from "@/components/EvaluationTargetsTree";
 import { Link as MdxLink, type LinkProps } from "@/components/ui/link";
 import { Callout } from "@/components/ui/callout";
 import { SignupCTA } from "@/components/SignupCTA";
@@ -37,6 +36,19 @@ import { CostPerStepDiagram } from "@/components/academy/CostPerStepDiagram";
 import { CostOptimizationLoopDiagram } from "@/components/academy/CostOptimizationLoopDiagram";
 import { CostCachingVsPruningDiagram } from "@/components/academy/CostCachingVsPruningDiagram";
 import { CostSubAgentsDiagram } from "@/components/academy/CostSubAgentsDiagram";
+import {
+  Column,
+  SideBySide,
+  MonitoringVsReportingDiagram,
+  ReportStructureDiagram,
+  ReportingLevelsDiagram,
+  SharedEvidenceViewsDiagram,
+  SegmentationDrilldownDiagram,
+  WeeklyReportTemplateChart,
+  ExecReportTemplateChart,
+  InternalReportTemplateChart,
+  MetricDefinitionExampleDiagram,
+} from "@/components/academy/ReportingDiagrams";
 import { AnnotatedLoop } from "@/components/academy/AnnotatedLoop";
 import { DatasetBlock } from "@/components/academy/DatasetBlock";
 import { EvaluatorBlock } from "@/components/academy/EvaluatorBlock";
@@ -139,7 +151,6 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     "FileTree.Folder": FileTreeFolder,
     GitHubReadme,
     AvailabilityBanner,
-    EvaluationTargetsTree,
     Mermaid,
     Playground,
     LoopDiagram,
@@ -156,6 +167,17 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     CostOptimizationLoopDiagram,
     CostCachingVsPruningDiagram,
     CostSubAgentsDiagram,
+    Column,
+    SideBySide,
+    MonitoringVsReportingDiagram,
+    ReportStructureDiagram,
+    ReportingLevelsDiagram,
+    SharedEvidenceViewsDiagram,
+    SegmentationDrilldownDiagram,
+    WeeklyReportTemplateChart,
+    ExecReportTemplateChart,
+    InternalReportTemplateChart,
+    MetricDefinitionExampleDiagram,
     AnnotatedLoop,
     DatasetBlock,
     EvaluatorBlock,

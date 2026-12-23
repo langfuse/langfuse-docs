@@ -456,6 +456,23 @@ function createPostHogHarness(
     dispatchDoc("cookieyes_banner_load");
   }
 
+  // Real CookieYes in an opt-out region: every category granted before any
+  // action, or every category denied when the browser sends Global Privacy
+  // Control, with no user action either way.
+  function cookieYesOptOutLoad({ gpc }) {
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "ccpa",
+      categories: ckyCategories(!gpc),
+      isUserActionCompleted: false,
+    });
+    consentCookie = ckyCookie({ action: "", yes: !gpc });
+    dispatchDoc("cookieyes_consent_update", {
+      accepted: gpc ? ["necessary"] : ["necessary", ...CKY_OPTIONAL_CATEGORIES],
+      rejected: gpc ? CKY_OPTIONAL_CATEGORIES : [],
+    });
+    dispatchDoc("cookieyes_banner_load");
+  }
+
   // The visitor clicks Accept all or Reject all in the banner.
   function answerBanner(next) {
     setConsent(next);
@@ -526,6 +543,7 @@ function createPostHogHarness(
     render,
     setConsent,
     cookieYesFirstVisitLoad,
+    cookieYesOptOutLoad,
     answerBanner,
     dispatchDoc,
     dispatchWin,
@@ -711,6 +729,79 @@ test("PostHogProvider: no answer and CookieYes blocked flush one cookieless $pag
   }
 });
 
+test("PostHogProvider: opt-out region sends one $pageview as soon as CookieYes loads, identified without GPC and cookieless with GPC", (t) => {
+  for (const gpc of [false, true]) {
+    const loadTime = new Date("2026-11-26T12:00:00.000Z");
+    const h = createPostHogHarness(t, {
+      initialConsent: "unknown",
+      initialPath: "/docs",
+      initialHref: "https://langfuse.com/docs",
+      now: loadTime,
+    });
+
+    try {
+      h.mount();
+      t.mock.timers.tick(2_000);
+      assert.equal(h.pageviews.length, 0);
+
+      h.cookieYesOptOutLoad({ gpc });
+      assert.equal(h.pageviews.length, 1, `gpc=${gpc}`);
+      assert.equal(h.pageviews[0].cookieless, gpc);
+      assert.equal(h.pageviews[0].url, "https://langfuse.com/docs");
+      assert.equal(
+        h.pageviews[0].capturedAt.getTime() - loadTime.getTime(),
+        2_000,
+      );
+      assert.equal(
+        h.pageviews[0].options.timestamp.getTime(),
+        loadTime.getTime(),
+      );
+      assert.equal(h.explicitStatus, gpc ? "pending" : "granted");
+      assert.equal(h.useCaseReady, !gpc);
+      assert.equal(h.docListeners.get("visibilitychange")?.size ?? 0, 0);
+
+      t.mock.timers.tick(10_000);
+      assert.equal(h.pageviews.length, 1);
+    } finally {
+      h.cleanup();
+    }
+  }
+});
+
+test("PostHogProvider: opting out in the opt-out panel stops full tracking like a GDPR withdrawal", (t) => {
+  const h = createPostHogHarness(t, {
+    initialConsent: "unknown",
+    initialPath: "/docs",
+    initialHref: "https://langfuse.com/docs",
+  });
+
+  try {
+    h.mount();
+    h.cookieYesOptOutLoad({ gpc: false });
+    assert.equal(h.pageviews.length, 1);
+    assert.equal(h.pageviews[0].cookieless, false);
+
+    // "Do Not Sell or Share": every category flips to false
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "ccpa",
+      categories: ckyCategories(false),
+      isUserActionCompleted: true,
+    });
+    h.dispatchDoc("cookieyes_consent_update");
+    assert.equal(h.explicitStatus, "pending");
+    assert.equal(h.fakePosthog.config.cookieless_mode, "always");
+    assert.equal(h.fakePosthog.config.persistence, "memory");
+    assert.equal(h.useCaseReady, false);
+    assert.equal(h.pageviews.length, 1);
+
+    h.navigate({ path: "/pricing", href: "https://langfuse.com/pricing" });
+    assert.equal(h.pageviews.length, 2);
+    assert.equal(h.pageviews[1].cookieless, true);
+  } finally {
+    h.cleanup();
+  }
+});
+
 test("PostHogProvider: page hidden or pagehide before 10s flushes cookieless via sendBeacon", (t) => {
   for (const trigger of ["visibilitychange", "pagehide"]) {
     const loadTime = new Date("2026-11-26T12:00:00.000Z");
@@ -830,6 +921,88 @@ test("PostHogProvider: client-side navigation during wait then accept sends both
     assert.equal(h.pageviews[1].options.timestamp.getTime(), t1.getTime());
   } finally {
     h.cleanup();
+  }
+});
+
+test("PostHogProvider: queued SPA pageview picks up asynchronous <title> updates without mutating prior queued views", (t) => {
+  const t0 = new Date("2026-11-26T12:00:00.000Z");
+  const prevMutationObserver = globalThis.MutationObserver;
+  const observers = new Set();
+  globalThis.MutationObserver = class FakeMutationObserver {
+    constructor(cb) {
+      this.cb = cb;
+      this.active = false;
+    }
+    observe() {
+      this.active = true;
+      observers.add(this);
+    }
+    disconnect() {
+      this.active = false;
+      observers.delete(this);
+    }
+  };
+  const notifyHeadMutation = () => {
+    for (const obs of [...observers]) {
+      if (obs.active) obs.cb([], obs);
+    }
+  };
+
+  const h = createPostHogHarness(t, {
+    initialConsent: "unknown",
+    initialPath: "/docs",
+    initialHref: "https://langfuse.com/docs",
+    initialTitle: "Docs",
+    now: t0,
+  });
+  globalThis.document.head = {};
+
+  try {
+    h.mount();
+    t.mock.timers.tick(2_000);
+    h.cookieYesFirstVisitLoad();
+
+    // Simulate Next.js App Router removing the old <title> before mounting the
+    // new route's <title> when pathname commits.
+    t.mock.timers.tick(1_000);
+    h.navigate({
+      path: "/pricing",
+      href: "https://langfuse.com/pricing",
+      title: "",
+    });
+
+    // Empty intermediate head mutation must not clobber; final title updates
+    // the queued /pricing view while leaving /docs untouched.
+    notifyHeadMutation();
+    globalThis.document.title = "Pricing";
+    notifyHeadMutation();
+
+    // Simulate the next route's URL and <title> committing before React runs
+    // the previous pathname effect's cleanup: the MutationObserver microtask
+    // must see the location change, disconnect, and leave /pricing untouched.
+    t.mock.timers.tick(500);
+    globalThis.window.location.pathname = "/blog";
+    globalThis.window.location.href = "https://langfuse.com/blog";
+    globalThis.document.title = "Blog";
+    notifyHeadMutation();
+
+    // Finish the React navigation to /blog; its queued entry picks up "Blog".
+    h.navigate({
+      path: "/blog",
+      href: "https://langfuse.com/blog",
+      title: "Blog",
+    });
+
+    t.mock.timers.tick(1_000);
+    h.answerBanner("granted");
+
+    assert.equal(h.pageviews.length, 3);
+    assert.equal(h.pageviews[0].properties.title, "Docs");
+    assert.equal(h.pageviews[1].properties.title, "Pricing");
+    assert.equal(h.pageviews[2].properties.title, "Blog");
+  } finally {
+    h.cleanup();
+    globalThis.MutationObserver = prevMutationObserver;
   }
 });
 
@@ -1655,6 +1828,69 @@ test("readFunctionalConsent reads the functional category with the same semantic
   }
 });
 
+test("Under the opt-out law, false is an answer even before any user action", () => {
+  const prevNavigator = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "navigator",
+  );
+  try {
+    // A pre-answer cookie must not hide the live opt-out answer
+    globalThis.document = {
+      cookie:
+        "cookieyes-consent=consentid:abc,consent:no,action:,necessary:yes,functional:no,analytics:no,advertisement:no",
+    };
+    globalThis.window = {
+      getCkyConsent: () => ({
+        activeLaw: "ccpa",
+        categories: { functional: false, analytics: false },
+        isUserActionCompleted: false,
+      }),
+    };
+    assert.equal(cookieConsent.readAnalyticsConsent(), "denied");
+    assert.equal(cookieConsent.readFunctionalConsent(), "denied");
+    assert.equal(cookieConsent.readActiveLaw(), "ccpa");
+
+    // Granted by default before any action
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "ccpa",
+      categories: { functional: true, analytics: true },
+      isUserActionCompleted: false,
+    });
+    assert.equal(cookieConsent.readAnalyticsConsent(), "granted");
+    assert.equal(cookieConsent.readFunctionalConsent(), "granted");
+
+    // GDPR defaults before any action stay unanswered
+    globalThis.window.getCkyConsent = () => ({
+      activeLaw: "gdpr",
+      categories: { functional: false, analytics: false },
+      isUserActionCompleted: false,
+    });
+    assert.equal(cookieConsent.readAnalyticsConsent(), "unknown");
+    assert.equal(cookieConsent.readActiveLaw(), "gdpr");
+
+    globalThis.window = {};
+    assert.equal(cookieConsent.readActiveLaw(), undefined);
+
+    for (const [value, expected] of [
+      [true, true],
+      [false, false],
+      [undefined, false],
+    ]) {
+      Object.defineProperty(globalThis, "navigator", {
+        value: { globalPrivacyControl: value },
+        configurable: true,
+      });
+      assert.equal(cookieConsent.hasGlobalPrivacyControl(), expected);
+    }
+  } finally {
+    if (prevNavigator)
+      Object.defineProperty(globalThis, "navigator", prevNavigator);
+    else delete globalThis.navigator;
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
 function createCkyToggleDocument(toggles) {
   const elements = toggles.map(({ id, checked = false, disabled = false }) => ({
     id,
@@ -1849,10 +2085,18 @@ function loadConsentEmbed({
   consentState,
   grantResult = "granted",
   cookieYesReady = true,
+  activeLaw,
+  gpc = false,
 }) {
   let active = createMiniReact();
   const calls = { grant: [], openSettings: 0, wait: 0 };
-  const state = { consent: consentState, grantResult, cookieYesReady };
+  const state = {
+    consent: consentState,
+    grantResult,
+    cookieYesReady,
+    activeLaw,
+    gpc,
+  };
   const jsx = (type, props) => ({ type, props });
   const hooks = Object.fromEntries(
     ["useState", "useRef", "useEffect"].map((hook) => [
@@ -1883,6 +2127,8 @@ function loadConsentEmbed({
           calls.openSettings += 1;
           return true;
         },
+        readActiveLaw: () => state.activeLaw,
+        hasGlobalPrivacyControl: () => state.gpc,
       };
     if (name === "./useFunctionalConsent")
       return { useFunctionalConsent: () => state.consent };
@@ -2154,6 +2400,119 @@ test("ConsentEmbed placeholder shows CookieYes as unavailable when a click finds
     );
     placeholder.unmount();
   } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("ConsentEmbed placeholder under the opt-out law opens the cookie settings, and with GPC shows no buttons", async () => {
+  const docListeners = new Map();
+  globalThis.document = fakeDocument(docListeners);
+  globalThis.window = { revisitCkyConsent: () => {} };
+  try {
+    const buttonsOf = (node) =>
+      collectElements(node).filter((el) => el.type === "Button");
+
+    // Opt-out without GPC: one button, which opens the settings
+    const optOut = loadConsentEmbed({
+      consentState: "denied",
+      activeLaw: "ccpa",
+    });
+    const placeholder = optOut.placeholderRenderer(
+      optOut.renderEmbed(SLIDES_PROPS).props.children,
+    );
+    // Server render shows the default (opt-in) buttons
+    assert.equal(buttonsOf(placeholder.render()).length, 2);
+    const rendered = placeholder.render();
+    const buttons = buttonsOf(rendered);
+    assert.deepEqual(
+      buttons.map((b) => [b.props.variant, b.props["aria-label"]]),
+      [[undefined, "Cookie settings"]],
+    );
+    assert.equal(collectText(buttons[0]), "Cookie settings");
+    await buttons[0].props.onClick();
+    assert.equal(optOut.calls.openSettings, 1);
+    assert.deepEqual(optOut.calls.grant, []);
+    assert.match(
+      collectText(rendered),
+      /address\. To show it here, turn off Do Not Sell or Share in Cookie settings\./,
+    );
+    assert.doesNotMatch(collectText(rendered), /allow functional cookies/);
+    placeholder.unmount();
+
+    // Opt-out with GPC: the GPC message, no buttons, the external link stays
+    const gpc = loadConsentEmbed({
+      consentState: "denied",
+      activeLaw: "ccpa",
+      gpc: true,
+    });
+    const gpcPlaceholder = gpc.placeholderRenderer(
+      gpc.renderEmbed(SLIDES_PROPS).props.children,
+    );
+    gpcPlaceholder.render();
+    const gpcRendered = gpcPlaceholder.render();
+    assert.equal(buttonsOf(gpcRendered).length, 0);
+    assert.match(
+      collectText(gpcRendered),
+      /Your browser's Global Privacy Control setting is on, so this content is not loaded here\./,
+    );
+    assert.doesNotMatch(collectText(gpcRendered), /To show it here/);
+    assert.ok(
+      collectElements(gpcRendered).some(
+        (el) => el.type === "a" && el.props.href === SLIDES_PROPS.externalUrl,
+      ),
+    );
+    gpcPlaceholder.unmount();
+
+    // GPC under the opt-in law changes nothing
+    const gdprGpc = loadConsentEmbed({
+      consentState: "unknown",
+      activeLaw: "gdpr",
+      gpc: true,
+    });
+    const gdprPlaceholder = gdprGpc.placeholderRenderer(
+      gdprGpc.renderEmbed(SLIDES_PROPS).props.children,
+    );
+    gdprPlaceholder.render();
+    assert.deepEqual(
+      buttonsOf(gdprPlaceholder.render()).map((b) => b.props["aria-label"]),
+      ["Allow functional cookies", "Cookie settings"],
+    );
+    gdprPlaceholder.unmount();
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("ConsentEmbed placeholder picks up the opt-out law once CookieYes loads", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const docListeners = new Map();
+  globalThis.document = fakeDocument(docListeners);
+  globalThis.window = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  try {
+    const embed = loadConsentEmbed({ consentState: "unknown" });
+    const placeholder = embed.placeholderRenderer(
+      embed.renderEmbed(SLIDES_PROPS).props.children,
+    );
+    placeholder.render();
+    const labels = () =>
+      collectElements(placeholder.render())
+        .filter((el) => el.type === "Button")
+        .map((b) => b.props["aria-label"]);
+    assert.deepEqual(labels(), ["Allow functional cookies", "Cookie settings"]);
+
+    embed.state.activeLaw = "ccpa";
+    embed.state.consent = "denied";
+    globalThis.window.revisitCkyConsent = () => {};
+    docListeners.get("cookieyes_banner_load")();
+    assert.deepEqual(labels(), ["Cookie settings"]);
+    placeholder.unmount();
+  } finally {
+    t.mock.timers.reset();
     delete globalThis.window;
     delete globalThis.document;
   }

@@ -43,7 +43,7 @@ const reasons = [
   },
   {
     title: "Loved by agents",
-    body: "CLI, MCP, accessible docs - coding agents love working with Langfuse.",
+    body: "MCP, CLI, accessible docs - coding agents love working with Langfuse.",
   },
   {
     title: "Production-proven",

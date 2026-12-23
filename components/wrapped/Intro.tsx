@@ -5,11 +5,9 @@ import { WrappedSection } from "./components/WrappedSection";
 import { Heading } from "@/components/ui/heading";
 
 const messages = [
-  "2025 was a big year at 🪢 Langfuse.",
-  "We 🚢 more than ever.",
-  "The community is growing faster than ever... 📈",
-  "...and so are your applications 🚀",
-  "Let's take a l👀k back.",
+  "In 2025, humans wired up SDKs.",
+  "In 2026, coding agents joined the engineering team.",
+  "You and your agents shipped faster and scaled Langfuse 6x.",
 ];
 
 export function Intro() {
@@ -23,7 +21,7 @@ export function Intro() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.6 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center justify-center min-h-[28vh] py-8"
+            className="flex items-center justify-center min-h-[24vh] py-8"
           >
             <Heading
               size="large"

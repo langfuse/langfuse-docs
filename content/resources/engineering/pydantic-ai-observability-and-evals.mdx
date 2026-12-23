@@ -1,0 +1,283 @@
+---
+title: "Pydantic AI observability and evals with Langfuse"
+description: "Trace Pydantic AI agents over OpenTelemetry in Langfuse, filter non-LLM spans, track token costs, run pydantic-evals in CI, and compare with Logfire."
+tags: [guide, agents, evaluation]
+---
+
+# Pydantic AI observability and evals with Langfuse
+
+Pydantic AI emits OpenTelemetry spans that follow the GenAI semantic conventions, so its traces are not tied to Pydantic Logfire. This guide shows how to send Pydantic AI traces to Langfuse, keep non-LLM spans out, get token costs right, and run an existing `pydantic-evals` suite as a Langfuse experiment that gates pull requests. It closes with a comparison of Langfuse and Logfire for Pydantic AI projects.
+
+**TL;DR:** Initialize the Langfuse Python SDK, call `Agent.instrument_all()`, and call `langfuse.flush()` before short-lived processes exit. The SDK exports only LLM-related spans by default, and `should_export_span` composed with `is_default_export_span` blocks additional scopes. Langfuse calculates cost from `gen_ai.usage.*` token counts and its model definitions, and it does not read the `operation.cost` attribute Pydantic AI sets. For CI, keep the golden cases and `pydantic-evals` evaluators in Git and run them through `langfuse.run_experiment(...)` against a checked-in baseline file.
+
+## Instrument Pydantic AI with OpenTelemetry
+
+The Langfuse client registers a span processor on the global OpenTelemetry tracer provider, and `Agent.instrument_all()` makes every Pydantic AI agent emit spans to it. The [Pydantic AI integration page](/integrations/frameworks/pydantic-ai) walks through the basic setup step by step; the example below adds the parts a production service needs.
+
+```bash
+pip install langfuse pydantic-ai -U
+```
+
+```python
+import asyncio
+
+from langfuse import get_client, propagate_attributes
+from pydantic_ai import Agent, InstrumentationSettings, RunContext
+
+# Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, and LANGFUSE_BASE_URL from the environment.
+langfuse = get_client()
+
+# include_content=True (the default) records prompts, completions, and tool arguments.
+Agent.instrument_all(InstrumentationSettings(include_content=True))
+
+# Reads OPENAI_API_KEY from the environment.
+billing_agent = Agent(
+    "openai:gpt-5.1",
+    deps_type=dict[str, str],
+    system_prompt="Answer refund questions using the lookup_order tool.",
+)
+
+
+@billing_agent.tool
+async def lookup_order(ctx: RunContext[dict[str, str]], order_id: str) -> str:
+    """Look up order eligibility by ID."""
+    return ctx.deps.get(order_id, "order_not_found")
+
+
+async def main() -> None:
+    try:
+        with langfuse.start_as_current_observation(
+            as_type="span",
+            name="support-refund-check",
+        ):
+            with propagate_attributes(
+                user_id="user_42",
+                session_id="ticket_981",
+                tags=["pydantic-ai", "billing"],
+            ):
+                result = await billing_agent.run(
+                    "Is order ORD-100 eligible for a refund?",
+                    deps={"ORD-100": "delivered 12 days ago, 30-day window"},
+                )
+                print(result.output)
+    finally:
+        langfuse.flush()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Three details in this example matter in production:
+
+- **`propagate_attributes(...)` puts `user_id`, `session_id`, and `tags` on every nested model and tool span.** Langfuse filters and aggregates on individual observations, so attributes set only on the root span are missing from the rest. See [propagating trace attributes](/integrations/native/opentelemetry#propagating-attributes).
+- **`include_content` controls what leaves your service.** Set `include_content=False` to export only metadata and token counts, or pass [`mask_otel_spans`](/docs/observability/features/masking#configure-masking) to the Langfuse client to redact values before export.
+- **`langfuse.flush()` in a `finally` block sends buffered spans** before CLI scripts, serverless functions, and CI jobs exit.
+
+## Filter non-LLM spans
+
+Every span that reaches Langfuse is ingested as a billable observation, so the export filter decides what you pay for. By default, the Langfuse Python SDK exports a span only if the Langfuse SDK created it, it has a `gen_ai.*` attribute, or it comes from a known LLM instrumentation scope. Pydantic AI spans pass this filter. FastAPI, SQLAlchemy, and `httpx` spans on the same tracer provider do not.
+
+Passing `should_export_span` replaces the default filter. To block additional scopes, compose your rule with `is_default_export_span` so the default stays in place:
+
+```python
+from langfuse import Langfuse
+from langfuse.span_filter import is_default_export_span
+
+BLOCKED_SCOPES = {"sqlalchemy", "psycopg"}
+
+langfuse = Langfuse(
+    should_export_span=lambda span: (
+        span.instrumentation_scope is None
+        or span.instrumentation_scope.name not in BLOCKED_SCOPES
+    )
+    and is_default_export_span(span)
+)
+```
+
+The scope of any span in Langfuse is listed under `metadata.scope.name`. Filtering out a parent span leaves its children without a parent, so wrap agent runs in `langfuse.start_as_current_observation(...)` as in the first example to keep one root per request. The FAQ on [unwanted spans in Langfuse](/faq/all/existing-otel-setup#unwanted-spans-in-langfuse) covers debugging, including the Logfire scrubbing callback that otherwise redacts `session_id`.
+
+## Token usage and cost tracking
+
+Pydantic AI sets `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.usage.input_tokens`, and `gen_ai.usage.output_tokens` on each model request span. It also sets `operation.cost`, a price it calculates with the `genai-prices` package. That attribute is not part of the OpenTelemetry GenAI conventions, and Langfuse does not read it.
+
+Langfuse derives cost from the [attributes it maps](/integrations/native/opentelemetry#observation-level-attributes) in this order:
+
+- **Ingested cost wins.** Langfuse stores a USD cost sent as `gen_ai.usage.cost` or `langfuse.observation.cost_details` as is.
+- **Otherwise Langfuse infers cost.** It matches the model name against its model definitions and multiplies the `gen_ai.usage.*` token counts by the definition's prices. Cache reads and writes are subtracted from `input` so that no token is counted twice.
+- **Without token counts there is no cost.** Langfuse does not estimate tokens from prompt text.
+
+Langfuse ships definitions for popular OpenAI, Anthropic, and Google models. For fine-tunes, self-hosted models, or negotiated rates, add a [custom model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions) in **Project Settings > Models**, or once for all projects in **Organization Settings > Models**. A project definition takes precedence over an organization definition, which takes precedence over the Langfuse default. New prices apply to generations ingested after the change.
+
+## Run pydantic-evals in CI with Langfuse experiments [#pydantic-evals-ci]
+
+An existing `pydantic-evals` suite does not need a rewrite. The cases and `Evaluator` classes stay in Git, and [`langfuse.run_experiment(...)`](/docs/evaluation/experiments/experiments-via-sdk) runs them: every case is linked to its Pydantic AI trace, and scores are stored per case so runs can be compared.
+
+The script below fails when a case that passed in the reviewed baseline now fails. `experiments/golden-cases.json` holds a list of objects such as `{"id": "standard", "question": "...", "expected_days": "30"}` with string values, and `experiments/approved-baseline.json` holds `{"cases": {"<id>": true}}` with the verdict of each case in the last approved run.
+
+```python
+import json
+from pathlib import Path
+
+from langfuse import Evaluation, RegressionError, get_client
+from pydantic_ai import Agent
+from pydantic_evals import Case, Dataset
+from pydantic_evals.evaluators import EvaluationReason, Evaluator, EvaluatorContext
+
+Agent.instrument_all()
+
+policy_agent = Agent(
+    "openai:gpt-5.1",
+    system_prompt="Return only the refund window in days as an integer, such as 30 or 0.",
+)
+
+
+class ExactWindowMatch(Evaluator[str, str]):
+    def evaluate(self, ctx: EvaluatorContext[str, str]) -> float:
+        return 1.0 if ctx.output.strip() == (ctx.expected_output or "").strip() else 0.0
+
+
+def run_ci_gate() -> None:
+    langfuse = get_client()
+    assert langfuse.auth_check(), "Langfuse credentials are missing or invalid"
+
+    raw_cases = json.loads(Path("experiments/golden-cases.json").read_text())
+    dataset = Dataset(
+        name="refund-policy-golden",
+        cases=[
+            Case(name=row["id"], inputs=row["question"], expected_output=row["expected_days"])
+            for row in raw_cases
+        ],
+        evaluators=[ExactWindowMatch()],
+    )
+    approved = json.loads(Path("experiments/approved-baseline.json").read_text())["cases"]
+
+    async def agent_task(*, item, **kwargs) -> str:
+        return (await policy_agent.run(item["input"])).output
+
+    # Runs every pydantic-evals evaluator of the dataset and reports each result as a Langfuse score.
+    def run_pydantic_evaluators(*, input, output, expected_output, **kwargs) -> list[Evaluation]:
+        ctx = EvaluatorContext(
+            name=None,
+            inputs=input,
+            metadata=None,
+            expected_output=expected_output,
+            output=output,
+            duration=0.0,
+            _span_tree=None,
+            attributes={},
+            metrics={},
+        )
+        evaluations = []
+        for evaluator in dataset.evaluators:
+            name = type(evaluator).__name__
+            result = evaluator.evaluate_sync(ctx)
+            # An evaluator returns one value or a mapping of named values.
+            named = result if isinstance(result, dict) else {name: result}
+            for key, value in named.items():
+                reason = value.reason if isinstance(value, EvaluationReason) else None
+                value = value.value if isinstance(value, EvaluationReason) else value
+                if isinstance(value, str):
+                    raise ValueError(f"{name} returned a label, which this gate cannot grade")
+                evaluations.append(Evaluation(name=key, value=float(value), comment=reason))
+        return evaluations
+
+    try:
+        result = langfuse.run_experiment(
+            name="pydantic-ai-pr-gate",
+            data=[
+                {
+                    "input": case.inputs,
+                    "expected_output": case.expected_output,
+                    "metadata": {"case_id": case.name},
+                }
+                for case in dataset.cases
+            ],
+            task=agent_task,
+            evaluators=[run_pydantic_evaluators],
+            max_concurrency=5,
+        )
+        print(result.format())  # Includes the experiment link.
+
+        current = {}
+        for row in result.item_results:
+            # The experiment drops the scores of an evaluator that raised.
+            if not row.evaluations:
+                raise ValueError(f"No scores for case {row.item['metadata']['case_id']}")
+            current[row.item["metadata"]["case_id"]] = all(e.value == 1.0 for e in row.evaluations)
+        regressions = [case_id for case_id, ok in approved.items() if ok and not current.get(case_id)]
+        if regressions:
+            raise RegressionError(
+                result=result,
+                metric="newly_failing_cases",
+                value=float(len(regressions)),
+                threshold=0.0,
+            )
+    finally:
+        langfuse.flush()
+
+
+if __name__ == "__main__":
+    run_ci_gate()
+```
+
+The adapter builds the `EvaluatorContext` by hand, which works for evaluators that read inputs, outputs, and expected outputs and return booleans or numbers. Evaluators that inspect the span tree of a run still need the `pydantic-evals` runner.
+
+Run the script with `python` in any CI job; a non-zero exit code fails the build. To get scores as a pull request comment on GitHub Actions, move the body into the `experiment(context)` function that [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) calls. The same page documents a stricter [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline) check that also pins the dataset and evaluator versions.
+
+## Langfuse vs. Pydantic Logfire for Pydantic AI
+
+Logfire is the first-party backend for Pydantic AI and covers general application monitoring. Langfuse focuses on the LLM engineering workflow and is open source. The table summarizes the differences that matter for a Pydantic AI project as of December 2026; the [Langfuse vs. Pydantic Logfire comparison](/compare/logfire) has the sources and pricing math.
+
+| Capability               | Langfuse                                                                                              | Pydantic Logfire                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| License and self-hosting | MIT core, [self-hosting](/self-hosting) on every tier including free                                  | MIT SDK, commercial platform, self-hosting on Enterprise                         |
+| Data regions             | Cloud in the EU, US, and Japan, a HIPAA region, or self-hosted                                        | EU or US on Cloud plans, any GCP region on Dedicated, on-premises on Self-hosted |
+| Retention                | 30 days Hobby, 90 days Core, 3 years Pro and Enterprise                                               | 30 days Personal and Team, up to 90 days Growth, custom on Enterprise            |
+| Prompt management        | A version stores the template and the config your application reads                                   | A version stores the template text; model settings and tools are managed apart   |
+| Evals and experiments    | LLM judges and code evaluators run in Langfuse; experiments from the UI, the SDK, and a GitHub Action | Pydantic Evals runs in your code; Live Evaluations monitors those evaluators     |
+| Human review             | Annotation queues                                                                                     | Run annotations in beta; queues in Design Partner early access                   |
+| Scope                    | LLM applications; keep your existing APM for hosts and databases                                      | Agents, services, logs, and metrics in one product                               |
+
+The two are not exclusive. Pydantic AI spans can go to Logfire for application monitoring and to Langfuse for agent traces, prompts, human review, and evaluation baselines at the same time, because both read the same OpenTelemetry spans.
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="logfire-required">
+<Summary>Does Pydantic AI require Pydantic Logfire for tracing?</Summary>
+
+No. Pydantic AI emits standard OpenTelemetry spans. With `get_client()` and `Agent.instrument_all()`, the spans go to Langfuse Cloud or a self-hosted Langfuse instance, and no Logfire account is involved.
+
+</Details>
+
+<Details id="self-hosting">
+<Summary>Can we self-host Pydantic AI tracing and evals with Langfuse?</Summary>
+
+Yes. Point `LANGFUSE_BASE_URL` at your [self-hosted Langfuse](/self-hosting) deployment. Tracing, datasets, experiments, LLM-as-a-judge evaluators, prompt management, and annotation queues are part of the MIT-licensed version.
+
+</Details>
+
+<Details id="operation-cost">
+<Summary>Why does Langfuse show a different cost than `operation.cost`?</Summary>
+
+`operation.cost` is a Pydantic AI attribute calculated with `genai-prices`, and Langfuse does not read it. Langfuse uses `gen_ai.usage.cost` or `langfuse.observation.cost_details` when present, and otherwise infers cost from token counts and its model definitions. If the two disagree, check the matched [model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions) in **Project Settings > Models**.
+
+</Details>
+
+<Details id="otlp-without-sdk">
+<Summary>Can we export Pydantic AI spans over OTLP without the Langfuse Python SDK?</Summary>
+
+Yes. Point an OTLP/HTTP exporter at `/api/public/otel`, authenticate with your secret key as a Bearer token plus the `langfuse-project-id` header, and add the `x-langfuse-ingestion-version: 4` header so data appears in real time. Langfuse accepts HTTP/JSON and HTTP/protobuf, not gRPC. The [OpenTelemetry integration](/integrations/native/opentelemetry#opentelemetry-endpoint) lists the exact environment variables.
+
+</Details>
+
+<Details id="rewrite-evals">
+<Summary>Do we have to rewrite existing pydantic-evals suites to use Langfuse?</Summary>
+
+No. Keep the `Case` lists and `Evaluator` classes in Python and pass them to `langfuse.run_experiment(...)` through a small adapter that covers evaluators returning booleans or numbers, as in the [CI example above](#pydantic-evals-ci).
+
+</Details>
+
+</FaqDetails>

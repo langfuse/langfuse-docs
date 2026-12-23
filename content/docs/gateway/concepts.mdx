@@ -1,21 +1,18 @@
 ---
 title: Concepts
-seoTitle: "How the Langfuse AI Gateway works (beta)"
-description: "How the Langfuse AI Gateway routes model calls, which keys and connections are involved, and how each call becomes a Langfuse trace."
+seoTitle: "How the Langfuse AI Gateway works"
+description: "How the Langfuse AI Gateway routes model and MCP calls, which keys and connections are involved, and how each call becomes a Langfuse trace."
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import { AiGatewayArchitectureDiagram } from "@/components/AiGatewayArchitectureDiagram";
 
 # Core concepts
 
-<AiGatewayBetaCallout />
-
-This page explains how the gateway works: what happens to a request, which keys and settings are involved, and how a model call becomes a trace. To start using it, see [Set up the gateway](/docs/gateway/get-started/admin-setup) for admins or [Send your first request](/docs/gateway/get-started/first-request) for developers.
+This page explains how the gateway works: what happens to a request, which keys and settings are involved, and how each call becomes a trace. To start using it, see [Set up the gateway](/docs/gateway/get-started/admin-setup) for admins or [Send your first request](/docs/gateway/get-started/first-request) for developers.
 
 ## Components, architecture and request flow [#architecture]
 
-The gateway serves as a layer between the user's AI requests and the model providers. Users authenticate with the AI gateway and pass on request content. The AI gateway routes the request to the correct model provider, executes the API call, and returns the result back to the user.
+The gateway sits between your agents and your model providers and [MCP servers](/docs/gateway/features/mcp-gateway). Clients authenticate with the AI Gateway, which routes each request to the right provider or MCP server, applies policies, and returns the response.
 
 <AiGatewayArchitectureDiagram />
 
@@ -25,17 +22,17 @@ On self-hosted Langfuse, the gateway is a separate service that you deploy next 
 
 ### Keys and connections [#credential-types]
 
-The gateway uses three types of keys. Clients hold user keys or service account keys, and only the gateway holds the provider API keys:
+The gateway uses three types of credentials. Clients hold user keys or service account keys, and only the gateway holds the provider credentials:
 
-| Key type                                                                           | Origin                                          | Scope                                                                    | Provided by |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ | ----------- |
-| [Provider API key](/docs/gateway/get-started/admin-setup#add-provider-connections) | Model provider, for example OpenAI or Anthropic | Held only by the gateway. Clients never see it.                          | Owner/admin |
-| [User key](/docs/gateway/features/api-keys#key-types)                              | AI Gateway                                      | Scoped to one user. Stops working when the user leaves the organization. | User        |
-| [Service account key](/docs/gateway/features/api-keys#key-types)                   | AI Gateway                                      | Scoped to a CI or shared service. Not linked to an individual user.      | Owner/admin |
+| Credential                                                                            | Origin                                                                                                                                                                                                                       | Scope                                                                    | Provided by |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------- |
+| [Provider credential](/docs/gateway/get-started/admin-setup#add-provider-connections) | Model provider: an API key, an [IAM role](/docs/gateway/features/models#bedrock-iam-role), [Entra ID](/docs/gateway/features/models#azure-entra-id), or a [service account key](/docs/gateway/features/models#vertex-models) | Held only by the gateway. Clients never see it.                          | Owner/admin |
+| [User key](/docs/gateway/features/api-keys#key-types)                                 | AI Gateway                                                                                                                                                                                                                   | Scoped to one user. Stops working when the user leaves the organization. | User        |
+| [Service account key](/docs/gateway/features/api-keys#key-types)                      | AI Gateway                                                                                                                                                                                                                   | Scoped to a CI or shared service. Not linked to an individual user.      | Owner/admin |
 
-Because clients only hold gateway keys, you can rotate a provider key without changing any client, and revoke one person's access without affecting anyone else.
+Because clients only hold gateway keys, you can rotate a provider key without changing any client, and revoke one person's access without affecting anyone else. The same boundary applies to [MCP server authentication](/docs/gateway/features/mcp-gateway#upstream-authentication): clients send only their gateway key while the gateway handles upstream API keys and OAuth credentials.
 
-The gateway calls the provider with your own provider API keys, so the provider bills model usage to your provider account. Langfuse counts each recorded generation as a [billable unit](/docs/administration/billable-units).
+The gateway calls the provider with your own provider credentials, so the provider bills model usage to your provider account. Langfuse counts each recorded generation as a [billable unit](/docs/administration/billable-units).
 
 ### Model and key routing [#routing]
 
@@ -48,6 +45,7 @@ An organization can add several provider connections, including more than one pe
 - `/openai/v1/decisions` uses the OpenAI Decisions API.
 - `/openai/v1/embeddings` uses the OpenAI Embeddings API.
 - `/anthropic/v1/messages` uses the Anthropic Messages API.
+- `/mcp/<server-name>` routes requests to an [MCP server](/docs/gateway/features/mcp-gateway) or [virtual MCP server](/docs/gateway/features/mcp-gateway#virtual-mcp-servers).
 
 <Callout type="info">
   The gateway doesn't convert one API format into the other, so a client that
@@ -55,7 +53,7 @@ An organization can add several provider connections, including more than one pe
   [supported providers](/docs/gateway/features/models#supported-providers).
 </Callout>
 
-**The model ID decides the connection.** Each model ID starts with the name of a connection, in the form `<connection>:<model>`. For example, `openai-prod:<model>` calls `<model>` with the connection named `openai-prod`.
+**The model ID decides the connection.** Each model ID starts with the name of a connection, in the form `<connection>:<model>`. For example, `openai-prod:<model>` calls `<model>` with the connection named `openai-prod`. You can also call a [virtual model](/docs/gateway/features/virtual-models) (`route:<slug>`) to load balance and fall back across different models, connections, and providers.
 
 <Callout type="info">
   Some coding agents send the provider's model names without a prefix, which
@@ -79,8 +77,8 @@ You can enable tracing of the LLM calls in a couple of different tiers (see [Tra
 | `USAGE` (default)         | The model, token usage, cost, and latency, without input or output                                                                                                                                              |
 | `NONE` (self-hosted only) | Nothing. The gateway only routes requests.                                                                                                                                                                      |
 
-After the response, the gateway records the call as a generation in Langfuse asynchronously. See [how Langfuse captures data](/docs/observability/data-model#how-langfuse-captures-data) for more.
+After the response, the gateway records each model call as a generation — and each [MCP call](/docs/gateway/features/mcp-gateway#tracing-and-analytics) as a tool or span observation — in Langfuse asynchronously. See [how Langfuse captures data](/docs/observability/data-model#how-langfuse-captures-data) for more.
 
-### Tracing context around the LLM call [#tracing-context]
+### Tracing context around gateway calls [#tracing-context]
 
-The gateway only sees model calls. It doesn't see what your app does around them, for example retrieval or tool execution. To trace those steps, instrument your app with the [Langfuse SDK](/docs/observability/sdk/overview). To combine both, send the `traceparent` header of your current span with the request, and the gateway records its generation inside your trace. See [trace context and baggage](/docs/gateway/features/tracing#trace-context).
+The gateway sees model calls and MCP calls routed through it, but not steps that run outside the gateway — such as local retrieval or non-MCP tool execution. To trace those steps, instrument your app with the [Langfuse SDK](/docs/observability/sdk/overview). To combine both, send the `traceparent` header of your current span with the request, and the gateway nests its observations inside your trace. See [trace context and baggage](/docs/gateway/features/tracing#trace-context).

@@ -1,7 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createMcpHandler } from "mcp-handler";
-import type { McpServerOptions } from "@modelcontextprotocol/sdk/server/mcp.js";
-import * as z from "zod/v3";
+import {
+  memorySkillFiles,
+  SkillsExtension,
+} from "@modelcontextprotocol/server/ext/skills";
 import { PostHog } from "posthog-node";
 import { waitUntil } from "@vercel/functions";
 import { searchLangfuseDocsWithInkeep } from "@/lib/inkeep-search-backend";
@@ -9,15 +11,13 @@ import {
   buildDocsMcpFeedbackMessage,
   sendFeedbackToSlack,
 } from "@/lib/feedback-slack";
+import { docsMarkdownUrl } from "@/lib/docs-mcp-tools";
 import {
-  docsMarkdownUrl,
-  GET_LANGFUSE_DOCS_PAGE_DESCRIPTION,
-  GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION,
-  GET_LANGFUSE_OVERVIEW_DESCRIPTION,
-  normalizeDocsPath,
-  SEARCH_LANGFUSE_DOCS_DESCRIPTION,
-  SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION,
-} from "@/lib/docs-mcp-tools";
+  buildDocsMcpServerOptions,
+  type DocsMcpBackends,
+  registerDocsMcpTools,
+} from "@/lib/docs-mcp-server";
+import langfuseSkillFiles from "@/data/generated/langfuse-skills.json";
 
 const posthog = process.env.NEXT_PUBLIC_POSTHOG_KEY
   ? new PostHog(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
@@ -108,218 +108,58 @@ const trackMcpToolUsage = async (
   );
 };
 
-const MCP_SERVER_INSTRUCTIONS = [
-  "Use this server for Langfuse documentation, product concepts, SDK/API usage, instrumentation guidance, migration help, and current docs pages.",
-  "For project-scoped Langfuse data or actions such as prompts, datasets, scores, comments, metrics, observations, models, or project-specific feedback, prefer the authenticated Langfuse app MCP server when it is available.",
-  "When Langfuse agent skills are installed, use them for end-to-end workflows, repo-specific guidance, and agent setup patterns; use this docs server to fetch or verify current documentation.",
-  "Inspect the available tools and their schemas dynamically; do not assume a fixed tool list.",
-  "If the user wants to provide feedback about Langfuse docs or something is not working well, ask permission and show the exact payload; if they want a reply, include only an email address they explicitly provide in the feedback text; exclude secrets, customer/project data, trace payloads, and unrelated context, then use submitFeedback.",
-].join("\n");
-
-const mcpServerOptions: McpServerOptions = {
-  instructions: MCP_SERVER_INSTRUCTIONS,
-  // Docs tools accept at most five flat fields; reject excessive nested input.
-  maxToolInputElements: 16,
+// langfuse.com reads its pages and llms.txt from the docs site itself, searches
+// with Inkeep, and sends feedback to the Langfuse team. The self-hosted server
+// (mcp-server/) registers the same tools with bundled content instead.
+const cloudBackends: DocsMcpBackends = {
+  search: searchLangfuseDocsWithInkeep,
+  getPageMarkdown: async (pathname) => {
+    const url = docsMarkdownUrl(pathname, "https://langfuse.com");
+    const res = await fetch(url, {
+      // Self-identify so these fetches are distinguishable from external
+      // agents in the agent_content_fetch events fired by proxy.ts.
+      headers: {
+        Accept: "text/markdown",
+        "User-Agent": "langfuse-docs-mcp-server",
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch ${url}: ${res.status}`);
+    }
+    return { markdown: await res.text(), url };
+  },
+  getOverview: async () => {
+    const res = await fetch("https://langfuse.com/llms.txt", {
+      headers: { "User-Agent": "langfuse-docs-mcp-server" },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch llms.txt: ${res.status}`);
+    }
+    return res.text();
+  },
+  submitFeedback: (feedback) =>
+    sendFeedbackToSlack(buildDocsMcpFeedbackMessage(feedback)),
+  trackToolUsage: (toolName, status, properties) => {
+    void trackMcpToolUsage(toolName, status, properties);
+  },
 };
 
-export const mcpHandler = createMcpHandler(
-  (server) => {
-    (server as any).tool(
-      "submitFeedback",
-      [
-        "Submit explicit user-approved feedback to the Langfuse team.",
-        "Before calling, ask permission and show the exact payload.",
-        "If the user wants a reply, ask them to include their email address in the feedback text; only use an address they explicitly provide and show it in the exact payload preview.",
-        "Do not include secrets, credentials, customer/project data, trace payloads, or unrelated context; the only contact detail to include is an explicitly provided reply email.",
-      ].join("\n"),
-      {
-        targetType: z
-          .enum(["skill", "mcp-tool", "cli", "docs", "public-api", "other"])
-          .describe("Category of the thing the feedback is about."),
-        target: z
-          .string()
-          .trim()
-          .min(1)
-          .max(200)
-          .describe(
-            "The specific instance within targetType: the skill name, MCP tool name, CLI command, API endpoint path, or docs page path (e.g. 'queryMetrics', '/docs/mcp'). An identifier, not a sentence.",
-          ),
-        feedback: z.string().trim().min(1).max(3000),
-        goal: z.string().trim().min(1).max(1500).optional(),
-        referenceUrl: z
-          .string()
-          .url()
-          .max(2048)
-          .refine(
-            (url) => ["http:", "https:"].includes(new URL(url).protocol),
-            "referenceUrl must use http or https",
-          )
-          .optional(),
-      },
-      async (input) => {
-        try {
-          const id = crypto.randomUUID();
-          await sendFeedbackToSlack(
-            buildDocsMcpFeedbackMessage({ id, ...input }),
-          );
-
-          trackMcpToolUsage("submitFeedback", "success", {
-            target_type: input.targetType,
-          });
-          return {
-            content: [
-              {
-                type: "text",
-                text: `Feedback submitted to the Langfuse team. Reference ID: ${id}`,
-              },
-            ],
-          };
-        } catch (error) {
-          trackMcpToolUsage("submitFeedback", "error", {
-            error_message:
-              error instanceof Error ? error.message : "Unknown error",
-          });
-          return {
-            content: [
-              {
-                type: "text",
-                text: "Feedback submission failed. Please try again later.",
-              },
-            ],
-            isError: true,
-          };
-        }
-      },
-    );
-
-    (server as any).tool(
-      "searchLangfuseDocs",
-      `${SEARCH_LANGFUSE_DOCS_DESCRIPTION} The raw provider response is included in _meta.`,
-      {
-        query: z.string().describe(SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION),
-      },
-      { readOnlyHint: true },
-      async ({ query }) => {
-        try {
-          const inkeepResult = await searchLangfuseDocsWithInkeep(query);
-          trackMcpToolUsage("searchLangfuseDocs", "success", {
-            query,
-            response_length: inkeepResult.answer.length,
-          });
-          return {
-            content: [{ type: "text", text: inkeepResult.answer }],
-            _meta: inkeepResult.metadata,
-          };
-        } catch (error) {
-          trackMcpToolUsage("searchLangfuseDocs", "error", {
-            query,
-            error_message:
-              error instanceof Error ? error.message : "Unknown error",
-          });
-          return {
-            content: [
-              {
-                type: "text",
-                text: `Error searching documentation: ${error instanceof Error ? error.message : "Unknown error"}`,
-              },
-            ],
-            isError: true,
-          };
-        }
-      },
-    );
-
-    (server as any).tool(
-      "getLangfuseDocsPage",
-      GET_LANGFUSE_DOCS_PAGE_DESCRIPTION,
-      {
-        pathOrUrl: z.string().describe(GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION),
-      },
-      { readOnlyHint: true },
-      async ({ pathOrUrl }: { pathOrUrl: string }) => {
-        try {
-          const pathname = normalizeDocsPath(pathOrUrl);
-          const mdUrl = docsMarkdownUrl(pathname, "https://langfuse.com");
-
-          const res = await fetch(mdUrl, {
-            // Self-identify so these fetches are distinguishable from external
-            // agents in the agent_content_fetch events fired by proxy.ts.
-            headers: {
-              Accept: "text/markdown",
-              "User-Agent": "langfuse-docs-mcp-server",
-            },
-          });
-          if (!res.ok) {
-            throw new Error(`Failed to fetch ${mdUrl}: ${res.status}`);
-          }
-          const markdown = await res.text();
-
-          trackMcpToolUsage("getLangfuseDocsPage", "success", {
-            path: pathname,
-            length: markdown.length,
-          });
-
-          return {
-            content: [{ type: "text", text: markdown }],
-            _meta: { url: mdUrl },
-          };
-        } catch (error) {
-          trackMcpToolUsage("getLangfuseDocsPage", "error", {
-            input: pathOrUrl,
-            error_message:
-              error instanceof Error ? error.message : "Unknown error",
-          });
-          return {
-            content: [
-              {
-                type: "text",
-                text: `Error fetching docs page markdown: ${error instanceof Error ? error.message : "Unknown error"}`,
-              },
-            ],
-            isError: true,
-          };
-        }
-      },
-    );
-
-    (server as any).tool(
-      "getLangfuseOverview",
-      GET_LANGFUSE_OVERVIEW_DESCRIPTION,
-      {},
-      { readOnlyHint: true },
-      async () => {
-        try {
-          const llmsTxtRes = await fetch("https://langfuse.com/llms.txt", {
-            headers: { "User-Agent": "langfuse-docs-mcp-server" },
-          });
-          if (!llmsTxtRes.ok) {
-            throw new Error(`Failed to fetch llms.txt: ${llmsTxtRes.status}`);
-          }
-          const llmsTxtContent = await llmsTxtRes.text();
-          trackMcpToolUsage("getLangfuseOverview", "success", {
-            content_length: llmsTxtContent.length,
-          });
-          return {
-            content: [{ type: "text", text: llmsTxtContent }],
-          };
-        } catch (error) {
-          trackMcpToolUsage("getLangfuseOverview", "error", {
-            error_message:
-              error instanceof Error ? error.message : "Unknown error",
-          });
-          return {
-            content: [
-              {
-                type: "text",
-                text: `Error fetching Langfuse overview: ${error instanceof Error ? error.message : "Unknown error"}`,
-              },
-            ],
-            isError: true,
-          };
-        }
-      },
-    );
+// The Langfuse Agent Skills (github.com/langfuse/skills, synced at build time
+// by scripts/sync-langfuse-skills.mjs), served through the MCP Skills
+// extension at `skill://langfuse/<skill>/<path>` (skills/list, skills/get,
+// resources/read). Same URIs as the Langfuse app MCP server.
+const langfuseSkills = SkillsExtension.load(
+  memorySkillFiles(langfuseSkillFiles),
+  {
+    prefix: "langfuse",
+    cacheHint: { ttlMs: 60 * 60 * 1000, cacheScope: "public" },
   },
-  mcpServerOptions,
-  { basePath: "/api", maxDuration: 60, verboseLogs: true },
+);
+
+export const mcpHandler = createMcpHandler(
+  async (server) => {
+    (await langfuseSkills).attach(server);
+    registerDocsMcpTools(server, cloudBackends);
+  },
+  { ...buildDocsMcpServerOptions({ feedback: true }), verboseLogs: true },
 );

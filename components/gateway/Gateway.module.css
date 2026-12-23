@@ -1,34 +1,21 @@
 /* Line drawings on the /gateway feature cards: one SVG each, fading out at
    the card edges. */
 
-.sketch,
-.wideSketch {
-  pointer-events: none;
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0,
-    #000 5%,
-    #000 95%,
-    transparent 100%
-  );
-}
-
 .sketch {
+  pointer-events: none;
   mask-image:
     linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%),
     linear-gradient(180deg, transparent 0, #000 8%);
   mask-composite: intersect;
 }
 
-.sketch svg,
-.wideSketch svg {
+.sketch svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.sketch text,
-.wideSketch text {
+.sketch text {
   font-weight: 400;
 }
 
@@ -518,6 +505,18 @@
 
   .appTableKeys .appRowHead > :nth-child(2) {
     display: none;
+  }
+}
+
+/* Narrow panels: long target names sit above their bars. */
+@container panel (max-width: 479px) {
+  .appBarsStack {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .appBarsStack > :nth-child(2n + 3) {
+    margin-top: 6px;
   }
 }
 

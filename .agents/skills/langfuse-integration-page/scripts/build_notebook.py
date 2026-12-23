@@ -100,10 +100,10 @@ def _env_var_block(extras: list[dict[str, str]]) -> str:
         "import os",
         "",
         "# Get keys for your project from the project settings page: https://langfuse.com/cloud",
-        'os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");',
+        'os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");',
         'os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");',
-        'os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region (API host)',
-        '# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com',
+        "# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL",
+        'os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com");',
     ]
     if extras:
         lines.append("")
