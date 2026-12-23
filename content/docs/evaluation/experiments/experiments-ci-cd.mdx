@@ -16,11 +16,9 @@ The workflow is:
 5. Create a GitHub Actions workflow that runs the script with [langfuse/experiment-action](https://github.com/langfuse/experiment-action).
 
 <Callout type="info">
-  Experiments in CI are supported on Langfuse v4. If a CI script still calls the
-  dataset run endpoints (`GET /datasets/{name}/runs`, `POST /dataset-run-items`),
-  replace them with the Experiment runner SDK and the Experiments API
-  (`GET /experiments`, `GET /experiment-items`). The [dataset run
-  migration](/faq/all/deprecated-api-migration#dataset-runs) has the mapping.
+  Experiments in CI are supported on Langfuse v4. To migrate to v4, see the
+  [dataset run migration
+  guide](/faq/all/deprecated-api-migration#dataset-runs).
 </Callout>
 
 ## Choose your release policy [#release-policy]
