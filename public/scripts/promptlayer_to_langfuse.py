@@ -294,6 +294,10 @@ class LangfuseHttpClient:
     def create_dataset(self, body: dict[str, Any]) -> dict[str, Any]:
         return self.request("POST", "/api/public/v2/datasets", payload=body)
 
+    def get_dataset(self, name: str) -> dict[str, Any]:
+        encoded = urllib.parse.quote(name, safe="")
+        return self.request("GET", f"/api/public/v2/datasets/{encoded}")
+
     def create_dataset_item(self, body: dict[str, Any]) -> dict[str, Any]:
         return self.request("POST", "/api/public/dataset-items", payload=body)
 
@@ -501,6 +505,23 @@ def rewrite_snippet_references(
             return match.group(0)
 
         target_name = prompt_name_map.get(raw_name)
+        if qualifier_kind == "version_number" and qualifier_val is not None:
+            try:
+                pl_ver = int(qualifier_val)
+            except ValueError:
+                pl_ver = -1
+            if target_name is None or (raw_name, pl_ver) not in version_map:
+                report.warn(
+                    f"prompt {parent_name!r} pins snippet {raw_name!r} version {qualifier_val!r}, "
+                    "which was not imported (archived, missing, or failed). Kept the original "
+                    "reference text so it does not resolve to the wrong Langfuse version."
+                )
+                report.counts["snippet references unresolved (missing version)"] += 1
+                return match.group(0)
+            lf_ver = version_map[(raw_name, pl_ver)]
+            replaced_count += 1
+            return f"@@@langfusePrompt:name={target_name}|version={lf_ver}@@@"
+
         if target_name is None:
             report.warn(
                 f"prompt {parent_name!r} references snippet {raw_name!r}, which was not found "
@@ -509,14 +530,6 @@ def rewrite_snippet_references(
             target_name = raw_name
 
         replaced_count += 1
-        if qualifier_kind == "version_number" and qualifier_val is not None:
-            try:
-                pl_ver = int(qualifier_val)
-            except ValueError:
-                pl_ver = -1
-            lf_ver = version_map.get((raw_name, pl_ver), pl_ver if pl_ver > 0 else 1)
-            return f"@@@langfusePrompt:name={target_name}|version={lf_ver}@@@"
-
         if qualifier_kind == "label" and qualifier_val is not None:
             norm = normalize_label(qualifier_val, keep_prod_label) or "latest"
             return f"@@@langfusePrompt:name={target_name}|label={norm}@@@"
@@ -819,6 +832,7 @@ def import_prompts(
         report.counts["prompts"] += 1
         expected_type: Optional[str] = None
         prompt_tags = [str(t) for t in (prompt.get("tags") or []) if str(t).strip()]
+        dry_run_next_version = 0
 
         for version in versions:
             pl_version_id = str(version.get("id"))
@@ -877,9 +891,10 @@ def import_prompts(
                         report.counts["labels normalized"] += 1
 
             if dry_run:
+                dry_run_next_version += 1
                 report.counts["prompt versions"] += 1
                 report.counts["prompt labels"] += len(lf_labels)
-                version_map[(orig_name, pl_version_num)] = pl_version_num or 1
+                version_map[(orig_name, pl_version_num)] = dry_run_next_version
                 continue
 
             version_meta = version.get("metadata") or {}
@@ -1019,6 +1034,7 @@ def import_datasets(
                 continue
 
             assert client is not None
+            dataset_ready = False
             try:
                 client.create_dataset(
                     {
@@ -1040,12 +1056,23 @@ def import_datasets(
                         ),
                     }
                 )
+                dataset_ready = True
+                report.counts["datasets"] += 1
             except Exception as exc:
-                report.warn(f"dataset {ds_name!r} creation failed: {exc}")
-                report.counts["datasets failed"] += 1
+                # On reruns or pre-existing datasets, create_dataset may fail (for example
+                # HTTP 409). Verify if the dataset already exists so deterministic item
+                # upserts still run for remaining rows.
+                try:
+                    client.get_dataset(ds_name)
+                    dataset_ready = True
+                    report.counts["datasets existing (reused)"] += 1
+                except Exception:
+                    report.warn(f"dataset {ds_name!r} creation failed: {exc}")
+                    report.counts["datasets failed"] += 1
+
+            if not dataset_ready:
                 continue
 
-            report.counts["datasets"] += 1
             for idx, row in enumerate(rows):
                 variables = row.get("variables")
                 item_input = (
@@ -1191,22 +1218,46 @@ def import_logs(
     pending_scores: list[dict[str, Any]] = []
     processed = 0
 
-    def flush_scores() -> None:
-        if not pending_scores:
-            return
+    def flush_scores(force: bool = False) -> None:
         assert client is not None
-        try:
-            client.create_scores(pending_scores)
-            for score_obj in pending_scores:
-                if score_obj.get("id"):
-                    state.data["scores"][score_obj["id"]] = True
-            state.save()
-            report.counts["scores"] += len(pending_scores)
-        except Exception as exc:
-            report.warn(f"score batch of {len(pending_scores)} failed: {exc}")
-            report.counts["scores failed"] += len(pending_scores)
-        finally:
-            pending_scores.clear()
+        while pending_scores and (force or len(pending_scores) >= SCORE_BATCH_SIZE):
+            batch = pending_scores[:SCORE_BATCH_SIZE]
+            del pending_scores[:SCORE_BATCH_SIZE]
+            try:
+                resp = client.create_scores(batch)
+                rejected_count = (
+                    int(resp.get("rejected") or 0) if isinstance(resp, dict) else 0
+                )
+                if rejected_count > 0:
+                    rejected_ids: set[str] = set()
+                    for err in resp.get("errors") or []:
+                        if isinstance(err, dict) and err.get("id"):
+                            rejected_ids.add(str(err["id"]))
+                    report.warn(
+                        f"score batch had {rejected_count} rejected score(s): "
+                        f"{str(resp.get('errors'))[:200]}"
+                    )
+                    if rejected_ids:
+                        accepted_in_batch = 0
+                        for score_obj in batch:
+                            sid = score_obj.get("id")
+                            if sid and sid not in rejected_ids:
+                                state.data["scores"][sid] = True
+                                accepted_in_batch += 1
+                        state.save()
+                        report.counts["scores"] += accepted_in_batch
+                        report.counts["scores failed"] += len(batch) - accepted_in_batch
+                    else:
+                        report.counts["scores failed"] += rejected_count
+                else:
+                    for score_obj in batch:
+                        if score_obj.get("id"):
+                            state.data["scores"][score_obj["id"]] = True
+                    state.save()
+                    report.counts["scores"] += len(batch)
+            except Exception as exc:
+                report.warn(f"score batch of {len(batch)} failed: {exc}")
+                report.counts["scores failed"] += len(batch)
 
     def flush_spans() -> None:
         if not pending_spans:
@@ -1215,8 +1266,11 @@ def import_logs(
         spans_only = [item[2] for item in pending_spans]
         try:
             client.send_otlp_spans(spans_only)
-            for req_key, trace_id, _, span_scores in pending_spans:
-                state.data["logs"][req_key] = trace_id
+            for req_key, trace_id, span_obj, span_scores in pending_spans:
+                state.data["logs"][req_key] = {
+                    "trace_id": trace_id,
+                    "span_id": span_obj["spanId"],
+                }
                 pending_scores.extend(span_scores)
             state.save()
             report.counts["request logs"] += len(pending_spans)
@@ -1225,19 +1279,45 @@ def import_logs(
             report.counts["request logs failed"] += len(pending_spans)
         finally:
             pending_spans.clear()
-        while len(pending_scores) >= SCORE_BATCH_SIZE:
-            batch = pending_scores[:SCORE_BATCH_SIZE]
-            del pending_scores[:SCORE_BATCH_SIZE]
-            try:
-                client.create_scores(batch)
-                for score_obj in batch:
-                    if score_obj.get("id"):
-                        state.data["scores"][score_obj["id"]] = True
-                state.save()
-                report.counts["scores"] += len(batch)
-            except Exception as exc:
-                report.warn(f"score batch of {len(batch)} failed: {exc}")
-                report.counts["scores failed"] += len(batch)
+        flush_scores(force=False)
+
+    def build_unsent_scores(
+        log: dict[str, Any],
+        request_id: Any,
+        workspace_id: Any,
+        trace_id: str,
+        span_id: str,
+        end: datetime,
+    ) -> list[dict[str, Any]]:
+        dedup_scores: dict[str, float] = {}
+        if isinstance(log.get("score"), (int, float)):
+            dedup_scores["promptlayer_score"] = float(log["score"])
+        for score_row in scores_by_request.get(request_id, []):
+            raw_val = score_row.get("score", score_row.get("value"))
+            if isinstance(raw_val, (int, float)):
+                s_name = str(score_row.get("name") or "promptlayer_score")
+                dedup_scores[s_name] = float(raw_val)
+
+        result: list[dict[str, Any]] = []
+        for s_name, s_val in dedup_scores.items():
+            score_id = "pl-sc-" + deterministic_hex_id(
+                f"promptlayer:score:{workspace_id}:{request_id}:{s_name}", 32
+            )
+            if score_id in state.data["scores"]:
+                continue
+            result.append(
+                {
+                    "id": score_id,
+                    "traceId": trace_id,
+                    "observationId": span_id,
+                    "name": s_name,
+                    "value": s_val,
+                    "dataType": "NUMERIC",
+                    "timestamp": to_iso_utc(end),
+                    "environment": environment,
+                }
+            )
+        return result
 
     for log in export.table("request-logs/request_logs_v2.json"):
         if workspace_filter is not None and log.get("workspace_id") not in workspace_filter:
@@ -1254,9 +1334,49 @@ def import_logs(
         if (since and start < since) or (until and start >= until):
             report.counts["request logs outside date range"] += 1
             continue
+
+        end = parse_time(log.get("request_end_time")) or start
+        if end < start:
+            end = start
+
         if req_key in state.data["logs"]:
             report.counts["request logs already imported (skipped)"] += 1
+            # Still retry any attached scores that failed or were interrupted
+            # after the OTLP span batch was already committed.
+            saved_log = state.data["logs"][req_key]
+            ws_id = log.get("workspace_id")
+            if isinstance(saved_log, dict):
+                saved_trace_id = str(saved_log.get("trace_id") or "")
+                saved_span_id = str(saved_log.get("span_id") or "")
+            else:
+                saved_trace_id = str(saved_log)
+                saved_span_id = deterministic_hex_id(
+                    f"promptlayer:span:{ws_id}:{request_id}", 16
+                )
+            if not saved_trace_id:
+                saved_trace_id = deterministic_hex_id(
+                    f"promptlayer:trace:{ws_id}:{request_id}", 32
+                )
+            if not saved_span_id:
+                saved_span_id = deterministic_hex_id(
+                    f"promptlayer:span:{ws_id}:{request_id}", 16
+                )
+            unsent_scores = build_unsent_scores(
+                log=log,
+                request_id=request_id,
+                workspace_id=ws_id,
+                trace_id=saved_trace_id,
+                span_id=saved_span_id,
+                end=end,
+            )
+            if unsent_scores:
+                if dry_run:
+                    report.counts["scores"] += len(unsent_scores)
+                else:
+                    pending_scores.extend(unsent_scores)
+                    flush_scores(force=False)
             continue
+
         if limit is not None and processed >= limit:
             report.counts["request logs past --limit"] += 1
             continue
@@ -1268,16 +1388,18 @@ def import_logs(
 
         if dry_run:
             report.counts["request logs"] += 1
-            score_count = int(isinstance(log.get("score"), (int, float))) + len(
-                scores_by_request.get(request_id, [])
+            ws_id = log.get("workspace_id")
+            dry_scores = build_unsent_scores(
+                log=log,
+                request_id=request_id,
+                workspace_id=ws_id,
+                trace_id=deterministic_hex_id(f"promptlayer:trace:{ws_id}:{request_id}", 32),
+                span_id=deterministic_hex_id(f"promptlayer:span:{ws_id}:{request_id}", 16),
+                end=end,
             )
-            if score_count:
-                report.counts["scores"] += score_count
+            if dry_scores:
+                report.counts["scores"] += len(dry_scores)
             continue
-
-        end = parse_time(log.get("request_end_time")) or start
-        if end < start:
-            end = start
 
         row = {**log, **(payload or {})}
         workspace_id = row.get("workspace_id")
@@ -1446,35 +1568,14 @@ def import_logs(
                 {"code": 2, "message": error_msg} if is_error else {"code": 1}
             ),
         }
-        # Collect attached scores for this request log.
-        dedup_scores: dict[str, float] = {}
-        if isinstance(log.get("score"), (int, float)):
-            dedup_scores["promptlayer_score"] = float(log["score"])
-        for score_row in scores_by_request.get(request_id, []):
-            raw_val = score_row.get("score", score_row.get("value"))
-            if isinstance(raw_val, (int, float)):
-                s_name = str(score_row.get("name") or "promptlayer_score")
-                dedup_scores[s_name] = float(raw_val)
-
-        span_scores: list[dict[str, Any]] = []
-        for s_name, s_val in dedup_scores.items():
-            score_id = "pl-sc-" + deterministic_hex_id(
-                f"promptlayer:score:{workspace_id}:{request_id}:{s_name}", 32
-            )
-            if score_id in state.data["scores"]:
-                continue
-            span_scores.append(
-                {
-                    "id": score_id,
-                    "traceId": trace_id,
-                    "observationId": span_id,
-                    "name": s_name,
-                    "value": s_val,
-                    "dataType": "NUMERIC",
-                    "timestamp": to_iso_utc(end),
-                    "environment": environment,
-                }
-            )
+        span_scores = build_unsent_scores(
+            log=log,
+            request_id=request_id,
+            workspace_id=workspace_id,
+            trace_id=trace_id,
+            span_id=span_id,
+            end=end,
+        )
 
         pending_spans.append((req_key, trace_id, span_obj, span_scores))
 
@@ -1487,7 +1588,7 @@ def import_logs(
 
     if not dry_run:
         flush_spans()
-        flush_scores()
+        flush_scores(force=True)
 
     if export.table("request-logs/media_refs.json"):
         report.warn(

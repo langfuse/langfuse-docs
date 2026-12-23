@@ -1,6 +1,6 @@
 ---
 title: Migrate from PromptLayer to Langfuse
-description: "PromptLayer shut down on December 22, 2026. Map every PromptLayer feature to Langfuse, import your export zip (prompts, snippets, datasets, and optional request logs), and switch your SDK code."
+description: "PromptLayer shut down on Dec 22, 2026. Map PromptLayer features to Langfuse, import your export zip, and switch your Python or JS/TS SDK code."
 tags: [migration, guide]
 ---
 
@@ -35,7 +35,7 @@ This guide maps every PromptLayer feature to its Langfuse equivalent, walks thro
 - **Open source and fully self-hostable.** Langfuse's core platform is MIT-licensed and runs on Docker or Kubernetes when you [self-host](/self-hosting), or on [Langfuse Cloud](https://cloud.langfuse.com) across EU, US, Japan, and [HIPAA](/security/hipaa) data regions ([security overview](/security)).
 - **No latency on the request path.** Prompt SDKs [cache prompts in memory](/docs/prompt-management/features/caching) with background refreshes and optional [fallback prompts](/docs/prompt-management/features/guaranteed-availability), and tracing exports spans asynchronously over OpenTelemetry.
 - **One platform for the full loop.** Prompt management (including [composability](/docs/prompt-management/features/composability) for PromptLayer snippets), [agent skill management](/docs/skill-management/overview), [tracing](/docs/observability/overview), [datasets](/docs/evaluation/experiments/datasets), [experiments](/docs/evaluation/experiments/experiments-via-sdk), [online LLM-as-a-judge evaluators](/docs/evaluation/get-started/evaluate-production-traffic), [custom dashboards](/docs/metrics/features/custom-dashboards), and [alerts](/docs/observability/features/alerts) share one data model.
-- **Optional AI Gateway.** If you want centralized provider keys, virtual models with fallbacks, spend budgets, and guardrails, the [Langfuse AI Gateway](/docs/gateway/overview) is open source and optional rather than required for observability.
+- **Optional AI Gateway.** If you want centralized provider credentials, virtual models with fallbacks, spend budgets, and guardrails, the [Langfuse AI Gateway](/docs/gateway/overview) is open source and optional rather than required for observability.
 
 ## Feature and concept mapping [#concept-mapping]
 
