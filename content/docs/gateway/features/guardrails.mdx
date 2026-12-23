@@ -37,7 +37,7 @@ Choose what happens **On match**:
   guardrail with the same scope and targets.
 </Callout>
 
-If several guardrails match, **Block** takes precedence. Blocked model calls return `400` with the guardrail name. **Block**, **Redact**, and Bedrock **Enforce** also reject payloads that are unreadable or exceed the [size limits](#size-limits). See [AI Gateway errors](/faq/all/ai-gateway-error-codes) for all error codes.
+If several guardrails match, **Block** takes precedence. Blocked model calls return `400` with the guardrail name (see [all error codes](/faq/all/ai-gateway-error-codes)). **Block**, **Redact**, and Bedrock **Enforce** also reject payloads that are unreadable or exceed the [size limits](#size-limits).
 
 <Callout type="info">
   `FULL` traces contain the redacted text, not the original. Blocked responses
@@ -69,13 +69,12 @@ Choose one or more scopes under **Runs on**. **Last turn** and **Entire input** 
 
 ### MCP tool calls [#mcp-tool-calls]
 
-**Tool call arguments** and **Tool call results** apply to every `tools/call` request through the [MCP Gateway](/docs/gateway/features/mcp-gateway), including calls to virtual MCP servers. All guardrail types and actions are supported.
+**Tool call arguments** and **Tool call results** apply to every `tools/call` request through the [MCP Gateway](/docs/gateway/features/mcp-gateway), including calls to virtual MCP servers. All guardrail types and actions are supported, within the [size limits](#size-limits).
 
 - **Checked:** Text values in the arguments. In the result, text content, embedded text resources, structured content, and error messages.
 - **Not checked:** Tool names, object keys and numbers in arguments, images and other binary content, resource links, questions a server asks the user, and MCP prompts and resources.
 - **Blocked calls:** The client receives a JSON-RPC error with HTTP `200` and `guardrail_blocked` in `error.data.code`. When a result is blocked, the tool has already run.
-
-See the FAQ for [size limits](#size-limits) and [MCP tasks](#mcp-tasks).
+- **MCP tasks:** [Unavailable](#mcp-tasks) while a **Block**, **Redact**, or Bedrock **Enforce** guardrail runs on **Tool call results**.
 
 ## Built-in rules [#built-in-rules]
 
