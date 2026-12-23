@@ -1,0 +1,380 @@
+---
+title: "Go OpenTelemetry LLM observability with Langfuse"
+description: "Trace OpenAI and Anthropic calls from Go with the OpenTelemetry SDK and GenAI semantic conventions, track token costs in Langfuse, and dual-export to Grafana Tempo."
+tags: [guide, integration]
+---
+
+# Go OpenTelemetry LLM observability with Langfuse
+
+The Langfuse SDKs cover Python and JavaScript/TypeScript. Go services send traces to Langfuse with the standard OpenTelemetry Go SDK, because Langfuse is an [OpenTelemetry backend](/integrations/native/opentelemetry). This guide shows how to export spans from Go, record OpenAI and Anthropic calls with the [GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) so Langfuse calculates token costs, attach users and sessions, and send the same spans to Grafana Tempo.
+
+**TL;DR:** Point `otlptracehttp` at `/api/public/otel` with your secret key as a Bearer token and the `langfuse-project-id` header. Wrap each LLM call in a span that sets `gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.input.messages`, `gen_ai.output.messages`, and `gen_ai.usage.*`. Langfuse renders that span as a generation and infers its cost from the model and token counts. To keep Tempo as the APM backend, add Langfuse as a second exporter in the OpenTelemetry Collector or in the tracer provider.
+
+## Export spans from Go to Langfuse [#export]
+
+The OTLP/HTTP exporter reads its endpoint and headers from the environment:
+
+```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
+OTEL_SERVICE_NAME="support-bot"
+```
+
+Langfuse accepts OTLP over HTTP, not gRPC, and the `x-langfuse-ingestion-version` header makes spans appear in [real time](/integrations/native/opentelemetry#real-time-ingestion).
+
+```bash
+go get go.opentelemetry.io/otel \
+  go.opentelemetry.io/otel/sdk \
+  go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp \
+  go.opentelemetry.io/contrib/processors/baggagecopy
+```
+
+```go filename="telemetry.go"
+package main
+
+import (
+	"context"
+
+	"go.opentelemetry.io/contrib/processors/baggagecopy"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/baggage"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+// setupTracing registers a global tracer provider that exports to Langfuse.
+// Call the returned function before the process exits to flush pending spans.
+func setupTracing(ctx context.Context) (func(context.Context) error, error) {
+	// Reads OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS.
+	exporter, err := otlptracehttp.New(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Copies user.id and session.id from baggage onto every span.
+	copyUserAndSession := baggagecopy.NewSpanProcessor(func(m baggage.Member) bool {
+		return m.Key() == "user.id" || m.Key() == "session.id"
+	})
+
+	tp := sdktrace.NewTracerProvider(
+		sdktrace.WithSpanProcessor(copyUserAndSession),
+		sdktrace.WithBatcher(exporter),
+	)
+	otel.SetTracerProvider(tp)
+	return tp.Shutdown, nil
+}
+```
+
+## Trace an OpenAI call with GenAI attributes [#openai]
+
+Create a span around the LLM call and set the `gen_ai.*` attributes on it. The example uses the official `github.com/openai/openai-go/v3` client.
+
+```go filename="openai.go"
+package main
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/openai/openai-go/v3"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+)
+
+var tracer = otel.Tracer("support-bot")
+
+// Message shape of the gen_ai.input.messages and gen_ai.output.messages attributes.
+type message struct {
+	Role  string `json:"role"`
+	Parts []part `json:"parts"`
+}
+
+type part struct {
+	Type    string `json:"type"`
+	Content string `json:"content"`
+}
+
+func messagesJSON(role, text string) string {
+	b, _ := json.Marshal([]message{{Role: role, Parts: []part{{Type: "text", Content: text}}}})
+	return string(b)
+}
+
+func chatOpenAI(ctx context.Context, client openai.Client, question string) (string, error) {
+	const model = "gpt-5.1"
+
+	ctx, span := tracer.Start(ctx, "chat "+model,
+		trace.WithSpanKind(trace.SpanKindClient),
+		trace.WithAttributes(
+			attribute.String("gen_ai.operation.name", "chat"),
+			attribute.String("gen_ai.provider.name", "openai"),
+			attribute.String("gen_ai.request.model", model),
+			attribute.String("gen_ai.input.messages", messagesJSON("user", question)),
+		),
+	)
+	defer span.End()
+
+	resp, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
+		Model:    model,
+		Messages: []openai.ChatCompletionMessageParamUnion{openai.UserMessage(question)},
+	})
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return "", err
+	}
+
+	answer := resp.Choices[0].Message.Content
+	span.SetAttributes(
+		attribute.String("gen_ai.response.model", resp.Model),
+		attribute.String("gen_ai.output.messages", messagesJSON("assistant", answer)),
+		attribute.Int64("gen_ai.usage.input_tokens", resp.Usage.PromptTokens),
+		attribute.Int64("gen_ai.usage.output_tokens", resp.Usage.CompletionTokens),
+		attribute.Int64("gen_ai.usage.cache_read.input_tokens", resp.Usage.PromptTokensDetails.CachedTokens),
+	)
+	return answer, nil
+}
+```
+
+Langfuse maps these attributes to the fields of a [generation](/docs/observability/features/observation-types):
+
+| Span attribute                                    | Langfuse field                     |
+| ------------------------------------------------- | ---------------------------------- |
+| `gen_ai.operation.name` = `chat`                  | Observation type `generation`      |
+| `gen_ai.response.model`, `gen_ai.request.model`   | Model                              |
+| `gen_ai.input.messages`, `gen_ai.output.messages` | Input and output                   |
+| `gen_ai.usage.*`                                  | Token usage, used to infer cost    |
+| Span status `Error`                               | Level `ERROR` and status message   |
+| `user.id`, `session.id`                           | User and session                   |
+| Any other attribute                               | Nested under `metadata.attributes` |
+
+The full list, including the `langfuse.*` attributes that take precedence, is in the [attribute mapping](/integrations/native/opentelemetry#property-mapping).
+
+## Trace an Anthropic call [#anthropic]
+
+The span is the same for `github.com/anthropics/anthropic-sdk-go`. Only the usage differs: Anthropic reports uncached, cache-read, and cache-write input tokens separately, while `gen_ai.usage.input_tokens` is defined as the total of all input tokens, so add them up.
+
+```go filename="anthropic.go"
+package main
+
+import (
+	"context"
+
+	"github.com/anthropics/anthropic-sdk-go"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+)
+
+func chatAnthropic(ctx context.Context, client anthropic.Client, question string) (string, error) {
+	const model = "claude-sonnet-5-5"
+
+	ctx, span := tracer.Start(ctx, "chat "+model,
+		trace.WithSpanKind(trace.SpanKindClient),
+		trace.WithAttributes(
+			attribute.String("gen_ai.operation.name", "chat"),
+			attribute.String("gen_ai.provider.name", "anthropic"),
+			attribute.String("gen_ai.request.model", model),
+			attribute.String("gen_ai.input.messages", messagesJSON("user", question)),
+		),
+	)
+	defer span.End()
+
+	resp, err := client.Messages.New(ctx, anthropic.MessageNewParams{
+		Model:     model,
+		MaxTokens: 1024,
+		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(question))},
+	})
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return "", err
+	}
+
+	var answer string
+	for _, block := range resp.Content {
+		if block.Type == "text" {
+			answer += block.Text
+		}
+	}
+
+	u := resp.Usage
+	span.SetAttributes(
+		attribute.String("gen_ai.response.model", string(resp.Model)),
+		attribute.String("gen_ai.output.messages", messagesJSON("assistant", answer)),
+		attribute.Int64("gen_ai.usage.input_tokens", u.InputTokens+u.CacheReadInputTokens+u.CacheCreationInputTokens),
+		attribute.Int64("gen_ai.usage.output_tokens", u.OutputTokens),
+		attribute.Int64("gen_ai.usage.cache_read.input_tokens", u.CacheReadInputTokens),
+		attribute.Int64("gen_ai.usage.cache_creation.input_tokens", u.CacheCreationInputTokens),
+	)
+	return answer, nil
+}
+```
+
+## Attach users and sessions [#users-and-sessions]
+
+Langfuse filters and aggregates by [user](/docs/observability/features/users) and [session](/docs/observability/features/sessions) on every observation, so `user.id` and `session.id` must be [on each span](/integrations/native/opentelemetry#propagating-attributes), not only on the root. Set them as baggage once per request, and the `baggagecopy` processor from `telemetry.go` copies them onto every span started from that context.
+
+```go filename="main.go"
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/openai/openai-go/v3"
+	"go.opentelemetry.io/otel/baggage"
+)
+
+func main() {
+	ctx := context.Background()
+
+	shutdown, err := setupTracing(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer shutdown(ctx)
+
+	userID, _ := baggage.NewMember("user.id", "user_42")
+	sessionID, _ := baggage.NewMember("session.id", "ticket_981")
+	bag, _ := baggage.New(userID, sessionID)
+	ctx = baggage.ContextWithBaggage(ctx, bag)
+
+	ctx, span := tracer.Start(ctx, "answer-support-question")
+	defer span.End()
+
+	// Reads OPENAI_API_KEY from the environment.
+	answer, err := chatOpenAI(ctx, openai.NewClient(), "Is order ORD-100 eligible for a refund?")
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	fmt.Println(answer)
+}
+```
+
+<Callout type="warning">
+  Baggage travels to downstream services with a baggage propagator. Do not put
+  personal data or secrets in it.
+</Callout>
+
+## Token usage and cost [#cost]
+
+Langfuse infers the cost of a generation from its model name and `gen_ai.usage.*` token counts, using its [model definitions](/docs/observability/features/token-and-cost-tracking#infer). Cached tokens are priced separately when you send the `cache_read` and `cache_creation` counts as shown above. For a fine-tuned or self-hosted model, add a [custom model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions), or set `langfuse.observation.cost_details` on the span to [ingest your own cost](/docs/observability/features/token-and-cost-tracking#ingest).
+
+## Dual-export to Grafana Tempo and Langfuse [#grafana-tempo]
+
+Tempo keeps the request traces of the whole service, and Langfuse adds prompts, completions, token costs, and evaluations for the LLM calls. Both receive the same spans, so a trace ID found in one backend opens the same trace in the other.
+
+If the service already sends OTLP to an [OpenTelemetry Collector](/integrations/native/opentelemetry#export-from-opentelemetry-collector), add Langfuse as a second exporter and leave the Go code unchanged:
+
+```yaml filename="otel-collector.yaml"
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  otlphttp/langfuse:
+    # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+    endpoint: "https://cloud.langfuse.com/api/public/otel"
+    headers:
+      Authorization: "Bearer ${env:LANGFUSE_SECRET_KEY}"
+      langfuse-project-id: "${env:LANGFUSE_PROJECT_ID}"
+      x-langfuse-ingestion-version: "4"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/tempo, otlphttp/langfuse]
+```
+
+To send only LLM spans to Langfuse, give it a separate pipeline with a [filter processor](/integrations/native/opentelemetry#filtering-spans-sent-to-langfuse).
+
+Without a Collector, register two exporters on the tracer provider. Configure them in code, because the `OTEL_EXPORTER_OTLP_*` environment variables would apply to both.
+
+```go filename="telemetry.go"
+package main
+
+import (
+	"context"
+	"os"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+func setupDualExport(ctx context.Context) (func(context.Context) error, error) {
+	langfuse, err := otlptracehttp.New(ctx,
+		// Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+		otlptracehttp.WithEndpointURL("https://cloud.langfuse.com/api/public/otel/v1/traces"),
+		otlptracehttp.WithHeaders(map[string]string{
+			"Authorization":                "Bearer " + os.Getenv("LANGFUSE_SECRET_KEY"),
+			"langfuse-project-id":          os.Getenv("LANGFUSE_PROJECT_ID"),
+			"x-langfuse-ingestion-version": "4",
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	tempo, err := otlptracegrpc.New(ctx,
+		otlptracegrpc.WithEndpoint("tempo:4317"),
+		otlptracegrpc.WithInsecure(),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	tp := sdktrace.NewTracerProvider(
+		sdktrace.WithBatcher(langfuse),
+		sdktrace.WithBatcher(tempo),
+	)
+	otel.SetTracerProvider(tp)
+	return tp.Shutdown, nil
+}
+```
+
+## FAQ
+
+<FaqDetails>
+
+<Details id="span-not-generation">
+<Summary>Why does my LLM call show up as a span instead of a generation?</Summary>
+
+Langfuse infers the generation type from `gen_ai.operation.name` (for example `chat`) or, as a fallback, from a model attribute such as `gen_ai.request.model`. Check the attribute names against the [attribute mapping](/integrations/native/opentelemetry#property-mapping), or set `langfuse.observation.type` to `generation` explicitly.
+
+</Details>
+
+<Details id="missing-spans">
+<Summary>Why are spans missing from short-lived Go programs?</Summary>
+
+The batch span processor exports in the background. A CLI, job, or Lambda handler that returns before the next export loses the pending spans, so call the tracer provider's `Shutdown` (or `ForceFlush`) before the process exits.
+
+</Details>
+
+<Details id="other-languages">
+<Summary>Does the same setup work for Java, C#, or Ruby?</Summary>
+
+Yes. The endpoint, headers, and `gen_ai.*` attributes are the same in every OpenTelemetry SDK. See [Use Langfuse from any language via OpenTelemetry](/resources/engineering/opentelemetry-languages).
+
+</Details>
+
+</FaqDetails>
