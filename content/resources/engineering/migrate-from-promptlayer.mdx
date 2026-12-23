@@ -1,0 +1,588 @@
+---
+title: Migrate from PromptLayer to Langfuse
+description: "PromptLayer shut down on December 22, 2026. Map every PromptLayer feature to Langfuse, import your export zip (prompts, snippets, datasets, and optional request logs), and switch your SDK code."
+tags: [migration, guide]
+---
+
+import { Cloud, MessageSquare } from "lucide-react";
+import { Details, Summary } from "@/components/Details";
+
+# Migrate from PromptLayer to Langfuse
+
+PromptLayer [shut down permanently on December 22, 2026](https://www.promptlayer.com/) following a security incident, taking its dashboard and API offline permanently. If you relied on PromptLayer for prompt management, tracing, or evaluations and need a replacement, [Langfuse](/) covers the full prompt, observability, evaluation, and agent skill workflow as an [open-source platform](https://github.com/langfuse/langfuse) you can use on [Langfuse Cloud](https://cloud.langfuse.com) or [self-host](/self-hosting).
+
+<Callout type="warning">
+  **Revoke your stored provider API keys first.** PromptLayer's [incident report](https://www.promptlayer.com/) confirms that stored third-party AI provider credentials were exposed during the December 18–19 intrusion. Before migrating, revoke every OpenAI, Anthropic, Google, or other provider key you ever stored in PromptLayer directly with each provider, replace them in your applications, and check your provider billing for unauthorized usage.
+</Callout>
+
+This guide maps every PromptLayer feature to its Langfuse equivalent, walks through importing your PromptLayer account export zip into Langfuse, and shows how to update your Python or JS/TS application code to fetch prompts and trace calls with Langfuse.
+
+**TL;DR:**
+
+- Revoke any provider API keys you stored in PromptLayer, then request your export zip through PromptLayer's [data export form](https://docs.google.com/forms/d/e/1FAIpQLSeL1vnrp_TT6loD3J6dmG7-hq0x3Vt8xTlS6TWdf7KMXfw66A/viewform). Do not unzip it on Windows.
+- Run [`promptlayer_to_langfuse.py`](/scripts/promptlayer_to_langfuse.py) (zero third-party dependencies, Python 3.10+ stdlib only) to import your prompts, `@@@snippet@@@` references, placeholder messages, release labels, datasets, and optionally historical request logs with original timestamps.
+- Swap `pl.templates.get(...)` and `pl.run(...)` for Langfuse's `get_prompt()` + `compile()` paired with your provider's traced SDK client (`langfuse.openai.OpenAI` / `observeOpenAI`) or OpenTelemetry.
+- Verify that each `production` prompt label points to the version you expect before sending live traffic.
+
+<Cards num={2}>
+  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
+
+## Why PromptLayer users choose Langfuse [#why-langfuse]
+
+- **Your provider API keys stay in your infrastructure.** Langfuse tracing and [prompt management](/docs/prompt-management/overview) run client-side through open-source SDKs. Your application fetches and compiles prompts locally and calls OpenAI, Anthropic, Google, or Bedrock directly, so Langfuse never needs your model provider keys for tracing or prompt delivery.
+- **Open source and fully self-hostable.** Langfuse's core platform is MIT-licensed and runs on Docker or Kubernetes when you [self-host](/self-hosting), or on [Langfuse Cloud](https://cloud.langfuse.com) across EU, US, Japan, and [HIPAA](/security/hipaa) data regions ([security overview](/security)).
+- **No latency on the request path.** Prompt SDKs [cache prompts in memory](/docs/prompt-management/features/caching) with background refreshes and optional [fallback prompts](/docs/prompt-management/features/guaranteed-availability), and tracing exports spans asynchronously over OpenTelemetry.
+- **One platform for the full loop.** Prompt management (including [composability](/docs/prompt-management/features/composability) for PromptLayer snippets), [agent skill management](/docs/skill-management/overview), [tracing](/docs/observability/overview), [datasets](/docs/evaluation/experiments/datasets), [experiments](/docs/evaluation/experiments/experiments-via-sdk), [online LLM-as-a-judge evaluators](/docs/evaluation/get-started/evaluate-production-traffic), [custom dashboards](/docs/metrics/features/custom-dashboards), and [alerts](/docs/observability/features/alerts) share one data model.
+- **Optional AI Gateway.** If you want centralized provider keys, virtual models with fallbacks, spend budgets, and guardrails, the [Langfuse AI Gateway](/docs/gateway/overview) is open source and optional rather than required for observability.
+
+## Feature and concept mapping [#concept-mapping]
+
+Most PromptLayer features map directly to Langfuse primitives, including PromptLayer **Snippets** and **Skill Collections**.
+
+| PromptLayer                                                                                | Langfuse                                                                                                                                                                                                                                                                          | Notes                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace                                                                                  | [Organization & Project](/docs/administration/rbac)                                                                                                                                                                                                                               | Map one PromptLayer workspace to one Langfuse project; API keys select the project                                                                                                                         |
+| Prompt Registry (templates, versions, commit messages, diffs)                              | [Prompt Management](/docs/prompt-management/overview)                                                                                                                                                                                                                             | Text and chat prompts, immutable auto-incremented versions, commit messages, side-by-side diffs                                                                                                            |
+| Release labels (`prod`, `staging`) & approval flows                                        | [Prompt labels & protected labels](/docs/prompt-management/features/prompt-version-control)                                                                                                                                                                                       | Normalize `prod` to `production` (Langfuse's default fetched label); lock labels to admins/owners with [protected labels](/docs/prompt-management/features/prompt-version-control#protected-prompt-labels) |
+| Prompt folders & tags                                                                      | [Prompt folders](/docs/prompt-management/features/folders) & tags                                                                                                                                                                                                                 | Folders use `/` prefixes in prompt names (e.g. `support/refund-reply`); tags transfer directly                                                                                                             |
+| Template variables (`f-string` `{var}`, `Jinja2`)                                          | [Variables (`{{var}}`)](/docs/prompt-management/features/variables) & [external templating](/faq/all/using-external-templating-libraries)                                                                                                                                         | Convert `f-string` `{var}` to `{{var}}`; store Jinja2 templates raw and render client-side                                                                                                                 |
+| Placeholder messages (`role: "placeholder"`)                                               | [Message placeholders](/docs/prompt-management/features/message-placeholders)                                                                                                                                                                                                     | Maps directly to `{"type": "placeholder", "name": "..."}` in chat prompts                                                                                                                                  |
+| Snippets (`@@@name@@@`)                                                                    | [Prompt composability](/docs/prompt-management/features/composability)                                                                                                                                                                                                            | Converts directly to `@@@langfusePrompt:name=...\|label=...@@@` or `version=...`                                                                                                                           |
+| Model settings, tools & structured output schemas                                          | [Prompt `config`](/docs/prompt-management/features/config)                                                                                                                                                                                                                        | Versioned JSON storing `model`, parameters, [`tools`](/docs/prompt-management/features/config#function-calling), and [`response_format`](/docs/prompt-management/features/config#structured-outputs)       |
+| Playground                                                                                 | [Playground](/docs/prompt-management/features/playground)                                                                                                                                                                                                                         | Test prompt versions side-by-side and replay any production generation                                                                                                                                     |
+| Dynamic release labels (A/B releases)                                                      | [A/B testing with labels](/docs/prompt-management/features/a-b-testing)                                                                                                                                                                                                           | Assign `prod-a` / `prod-b` labels, split traffic in app code or a feature flag, compare metrics per version                                                                                                |
+| `pl.run()` (fetch + execute + log)                                                         | `get_prompt()` + traced provider SDK + `langfuse_prompt`                                                                                                                                                                                                                          | Provider keys stay in your app; [link prompts to traces](/docs/prompt-management/features/link-to-traces) for per-version latency, cost, and score metrics                                                 |
+| Request logs & Traces (`@pl.traceable`, `wrapWithSpan`, `traceTool`, auto-instrumentation) | [Traces & observations](/docs/observability/data-model) via [Langfuse SDKs](/docs/observability/sdk/overview) or [100+ integrations](/integrations)                                                                                                                               | Hierarchical spans (`generation`, `tool`, `agent`, `chain`, `span`); no separate request-log vs trace split                                                                                                |
+| OpenTelemetry (`api.promptlayer.com/v1/traces`)                                            | [OpenTelemetry OTLP/HTTP](/integrations/native/opentelemetry)                                                                                                                                                                                                                     | Repoint exporter to `/api/public/otel/v1/traces` with `x-langfuse-ingestion-version: 4`                                                                                                                    |
+| Groups (`track.group` / `request_group_id`)                                                | [Sessions](/docs/observability/features/sessions)                                                                                                                                                                                                                                 | Pass `session_id` via `propagate_attributes`                                                                                                                                                               |
+| Tags, metadata, user IDs                                                                   | [Tags](/docs/observability/features/tags), [metadata](/docs/observability/features/metadata), [users](/docs/observability/features/users)                                                                                                                                         | First-class trace attributes via `propagate_attributes`                                                                                                                                                    |
+| Scores (`track.score`, 0–100)                                                              | [Scores](/docs/evaluation/evaluation-methods/scores-via-sdk)                                                                                                                                                                                                                      | Numeric, boolean, categorical, and text scores via `create_score` / `score.create`                                                                                                                         |
+| Signals (yes/no production assertions with sampling)                                       | [Online LLM-as-a-judge evaluators](/docs/evaluation/get-started/evaluate-production-traffic) & [Alerts](/docs/observability/features/alerts)                                                                                                                                      | Filter and sample live observations, score pass/fail with reasoning, alert on thresholds                                                                                                                   |
+| Tables, Scorecards, legacy Datasets & SDK evals                                            | [Datasets](/docs/evaluation/experiments/datasets), [Experiments (UI & SDK)](/docs/evaluation/experiments/experiments-via-sdk), [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators), [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) | Versioned datasets, concurrent experiment runner, CI/CD [regression gates](/docs/evaluation/experiments/experiments-ci-cd), human review queues                                                            |
+| Skill Collections (`SKILL.md` folders)                                                     | [Skill Management](/docs/skill-management/overview)                                                                                                                                                                                                                               | Versioned multi-file agent skills (`SKILL.md` + supporting files), labels, CLI push/install, and [skill tracing](/docs/skill-management/tracing)                                                           |
+| Webhooks                                                                                   | [Prompt & alert automations](/docs/prompt-management/features/webhooks-slack-integrations) & [GitHub integration](/docs/prompt-management/features/github-integration)                                                                                                            | HMAC-signed webhooks, Slack, PagerDuty, GitHub Actions, and GitHub prompt sync                                                                                                                             |
+| Search & Custom Analytics                                                                  | Observations table, [Custom dashboards](/docs/metrics/features/custom-dashboards) & [Metrics API](/docs/metrics/features/metrics-api)                                                                                                                                             | Filterable observations, dashboard widgets, and programmatic analytics                                                                                                                                     |
+| PromptLayer MCP & Agent Skill                                                              | [Langfuse MCP](/docs/api-and-data-platform/features/mcp-server), [CLI](/docs/api-and-data-platform/features/cli) & [Agent Skill](/docs/api-and-data-platform/features/agent-skill)                                                                                                | Read/write prompts, datasets, scores, traces, and docs from coding agents                                                                                                                                  |
+| Custom providers & model routing                                                           | Direct provider SDKs or [Langfuse AI Gateway](/docs/gateway/overview)                                                                                                                                                                                                             | Open-source gateway with virtual models, fallbacks, budgets, and guardrails                                                                                                                                |
+| Self-hosted (Enterprise-only on PromptLayer)                                               | [Self-hosted Langfuse](/self-hosting)                                                                                                                                                                                                                                             | MIT-licensed core via Docker Compose or Kubernetes Helm                                                                                                                                                    |
+
+## Supported data types [#supported-data-types]
+
+| Data                                                                | Move?         | Path                                                                                               |
+| ------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| Prompt templates, versions, commit messages, labels, folders, tags  | Yes           | Export zip → `promptlayer_to_langfuse.py` (Step 2)                                                 |
+| Snippets (`@@@name@@@`) & placeholder messages                      | Yes           | Auto-converted to Langfuse composability tags and message placeholders (Step 2)                    |
+| Model settings, tools & structured output schemas                   | Yes           | Imported into Langfuse prompt `config` (Step 2)                                                    |
+| Datasets & dataset rows                                             | Yes           | Export zip → Langfuse datasets with idempotent item IDs (Step 2)                                   |
+| Live traces, spans & model calls                                    | Yes           | Swap SDK wrappers or repoint OTel exporter (Step 3)                                                |
+| Historical request logs & attached scores                           | Optional      | Raw OTLP v4 JSON reingestion with original timestamps; billed as new ingestion (Step 2)            |
+| Signals, Table scorecards & evaluation pipelines                    | Recreate      | Online LLM-as-a-judge evaluators, code evaluators & SDK/UI experiments (Step 4)                    |
+| Skill Collections (`SKILL.md` folders)                              | Recreate      | Push local skill folders with `langfuse skills push` (Step 4)                                      |
+| Webhooks, dashboards & alerts                                       | Recreate      | Prompt/alert automations and custom dashboards (Step 4)                                            |
+| Visual Workflows (`run_workflow`) & Tool Registry sandbox execution | Move to code  | Run orchestration and tool execution in app code or an agent framework, trace in Langfuse (Step 4) |
+| Images/audio referenced in `media_refs.json`                        | Not in export | PromptLayer's export lists URLs only, not binary files                                             |
+| Users, roles & SSO                                                  | Recreate      | Invite team members and configure [RBAC](/docs/administration/rbac) in Langfuse                    |
+
+## Step 1: Rotate keys, get your export, and set up Langfuse [#prepare]
+
+1. **Rotate every stored provider API key.** Revoke every OpenAI, Anthropic, Google, AWS, or custom provider key you ever added to PromptLayer, update your applications with fresh keys, and inspect provider billing for unexpected spend.
+2. **Download your PromptLayer export zip.** If you have not requested it yet, submit PromptLayer's [data export form](https://docs.google.com/forms/d/e/1FAIpQLSeL1vnrp_TT6loD3J6dmG7-hq0x3Vt8xTlS6TWdf7KMXfw66A/viewform) (choose **Export only**). Once you receive the `.zip` archive, keep it zipped: some request payload files inside use colons in their filenames (such as `request-logs/payloads/id:000000000101.json`), which fail to extract on Windows. The importer script reads the zip directly.
+3. **Create a Langfuse project and API key.** Sign up for free on [Langfuse Cloud](https://cloud.langfuse.com) or [self-host Langfuse](/self-hosting), then create a project API key under **Project Settings → API Keys**. Export your credentials in your shell:
+
+```bash
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_PUBLIC_KEY="<your-project-id>" # project ID or pk-lf-... public key
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
+```
+
+## Step 2: Import your PromptLayer export [#import-export]
+
+Download [`promptlayer_to_langfuse.py`](/scripts/promptlayer_to_langfuse.py). It is a single, self-contained Python 3.10+ file that uses **only the Python standard library** (no third-party packages to install). It runs locally on your machine, reads your export zip, and talks only to your configured `LANGFUSE_BASE_URL` so you can inspect every line before running it.
+
+```bash
+curl -fsSL https://langfuse.com/scripts/promptlayer_to_langfuse.py -o promptlayer_to_langfuse.py
+```
+
+### Run a dry run first
+
+Parse the zip without writing anything to Langfuse and verify the counts and warnings:
+
+```bash
+python3 promptlayer_to_langfuse.py promptlayer-export.zip --dry-run
+```
+
+### Import prompts and datasets
+
+Start by importing prompts and datasets so you can get your application back online immediately:
+
+```bash
+python3 promptlayer_to_langfuse.py promptlayer-export.zip --only prompts,datasets
+```
+
+### Optionally reingest historical request logs and scores
+
+Most teams import prompts and datasets right away and then decide how much historical request log data to bring over.
+
+<Callout type="warning">
+  Reingested historical request logs are **billed as new Langfuse ingestion**. Test with `--limit 10` first, inspect those traces in Langfuse (checking original timestamps, inputs, outputs, token usage, cost, and scores), and use `--since` to import only the window you need.
+</Callout>
+
+```bash
+# Sample 10 recent logs first to verify timestamps, tokens, cost, and prompt links
+python3 promptlayer_to_langfuse.py promptlayer-export.zip --only logs --since 2026-11-01 --limit 10
+
+# Once verified, import the rest of the window (already-sent logs are skipped via the state file)
+python3 promptlayer_to_langfuse.py promptlayer-export.zip --only logs --since 2026-11-01
+```
+
+### CLI options
+
+| Flag                                        | What it does                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--dry-run`                                 | Parses the export and prints counts and warnings without writing to Langfuse                               |
+| `--only prompts,datasets,logs`              | Runs a subset of sections (default: all three)                                                             |
+| `--workspace <name-or-id>`                  | Filters to one PromptLayer workspace so you can map each workspace to its own Langfuse project             |
+| `--since 2026-10-01` / `--until 2026-12-23` | Bounds imported request logs to a UTC date range                                                           |
+| `--limit 1000`                              | Caps the number of new request logs sent in one run                                                        |
+| `--all-dataset-versions`                    | Imports every version of each dataset as its own dataset (default: latest version only)                    |
+| `--keep-prod-label`                         | Keeps PromptLayer's `prod` label as `prod` instead of normalizing to Langfuse's default `production` label |
+| `--preserve-folders`                        | Prefixes prompt names with their PromptLayer folder path (e.g. `support/refund-reply`)                     |
+| `--environment <name>`                      | Sets `langfuse.environment` on reingested request logs (default: `default`)                                |
+| `--state-file <path>`                       | Local JSON checkpoint file (default: `.promptlayer-to-langfuse-state.json`)                                |
+
+### What transforms automatically during import
+
+- **Snippets become Langfuse prompt composability references.** The script topologically sorts leaf snippets before parent templates and rewrites `@@@name@@@` → `@@@langfusePrompt:name=name|label=latest@@@`, `@@@name@version_number:N@@@` → `@@@langfusePrompt:name=name|version=M@@@` (using the remapped Langfuse version number), and `@@@name@label:L@@@` → `@@@langfusePrompt:name=name|label=L@@@`.
+- **F-string variables and JSON brace safety.** Declared f-string variables (`{customer_message}`) become Langfuse variables (`{{customer_message}}`). Escaped literal JSON braces from f-strings (`{{"route": "{dept}"}}`) are unescaped to single braces (`{"route": "{{dept}}"}`) so Langfuse does not treat JSON examples as Mustache variables. Jinja2 templates are imported untouched with a warning (render them client-side with Jinja2 as shown in [Step 3](#switch-code)).
+- **Placeholder messages transfer directly.** Messages with `role: "placeholder"` become Langfuse [message placeholders](/docs/prompt-management/features/message-placeholders) (`{"type": "placeholder", "name": "..."}`).
+- **Release labels normalize for Langfuse defaults.** By default, `prod` becomes `production` so `get_prompt("name")` fetches your production prompt without extra parameters (pass `--keep-prod-label` to keep `prod`).
+- **Original timestamps on logs and scores.** Request logs are posted as raw OTLP/HTTP JSON to `/api/public/otel/v1/traces` with `x-langfuse-ingestion-version: 4`, preserving original `startTimeUnixNano` and `endTimeUnixNano` timestamps, deterministic 32-hex trace IDs and 16-hex span IDs, token usage, cost, tags, metadata, group-to-session mapping, and remapped prompt links. Attached scores are posted to `/api/public/scores` with original timestamps and deterministic IDs. Prompt versions receive their import timestamp in Langfuse, with the original PromptLayer `created_at` preserved in `config.promptlayer.created_at`.
+
+<Callout type="info">
+  **Resuming safely.** Creating prompts and ingesting OTLP v4 spans are [not deduplicated on re-send](/integrations/native/opentelemetry/migration-to-v4#export-complete-immutable-spans). Keep the `.promptlayer-to-langfuse-state.json` file between runs: the script checkpoints each created prompt version and accepted OTLP batch so re-running after a network interruption skips already-imported records instead of duplicating them.
+</Callout>
+
+## Step 3: Switch your application code [#switch-code]
+
+Install the Langfuse SDK for your runtime. Snippets below use **Python SDK v5** (`pip install langfuse openai`, requires Python 3.11+ and Langfuse Cloud or self-hosted v4.59+) and **JS/TS SDK v6** (`npm install @langfuse/client @langfuse/tracing @langfuse/otel @langfuse/openai "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" openai`, requires Node.js 22+). Both read `LANGFUSE_SECRET_KEY`, `LANGFUSE_PUBLIC_KEY`, and `LANGFUSE_BASE_URL` from the environment.
+
+### Fetching and compiling prompts
+
+Replace `pl.templates.get(...)` with `get_prompt()` / `prompt.get()` and `.compile()`. Pass a `fallback` on critical paths so your app stays resilient even on a cold cache if the network is unreachable.
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab>
+
+```python
+# Before (PromptLayer)
+from promptlayer import PromptLayer
+
+pl = PromptLayer()
+template = pl.templates.get(
+    "support-reply",
+    {"label": "prod", "input_variables": {"customer_message": text}},
+)
+messages = template["llm_kwargs"]["messages"]
+```
+
+```python
+# After (Langfuse)
+from langfuse import get_client
+
+langfuse = get_client()
+
+# Cached in memory (default TTL 60s) with background refresh; label="production" is the default
+prompt = langfuse.get_prompt(
+    "support-reply",
+    type="chat",
+    label="production",
+    cache_ttl_seconds=60,
+    fallback=[
+        {"role": "system", "content": "You are a helpful support assistant."},
+        {"role": "user", "content": "{{customer_message}}"},
+    ],
+)
+messages = prompt.compile(customer_message=text)
+```
+
+</Tab>
+<Tab>
+
+```typescript
+// Before (PromptLayer)
+import { PromptLayer } from "promptlayer";
+
+const pl = new PromptLayer({ apiKey: process.env.PROMPTLAYER_API_KEY });
+const template = await pl.templates.get("support-reply", {
+  label: "prod",
+  input_variables: { customer_message: text },
+});
+const messages = template.llm_kwargs.messages;
+```
+
+```typescript
+// After (Langfuse)
+import { LangfuseClient } from "@langfuse/client";
+
+const langfuse = new LangfuseClient();
+
+// Cached in memory (default TTL 60s) with background refresh; label: "production" is the default
+const prompt = await langfuse.prompt.get("support-reply", {
+  type: "chat",
+  label: "production",
+  cacheTtlSeconds: 60,
+  fallback: [
+    { role: "system", content: "You are a helpful support assistant." },
+    { role: "user", content: "{{customer_message}}" },
+  ],
+});
+const messages = prompt.compile({ customer_message: text });
+```
+
+</Tab>
+</LangTabs>
+
+For completion (text) prompts, omit `type="chat"` (the default is `"text"`). For prompts that used Jinja2 in PromptLayer, read the raw messages from `prompt.prompt` and render them with your Jinja2 library instead of calling `prompt.compile()` (see [external templating libraries](/faq/all/using-external-templating-libraries)).
+
+### Replacing `pl.run()` with Langfuse prompts and tracing
+
+PromptLayer's `pl.run()` fetched the prompt, called the provider, and logged the call in one wrapper. With Langfuse, your application calls the provider SDK directly through a traced wrapper and passes `langfuse_prompt=prompt` (Python) or `langfusePrompt: prompt` (JS/TS) to [link the generation to the prompt version](/docs/prompt-management/features/link-to-traces). Wrap the enclosing function with `@observe()` / `observe()` and use `propagate_attributes` to attach `user_id`, `session_id`, `tags`, and `metadata`.
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab>
+
+```python
+# Before (PromptLayer)
+from promptlayer import PromptLayer
+
+pl = PromptLayer(enable_tracing=True)
+
+
+def support_reply(text: str, user_id: str, group_id: str) -> str:
+    response = pl.run(
+        prompt_name="support-reply",
+        prompt_release_label="prod",
+        input_variables={"customer_message": text},
+        tags=["support"],
+        metadata={"user_id": user_id, "channel": "email"},
+    )
+    pl.track.group(request_id=response["request_id"], group_id=group_id)
+    return response["raw_response"].choices[0].message.content
+```
+
+```python
+# After (Langfuse)
+from langfuse import get_client, observe, propagate_attributes
+from langfuse.openai import OpenAI  # traced drop-in replacement for openai.OpenAI
+
+langfuse = get_client()
+openai_client = OpenAI()
+
+
+@observe(name="support-reply")
+def support_reply(text: str, user_id: str, group_id: str) -> str:
+    prompt = langfuse.get_prompt("support-reply", type="chat", label="production")
+    model = prompt.config.get("model", "gpt-4o-mini")
+
+    with propagate_attributes(
+        user_id=user_id,
+        session_id=group_id,
+        tags=["support"],
+        metadata={"channel": "email"},
+    ):
+        response = openai_client.chat.completions.create(
+            model=model,
+            messages=prompt.compile(customer_message=text),
+            langfuse_prompt=prompt,  # links metrics & scores to this prompt version
+        )
+        return response.choices[0].message.content or ""
+
+
+# Required in short-lived scripts (batched spans are lost at exit otherwise):
+# langfuse.flush()
+```
+
+</Tab>
+<Tab>
+
+```typescript
+// Before (PromptLayer)
+import { PromptLayer } from "promptlayer";
+
+const pl = new PromptLayer({
+  apiKey: process.env.PROMPTLAYER_API_KEY,
+  enableTracing: true,
+});
+
+async function supportReply(text: string, userId: string, groupId: string) {
+  const response = await pl.run({
+    promptName: "support-reply",
+    promptReleaseLabel: "prod",
+    inputVariables: { customer_message: text },
+    tags: ["support"],
+    metadata: { user_id: userId, channel: "email" },
+  });
+  await pl.track.group({ request_id: response.request_id, group_id: groupId });
+  return response.raw_response.choices[0].message.content;
+}
+```
+
+```typescript
+// After (Langfuse)
+import OpenAI from "openai";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { LangfuseClient } from "@langfuse/client";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { observeOpenAI } from "@langfuse/openai";
+import { observe, propagateAttributes } from "@langfuse/tracing";
+
+// Register once at application startup:
+const otelSdk = new NodeSDK({ spanProcessors: [new LangfuseSpanProcessor()] });
+otelSdk.start();
+
+const langfuse = new LangfuseClient();
+
+export const supportReply = observe(
+  async function supportReply(text: string, userId: string, groupId: string) {
+    const prompt = await langfuse.prompt.get("support-reply", {
+      type: "chat",
+      label: "production",
+    });
+
+    return propagateAttributes(
+      {
+        userId,
+        sessionId: groupId,
+        tags: ["support"],
+        metadata: { channel: "email" },
+      },
+      async () => {
+        const client = observeOpenAI(new OpenAI(), {
+          langfusePrompt: prompt, // links metrics & scores to this prompt version
+        });
+        const response = await client.chat.completions.create({
+          model: (prompt.config as { model?: string })?.model ?? "gpt-4o-mini",
+          messages: prompt.compile({
+            customer_message: text,
+          }) as OpenAI.Chat.Completions.ChatCompletionMessageParam[],
+        });
+        return response.choices[0]?.message.content ?? "";
+      },
+    );
+  },
+  { name: "support-reply" },
+);
+
+// Required in short-lived scripts (batched spans are lost at exit otherwise):
+// await otelSdk.shutdown();
+```
+
+</Tab>
+</LangTabs>
+
+The examples above use OpenAI ([Python](/integrations/model-providers/openai-py), [JS/TS](/integrations/model-providers/openai-js)); the same pattern applies to [Anthropic](/integrations/model-providers/anthropic), Google Gemini, AWS Bedrock, Vercel AI SDK, LangChain, Pydantic AI, and 100+ other [Langfuse integrations](/integrations).
+
+### If you exported OpenTelemetry spans directly to PromptLayer
+
+If your application or OpenTelemetry Collector sent OTLP spans to `https://api.promptlayer.com/v1/traces`, keep your existing instrumentation and repoint the OTLP/HTTP exporter to [Langfuse's OTel endpoint](/integrations/native/opentelemetry):
+
+```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
+```
+
+If you linked OTel spans to PromptLayer templates with `promptlayer.prompt.name` and `promptlayer.prompt.version`, rename those attributes to `langfuse.observation.prompt.name` and `langfuse.observation.prompt.version` (see [attribute mapping](/integrations/native/opentelemetry#property-mapping)).
+
+### SDK quick reference
+
+| PromptLayer SDK                                    | Langfuse Python SDK v5                                                                            | Langfuse JS/TS SDK v6                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `PROMPTLAYER_API_KEY`                              | `LANGFUSE_SECRET_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_BASE_URL`                                 | `LANGFUSE_SECRET_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_BASE_URL`          |
+| `pl.openai.OpenAI()`                               | `from langfuse.openai import OpenAI`                                                              | `observeOpenAI(new OpenAI())`                                              |
+| `pl.templates.get(name, {"label": "prod"})`        | `langfuse.get_prompt(name, type="chat", label="production")`                                      | `langfuse.prompt.get(name, { type: "chat", label: "production" })`         |
+| `pl.templates.publish(...)`                        | `langfuse.create_prompt(...)`                                                                     | `langfuse.prompt.create(...)`                                              |
+| `@pl.traceable(name=...)` / `pl.wrapWithSpan(...)` | `@observe(name=...)`                                                                              | `observe(fn, { name })`                                                    |
+| `@pl.traceTool(name=...)` / `pl.traceTool(...)`    | `@observe(name=..., as_type="tool")`                                                              | `observe(fn, { name, asType: "tool" })`                                    |
+| `pl_tags=[...]` / `tags=[...]`                     | `propagate_attributes(tags=[...])`                                                                | `propagateAttributes({ tags: [...] }, fn)`                                 |
+| `pl.track.metadata(id, {...})`                     | `propagate_attributes(metadata={...})`                                                            | `propagateAttributes({ metadata: {...} }, fn)`                             |
+| `pl.track.group(id, group_id)`                     | `propagate_attributes(session_id=group_id)`                                                       | `propagateAttributes({ sessionId: groupId }, fn)`                          |
+| `pl.track.score(request_id, score, score_name)`    | `langfuse.score_current_trace(name=..., value=...)` or `langfuse.create_score(trace_id=..., ...)` | `langfuse.score.create({ traceId, name, value })`                          |
+| `pl.track.prompt(request_id, prompt_name, ...)`    | Pass `langfuse_prompt=prompt` or `propagate_attributes(prompt=prompt)`                            | Pass `{ langfusePrompt: prompt }` or `updateActiveObservation({ prompt })` |
+
+## Step 4: Recreate evaluations, Signals, skills, and workflows [#recreate-workflows]
+
+### Tables, Scorecards, and SDK evaluations → Langfuse Experiments
+
+Run repeatable evaluations against your migrated datasets using the [Langfuse Experiment Runner](/docs/evaluation/experiments/experiments-via-sdk) in code (or run prompt comparisons directly from the UI via [UI Experiments](/docs/evaluation/experiments/experiments-via-ui)):
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab>
+
+```python
+from langfuse import Evaluation, get_client
+
+langfuse = get_client()
+dataset = langfuse.get_dataset("support-golden")
+
+
+def task(*, item, **kwargs):
+    return support_reply(
+        text=item.input["customer_message"],
+        user_id="eval",
+        group_id="eval-run",
+    )
+
+
+def exact_route(*, output, expected_output, **kwargs):
+    hit = str(output).strip().lower() == str(expected_output or "").strip().lower()
+    return Evaluation(name="exact_route", value=1.0 if hit else 0.0)
+
+
+result = dataset.run_experiment(
+    name="post-migration-baseline",
+    task=task,
+    evaluators=[exact_route],
+)
+print(result.format())
+```
+
+</Tab>
+<Tab>
+
+```typescript
+import { LangfuseClient, type Evaluation } from "@langfuse/client";
+
+const langfuse = new LangfuseClient();
+const dataset = await langfuse.dataset.get("support-golden");
+
+const exactRoute = async ({
+  output,
+  expectedOutput,
+}: {
+  output: unknown;
+  expectedOutput?: unknown;
+}): Promise<Evaluation> => ({
+  name: "exact_route",
+  value:
+    String(output).trim().toLowerCase() ===
+    String(expectedOutput ?? "").trim().toLowerCase()
+      ? 1
+      : 0,
+});
+
+const result = await dataset.runExperiment({
+  name: "post-migration-baseline",
+  task: async (item) =>
+    supportReply(
+      String((item.input as { customer_message?: string })?.customer_message ?? ""),
+      "eval",
+      "eval-run",
+    ),
+  evaluators: [exactRoute],
+});
+console.log(await result.format());
+```
+
+</Tab>
+</LangTabs>
+
+For CI regression checks on pull requests (replacing PromptLayer's CI eval workflows), see [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd). For human review sheets, create [Annotation Queues](/docs/evaluation/evaluation-methods/annotation-queues).
+
+### Signals → Online LLM-as-a-judge evaluators and alerts
+
+PromptLayer **Signals** ran yes/no assertions on sampled production request logs with reasoning. In Langfuse:
+
+1. Create a managed or custom [LLM-as-a-judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge) targeting incoming production observations (see [Evaluate production traffic](/docs/evaluation/get-started/evaluate-production-traffic)).
+2. Scope it with filters (prompt name, model, tags, or environment) and set your target sampling percentage.
+3. Attach an [Alert](/docs/observability/features/alerts) on the resulting boolean or numeric score to notify Slack, PagerDuty, or a webhook when pass rate drops below threshold.
+
+### Skill Collections → Langfuse Skill Management
+
+If you stored `SKILL.md` agent skill folders in PromptLayer Skill Collections (for Claude Code, Codex, or other coding agents), publish them to [Langfuse Skill Management](/docs/skill-management/get-started) with the `@langfuse/cli`:
+
+```bash
+npm install -g @langfuse/cli
+langfuse skills push ./my-skill --label production
+```
+
+Pull skills into any agent environment with `langfuse skills install my-skill --label production`, and trace which skill versions an agent loaded using [skill tracing](/docs/skill-management/tracing).
+
+### Webhooks, visual Workflows, and Tool Registry
+
+- **Webhooks:** Recreate prompt-change webhooks and Slack notifications under **Prompts → Automations** (see [Webhooks & Slack Integration](/docs/prompt-management/features/webhooks-slack-integrations)), or sync prompt versions to a repository with the [GitHub integration](/docs/prompt-management/features/github-integration).
+- **Visual Workflows (`run_workflow`):** Langfuse does not execute hosted visual workflow graphs. Move multi-step orchestration into application code or an agent framework (LangGraph, Pydantic AI, Vercel AI SDK, OpenAI Agents SDK, and others) and trace every LLM, tool, and branching step in Langfuse.
+- **Tool Registry:** Store versioned function/tool JSON schemas inside each prompt's [`config.tools`](/docs/prompt-management/features/config#function-calling) (or share schemas in your application repository) and run tool execution in your own runtime.
+
+## Validation checklist [#validation-checklist]
+
+- [ ] Every third-party AI provider API key previously stored in PromptLayer has been revoked and replaced
+- [ ] Every active prompt from the export exists in Langfuse and carries the `production` label on the exact version your application was serving
+- [ ] Prompts with `@@@langfusePrompt:...@@@` snippet references resolve cleanly in the Langfuse UI ("Resolved prompt" view)
+- [ ] Variables (`{{var}}`), JSON examples, and message placeholders compile as expected on sample inputs
+- [ ] Live application calls appear in Langfuse as traces with model name, token usage, cost, and a linked prompt badge
+- [ ] Dataset item counts match the exported PromptLayer datasets
+- [ ] If historical logs were imported, sample traces show their original timestamps, usage, cost, and scores
+- [ ] Protected labels, team members, and RBAC roles are configured in Langfuse
+- [ ] `promptlayer` packages and `PROMPTLAYER_API_KEY` environment variables are removed from code and secrets managers
+
+## Limitations and gaps [#limitations]
+
+- **Visual Workflows and sandboxed tool execution do not transfer.** PromptLayer's hosted node-graph runner (`run_workflow`) and Tool Registry auto-execution must be rewritten in application code or a framework and instrumented with Langfuse.
+- **Dynamic weighted A/B labels move to application logic.** Langfuse labels map 1:1 to a prompt version; implement percentage or segment routing in your application (or feature-flag service) using two labels such as `prod-a` and `prod-b` ([A/B testing docs](/docs/prompt-management/features/a-b-testing)).
+- **Jinja2 prompts do not render inside Langfuse UI Playground or UI experiments.** Imported Jinja2 templates stay intact for client-side rendering via `prompt.prompt`, while SDK experiments compile them in your task function.
+- **Media binaries are absent from PromptLayer's export.** `request-logs/media_refs.json` stores URLs only; image and audio files are not included in the export archive.
+- **Prompt version timestamps reflect import time.** Langfuse stamps each created prompt version at creation time; the original PromptLayer timestamp is preserved in `config.promptlayer.created_at`. Historical request logs and scores keep their original timestamps.
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="does-langfuse-store-provider-api-keys">
+<Summary>Does Langfuse need my OpenAI or Anthropic API keys?</Summary>
+
+No. Langfuse tracing and prompt management work entirely client-side: your application calls model providers directly using your own environment variables, and the SDK sends telemetry asynchronously to Langfuse. You only configure provider credentials in Langfuse if you opt into UI features that execute models on your behalf (the [Playground](/docs/prompt-management/features/playground), managed [LLM-as-a-judge evaluators](/docs/evaluation/evaluation-methods/llm-as-a-judge), or the optional [AI Gateway](/docs/gateway/overview)) — and if you [self-host Langfuse](/self-hosting), those credentials stay inside your own infrastructure.
+
+</Details>
+
+<Details id="why-does-the-script-use-no-dependencies">
+<Summary>Can I inspect and run the import script offline or on Windows?</Summary>
+
+Yes. [`promptlayer_to_langfuse.py`](/scripts/promptlayer_to_langfuse.py) uses only Python 3.10+ standard-library modules, reads the PromptLayer `.zip` archive directly without extracting colon-named payload files on Windows, and makes HTTP requests only to `LANGFUSE_BASE_URL`. Run `--dry-run` first to inspect every count and warning locally without making any network calls.
+
+</Details>
+
+<Details id="can-i-migrate-multiple-workspaces">
+<Summary>How do I migrate multiple PromptLayer workspaces?</Summary>
+
+Create one Langfuse project per PromptLayer workspace, then run the script once per workspace with `--workspace <workspace-name-or-id>`, a separate `--state-file` per project, and that project's `LANGFUSE_SECRET_KEY` and `LANGFUSE_PUBLIC_KEY`.
+
+</Details>
+
+<Details id="why-is-history-empty-after-import">
+<Summary>I imported historical logs, why don't they show up in the default Traces view?</Summary>
+
+Imported request logs keep their original PromptLayer timestamps. Widen the date-range picker in the Langfuse Observations / Traces table to cover the dates of your export (for example, the past 90 days or a custom range matching your `--since` flag).
+
+</Details>
+
+<Details id="self-hosting-langfuse">
+<Summary>Can I self-host Langfuse instead of using Langfuse Cloud?</Summary>
+
+Yes. Langfuse's core platform is MIT-licensed and runs on Docker Compose or Kubernetes (see [Self-hosting](/self-hosting)). Point `LANGFUSE_BASE_URL` at your self-hosted URL — both the import script and the SDKs work identically against self-hosted Langfuse v4.
+
+</Details>
+
+</FaqDetails>
+
+## Get help with the migration [#get-help]
+
+Start on [Langfuse Cloud](https://cloud.langfuse.com) (free Hobby tier, no credit card required) or [self-host](/self-hosting). If you need help planning a larger PromptLayer migration, [talk to us](/talk-to-us).
+
+<Cards num={2}>
+  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
