@@ -204,6 +204,8 @@ Add an [LLM connection](/docs/administration/llm-connection) under **Settings > 
 - **Embeddings**: encodes the trace summaries. Choose a small and fast model here. You should not change this later, as you would have to regenerate all summaries + embeddings.
 - **Grouping**: a stronger model can produce clearer topic names. Think OpenAI Terra/Sol or Anthropic Sonnet.
 
+If your organization [manages the Topics models](#organization-settings), they are already selected and cannot be changed in the project.
+
 <Callout type="info">
   Members, Admins, and Owners can configure Topics; Viewers can explore results.
   Adding an LLM connection requires an Admin or Owner.
@@ -257,6 +259,8 @@ To investigate a specific period, choose **New snapshot** in the map picker and 
 
 Select a map and a facet. **Treemap** and **Scatter** are two views of that facet’s topics. Use Treemap to see the largest groups or Scatter to see which traces are similar. Select a topic to read its description and summaries, then open a trace to inspect its messages and model calls.
 
+Once a facet has six or more topics, the map puts similar topics into up to 20 **groups**, each summarizing the topics it holds. Facets whose topics are found per label show their labels instead. Open the **Groups** menu to switch between **Grouped** and **Flat**.
+
 **Unassigned** includes traces that do not fit a discovered topic, are awaiting an update, or lack enough applicable content for the selected facet.
 
 Treat topics as starting points for investigation. Similar traces can have different outcomes, and a generated label may not describe every trace in a group. Review examples before turning a pattern into an evaluation or product decision (see the [Error Analysis chapter](/academy/monitoring/error-analysis) in the Academy).
@@ -264,7 +268,10 @@ Treat topics as starting points for investigation. Similar traces can have diffe
 <Callout type="info">
   The scatter plot represents the traces used in the last grouping.
   Their distances represent the distances in embedding space.
-  Topic groups and names can change when topics are rebuilt.
+  A daily refresh keeps existing topics and their names. It adds a topic
+  for a pattern that none of them covers and merges topics that describe the
+  same thing. Topics are rebuilt, and their names can change, when a map's
+  traces have grown or shifted too far for the existing topics to fit.
 </Callout>
 
 ## Labels [#labels]
@@ -371,13 +378,26 @@ Langfuse Cloud counts one [billable unit](/docs/administration/billable-units) f
 
 Skipping analysis because the transcript is empty or too large adds zero units. Reusing stored results in another map or snapshot and regrouping them into topics also add zero units.
 
-Your model provider charges separately for summarization, embeddings, and topic naming. During setup, **Estimate cost** forecasts summary and embedding costs for the traces you select. Narrower filters and a lower sampling rate reduce how many new traces you summarize.
+Your model provider charges separately for summarization, embeddings, and the grouping model, which names topics, merges duplicates, and builds topic groups. During setup, **Estimate cost** forecasts summary and embedding costs for the traces you select. Narrower filters and a lower sampling rate reduce how many new traces you summarize.
 
 Open the map picker or a run in **Settings -> History** to see **Estimated costs**, which includes topic naming when pricing is available. Check your provider's invoice for actual charges.
 
+## Organization settings [#organization-settings]
+
+Organization Owners and Admins can set the models and a maximum sampling rate for every project in **Organization Settings > Topics**. This keeps Topics cost-efficient across many projects.
+
+<Frame fullWidth>
+  ![Organization Topics settings with Manage models for all projects turned on,
+  three models selected, and a maximum sampling rate of 25
+  percent](/images/changelog/2026-12-23-topics-organization-settings.png)
+</Frame>
+
+- **Manage models for all projects:** Every project uses the summary, embedding, and grouping models you choose from your [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) and shows them read-only. If projects already have topics from another embedding model, Langfuse asks you to confirm, and the daily update rebuilds their maps. If you disable the organization-level model settings again, Topics pauses in each project until someone selects models there and turns it back on.
+- **Maximum sampling rate:** Live maps in every project analyze at most this share of matching traces. A live map with a higher rate keeps its saved rate, so removing the limit restores it. Snapshots are not limited.
+
 ## Access results via API, MCP, and CLI [#api]
 
-Use the read-only [Topics API](https://api.reference.langfuse.com/#tag/unstabletopics) to retrieve current live-map topics, summaries, and assignments. The [Langfuse CLI](/docs/api-and-data-platform/features/cli) wraps those endpoints, and the [MCP server](/docs/api-and-data-platform/features/mcp-server) exposes them as tools, including to [Halo](/docs/api-and-data-platform/features/halo). Start from the topics, then load full traces only where you need them.
+Use the read-only [Topics API](https://api.reference.langfuse.com/#tag/unstabletopics) to retrieve current live-map topics, summaries, and assignments. The [Langfuse CLI](/docs/api-and-data-platform/features/cli) wraps those endpoints, and the [MCP server](/docs/api-and-data-platform/features/mcp-server) exposes them as tools, including to [Halo](/docs/api-and-data-platform/features/halo). Start from the topics, then load full traces only where you need them. The API and MCP tools return topics, not topic groups.
 
 <Callout type="info">
   These endpoints and MCP tools use the `/api/public/unstable` namespace and may
