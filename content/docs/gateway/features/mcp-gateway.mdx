@@ -206,13 +206,16 @@ Organization owners and admins control which tools callers can list and invoke u
 - **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**. If you delete it, only callers with a custom policy keep MCP access.
 - **Custom policies and precedence:** Assign a custom policy under **Applies to** to specific [groups](#group-policies), users, or [Gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
 
-Patterns match `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a leading `-` to exclude. Virtual servers match `<virtual-server>:<source-server>__<tool>`, and excludes targeting `<source-server>:<tool>` carry over automatically. Every policy requires at least one include pattern:
+Patterns have the form `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a leading `-` to exclude. The part before the first `:` matches the server name and the part after it matches the tool name. A pattern without `:` matches tool names on every server.
+
+Tools on virtual servers match by their original name, without the `<source-server>__` prefix. Excludes for a source server also block its tools on virtual servers, but includes for a source server don't grant access to them. Every policy requires at least one include pattern:
 
 | Patterns                          | The policy allows                                                  |
 | --------------------------------- | ------------------------------------------------------------------ |
 | `github:*`, `linear:*`            | All tools on `github` and `linear`                                 |
 | `github:create_*`, `github:get_*` | Tools starting with `create_` or `get_` on `github`                |
-| `eng-bundle:github__*`            | All `github` tools on the `eng-bundle` virtual server              |
+| `search_*`                        | Tools starting with `search_` on every server                      |
+| `eng-bundle:*`, `-github:*`       | All tools on the `eng-bundle` virtual server except `github` tools |
 | `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
 
 Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
