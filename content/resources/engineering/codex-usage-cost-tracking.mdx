@@ -63,6 +63,8 @@ wire_api = "responses"
 LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
 ```
 
+If Codex was already running, run `codex app-server daemon restart` so it picks up the new key.
+
 The [Codex gateway guide](/integrations/developer-tools/codex-gateway) lists the version requirements.
 
 Codex sends its own turn ID, so the gateway groups all model rounds of one turn into a single trace with no extra setup, and each Codex thread becomes one session. On top of that:
