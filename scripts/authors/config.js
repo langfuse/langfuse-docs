@@ -36,8 +36,27 @@ const CONFIG = {
     batchDelay: 100,
   },
 
-  // Contributors to exclude from the widget
-  excludedContributors: ["cursoragent", "ArkuVonSymfon", "tomaszantas"],
+  // Contributors to exclude from the widget (non-[bot] bots and opted-out accounts)
+  excludedContributors: [
+    "cursoragent",
+    "ArkuVonSymfon",
+    "tomaszantas",
+    "Copilot",
+    "dergeraetbot",
+  ],
 };
 
-module.exports = { CONFIG };
+const BOT_USERNAME_PATTERN = /\[bot\]$/i;
+const EXCLUDED_CONTRIBUTOR_SET = new Set(
+  CONFIG.excludedContributors.map((username) => username.toLowerCase()),
+);
+
+function isExcludedContributor(username) {
+  return (
+    typeof username === "string" &&
+    (BOT_USERNAME_PATTERN.test(username) ||
+      EXCLUDED_CONTRIBUTOR_SET.has(username.toLowerCase()))
+  );
+}
+
+module.exports = { CONFIG, isExcludedContributor };

@@ -43,3 +43,23 @@ test("rejects a missing contributor snapshot", () => {
     /is missing/,
   );
 });
+
+test("rejects bot and excluded contributors in snapshot", (t) => {
+  const botFile = writeFixture(
+    t,
+    JSON.stringify({ "/docs/example": ["LysanderKie", "cursor[bot]"] }),
+  );
+  assert.throws(
+    () => validateContributors(botFile),
+    /excluded or bot accounts: cursor\[bot\]/,
+  );
+
+  const excludedFile = writeFixture(
+    t,
+    JSON.stringify({ "/docs/example": ["Copilot", "dergeraetbot"] }),
+  );
+  assert.throws(
+    () => validateContributors(excludedFile),
+    /excluded or bot accounts: Copilot, dergeraetbot/,
+  );
+});

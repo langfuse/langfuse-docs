@@ -41,6 +41,8 @@ const getGithubEditUrl = (path: string): string | null => {
   return `${GITHUB_EDIT_BASE}${filePath}`;
 };
 
+const isBotUsername = (username: string): boolean => /\[bot\]$/i.test(username);
+
 const getContributors = (path: string): string[] => {
   const variants = [
     path,
@@ -49,8 +51,8 @@ const getContributors = (path: string): string[] => {
   for (const variant of variants) {
     const contributors = (contributorsData as Record<string, string[]>)[
       variant
-    ];
-    if (contributors?.length > 0) return contributors;
+    ]?.filter((username) => !isBotUsername(username));
+    if (contributors && contributors.length > 0) return contributors;
   }
   return [];
 };
