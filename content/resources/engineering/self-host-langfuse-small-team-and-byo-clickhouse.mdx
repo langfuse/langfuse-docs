@@ -61,7 +61,7 @@ Move off the single VM when you need high availability, horizontal scaling, upgr
 
 ## Containers on AWS ECS [#ecs]
 
-Langfuse has no ECS-specific module or guide. The [AWS Terraform module](/self-hosting/deployment/aws) deploys to EKS. ECS still works, because web and worker are plain stateless containers that only need to reach the four data stores. A typical setup pairs them with RDS or Aurora for Postgres, ElastiCache for Redis or Valkey, S3, and ClickHouse Cloud or BYOC.
+Langfuse has no ECS-specific module. The [AWS Terraform module](/self-hosting/deployment/aws) deploys to EKS, and the [ECS Fargate guide](/resources/engineering/deploy-langfuse-aws-ecs-fargate) has complete task definitions. ECS still works, because web and worker are plain stateless containers that only need to reach the four data stores. A typical setup pairs them with RDS or Aurora for Postgres, ElastiCache for Redis or Valkey, S3, and ClickHouse Cloud or BYOC.
 
 These settings differ from a Kubernetes deployment:
 
