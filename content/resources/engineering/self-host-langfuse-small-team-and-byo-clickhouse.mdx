@@ -13,27 +13,27 @@ Teams that evaluate self-hosted LLM observability usually start from one of two 
 
 <SignupCTA className="my-6" />
 
-**TL;DR:** For an evaluation or a pilot, Docker Compose runs everything on one VM with 4 cores, 16 GiB of memory, and 100 GiB of disk. It has no high availability and no backups, so add your own backups if the data matters. For production, run the two stateless Langfuse containers on Kubernetes or another container platform such as AWS ECS, and connect them to PostgreSQL 15 or later, ClickHouse 25.12 or later, Redis 7 or Valkey 8 or later, and S3-compatible storage. With every data store set to `deploy: false`, the Helm chart deploys only the Langfuse containers and needs no ClickHouse operator.
+**TL;DR:** For local use and small deployments on one VM (such as an internal instance for one team), Docker Compose runs all seven services on 4 cores, 16 GiB of memory, and 100 GiB of disk, without high availability or horizontal scaling, and you schedule the [backups](/self-hosting/deployment/docker-compose#backups) yourself. For high availability or larger workloads, run the two stateless Langfuse containers on Kubernetes or another container platform such as AWS ECS, and connect them to PostgreSQL 15 or later, ClickHouse 25.12 or later, Redis 7 or Valkey 8 or later, and S3-compatible storage. With every data store set to `deploy: false`, the Helm chart deploys only the Langfuse containers and needs no ClickHouse operator.
 
 ## Three ways to deploy [#topologies]
 
 Every deployment has the same parts: two stateless containers (web and worker) and four data stores. The topologies differ in where the data stores run and who operates them.
 
-| Topology                      | What you run                                                    | Minimum size                                           | Fits                                  |
-| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------- |
-| Single VM with Docker Compose | All 7 services on one machine                                   | 4 cores, 16 GiB memory, 100 GiB disk                   | Local development, evaluation, pilots |
-| Containers on AWS ECS         | Web and worker as ECS services, data stores as managed services | 2 CPU and 4 GiB per container, 2 or more web instances | AWS teams that don't run Kubernetes   |
-| Kubernetes with Helm          | Web and worker, plus bundled or external data stores            | 2 CPU and 4 GiB per container, plus the data stores    | Teams that already run Kubernetes     |
+| Topology                      | What you run                                                    | Minimum size                                           | Fits                                      |
+| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Single VM with Docker Compose | All 7 services on one machine                                   | 4 cores, 16 GiB memory, 100 GiB disk                   | Local use and small single-VM deployments |
+| Containers on AWS ECS         | Web and worker as ECS services, data stores as managed services | 2 CPU and 4 GiB per container, 2 or more web instances | AWS teams that don't run Kubernetes       |
+| Kubernetes with Helm          | Web and worker, plus bundled or external data stores            | 2 CPU and 4 GiB per container, plus the data stores    | Teams that already run Kubernetes         |
 
 The per-service minimums are on the [scaling page](/self-hosting/configuration/scaling#minimum-infrastructure-requirements).
 
 ## Single VM with Docker Compose [#single-vm]
 
-The [Docker Compose guide](/self-hosting/deployment/docker-compose) starts web, worker, the AI Gateway, ClickHouse, Postgres, Redis, and MinIO on one machine in a few minutes. Langfuse documents this setup for local use and for a single test VM, not as a production deployment: one disk failure loses all data, and an upgrade restarts everything at once.
+The [Docker Compose guide](/self-hosting/deployment/docker-compose) starts web, worker, the AI Gateway, ClickHouse, Postgres, Redis, and MinIO on one machine in a few minutes. Langfuse documents this setup for local use and for small deployments on a single VM, such as an internal instance for one team. It runs without high availability or horizontal scaling: an upgrade restarts everything at once, and a disk failure loses anything not backed up off the VM.
 
-If you keep a pilot on one VM for a while, three things prevent most incidents:
+When running a small deployment on one VM, three things prevent most incidents:
 
-**1.** Back up Postgres, ClickHouse, and MinIO to storage outside the VM, and test a restore. Run these from the `langfuse` folder, with the `CLICKHOUSE_PASSWORD` and `MINIO_ROOT_PASSWORD` from your `.env`:
+**1.** Schedule backups of Postgres, ClickHouse, MinIO, and `.env` to storage outside the VM, and test a restore. The [Docker Compose backup steps](/self-hosting/deployment/docker-compose#backups) archive the volumes while the stack is stopped. To back up without stopping the stack, run these from the `langfuse` folder with `CLICKHOUSE_PASSWORD` and `MINIO_ROOT_PASSWORD` from your `.env` (and keep a copy of `.env` alongside the backups for `ENCRYPTION_KEY` and `SALT`):
 
 ```bash
 # Postgres: users, projects, API keys, prompts, datasets
@@ -51,13 +51,13 @@ mc alias set s3backup https://s3.eu-west-1.amazonaws.com "$AWS_ACCESS_KEY_ID" "$
 mc mirror localminio/langfuse "s3backup/my-backup-bucket/minio-$(date +%Y%m%d)"
 ```
 
-The [backup strategies](/self-hosting/configuration/backups) page covers volume-level backups as an alternative.
+The [backup strategies](/self-hosting/configuration/backups) page covers additional backup options for Postgres, ClickHouse, and blob storage.
 
 **2.** Configure [Docker log rotation](/self-hosting/deployment/docker-compose). Docker's default log driver does not rotate logs.
 
 **3.** Disable or cap the [ClickHouse system log tables](/self-hosting/configuration/scaling#clickhouse-system-log-tables). They have no TTL by default and can fill a 100 GiB disk before your traces do.
 
-Move off the single VM when you need upgrades without downtime, point-in-time recovery, or more ClickHouse capacity than one disk provides.
+Move off the single VM when you need high availability, horizontal scaling, upgrades without downtime, point-in-time recovery, or more ClickHouse capacity than one disk provides.
 
 ## Containers on AWS ECS [#ecs]
 
@@ -192,7 +192,7 @@ No. The operator and cert-manager are only required when the chart deploys Click
 <Details id="single-vm-production">
 <Summary>Can a small team run production on one VM?</Summary>
 
-It runs, but Docker Compose on one VM has no redundancy, and backups are yours to build. Use it for evaluation and pilots, and move to managed data stores before you depend on the data.
+Yes, for small deployments such as an internal instance for one team. Docker Compose runs all seven services on one machine without high availability or horizontal scaling, and you schedule the [backups](/self-hosting/deployment/docker-compose#backups) yourself. Move to Kubernetes or managed data stores when you need high availability, horizontal scaling, or upgrades without downtime.
 
 </Details>
 

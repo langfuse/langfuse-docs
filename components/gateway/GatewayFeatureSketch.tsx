@@ -322,6 +322,8 @@ class Scene {
     cw: number,
     ch: number,
     R = 36,
+    /** Colour of each cell's two status dots; null leaves them out. */
+    tones: (Tone | null)[] = [],
   ) {
     const x1 = x + cw * cells.length;
     const y1 = y + ch;
@@ -345,19 +347,25 @@ class Scene {
       return (
         <Fragment key={i}>
           {i > 0 && <path d={`M${cx} ${y}V${y1}`} {...hair} />}
-          {[27.8, 17.5].map((d) => (
-            <Fragment key={d}>
-              <circle
-                cx={cx + cw - d}
-                cy={by + 2}
-                r={4.8}
-                fill="none"
-                stroke={C.line}
-                strokeWidth={0.9}
-              />
-              <circle cx={cx + cw - d} cy={by + 2} r={3.6} fill={TONE.ok} />
-            </Fragment>
-          ))}
+          {tones[i] !== null &&
+            [27.8, 17.5].map((d) => (
+              <Fragment key={d}>
+                <circle
+                  cx={cx + cw - d}
+                  cy={by + 2}
+                  r={4.8}
+                  fill="none"
+                  stroke={C.line}
+                  strokeWidth={0.9}
+                />
+                <circle
+                  cx={cx + cw - d}
+                  cy={by + 2}
+                  r={3.6}
+                  fill={TONE[tones[i] ?? "ok"]}
+                />
+              </Fragment>
+            ))}
           {lines.map((t, j) => (
             <text
               key={j}
@@ -802,7 +810,17 @@ const drawTracing: Draw<"tracing"> = (s, d) => {
 
 /** One slab with an equal cell per option; its edges and seams run on across the floor. */
 const drawHosting: Draw<"hosting"> = (s, d) => {
-  const cw = 216;
+  // Every cell takes the widest cell's width: the next grid step that holds both lines.
+  const cw = Math.max(
+    144,
+    ...d.options.map(
+      (o) =>
+        Math.ceil(
+          Math.max(o.label.length * 10.8 + 73, o.detail.length * 10.8 + 56) /
+            36,
+        ) * 36,
+    ),
+  );
   const ch = 108;
   const W = cw * d.options.length;
   d.options.forEach((_, i) => s.rule(i * cw, -190, i * cw, ch + 190));
@@ -814,6 +832,8 @@ const drawHosting: Draw<"hosting"> = (s, d) => {
     d.options.map((o) => [o.label, o.detail]),
     cw,
     ch,
+    36,
+    d.options.map((o) => (d.dots === false ? null : (o.tone ?? "ok"))),
   );
   return { rx: 420 };
 };

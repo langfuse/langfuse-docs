@@ -42,11 +42,17 @@ Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.js
     "anthropic": {
       "settings": {
         "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
+      },
+      "discovery": {
+        "format": "openrouter"
       }
     },
     "openai": {
       "settings": {
         "baseURL": "https://gateway.cloud.langfuse.com/openai/v1"
+      },
+      "discovery": {
+        "format": "openrouter"
       }
     }
   }
@@ -54,6 +60,8 @@ Add the gateway base URLs to `~/.config/opencode/opencode.json` (or `opencode.js
 ```
 
 Keep `/v1` in the Anthropic `baseURL`, because OpenCode appends only `/messages`.
+
+`discovery` adds the models your gateway key can use to OpenCode's model list. It needs OpenCode 2.6.0 or later, and older versions ignore it. For now, discovered models use OpenCode's default limits and accept only text. In scripts, run `opencode models` before `opencode run`, so that OpenCode finds the discovered models.
 
 <Callout type="info">
   While `baseURL` is overridden in `opencode.json`, stored Anthropic and OpenAI
@@ -158,7 +166,7 @@ OpenCode starts a new session for subagents (`task` tool). The parent session ID
 <Details id="unknown-error">
 <Summary>OpenCode fails with UnknownError: Unexpected server error</Summary>
 
-The model is missing from OpenCode's catalog, so OpenCode fails locally and sends nothing. Declare the model under `providers.<id>.models`.
+The model is missing from OpenCode's model list, so OpenCode fails locally and sends nothing. Add `discovery` to the provider as shown in [Point OpenCode at Langfuse](#point-opencode-at-langfuse), or declare the model under `providers.<id>.models` if you use OpenCode before 2.6.0.
 
 </Details>
 
