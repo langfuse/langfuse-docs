@@ -203,7 +203,7 @@ export OTEL_TRACES_EXPORTER=otlp   # not "none": Claude Code only sends tracepar
 export OTEL_EXPORTER_OTLP_ENDPOINT="<your-otel-collector>"
 ```
 
-**Do not point this OTLP export at Langfuse.** Claude Code's own spans would be recorded as a second generation next to the gateway's generation for every call. Use your own collector.
+**Do not point this OTLP export at Langfuse.** Claude Code's own spans would be recorded as a second generation next to the gateway's generation for every call. Use your own collector. Because Langfuse then never receives the parent spans, these traces have no root observation: they have no trace-level input and output, and the `Is Root Observation` filter hides them.
 
 </Details>
 
