@@ -159,7 +159,7 @@ With `CLAUDE_CODE_GATEWAY_HINT_HEADERS=1`, Claude Code sends an ID for each prom
 - The trace's input and output come from the main agent's **last** model call, not from subagents.
 - Subagent calls appear as top-level observations of the trace.
 - When a subagent runs in the background, the main agent's answer to its result can start a new trace.
-- MCP tool calls don't carry the prompt ID. To group them too, use [OpenTelemetry tracing](#otel-turn-grouping).
+- MCP tool calls are not part of this trace. Each one is its own trace.
 
 ### Turn grouping in Claude Desktop [#desktop-turn-grouping]
 
@@ -187,23 +187,6 @@ Creating the file needs administrator rights. If the device already has managed 
 <Summary>Why does a failed prompt show two ERROR generations?</Summary>
 
 When a model call fails, Claude Code retries once without streaming, so a failed prompt shows **two** `ERROR` generations.
-
-</Details>
-
-<Details id="otel-turn-grouping">
-<Summary>How do I group MCP tool calls into the same trace?</Summary>
-
-Turn on Claude Code's beta [OpenTelemetry tracing](https://code.claude.com/docs/en/monitoring-usage), so that it sends a W3C `traceparent` header with its model and MCP calls. The gateway uses that trace ID instead of the prompt ID. All of these settings are required:
-
-```sh
-export CLAUDE_CODE_ENABLE_TELEMETRY=1
-export CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1
-export CLAUDE_CODE_PROPAGATE_TRACEPARENT=1
-export OTEL_TRACES_EXPORTER=otlp   # not "none": Claude Code only sends traceparent when tracing is active
-export OTEL_EXPORTER_OTLP_ENDPOINT="<your-otel-collector>"
-```
-
-**Do not point this OTLP export at Langfuse.** Claude Code's own spans would be recorded as a second generation next to the gateway's generation for every call. Use your own collector. Because Langfuse then never receives the parent spans, these traces have no root observation: they have no trace-level input and output, and the `Is Root Observation` filter hides them.
 
 </Details>
 
