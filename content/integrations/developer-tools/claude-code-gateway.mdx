@@ -111,6 +111,7 @@ Set the gateway variables in your shell:
 export ANTHROPIC_BASE_URL="https://gateway.cloud.langfuse.com/anthropic"   # no /v1: Claude Code appends /v1/messages
 export ANTHROPIC_AUTH_TOKEN="<your-gateway-key>"                          # sent as Authorization: Bearer
 unset ANTHROPIC_API_KEY                                                    # a different value here causes a 401
+export CLAUDE_CODE_GATEWAY_HINT_HEADERS=1                                  # one trace per prompt, see "Turn grouping"
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1                        # optional: /model lists gateway models
 export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1                          # optional
 export ANTHROPIC_CUSTOM_HEADERS=$'langfuse-tags: claude-code,<team>\nlangfuse-environment: local\nlangfuse-metadata: repo:<repo>'   # optional
@@ -127,6 +128,7 @@ Alternatively, use `~/.claude/settings.json`:
     // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
     "ANTHROPIC_BASE_URL": "https://gateway.cloud.langfuse.com/anthropic",
     "ANTHROPIC_AUTH_TOKEN": "<your-gateway-key>",
+    "CLAUDE_CODE_GATEWAY_HINT_HEADERS": "1",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
     "ANTHROPIC_CUSTOM_HEADERS": "langfuse-tags: claude-code\nlangfuse-environment: local"
   }
@@ -134,6 +136,7 @@ Alternatively, use `~/.claude/settings.json`:
 ```
 
 - `ANTHROPIC_CUSTOM_HEADERS` takes newline-separated `Name: value` pairs. See [request headers](/docs/gateway/features/tracing#request-headers).
+- `CLAUDE_CODE_GATEWAY_HINT_HEADERS` turns on [turn grouping](#turn-grouping).
 - Pick models with `--model` or `/model`, using IDs from [`/models`](/docs/gateway/get-started/first-request#list-models). Bare `claude-…` IDs and `<connection>:<model>` IDs both work, see [model IDs](/docs/gateway/features/models#model-ids).
 - MCP servers configured locally through the CLI remain available because Claude Code stores them in `.claude.json`.
 
@@ -149,25 +152,32 @@ If Claude Code replies, it runs through the gateway.
 
 </Steps>
 
-## Turn grouping (beta) [#turn-grouping]
+## Turn grouping [#turn-grouping]
 
-By default, every model call is its own trace. Claude Code can send a W3C `traceparent` header whose trace ID is its `claude_code.interaction` span, one per user prompt. The gateway adopts that trace ID, so every model call of a prompt lands in **one trace**, including subagent calls and retries.
+With `CLAUDE_CODE_GATEWAY_HINT_HEADERS=1`, Claude Code sends an ID for each prompt, and the gateway groups all model calls of a prompt into **one trace**, including subagent calls. Without it, every model call is its own trace in the same session. This requires Claude Code 2.1.283 or later.
 
-This uses Claude Code's beta [OpenTelemetry tracing](https://code.claude.com/docs/en/monitoring-usage). All four settings are required:
+- The trace's input and output come from the main agent's **last** model call, not from subagents.
+- Subagent calls appear as top-level observations of the trace.
+- When a subagent runs in the background, the main agent's answer to its result can start a new trace.
+- MCP tool calls are not part of this trace. Each one is its own trace.
 
-```sh
-export CLAUDE_CODE_ENABLE_TELEMETRY=1
-export CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1
-export CLAUDE_CODE_PROPAGATE_TRACEPARENT=1
-export OTEL_TRACES_EXPORTER=otlp
-export OTEL_EXPORTER_OTLP_ENDPOINT="<your-otel-collector>"
+### Turn grouping in Claude Desktop [#desktop-turn-grouping]
+
+The Claude Desktop profile can't set this variable, and the Claude tab doesn't read `~/.claude/settings.json`. Add it to Claude Code's [managed settings](https://code.claude.com/docs/en/managed-settings) on the device, then restart Claude Desktop:
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_GATEWAY_HINT_HEADERS": "1"
+  },
+  "parentSettingsBehavior": "merge"
+}
 ```
 
-- Claude Code only sends `traceparent` when tracing is actually active. With `OTEL_TRACES_EXPORTER` unset or set to `none`, nothing is sent and each call stays its own trace.
-- `OTEL_TRACES_EXPORTER=console` also works, but it prints span dumps to stdout, which makes the interactive UI unusable.
-- **Do not point this OTLP export at Langfuse.** Claude Code's `claude_code.llm_request` spans would be recorded as a second generation next to the gateway's generation for every call. Use your own collector.
-- Because Claude Code's own spans are not in Langfuse, the gateway generations of a prompt appear as top-level observations of the shared trace.
-- A resumed session starts a new trace per prompt, in the same session.
+- **macOS**: `/Library/Application Support/ClaudeCode/managed-settings.json`
+- **Windows**: `C:\Program Files\ClaudeCode\managed-settings.json`
+
+Creating the file needs administrator rights. If the device already has managed settings, only add the variable and leave `parentSettingsBehavior` as it is. In a new file, `parentSettingsBehavior` [keeps the restrictions from the Claude Desktop profile](https://claude.com/docs/third-party/claude-desktop/code#merge-the-two-policies) active.
 
 ## Troubleshooting and FAQ [#troubleshooting-and-faq]
 
@@ -177,13 +187,6 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="<your-otel-collector>"
 <Summary>Why does a failed prompt show two ERROR generations?</Summary>
 
 When a model call fails, Claude Code retries once without streaming, so a failed prompt shows **two** `ERROR` generations.
-
-</Details>
-
-<Details id="subagent-parent">
-<Summary>Why aren't subagent calls linked to their parent?</Summary>
-
-Subagent calls carry `agent.id` but no link to their parent, unless you enable [turn grouping](#turn-grouping).
 
 </Details>
 
