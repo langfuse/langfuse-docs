@@ -119,7 +119,13 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` to share with your team):
 
 <Tab>
 
-Add to `~/.codex/config.toml` and export `LANGFUSE_GATEWAY_KEY` before starting Codex:
+Add the gateway key to `~/.codex/.env` instead of exporting it:
+
+```sh filename="~/.codex/.env"
+LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
+```
+
+Then add the server to `~/.codex/config.toml`. If Codex was already running, run `codex app-server daemon restart` afterwards:
 
 ```toml filename="~/.codex/config.toml"
 [mcp_servers.<server-name>]

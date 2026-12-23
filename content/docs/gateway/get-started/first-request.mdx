@@ -131,10 +131,10 @@ _**Requires** a connection that serves the Anthropic Messages API, see [supporte
 
 _**Requires** Codex CLI 0.157 or later and an `OPENAI` provider connection._
 
-Export the gateway key:
+Add the gateway key to `~/.codex/.env` (`$CODEX_HOME/.env` if you set `CODEX_HOME`):
 
-```sh
- export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
+```sh filename="~/.codex/.env"
+LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
 ```
 
 Add this to `~/.codex/config.toml` (`$CODEX_HOME/config.toml` if you set `CODEX_HOME`). Put `model` and `model_provider` next to your other top-level keys, before any `[table]` section, and the `[model_providers.langfuse]` table after them:
