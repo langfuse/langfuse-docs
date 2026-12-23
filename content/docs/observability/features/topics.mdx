@@ -379,7 +379,7 @@ Open the map picker or a run in **Settings -> History** to see **Estimated costs
 
 ## Organization settings [#organization-settings]
 
-Organization Owners and Admins can choose the Topics models and limit live map sampling for every project in **Organization Settings > Topics**.
+When many teams use Topics, model choice and cost should not depend on how each project is configured. Organization Owners and Admins can decide both for every project in **Organization Settings > Topics**.
 
 <Frame fullWidth>
   ![Organization Topics settings with Manage models for all projects turned on,
@@ -389,6 +389,8 @@ Organization Owners and Admins can choose the Topics models and limit live map s
 
 ### Manage models for all projects [#organization-models]
 
+Use this to run Topics in every project on models you approved: cost-efficient ones, on connections with the rate limits your trace volume needs. Otherwise each project picks its own models from any connection it can use.
+
 Turn on **Manage models for all projects** and choose the summary, embedding, and grouping models from your [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections). Every project then uses these models and shows them read-only. Projects still choose their own facets and maps.
 
 - **Projects with existing topics:** If a project already has topics from another embedding model or number of dimensions, Langfuse names it and asks you to confirm. Its topics stay visible, and the daily update rebuilds each map from the traces analyzed after the change, once there are at least 10.
@@ -396,7 +398,9 @@ Turn on **Manage models for all projects** and choose the summary, embedding, an
 
 ### Limit live map sampling [#organization-sampling-limit]
 
-Set **Maximum sampling rate (%)** to limit the share of matching traces that live maps analyze, for example to keep [costs](#models-and-costs) predictable across projects. A live map with a higher rate runs at the limit and keeps its saved rate, so removing the limit restores it. Snapshots are not limited.
+Every analyzed trace costs model tokens and adds [billable units](#models-and-costs), so one live map set to 100% on a high-volume project can cause a cost overrun. A maximum sampling rate caps that share in every project at once, without reviewing each project's maps.
+
+Set **Maximum sampling rate (%)** to the largest share of matching traces a live map may analyze. A live map with a higher rate runs at the limit and keeps its saved rate, so removing the limit restores it. Snapshots are not limited.
 
 ## Access results via API, MCP, and CLI [#api]
 
