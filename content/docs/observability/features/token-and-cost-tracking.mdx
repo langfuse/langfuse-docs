@@ -135,6 +135,13 @@ DELETE /api/public/models/{id}
 
 Each model includes a `scope` (`PROJECT`, `ORGANIZATION`, or `LANGFUSE`); only `PROJECT` models can be modified here. To manage organization models programmatically, use the [Organization Models API](https://api.reference.langfuse.com/#tag/organizationmodels).
 
+To create project model definitions from a maintained price table instead of entering each model, the open-source [llm-prices](https://github.com/Mattbusel/llm-prices/blob/main/docs/integrations.md#langfuse) package calls this API for you. It reads `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and only creates definitions whose prices differ from the latest ones already in the project, so it can run on a schedule:
+
+```bash
+pip install llm-prices
+python -m llm_prices.integrations.langfuse --providers anthropic,openai,google
+```
+
 </Tab>
 
 </LangTabs>
