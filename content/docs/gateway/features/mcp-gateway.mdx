@@ -6,7 +6,7 @@ description: Route and govern MCP servers through the Langfuse AI Gateway with c
 
 # MCP Gateway
 
-The MCP Gateway sits between your agents and your MCP servers. Clients authenticate once with a [Gateway API key](/docs/gateway/features/api-keys) while the gateway handles upstream authentication, bundles tools across servers with [virtual MCP servers](#virtual-mcp-servers), enforces tool-level access policies, and traces calls in Langfuse.
+The MCP Gateway sits between your agents and your MCP servers. Clients authenticate once with a [Gateway API key](/docs/gateway/features/api-keys) while the gateway handles upstream authentication, bundles tools across servers with [virtual MCP servers](#virtual-mcp-servers), enforces tool-level access policies, checks tool calls with [guardrails](/docs/gateway/features/guardrails#mcp-tool-calls), and traces calls in Langfuse.
 
 Organization owners and admins manage servers, virtual servers, and policies under **AI Gateway → MCP Gateway**. Other members with gateway access view servers, add per-user credentials, and connect clients.
 
