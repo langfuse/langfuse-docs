@@ -45,7 +45,7 @@ Create these before the ECS services, in the same VPC where possible, and allow 
 - **S3:** one bucket. Langfuse separates raw events, media, and exports by prefix. See [blob storage](/self-hosting/deployment/infrastructure/blobstorage#amazon-s3).
 - **ClickHouse:** a [ClickHouse Cloud or BYOC](/self-hosting/deployment/infrastructure/clickhouse#cloudbyoc) service in the same AWS region. If the service has an IP allowlist, add the NAT gateway addresses of your VPC or connect through AWS PrivateLink. A user other than `default` needs the grants listed under [user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions).
 
-Store the Postgres connection string, the ClickHouse and Redis passwords, and three generated values in AWS Secrets Manager:
+Store the Postgres connection string, the ClickHouse and Redis passwords, and three generated values in AWS Secrets Manager, each as its own plaintext secret (not key/value), because ECS injects the whole secret string:
 
 ```bash
 openssl rand -base64 32  # NEXTAUTH_SECRET
@@ -179,7 +179,7 @@ aws ecs register-task-definition --cli-input-json file://langfuse-web.json
 aws ecs register-task-definition --cli-input-json file://langfuse-worker.json
 ```
 
-- **Web service:** set the desired count to 2 or more for high availability and attach it to an Application Load Balancer target group with target type `ip`, port `3000`, and health check path `/api/public/health`. Terminate HTTPS on the load balancer with an ACM certificate for the domain in `NEXTAUTH_URL`.
+- **Web service:** set the desired count to 2 or more for high availability and attach it to an Application Load Balancer target group with target type `ip`, port `3000`, and health check path `/api/public/health`. Terminate HTTPS on the load balancer with an ACM certificate for the domain in `NEXTAUTH_URL`. Set the service's health check grace period (`healthCheckGracePeriodSeconds`) to at least 120 seconds, because the port only opens after the migrations finish and the load balancer would otherwise stop a task that is still migrating.
 - **Worker service:** no load balancer. Only the container health check restarts unhealthy tasks.
 - **Autoscaling:** add tasks when CPU utilization exceeds 50% on either service. [Scaling](/self-hosting/configuration/scaling) covers queue-based scaling for the worker.
 
