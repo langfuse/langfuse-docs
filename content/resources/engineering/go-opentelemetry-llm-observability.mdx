@@ -306,7 +306,13 @@ service:
 
 To send only LLM spans to Langfuse, give it a separate pipeline with a [filter processor](/integrations/native/opentelemetry#filtering-spans-sent-to-langfuse).
 
-Without a Collector, register two exporters on the tracer provider. Configure them in code, because the `OTEL_EXPORTER_OTLP_*` environment variables would apply to both.
+Without a Collector, register two exporters on the tracer provider and configure them in code.
+
+<Callout type="warning">
+  Remove `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` from
+  the environment for this setup. Every OTLP exporter reads them, so the Tempo
+  exporter would send your Langfuse secret key to Tempo.
+</Callout>
 
 ```go filename="telemetry.go"
 package main
