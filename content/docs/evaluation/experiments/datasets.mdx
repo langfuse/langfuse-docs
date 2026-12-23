@@ -6,7 +6,7 @@ sidebarTitle: Datasets
 
 # Datasets
 
-A dataset is a collection of inputs and expected outputs and is used to test your application. [UI-based](/docs/evaluation/experiments/experiments-via-ui), [SDK-based](/docs/evaluation/experiments/experiments-via-sdk), and [OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry) experiments can all use Langfuse Datasets.
+A dataset is a collection of inputs and expected outputs and is used to test your application. [UI-based](/docs/evaluation/experiments/experiments-via-ui), [SDK-based](/docs/evaluation/experiments/experiments-via-sdk), and [OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry) experiments can all use Langfuse Datasets. To run a dataset on every pull request, see [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd).
 
 _Langfuse Dataset View_
 
@@ -424,9 +424,9 @@ import { FileCode } from "lucide-react";
   />
 </Cards>
 
-## Create items from production data
+## Create items from production data [#create-items-from-production-data]
 
-A common workflow is to select production traces where the application did not perform as expected. Then you let an expert add the expected output to test new versions of your application on the same data.
+A common workflow is to select production traces where the application did not perform as expected. Then you let an expert add the expected output to test new versions of your application on the same data. To block pull requests on such an item, see [Turn a failed production trace into a regression case](/docs/evaluation/experiments/experiments-ci-cd#failed-trace-regression-case).
 
 <LangTabs items={["Python SDK", "JS/TS SDK", "Langfuse UI"]}>
 <Tab>
@@ -568,3 +568,7 @@ import { Table, WandSparkles, CodeXml, Database, Radio } from "lucide-react";
 </Cards>
 
 Learn more about the [Experiments data model](/docs/evaluation/experiments/data-model).
+
+## Run datasets in CI/CD [#ci-cd]
+
+Run a dataset on every pull request with [`langfuse/experiment-action`](https://github.com/langfuse/experiment-action) and fail the check when scores regress, as described in [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd). For evaluators to use in the gate, see the [code evaluator examples](/resources/engineering/code-evaluator-examples) and the [RAG evaluation guide](/resources/engineering/rag-evaluation).
