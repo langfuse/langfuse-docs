@@ -204,6 +204,8 @@ Add an [LLM connection](/docs/administration/llm-connection) under **Settings > 
 - **Embeddings**: encodes the trace summaries. Choose a small and fast model here. You should not change this later, as you would have to regenerate all summaries + embeddings.
 - **Grouping**: a stronger model can produce clearer topic names. Think OpenAI Terra/Sol or Anthropic Sonnet.
 
+If your organization [manages the Topics models](#organization-settings), they are already selected and cannot be changed in the project.
+
 <Callout type="info">
   Members, Admins, and Owners can configure Topics; Viewers can explore results.
   Adding an LLM connection requires an Admin or Owner.
@@ -374,6 +376,19 @@ Skipping analysis because the transcript is empty or too large adds zero units. 
 Your model provider charges separately for summarization, embeddings, and topic naming. During setup, **Estimate cost** forecasts summary and embedding costs for the traces you select. Narrower filters and a lower sampling rate reduce how many new traces you summarize.
 
 Open the map picker or a run in **Settings -> History** to see **Estimated costs**, which includes topic naming when pricing is available. Check your provider's invoice for actual charges.
+
+## Organization settings [#organization-settings]
+
+Organization Owners and Admins can set the models and a maximum sampling rate for every project in **Organization Settings > Topics**. This keeps Topics cost-efficient across many projects.
+
+<Frame fullWidth>
+  ![Organization Topics settings with Manage models for all projects turned on,
+  three models selected, and a maximum sampling rate of 25
+  percent](/images/changelog/2026-12-23-topics-organization-settings.png)
+</Frame>
+
+- **Manage models for all projects:** Every project uses the summary, embedding, and grouping models you choose from your [organization LLM connections](/docs/administration/llm-connection#organization-and-project-connections) and shows them read-only. If projects already have topics from another embedding model, Langfuse asks you to confirm, and the daily update rebuilds their maps. If you disable the organization-level model settings again, Topics pauses in each project until someone selects models there and turns it back on.
+- **Maximum sampling rate:** Live maps in every project analyze at most this share of matching traces. A live map with a higher rate keeps its saved rate, so removing the limit restores it. Snapshots are not limited.
 
 ## Access results via API, MCP, and CLI [#api]
 
