@@ -1,18 +1,17 @@
 ---
-title: Langfuse vs. Pydantic Evals
-shortTitle: Pydantic Evals
-seoTitle: "Pydantic Evals Alternative: Langfuse vs. Pydantic Evals"
+title: "Langfuse vs. Pydantic Evals"
+seoTitle: "Langfuse vs. Pydantic Evals: Platform and Library Compared"
 description: Langfuse is the open-source platform alternative to the Pydantic Evals library. December 2026 comparison of datasets, evaluators, CI gates, and UI.
-tags: [comparison]
+tags: [guide, evaluation]
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
-import { Cloud, MessageSquare } from "lucide-react";
-
 # Langfuse vs. Pydantic Evals
 
 **[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). **[Pydantic Evals](https://pydantic.dev/docs/ai/evals/evals/)** is a code-first Python library for evaluating AI systems. This guide outlines how they differ and how to run an existing Pydantic Evals suite with Langfuse. All Pydantic Evals facts were checked against public Pydantic pages in December 2026.
+
+<SignupCTA className="my-6" />
 
 ## TL;DR
 
@@ -139,17 +138,6 @@ Run **both** when the suite already exists: keep it in Pydantic Evals and send t
 
 ---
 
-## Start free: Cloud or self-host [#get-started]
-
-[Langfuse Cloud](https://cloud.langfuse.com) Hobby includes 50k units/month, no credit card. Or [self-host](/self-hosting) the MIT stack. The [example project](/docs/demo) is populated before you instrument anything.
-
-<Cards num={2}>
-  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
-  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
-</Cards>
-
----
-
 ## FAQ [#faq]
 
 <FaqDetails>
@@ -190,9 +178,3 @@ No. It evaluates any Python function. Langfuse experiments also take any task fu
 </Details>
 
 </FaqDetails>
-
-<Callout type="info">
-  This comparison is out of date? Please [raise a pull request](https://github.com/langfuse/langfuse-docs/blob/main/content/compare/pydantic-evals.mdx) with up-to-date information.
-</Callout>
-
-<SignupCTA className="my-6" />

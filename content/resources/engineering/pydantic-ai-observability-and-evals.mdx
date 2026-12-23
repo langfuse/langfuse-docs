@@ -223,7 +223,7 @@ if __name__ == "__main__":
 
 The adapter builds the `EvaluatorContext` by hand, which works for evaluators that read inputs, outputs, and expected outputs and return booleans or numbers. Evaluators that inspect the span tree of a run still need the `pydantic-evals` runner.
 
-Run the script with `python` in any CI job; a non-zero exit code fails the build. To get scores as a pull request comment on GitHub Actions, move the body into the `experiment(context)` function that [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) calls. The same page documents a stricter [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline) check that also pins the dataset and evaluator versions. For how the library and the platform differ, see [Langfuse vs. Pydantic Evals](/compare/pydantic-evals).
+Run the script with `python` in any CI job; a non-zero exit code fails the build. To get scores as a pull request comment on GitHub Actions, move the body into the `experiment(context)` function that [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) calls. The same page documents a stricter [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline) check that also pins the dataset and evaluator versions. For how the library and the platform differ, see [Langfuse vs. Pydantic Evals](/resources/engineering/langfuse-vs-pydantic-evals).
 
 ## Langfuse vs. Pydantic Logfire for Pydantic AI
 
