@@ -1,0 +1,42 @@
+---
+date: 2026-12-23
+title: Organization-level Topics settings
+description: Organization owners and admins can now choose the Topics models for every project and limit how many traces live maps analyze.
+badge: Beta
+author: Lysander Kiesel
+ogImage: /images/changelog/2026-12-23-topics-organization-settings.png
+showOgInHeader: false
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+<Frame className="my-6" fullWidth>
+  ![Organization Topics settings with Manage models for all projects turned on,
+  the three recommended models selected, and a maximum sampling rate of 25
+  percent](/images/changelog/2026-12-23-topics-organization-settings.png)
+</Frame>
+
+Organization owners and admins can now configure [Topics](/docs/observability/features/topics) for every project in **Organization Settings > Topics**.
+
+- **One set of models for all projects:** Choose the summary, embedding, and grouping models once from your organization LLM connections. Every project uses them and shows them read-only, so Topics only sends trace content to the providers you chose.
+- **Predictable costs:** Set a maximum sampling rate for live maps across the organization. Maps with a higher rate run at the limit and keep their saved rate, so removing the limit restores them.
+
+Projects keep choosing their own facets and maps.
+
+<Cards num={2}>
+  <Card
+    title="Manage models for all projects"
+    href="/docs/observability/features/topics#organization-models"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Limit live map sampling"
+    href="/docs/observability/features/topics#organization-sampling-limit"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
