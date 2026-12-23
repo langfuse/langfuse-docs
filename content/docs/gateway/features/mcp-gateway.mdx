@@ -54,7 +54,7 @@ Every MCP server and virtual server is served at `<gateway-host>/mcp/<server-nam
 
 Select **Connect** (or **Authenticate** when per-user credentials are missing) on any row for prefilled snippets and per-user sign-in, or configure your client below after exporting `LANGFUSE_GATEWAY_KEY`:
 
-<LangTabs items={["Claude Code", "Claude Desktop", "Cursor", "Codex", "VS Code", "HTTP / curl"]}>
+<LangTabs items={["Claude Code", "Claude Desktop", "Cursor", "Codex", "OpenCode", "VS Code", "HTTP / curl"]}>
 
 <Tab>
 
@@ -133,6 +133,33 @@ Then add the server to `~/.codex/config.toml`. If Codex was already running, run
 url = "https://gateway.cloud.langfuse.com/mcp/<server-name>"
 bearer_token_env_var = "LANGFUSE_GATEWAY_KEY"
 ```
+
+</Tab>
+
+<Tab>
+
+_**Requires** OpenCode 2.0 or later._ Add to `~/.config/opencode/opencode.json`:
+
+```jsonc filename="~/.config/opencode/opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "<server-name>": {
+        "type": "remote",
+        // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
+        "url": "https://gateway.cloud.langfuse.com/mcp/<server-name>",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:LANGFUSE_GATEWAY_KEY}"
+        }
+      }
+    }
+  }
+}
+```
+
+OpenCode's background service reads `LANGFUSE_GATEWAY_KEY` only when it starts. After exporting the key, run `opencode service restart`, then check the connection with `opencode mcp list`. If it shows `needs authentication`, the key is missing or invalid.
 
 </Tab>
 
