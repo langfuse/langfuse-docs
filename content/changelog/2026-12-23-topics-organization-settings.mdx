@@ -1,7 +1,7 @@
 ---
 date: 2026-12-23
-title: Control Topics models and costs across your organization
-description: Organization owners and admins can now choose the models Topics uses in every project and set a maximum sampling rate, so teams can adopt Topics without cost surprises.
+title: Manage Topics models and sampling across your organization
+description: Organization owners and admins can now choose the models Topics uses in every project and set a maximum sampling rate, to run Topics cost-efficiently across many projects.
 badge: Beta
 author: Lysander Kiesel
 ogImage: /images/changelog/2026-12-23-topics-organization-settings.png
@@ -19,10 +19,10 @@ import { Book } from "lucide-react";
   percent](/images/changelog/2026-12-23-topics-organization-settings.png)
 </Frame>
 
-Organization owners and admins can now decide which models [Topics](/docs/observability/features/topics) uses and how many traces live maps analyze in every project, in **Organization Settings > Topics**. Platform teams can open Topics to many projects and keep model choice and cost in one place.
+Organization owners and admins can now decide which models [Topics](/docs/observability/features/topics) uses and how many traces live maps analyze in every project, in **Organization Settings > Topics**. With cost-efficient models and a maximum sampling rate, Topics runs cost-efficiently across many projects, for both LLM cost and billable units.
 
 - **Approved models in every project:** Choose the summary, embedding, and grouping models once from your organization LLM connections. Topics then runs in every project on models you approved: cost-efficient ones, on connections with the rate limits your trace volume needs. Projects show the models read-only.
-- **A limit against cost overruns:** Set a maximum sampling rate for live maps across the organization. A team that sets a live map to 100% on a high-volume project still runs at your limit, so model spend and billable units stay within what you planned.
+- **A maximum sampling rate for live maps:** Set the largest share of matching traces a live map may analyze. A team that sets a live map to 100% on a high-volume project still runs at your limit, which means fewer model calls and fewer billable units.
 
 Projects keep choosing their own facets and maps.
 
