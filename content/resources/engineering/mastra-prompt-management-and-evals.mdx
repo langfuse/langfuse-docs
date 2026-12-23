@@ -18,7 +18,7 @@ A Mastra agent usually starts with its prompt as a string in `instructions`. Eve
 
 ## Move a hardcoded prompt out of a Mastra agent [#move-prompt]
 
-The code in this guide ran with `@mastra/core` 1.91, `@mastra/langfuse` 1.8, and `@langfuse/client` 6.2 in December 2026. It assumes the Langfuse exporter is registered as on the [Mastra integration page](/integrations/frameworks/mastra), with `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` set.
+The code in this guide ran with `@mastra/core` 1.91, `@mastra/langfuse` 1.8, and `@langfuse/client` 6.2 in December 2026. It needs `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` in the environment, as on the [Mastra integration page](/integrations/frameworks/mastra).
 
 ```bash
 npm install @mastra/core @mastra/observability @mastra/langfuse @langfuse/client @ai-sdk/openai
@@ -36,12 +36,12 @@ const created = await langfuse.prompt.create({
   type: "text",
   prompt:
     "You are a support agent for {{product}}. Answer in two sentences and name the plan a feature belongs to.",
-  labels: ["production"],
+  labels: ["production", "staging"],
 });
 console.log(created.name, created.version, created.labels);
 ```
 
-Run it with `npx tsx scripts/migrate-prompt.ts`. To migrate many prompts at once, let a coding agent do it with the [Langfuse skill](/docs/prompt-management/get-started).
+Run it with `npx tsx scripts/migrate-prompt.ts`. Both labels point at the first version, so every environment has a prompt to read from the start. To migrate many prompts at once, let a coding agent do it with the [Langfuse skill](/docs/prompt-management/get-started).
 
 Then fetch the prompt in one place. The old string becomes the fallback:
 
@@ -79,6 +79,28 @@ export const supportAgent = new Agent({
     return prompt.compile({ product: "Acme Cloud" });
   },
   model: openai("gpt-4.1-mini"),
+});
+```
+
+Register the agent and the Langfuse exporter on the Mastra instance:
+
+```typescript title="src/mastra/index.ts"
+import { Mastra } from "@mastra/core";
+import { Observability } from "@mastra/observability";
+import { LangfuseExporter } from "@mastra/langfuse";
+import { supportAgent } from "./agents/support-agent";
+
+export const mastra = new Mastra({
+  agents: { supportAgent },
+  observability: new Observability({
+    configs: {
+      langfuse: {
+        serviceName: "support-service",
+        // Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, and LANGFUSE_BASE_URL.
+        exporters: [new LangfuseExporter()],
+      },
+    },
+  }),
 });
 ```
 
@@ -171,14 +193,12 @@ async function planMatch({
   if (!plan) {
     throw new Error("Dataset item is missing the expected plan name");
   }
-  return {
-    name: "plan_match",
-    value: String(output ?? "")
-      .toLowerCase()
-      .includes(plan)
-      ? 1
-      : 0,
-  };
+  // Whole-word match, so "pro" does not match "provided".
+  const escaped = plan.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const namesPlan = new RegExp(`\\b${escaped}\\b`, "i").test(
+    String(output ?? ""),
+  );
+  return { name: "plan_match", value: namesPlan ? 1 : 0 };
 }
 
 async function averagePlanMatch({
@@ -190,7 +210,7 @@ async function averagePlanMatch({
     .flatMap((row) => row.evaluations)
     .filter((ev) => ev.name === "plan_match")
     .map((ev) => Number(ev.value));
-  // A failed task or evaluator must not drop out of the denominator.
+  // A failed evaluator must not drop out of the denominator.
   if (values.length !== itemResults.length || values.length === 0) {
     throw new Error("Incomplete plan_match evaluations");
   }
@@ -215,6 +235,11 @@ export async function experiment(context: RunnerContext) {
       maxConcurrency: 5,
     });
 
+    // The runner leaves out items whose task failed, so count them here.
+    if (result.itemResults.length !== context.data?.length) {
+      throw new Error("Some dataset items did not complete");
+    }
+
     const avg = result.runEvaluations.find(
       (ev) => ev.name === "avg_plan_match",
     )?.value;
@@ -234,7 +259,7 @@ export async function experiment(context: RunnerContext) {
 }
 ```
 
-The workflow sets `LANGFUSE_PROMPT_LABEL` to `staging`, so the gate tests the candidate prompt version before anyone moves `production` to it:
+The workflow sets `LANGFUSE_PROMPT_LABEL` to `staging`, so the gate tests the candidate prompt version before anyone moves `production` to it. Keep `staging` on a version at all times, because the gate fails when the label is missing:
 
 ```yaml title=".github/workflows/support-agent-gate.yml"
 name: Support agent eval gate
