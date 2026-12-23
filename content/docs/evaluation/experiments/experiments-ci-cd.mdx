@@ -418,12 +418,14 @@ langfuse = get_client()
 
 trace_id = "<trace_id>"
 
-# The observation without a parent holds the input your application received.
+# The root observation holds the input your application received.
 observations = langfuse.api.observations.get_many(
     trace_id=trace_id,
-    parent_observation_id="",
+    is_root_observation=True,
     fields="core,basic,io",
 )
+if not observations.data:
+    raise ValueError(f"No root observation found for trace {trace_id}")
 root = observations.data[0]
 
 langfuse.create_dataset_item(
@@ -446,13 +448,14 @@ const langfuse = new LangfuseClient();
 
 const traceId = "<trace_id>";
 
-// The observation without a parent holds the input your application received.
+// The root observation holds the input your application received.
 const observations = await langfuse.api.observations.getMany({
   traceId,
-  parentObservationId: "",
+  isRootObservation: true,
   fields: "core,basic,io",
 });
 const root = observations.data[0];
+if (!root) throw new Error(`No root observation found for trace ${traceId}`);
 
 await langfuse.dataset.createItem({
   datasetName: "support-agent-regression-set",
