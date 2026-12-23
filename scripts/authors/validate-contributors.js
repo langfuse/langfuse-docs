@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 const fs = require("fs");
-const { CONFIG, isExcludedContributor } = require("./config");
+const { CONFIG } = require("./config");
 
 function validateContributors(filePath = CONFIG.contributors) {
   if (!fs.existsSync(filePath)) {
@@ -37,14 +37,6 @@ function validateContributors(filePath = CONFIG.contributors) {
     ) {
       throw new Error(
         `Contributors for ${pagePath} must contain non-empty usernames`,
-      );
-    }
-    const excluded = usernames.filter((username) =>
-      isExcludedContributor(username),
-    );
-    if (excluded.length > 0) {
-      throw new Error(
-        `Contributors for ${pagePath} must not include excluded or bot accounts: ${excluded.join(", ")}`,
       );
     }
   }

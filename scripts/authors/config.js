@@ -1,4 +1,5 @@
 const path = require("path");
+const excludedContributors = require("../../data/excluded-contributors.json");
 
 // Shared configuration for all author/contributor scripts
 const CONFIG = {
@@ -37,13 +38,7 @@ const CONFIG = {
   },
 
   // Contributors to exclude from the widget (non-[bot] bots and opted-out accounts)
-  excludedContributors: [
-    "cursoragent",
-    "ArkuVonSymfon",
-    "tomaszantas",
-    "Copilot",
-    "dergeraetbot",
-  ],
+  excludedContributors,
 };
 
 const BOT_USERNAME_PATTERN = /\[bot\]$/i;

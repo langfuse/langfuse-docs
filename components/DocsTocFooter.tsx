@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import React, { useState, useEffect, useMemo, forwardRef } from "react";
 import { allAuthors, Author, AuthorHoverCardContent } from "./Authors";
 import contributorsData from "@/data/generated/contributors.json";
+import excludedContributors from "@/data/excluded-contributors.json";
 import Image from "next/image";
 import { HoverCard, HoverCardTrigger } from "@/components/ui/hover-card";
 import { ArrowUpRight } from "lucide-react";
@@ -41,7 +42,13 @@ const getGithubEditUrl = (path: string): string | null => {
   return `${GITHUB_EDIT_BASE}${filePath}`;
 };
 
-const isBotUsername = (username: string): boolean => /\[bot\]$/i.test(username);
+const EXCLUDED_CONTRIBUTORS = new Set(
+  excludedContributors.map((username) => username.toLowerCase()),
+);
+
+const isExcludedContributor = (username: string): boolean =>
+  /\[bot\]$/i.test(username) ||
+  EXCLUDED_CONTRIBUTORS.has(username.toLowerCase());
 
 const getContributors = (path: string): string[] => {
   const variants = [
@@ -51,7 +58,7 @@ const getContributors = (path: string): string[] => {
   for (const variant of variants) {
     const contributors = (contributorsData as Record<string, string[]>)[
       variant
-    ]?.filter((username) => !isBotUsername(username));
+    ]?.filter((username) => !isExcludedContributor(username));
     if (contributors && contributors.length > 0) return contributors;
   }
   return [];
