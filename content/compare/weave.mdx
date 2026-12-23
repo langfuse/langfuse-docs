@@ -1,0 +1,177 @@
+---
+title: Langfuse vs. W&B Weave
+shortTitle: W&B Weave
+seoTitle: "W&B Weave Alternative: Langfuse vs. Weights & Biases Weave"
+description: Langfuse is the open-source alternative to Weights & Biases Weave. December 2026 comparison of self-hosting, pricing, evaluation, and prompt management.
+tags: [comparison]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+import { Cloud, MessageSquare } from "lucide-react";
+import CompareClickhouseDatastore from "@/components-mdx/compare-clickhouse-datastore.mdx";
+
+# Langfuse vs. W&B Weave
+
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide outlines how it differs from **[Weights & Biases Weave](https://docs.coreweave.com/products/wandb/weave)** for LLM and agent engineering. All Weave facts were checked against public Weights & Biases and CoreWeave documentation and pricing pages in December 2026.
+
+## TL;DR
+
+- **Open-source platform, free to self-host.** Langfuse's core tracing, evaluation, prompt management, and APIs are [MIT-licensed](#open-source-and-deployment) and available on Cloud or self-hosted, with Enterprise SSO and organization RBAC in the free distribution. Weave's SDK is Apache 2.0, but its trace server is not in the open-source repository, and a self-managed Weave instance needs a Weave-enabled license from Weights & Biases Support.
+- **Usage pricing by unit, not by megabyte.** Langfuse Cloud publishes [Core at $29, Pro at $199 with unlimited users, and Enterprise at $2,499](#pricing), with graduated unit pricing. Weave is sold as part of CoreWeave Forge: Pro starts at $60 a month for up to 10 seats and includes 1.5 GB of Weave ingestion a month, then $0.10 per MB.
+- **The improvement loop runs in the platform, in Python and TypeScript.** Langfuse [judges and code evaluators](#improvement-loop) score incoming observations and backfill history, prompt experiments run in the UI, and annotation queues are on every plan. Weave evaluations run from code, its monitors run LLM judges on a sample of production calls, and feedback and fetching published objects are not available in its TypeScript SDK.
+- **Same-day switch.** [Point the SDK or OpenTelemetry exporter at Langfuse](#switching-from-weave). Most teams see first traces in Langfuse the same day.
+
+**Choose Langfuse** if you want an independent AI engineering platform with an open-source core: production traces, datasets, experiments, annotation, and prompts on Cloud or self-hosted including air-gapped, SSO and RBAC in the free distribution, and a published Cloud price with 3 years of history on Pro.
+
+**Choose Weave** if your team already trains and tracks models in Weights & Biases and wants LLM traces and evaluations in the same account, and the differences on this page do not justify a second system. You accept ingestion billed per megabyte, a licensed self-managed deployment, and a Python-first SDK.
+
+---
+
+## Open source and deployment [#open-source-and-deployment]
+
+Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed and available on Cloud or self-hosted; additional Enterprise features require a license. [Self-hosting](/self-hosting) runs the UI, login, and data in your environment on every tier, including [air-gapped operation](/self-hosting/security/networking), and Enterprise SSO and organization-level RBAC ship in the [free distribution](/pricing-self-host). Langfuse Cloud is covered by [SOC 2 Type II and ISO 27001 audits, is GDPR compliant](/security), and signs a BAA from the Pro plan in the [HIPAA region](/security/hipaa).
+
+The [Weave SDK](https://github.com/wandb/weave) is Apache 2.0; its README says the trace server it talks to is developed in a separate repository. Weave runs on three [deployment types](https://docs.coreweave.com/products/wandb/weave/guides/platform): the multi-tenant cloud in a North America region, Dedicated Cloud on AWS, Google Cloud, or Azure, and Self-Managed. A [self-managed Weave instance](https://docs.coreweave.com/products/wandb/weave/guides/platform/weave-self-managed) is added to an existing self-managed Weights & Biases platform on Kubernetes, with a ClickHouse cluster you operate and a Weave-enabled license from Weights & Biases Support. Since CoreWeave acquired Weights & Biases, Weave is part of CoreWeave Forge, and the docs name [Agent Lens](https://docs.coreweave.com/products/agent-lens/what-is-agent-lens), in public preview, as its successor for agent tracing; both read the same trace data.
+
+|                            | Langfuse                                                                                                                                                                            | W&B Weave                                                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| License                    | **[MIT](https://github.com/langfuse/langfuse)** core: tracing, evaluation, prompts, APIs; Enterprise features licensed separately                                                   | SDK is Apache 2.0; trace server not in the SDK repository                                                                                                              |
+| GitHub stars               | [![Langfuse GitHub stars](https://img.shields.io/github/stars/langfuse/langfuse?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/langfuse/langfuse) | [![Weave GitHub stars](https://img.shields.io/github/stars/wandb/weave?style=for-the-badge&label=%20&labelColor=black&color=grey)](https://github.com/wandb/weave) SDK |
+| Self-hosting               | **[Every tier, including free](/pricing-self-host)**                                                                                                                                | Self-Managed with a Weave-enabled license                                                                                                                              |
+| Enterprise SSO (self-host) | **Included in free OSS** ([self-hosted pricing](/pricing-self-host)); Cloud via the [Teams add-on](/pricing)                                                                        | Enterprise plan                                                                                                                                                        |
+| Data regions               | Cloud EU, US, Japan; [HIPAA region](/security/hipaa); any region via self-hosting                                                                                                   | North America on multi-tenant; your cloud and region on Dedicated Cloud                                                                                                |
+| Published Cloud Enterprise | **[$2,499/month](/pricing)**                                                                                                                                                        | Custom plans                                                                                                                                                           |
+
+---
+
+## Storage and data access [#storage]
+
+<CompareClickhouseDatastore />
+
+Every LLM call, tool execution, and agent step is written once to a wide, immutable observations table ([details](/blog/2026-03-10-simplify-langfuse-for-scale)), which is how Pro keeps 3 years of raw traces queryable with [full-text search](/docs/observability/features/full-text-search). High-volume reads go through the [Observations](/docs/api-and-data-platform/features/public-api#v2) and [Metrics](/docs/metrics/features/metrics-api#v2) APIs, [scheduled exports](/docs/api-and-data-platform/features/export-to-blob-storage) (Pro with the Teams add-on, Enterprise, and self-hosted) land JSONL or Parquet in your own S3, GCS, or Azure bucket, and self-hosters query ClickHouse in SQL.
+
+Weave stores traces in ClickHouse as well: a shared ClickHouse Cloud cluster on the multi-tenant cloud, a dedicated cluster on Dedicated Cloud, and a cluster you run when self-managed. The difference is in who can run it and what history is published. Self-hosted Langfuse runs the same ClickHouse data model without a license, while the [Forge pricing page](https://www.coreweave.com/forge-pricing) lists customizable data retention as a plan feature and no retention period for Weave traces.
+
+|                  | Langfuse                                                                                                                                                                                                            | W&B Weave                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Data store       | **ClickHouse** on Cloud and self-hosted, same data model ([v4](/docs/v4))                                                                                                                                           | ClickHouse; managed by the vendor outside Self-Managed |
+| Getting data out | SQL on ClickHouse when self-hosting; Observations and Metrics APIs; [scheduled export](/docs/api-and-data-platform/features/export-to-blob-storage) to your bucket (Pro with Teams add-on, Enterprise, self-hosted) | SDK and API                                            |
+| Retention        | 30 days Hobby, 90 days Core, **3 years** Pro and Enterprise                                                                                                                                                         | No published period for traces                         |
+
+---
+
+## Pricing [#pricing]
+
+Langfuse Cloud publishes its prices: Core at $29, Pro at $199 with 3 years of history and unlimited users, Enterprise at $2,499, plus graduated [unit pricing](/pricing) where each trace, observation, score, and facet result counts as one unit. Judge inference runs on your own LLM connection. Self-hosted Langfuse OSS has no license fee; you run the infrastructure.
+
+Weave is priced on the [CoreWeave Forge pricing page](https://www.coreweave.com/forge-pricing) together with the Weights & Biases model-training products. Weave usage is metered by ingested bytes, counted once when received, so long prompts and outputs cost more than short ones.
+
+|                 | Langfuse                                        | W&B Weave (CoreWeave Forge)                            |
+| --------------- | ----------------------------------------------- | ------------------------------------------------------ |
+| Free            | Hobby: 50k units a month                        | 1 GB of Weave ingestion a month, up to 5 seats         |
+| Entry paid plan | Core: $29 a month, unlimited users              | Pro: from $60 a month, up to 10 seats                  |
+| Included usage  | 100k units a month on Core                      | 1.5 GB of Weave ingestion a month on Pro               |
+| Overage         | Graduated per unit                              | $0.10 per MB on Pro, $0.20 per MB listed on Enterprise |
+| SSO             | [Teams add-on](/pricing) or Enterprise          | Enterprise                                             |
+| Enterprise      | **$2,499 a month**                              | Custom plans                                           |
+| Self-hosted     | **Free OSS**, Enterprise features under license | Licensed                                               |
+
+See [Langfuse pricing](/pricing) or [talk to us](/talk-to-us) about Enterprise volumes.
+
+---
+
+## The improvement loop [#improvement-loop]
+
+Langfuse runs the loop in one project. Add a production observation to a [dataset](/docs/evaluation/experiments/datasets), run a [prompt experiment](/docs/evaluation/experiments/experiments-via-ui) in the UI or a full-application experiment through the [SDK](/docs/evaluation/experiments/experiments-via-sdk), [compare the run to a baseline](/docs/evaluation/experiments/compare-experiments), and route outputs to [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues). [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) score incoming observations and experiment runs, and [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) backfills history. [Prompt labels](/docs/prompt-management/features/prompt-version-control) promote a version without a redeploy, and the version can carry [model and tool config](/docs/prompt-management/features/config) that your application reads at runtime.
+
+Weave covers tracing, evaluation, versioning, a playground, feedback, monitors, and guardrails. [Evaluations](https://docs.coreweave.com/products/wandb/weave/tutorial-eval) are defined and started in code with `weave.Evaluation`, and the results are inspected in the UI. [Monitors](https://docs.coreweave.com/products/wandb/weave/guides/evaluation/custom-monitors) run LLM judges on a sampling rate of production calls; the docs describe monitors as the previous approach and point new projects to Signals, preset classifiers that run on a Serverless Inference model. [Prompts, datasets, and models](https://docs.coreweave.com/products/wandb/weave/guides/tracking/objects) are versioned objects published from the SDK, with aliases such as `production`. The TypeScript SDK supports tracing, evaluations, and datasets, but not class-based models and scorers, [feedback](https://docs.coreweave.com/products/wandb/weave/guides/tracking/feedback), or fetching a published object.
+
+|                            | Langfuse                                                                                                            | W&B Weave                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Scoring production traffic | Judges and code evaluators on incoming observations, with backfill                                                  | LLM-judge monitors on sampled calls; Signals with preset classifiers                                 |
+| Who runs an experiment     | Prompts and models in the UI; applications through the SDK                                                          | Code via `weave.Evaluation`                                                                          |
+| Human review               | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) on every plan                            | Reactions, notes, and human annotation scorers on a call; Python SDK only                            |
+| Prompt release             | [Labels](/docs/prompt-management/features/prompt-version-control) and versioned config, fetched in Python and JS/TS | Aliases on published versions; fetching not available in TypeScript                                  |
+| OpenTelemetry              | [OTLP endpoint](/integrations/native/opentelemetry)                                                                 | [OTLP endpoint](https://docs.coreweave.com/products/wandb/weave/guides/tracking/otel), protobuf only |
+| CI                         | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd) on experiment results                               | Evaluations run from your own test code                                                              |
+
+---
+
+## Which should you choose [#which-should-you-choose]
+
+Choose **Langfuse** if you want **an independent, open-source platform for the LLM application**: an open-source core on Cloud or self-hosted including air-gapped with SSO and organization RBAC in the free distribution, evaluators, prompt experiments, annotation queues, and prompt config in one UI, and a published Cloud price with 3 years of history.
+
+Choose **Weave** if you are **already on Weights & Biases** for model training and the differences above do not justify a second system for the LLM application.
+
+---
+
+## Switching from Weave [#switching-from-weave]
+
+Move the LLM application workflow and leave model training where it is. Most teams see first traces in Langfuse the **same day**.
+
+- **Instrumentation:** initialize the [Langfuse SDK](/docs/observability/sdk/overview) or send OpenTelemetry to the [OTLP endpoint](/integrations/native/opentelemetry). An OpenTelemetry Collector can send the same spans to both backends during the overlap.
+- **Datasets, judges, and prompts:** import cases through the [Langfuse CSV uploader, SDK, or API](/docs/evaluation/experiments/datasets). Recreate scorers as evaluators and prompt versions with their model config in [prompt management](/docs/prompt-management/get-started).
+- **History:** stays in your Weights & Biases account, along with training runs and the model registry.
+
+[Talk to us](/talk-to-us) if you want help planning the move.
+
+---
+
+## Start free: Cloud or self-host [#get-started]
+
+[Langfuse Cloud](https://cloud.langfuse.com) Hobby includes 50k units/month, no credit card. Or [self-host](/self-hosting) the MIT stack. The [example project](/docs/demo) is populated before you instrument anything.
+
+<Cards num={2}>
+  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
+
+---
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="is-langfuse-a-weave-alternative">
+<Summary>Is Langfuse an alternative to W&B Weave?</Summary>
+
+Yes, for LLM and agent engineering: an independent platform with an open-source core for tracing, datasets, experiments, human review, and prompt management on Cloud or self-hosted. Weights & Biases also covers model training and experiment tracking, which Langfuse does not replace, so many teams keep both. See [Which should you choose](#which-should-you-choose).
+
+</Details>
+
+<Details id="is-weave-open-source">
+<Summary>Is W&B Weave open source?</Summary>
+
+The Weave SDK is Apache 2.0. The trace server is developed outside the SDK repository, and a self-managed Weave instance requires a Weave-enabled license from Weights & Biases Support. Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed and free to self-host. See [Open source and deployment](#open-source-and-deployment).
+
+</Details>
+
+<Details id="can-i-self-host-weave">
+<Summary>Can I self-host W&B Weave?</Summary>
+
+Yes, as an addition to a self-managed Weights & Biases platform on Kubernetes, with a ClickHouse cluster and object storage you operate and a Weave-enabled license. Langfuse self-hosts on every tier, including the free open-source distribution, with [Docker Compose or Kubernetes](/self-hosting). See [Open source and deployment](#open-source-and-deployment).
+
+</Details>
+
+<Details id="how-does-weave-pricing-compare">
+<Summary>How does W&B Weave pricing compare to Langfuse?</Summary>
+
+Weave is metered by ingested bytes inside CoreWeave Forge plans: 1 GB a month on Free, 1.5 GB a month on Pro from $60 a month, then $0.10 per MB. Langfuse Cloud is $29 on Core, $199 on Pro with 3 years of history and unlimited users, and $2,499 on Enterprise, plus graduated unit pricing that does not depend on payload size. See [Pricing](#pricing).
+
+</Details>
+
+<Details id="how-do-i-move-from-weave-to-langfuse">
+<Summary>How do I move an LLM app from Weave to Langfuse?</Summary>
+
+Point new traces at Langfuse through the SDK or an OpenTelemetry exporter, then recreate datasets, scorers, and prompts. Training runs and existing history can stay in Weights & Biases. See [Switching from Weave](#switching-from-weave).
+
+</Details>
+
+</FaqDetails>
+
+<Callout type="info">
+  This comparison is out of date? Please [raise a pull request](https://github.com/langfuse/langfuse-docs/blob/main/content/compare/weave.mdx) with up-to-date information.
+</Callout>
+
+<SignupCTA className="my-6" />
