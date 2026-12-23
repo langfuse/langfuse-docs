@@ -170,6 +170,27 @@ The model is missing from OpenCode's model list, so OpenCode fails locally and s
 
 </Details>
 
+<Details id="google-models">
+<Summary>Google AI Studio and Vertex AI models fail with `No eligible provider connection`</Summary>
+
+These connections [don't support](/docs/gateway/features/models#supported-providers) the OpenAI Responses API, which OpenCode uses by default. In your existing `opencode.json`, add `models` to the `openai` provider with one entry for each model you use from them. Take the ID from [`/models`](/docs/gateway/get-started/first-request#list-models):
+
+```json
+{
+  "providers": {
+    "openai": {
+      "models": {
+        "<connection>:<model-id>": {
+          "package": "@opencode/ai/providers/openai/chat"
+        }
+      }
+    }
+  }
+}
+```
+
+</Details>
+
 <Details id="invalid-credential">
 <Summary>OpenCode fails with Error: Invalid gateway credential</Summary>
 
