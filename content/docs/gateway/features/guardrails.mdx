@@ -32,21 +32,17 @@ Choose what happens **On match**:
 
 <Callout type="warning">
   In `FULL` [ingestion mode](/docs/gateway/features/tracing#ingestion-modes),
-  the trace keeps the original input of a blocked model request or MCP tool
-  call, including the text that triggered the block. To keep it out of Langfuse,
-  use `USAGE` mode, which stores no input or output for any call, or add a
-  **Redact** or Bedrock **Enforce** guardrail with the same scope and targets.
-  The trace of a blocked request or tool call then has no input at all.
+  traces keep the original input of blocked model requests and MCP tool calls.
+  To avoid this, use `USAGE` mode or add a **Redact** or Bedrock **Enforce**
+  guardrail with the same scope and targets.
 </Callout>
 
-When multiple guardrails apply, all of them evaluate; **Block** takes precedence over **Redact** and **Log**. Rejected model calls return `400` (`guardrail_blocked`) with the guardrail name (for example, `Request blocked by guardrail "PII"`). Enforcing guardrails (**Block**, **Redact**, and Bedrock **Enforce**) also fail closed if a payload is unreadable or exceeds scan or buffer limits; see [AI Gateway errors](/faq/all/ai-gateway-error-codes) for all guardrail error codes.
+If several guardrails match, **Block** takes precedence. Blocked model calls return `400` with the guardrail name. **Block**, **Redact**, and Bedrock **Enforce** also reject payloads that are unreadable or exceed the [size limits](#size-limits). See [AI Gateway errors](/faq/all/ai-gateway-error-codes) for all error codes.
 
 <Callout type="info">
-  In `FULL` [ingestion mode](/docs/gateway/features/tracing#ingestion-modes),
-  redacted text is replaced before the trace is captured, so scrubbed PII or
-  secrets aren't stored in Langfuse. Blocked responses and tool call results
-  aren't stored either, but upstream token usage still counts toward
-  [budgets](/docs/gateway/features/budgets).
+  `FULL` traces contain the redacted text, not the original. Blocked responses
+  and tool call results aren't stored, but upstream token usage still counts
+  toward [budgets](/docs/gateway/features/budgets).
 </Callout>
 
 ## Evaluation scopes [#scopes]
