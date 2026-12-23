@@ -71,9 +71,10 @@ Each turn appears in Langfuse as one trace.
 
 ## Turn grouping [#turn-grouping]
 
-Codex sends its own turn ID, so the gateway groups all model rounds of a turn into one trace named `codex`, with no extra setup. Each model round is an `openai.responses` generation, and the session is `codex:<thread id>`.
+Codex sends its own turn ID, so the gateway groups all model rounds of a turn into one trace named `codex`, with no extra setup. Each model round is an `openai.responses` generation, and the session is `codex:<session id>`. Subagent calls and [MCP Gateway](/docs/gateway/features/mcp-gateway) tool calls join the trace and session of the turn that started them.
 
-- The trace's input and output are copied from the turn's **last** round.
+- The trace's input and output are copied from the main agent's **last** round, not from subagents.
+- MCP tool calls made by a subagent join the session but get their own trace, because Codex doesn't send the original turn ID with them.
 - Compaction calls appear in the same trace with `agent.request_kind=compaction`.
 
 ## Troubleshooting and FAQ [#troubleshooting-and-faq]
