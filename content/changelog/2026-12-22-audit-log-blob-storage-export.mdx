@@ -1,0 +1,39 @@
+---
+date: 2026-12-22
+title: Export audit logs to your own blob storage
+description: Langfuse can now export the audit logs of your organization and all its projects to S3, Google Cloud Storage, or Azure Blob Storage on a schedule.
+author: Tomas Karnagel
+canonical: /docs/administration/audit-logs#blob-storage-export
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Database, KeyRound } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now export the [audit logs](/docs/administration/audit-logs#blob-storage-export) of your organization and all its projects to your own S3, Google Cloud Storage, or Azure Blob Storage bucket on a schedule, for example to feed a SIEM.
+
+- **Change and access events:** Each run writes the events stored since the previous run to one Parquet, CSV, JSON, or JSONL file.
+- **Columns you choose:** Include the before and after snapshots of changed resources and the query details of access events, or leave them out.
+- **UI or API:** Set it up in **Organization settings** → **Audit Logs** → **Blob Storage**, or with an organization API key.
+
+<Cards num={3}>
+  <Card
+    title="Scheduled audit log export"
+    href="/docs/administration/audit-logs#blob-storage-export"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Blob storage setup"
+    href="/docs/api-and-data-platform/features/export-to-blob-storage#bucket-permissions"
+    icon={<Database />}
+    arrow
+  />
+  <Card
+    title="Organization API keys"
+    href="/docs/administration/scim-and-org-api"
+    icon={<KeyRound />}
+    arrow
+  />
+</Cards>
