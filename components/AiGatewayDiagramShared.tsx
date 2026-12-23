@@ -77,7 +77,7 @@ function LangfuseBoundary({ children }: { children: ReactNode }) {
 const gatewayBullets = (
   <ul className={styles.bullets}>
     <li>Authorize user with gateway key</li>
-    <li>Map model name and URL to valid model provider request</li>
+    <li>Route to model provider or MCP server with upstream credentials</li>
   </ul>
 );
 
@@ -91,32 +91,16 @@ function TracingCard() {
   );
 }
 
-function ProviderCard() {
+function UpstreamCards() {
   return (
-    <Card title="External model provider">
-      <p className={styles.meta}>OpenAI, Anthropic</p>
-    </Card>
-  );
-}
-
-export function AiGatewayOverviewMobile() {
-  return (
-    <>
-      <div className={styles.clients}>
-        <Card title="Coding agent" />
-        <Card title="AI application" />
-      </div>
-      <Connector label="Request / response" />
-      <LangfuseBoundary>
-        <Card title="AI gateway" highlight raised>
-          {gatewayBullets}
-        </Card>
-        <Connector label="Capture request data" dashed />
-        <TracingCard />
-      </LangfuseBoundary>
-      <Connector label="Request / response" />
-      <ProviderCard />
-    </>
+    <div className={styles.clients}>
+      <Card title="Model providers">
+        <p className={styles.meta}>OpenAI, Anthropic, …</p>
+      </Card>
+      <Card title="MCP servers">
+        <p className={styles.meta}>GitHub, Linear, custom, …</p>
+      </Card>
+    </div>
   );
 }
 
@@ -129,7 +113,7 @@ export function AiGatewayArchitectureMobile() {
       </div>
       <ul className={styles.details}>
         <li>Authenticate with gateway key</li>
-        <li>Send model name and URL along request body</li>
+        <li>Send model or MCP request</li>
       </ul>
       <Connector label="Request / response" />
       <LangfuseBoundary>
@@ -139,8 +123,8 @@ export function AiGatewayArchitectureMobile() {
         <Connector label="Capture request data" dashed />
         <TracingCard />
       </LangfuseBoundary>
-      <Connector label="API request to model provider / response" />
-      <ProviderCard />
+      <Connector label="Model API request or MCP tool call / response" />
+      <UpstreamCards />
     </>
   );
 }

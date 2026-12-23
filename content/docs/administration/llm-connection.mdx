@@ -1,12 +1,12 @@
 ---
 title: LLM Connections
-description: How to set up an LLM connection in Langfuse to use in the Playground or for LLM-as-a-Judge evaluations.
+description: Configure model provider connections for the Playground, LLM-as-a-Judge evaluations, and Topics.
 sidebarTitle: LLM Connections
 ---
 
 # LLM Connections
 
-LLM connections are used to call models in the Langfuse Playground or for LLM-as-a-Judge evaluations.
+LLM connections are used to call models in the Langfuse Playground, for LLM-as-a-Judge evaluations, and for [Topics](/docs/observability/features/topics).
 
 They do not affect the token prices of your ingested traces as cost is inferred from [model definitions](/docs/observability/features/token-and-cost-tracking#infer); to price a model that Langfuse does not ship a definition for, [add a custom model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions), optionally with [pricing tiers](/docs/observability/features/token-and-cost-tracking#pricing-tiers).
 
@@ -21,7 +21,7 @@ Choose where the connection should be available:
 - **Organization connection**: Navigate to **Organization Settings > LLM Connections** to create a connection that every project in the organization inherits. Organization owners and admins can manage these connections.
 - **Project connection**: Navigate to **Project Settings > LLM Connections** to create a connection for one project.
 
-Click **Add new LLM API key**, then enter the connection name and the credentials for the model you want to use.
+Click **+ Organization Connection** or **+ Project Connection**, then enter the connection name and the credentials for the model you want to use.
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-03-06-add-llm-connection-v3.mp4"
@@ -191,7 +191,7 @@ If you route LLM calls through an OpenAI-compatible gateway such as [LiteLLM](/i
 
 To set this up:
 
-1. Navigate to **Project Settings** > **LLM Connections** and click **Add new LLM API key**.
+1. Navigate to **Project Settings** > **LLM Connections** and click **+ Project Connection**.
 2. Select **OpenAI** as the provider.
 3. Enter the API key for your gateway.
 4. Under **Advanced Settings**, set the **Base URL** to your gateway's endpoint, e.g. `https://your-litellm-instance.com/v1`.
@@ -267,7 +267,7 @@ Some OpenAI-compatible providers expose the [OpenAI Responses API](https://platf
 
 For example, to use OpenAI models on Amazon Bedrock through the Bedrock Mantle endpoint:
 
-1. Navigate to **Project Settings** > **LLM Connections** and click **Add new LLM API key**.
+1. Navigate to **Project Settings** > **LLM Connections** and click **+ Project Connection**.
 2. Select **OpenAI** as the provider.
 3. Enter your [Amazon Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html).
 4. Under **Advanced Settings**, set the **Base URL** to `https://bedrock-mantle.<aws-region>.api.aws/openai/v1`.

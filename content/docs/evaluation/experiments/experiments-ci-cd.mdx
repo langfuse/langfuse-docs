@@ -15,6 +15,12 @@ The workflow is:
 4. Raise `RegressionError` when a score violates your threshold.
 5. Create a GitHub Actions workflow that runs the script with [langfuse/experiment-action](https://github.com/langfuse/experiment-action).
 
+<Callout type="info">
+  Experiments in CI are supported on Langfuse v4. To migrate to v4, see the
+  [dataset run migration
+  guide](/faq/all/deprecated-api-migration#dataset-runs).
+</Callout>
+
 ## Choose your release policy [#release-policy]
 
 Decide what should block a release before writing the gate:
@@ -77,6 +83,7 @@ jobs:
           # the credentials for Langfuse
           langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
           langfuse_base_url: https://cloud.langfuse.com
 
           # the location of your experiment scripts
@@ -153,7 +160,7 @@ Pass explicit values to `context.runExperiment` / `context.run_experiment` when 
 
 | Input                          | Required | Description                                                                                                                                                                                                                                                          |
 | ------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `langfuse_public_key`          | Yes      | Langfuse public key used by the SDK client. Store it as a [GitHub secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).                                                                                          |
+| `langfuse_public_key`          | Yes      | Langfuse project ID used by the SDK client. Store it as a [GitHub secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).                                                                                          |
 | `langfuse_secret_key`          | Yes      | Langfuse secret key used by the SDK client. Store it as a [GitHub secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).                                                                                          |
 | `langfuse_base_url`            | No       | Langfuse host. Defaults to `https://cloud.langfuse.com`; see [regions and self-hosted URLs](/docs/api-and-data-platform/features/public-api#public-api) if you use another Langfuse instance.                                                                        |
 | `experiment_path`              | Yes      | Path to an experiment script file, a directory containing experiment scripts, or a glob pattern. Supports Python, TypeScript, and JavaScript.                                                                                                                        |
@@ -175,7 +182,7 @@ See the full input reference in the [`langfuse/experiment-action` README](https:
 | `result_json` | Normalized JSON result for downstream workflow steps.                              |
 | `failed`      | `true` if any experiment script errored or raised a regression; otherwise `false`. |
 
-### Failing on regressions
+### Failing on regressions [#failing-on-regressions]
 
 Raise `RegressionError` when a result should block the workflow. The example below fails when average exact-match accuracy is below the threshold.
 
@@ -370,6 +377,117 @@ If your experiment needs provider keys or other secrets, set them as environment
 
 Your experiment can read these values from `os.environ[...]` in Python or `process.env...` in TypeScript and JavaScript. See the [`langfuse/experiment-action` README](https://github.com/langfuse/experiment-action/blob/main/README.md#how-do-i-pass-extra-secrets-openai-keys-etc-to-my-experiment) for details.
 
+### Apps that already trace with Langfuse [#existing-tracing-apps]
+
+Your experiment task can call your application code directly, so the app's existing Langfuse tracing needs no changes. Python apps already have the experiment runner in the `langfuse` package. JS/TS apps that only installed the tracing packages need three things:
+
+- Add `@langfuse/client` at the same version as `@langfuse/tracing` and `@langfuse/otel`. The `@langfuse/*` packages are released together, and mixed versions break their imports.
+- Install dependencies from your lockfile and set `should_skip_sdk_installation`. Otherwise the action installs its own copy of the `@langfuse/*` packages, which can differ from the versions your app uses.
+- Do not rely on framework hooks such as the Next.js `instrumentation.ts` file. They do not run in an experiment script. The action sets up tracing for the script; in [other CI/CD systems](#other-cicd-systems), start and shut down `NodeSDK` yourself as shown there.
+
+```yaml title=".github/workflows/langfuse-experiment.yml"
+# package.json must include @langfuse/client, @langfuse/tracing, @langfuse/otel,
+# @opentelemetry/sdk-node, and tsx.
+- run: npm ci
+
+- uses: langfuse/experiment-action@<release tag>
+  with:
+    should_skip_sdk_installation: true
+    # ...
+```
+
+## Turn a failed production trace into a regression case [#failed-trace-regression-case]
+
+When a production trace shows a wrong answer, add it to the dataset of your gate. The pull request with the fix then has to pass this case, and later changes cannot reintroduce the failure.
+
+<Steps>
+
+### Add the trace to the dataset
+
+Create a dataset item from the trace's input and the output you expected instead. Keep the input in the shape your experiment task reads. You can also add the item in the UI, see [Create items from production data](/docs/evaluation/experiments/datasets#create-items-from-production-data).
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab>
+
+```python
+import json
+
+from langfuse import get_client
+
+langfuse = get_client()
+
+trace_id = "<trace_id>"
+
+# The root observation holds the input your application received.
+observations = langfuse.api.observations.get_many(
+    trace_id=trace_id,
+    is_root_observation=True,
+    fields="core,basic,io",
+)
+if not observations.data:
+    raise ValueError(f"No root observation found for trace {trace_id}")
+root = observations.data[0]
+
+langfuse.create_dataset_item(
+    dataset_name="support-agent-regression-set",
+    # Inputs are returned as strings. Skip json.loads if your input is plain text.
+    input=json.loads(root.input),
+    expected_output="<the answer the application should have given>",
+    source_trace_id=trace_id,
+    source_observation_id=root.id,
+)
+```
+
+</Tab>
+<Tab>
+
+```ts
+import { LangfuseClient } from "@langfuse/client";
+
+const langfuse = new LangfuseClient();
+
+const traceId = "<trace_id>";
+
+// The root observation holds the input your application received.
+const observations = await langfuse.api.observations.getMany({
+  traceId,
+  isRootObservation: true,
+  fields: "core,basic,io",
+});
+const root = observations.data[0];
+if (!root) throw new Error(`No root observation found for trace ${traceId}`);
+
+await langfuse.dataset.createItem({
+  datasetName: "support-agent-regression-set",
+  // Inputs are returned as strings. Skip JSON.parse if your input is plain text.
+  input: JSON.parse(root.input as string),
+  expectedOutput: "<the answer the application should have given>",
+  sourceTraceId: traceId,
+  sourceObservationId: root.id,
+});
+```
+
+</Tab>
+</LangTabs>
+
+### Confirm that the gate fails without the fix
+
+Re-run the gate on a commit that does not contain the fix, for example the latest gate run of an open pull request. The action loads the latest dataset version, so the run includes the new case and must end in a `RegressionError`.
+
+If the run passes, the gate cannot see the failure yet. Either your evaluators do not detect it, or an average threshold hides one failing case among many passing ones. Tighten the evaluator, or require every case to pass by setting `THRESHOLD = 1.0` in the [gate script](#failing-on-regressions).
+
+### Fix the application and open a pull request
+
+Change the prompt, retrieval, or code, and open a pull request. The gate now passes on the new case, and the pull request comment links to Langfuse, where you can [compare](/docs/evaluation/experiments/compare-experiments) the outputs of the failing and the passing run.
+
+</Steps>
+
+<Callout type="info">
+  Until the fix is merged, the new case fails the gate on every other pull
+  request. To avoid this, pin `dataset_version` in the workflow and update it
+  in the pull request that contains the fix.
+</Callout>
+
 ## Compare against an approved baseline [#approved-baseline]
 
 An aggregate threshold can miss a newly failing case. For example, a candidate that fixes two cases and breaks one has a higher average score, but the broken case may be a release blocker.
@@ -541,7 +659,7 @@ Missing evaluations, duplicate identifiers, and changed case sets raise script e
 
 Keep your existing application and grader in Pytest or Vitest. These examples load local JSON cases, call your application, publish its outputs and check results to Langfuse, and require every case to pass. They do not require a hosted dataset or a separate LLM judge.
 
-Configure [Langfuse credentials and SDK dependencies](/resources/engineering/evaluate-existing-application#setup). Replace the application and grader imports with your own modules. Here, `run_application(input)` / `runApplication(input)` returns a non-null output and `grade(output, expected_output)` returns a boolean. If your suite uses `run_checks()`, adapt its named checks into evaluator results and require every required check to be present and passing.
+Configure [Langfuse credentials and SDK dependencies](/resources/engineering/evaluate-existing-application#setup) with [Python SDK v5 or JS/TS SDK v6](/changelog/2026-10-14-python-sdk-v5-js-sdk-v6) or newer. Replace the application and grader imports with your own modules. Here, `run_application(input)` / `runApplication(input)` returns a non-null output and `grade(output, expected_output)` returns a boolean. If your suite uses `run_checks()`, adapt its named checks into evaluator results and require every required check to be present and passing.
 
 Save your cases in this format, keeping IDs stable between releases:
 
@@ -587,6 +705,8 @@ def test_application_checks():
         return Evaluation(name="existing_checks", value=int(passed))
 
     langfuse = get_client()
+    # Raises UnauthorizedError on rejected keys; returns False when keys are missing.
+    assert langfuse.auth_check(), "Langfuse client is disabled"
     try:
         result = langfuse.run_experiment(
             name="Application checks",
@@ -612,6 +732,7 @@ def test_application_checks():
             assert len(scores) == 1 and scores[0].value == 1, (
                 f"Failed or missing check: {item.item['metadata']['case_id']}"
             )
+        assert result.experiment_url, "Langfuse did not accept the keys or the project"
     finally:
         langfuse.flush()
 ```
@@ -646,6 +767,7 @@ it("passes every required application check", async () => {
   otel.start();
   try {
     const langfuse = new LangfuseClient();
+    await langfuse.getProjectId(); // Throws when Langfuse rejects the keys.
     const result = await langfuse.experiment.run({
       name: "Application checks",
       data: cases.map((item) => ({
@@ -677,6 +799,7 @@ it("passes every required application check", async () => {
       expect(scores).toHaveLength(1);
       expect(scores[0].value).toBe(1);
     }
+    expect(result.experimentUrl, "Langfuse did not accept the keys or the project").toBeTruthy();
   } finally {
     await otel.shutdown();
   }
@@ -687,5 +810,7 @@ Run `npx vitest run test/application-experiment.test.ts` with Vitest installed.
 
 </Tab>
 </LangTabs>
+
+The SDK only logs a warning when Langfuse rejects the keys, so the examples check the keys before the run and require an experiment link after it. Without these checks, a wrong, revoked, or other-region key still produces a passing job.
 
 These assertions implement the **every required case must pass** policy. For a suite with explicitly accepted failures, use the [approved-baseline gate](#approved-baseline) instead. A test that expects the gate's assertion to throw would turn a real regression into a passing CI job.

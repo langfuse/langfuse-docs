@@ -21,6 +21,7 @@ const availabilities: {
   },
   { id: "full", label: "Available" },
   { id: "v4", label: "Langfuse v4+" },
+  { id: "v4.73", label: "Langfuse v4.73.0+" },
   { id: "v3.179", label: "Langfuse v3.179.0+" },
   { id: "private-beta", label: "Private Beta" },
   { id: "public-beta", label: "Public Beta" },
@@ -51,7 +52,7 @@ export function AvailabilityBanner(props: {
         {availablePlans.map((plan) => (
           <li
             key={plan.id}
-            className="grid grid-cols-2 md:grid-cols-1 relative px-4 py-2 md:py-4 not-prose items-center gap-y-1"
+            className="grid grid-cols-2 md:grid-cols-1 relative px-4 py-2 md:py-4 not-prose items-center md:content-start gap-y-1"
           >
             <div className="text-xs font-medium">{plan.label}</div>
             <span className="text-xs">{plan.availability.label}</span>

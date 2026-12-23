@@ -1,4 +1,26 @@
-export const langfusePartnerProfiles = [
+export type PartnerProfile = {
+  name: string;
+  url: string;
+  logo?: {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    /** Set for a symbol-only mark so the partner name renders beside it. */
+    showName?: boolean;
+  };
+  country?: string;
+  /** Broad service regions used by the directory filters. */
+  regions: readonly string[];
+  capabilities: readonly string[];
+  summary: string;
+};
+
+export function getPartnerLocations({ country, regions }: PartnerProfile) {
+  return country ? [country, ...regions] : regions;
+}
+
+export const langfusePartnerProfiles: readonly PartnerProfile[] = [
   {
     name: "GAO",
     url: "https://www.gao-ai.com/",
@@ -8,7 +30,8 @@ export const langfusePartnerProfiles = [
       width: 326,
       height: 120,
     },
-    regions: ["Japan", "APAC"],
+    country: "Japan",
+    regions: ["APAC"],
     capabilities: [
       "AI agent implementation",
       "Langfuse professional services",
@@ -56,5 +79,37 @@ export const langfusePartnerProfiles = [
     ],
     summary:
       "Brainforge is an AI adoption firm that helps enterprises deploy, evaluate, and operationalize AI applications and workflows. We specialize in bridging the gap between engineering teams and business stakeholders, with deep expertise in Langfuse-based evaluation and observability workflows.",
+  },
+  {
+    name: "Closer",
+    url: "https://closer.pt",
+    logo: {
+      src: "/images/partners/closer.svg",
+      alt: "Closer",
+      width: 842,
+      height: 253,
+    },
+    country: "Portugal",
+    regions: ["EMEA"],
+    capabilities: [
+      "AI agent implementation",
+      "Langfuse evaluations",
+      "Langfuse observability",
+    ],
+    summary:
+      "Closer is a Data & AI consultancy that helps enterprises design, deploy, and scale AI agents and LLM applications in production. They combine strong data engineering foundations with business-driven delivery, ensuring AI initiatives move beyond pilots into reliable, measurable operations, using Langfuse for tracing, evaluation and prompt management.",
+  },
+  {
+    name: "Movens",
+    url: "https://www.movens.ai",
+    country: "France",
+    regions: ["EMEA"],
+    capabilities: [
+      "AI agent implementation",
+      "Langfuse evaluations",
+      "Langfuse observability",
+    ],
+    summary:
+      "Movens helps enterprises build custom AI agents, integrate them with their data and systems, and run them reliably in production with Langfuse. They trace failures, evaluate changes before release, and control model access and spend through the AI Gateway.",
   },
 ];

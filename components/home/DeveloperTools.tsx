@@ -28,20 +28,20 @@ const TOOL_ITEMS: ToolItem[] = [
     eyebrow: "Coding agents",
   },
   {
+    title: "Langfuse MCP server",
+    description:
+      "Structured access for coding agents to run evals, manage prompts, and query traces, scores, and metrics.",
+    href: "/docs/api-and-data-platform/features/mcp-server",
+    action: "Configure MCP",
+    eyebrow: "Any MCP client",
+  },
+  {
     title: "Langfuse CLI",
     description:
       "Full API access from the terminal for agent workflows, scripts, and CI/CD.",
     href: "/docs/api-and-data-platform/features/cli",
     action: "Configure the CLI",
     eyebrow: "Terminal",
-  },
-  {
-    title: "Platform MCP Server",
-    description:
-      "Structured access for IDE agents to manage prompts, query traces, and use Langfuse data.",
-    href: "/docs/api-and-data-platform/features/mcp-server",
-    action: "Configure MCP",
-    eyebrow: "IDE agents",
   },
 ];
 
@@ -205,7 +205,7 @@ export const DeveloperTools = () => {
           <Text className="max-w-[56ch] text-left">
             Work in the app or from your IDE. <Link href={HALO_HREF}>Halo</Link>
             , the Langfuse assistant, investigates production and takes approved
-            actions; SKILL.md, CLI, and MCP connect coding agents to Langfuse.
+            actions; SKILL.md, MCP, and CLI connect coding agents to Langfuse.
           </Text>
         </div>
 

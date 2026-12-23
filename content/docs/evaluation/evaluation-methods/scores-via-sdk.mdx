@@ -347,15 +347,17 @@ await langfuse.flush();
 </Tab>
 <Tab>
 
-You can also create scores directly via the [REST API](https://api.reference.langfuse.com/#tag/scores/POST/api/public/scores). Authenticate using HTTP Basic Auth with your Langfuse Public Key as username and Secret Key as password.
+You can also create scores directly via the [REST API](https://api.reference.langfuse.com/#tag/scores/POST/api/public/scores). [Authenticate](/docs/api-and-data-platform/features/public-api#authentication) with your secret key and project ID.
 
 <Tabs items={["Numeric", "Categorical", "Boolean", "Text"]}>
 <Tab>
 Numeric score values must be provided as float.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -374,8 +376,10 @@ curl -X POST https://cloud.langfuse.com/api/public/scores \
 Categorical score values must be provided as strings.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -394,8 +398,10 @@ curl -X POST https://cloud.langfuse.com/api/public/scores \
 Boolean scores must be provided as a float, where `1` is true and `0` is false. When read via the [v3 scores API](https://api.reference.langfuse.com/#tag/scores/GET/api/public/v3/scores), the value is returned as a boolean.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -414,8 +420,10 @@ curl -X POST https://cloud.langfuse.com/api/public/scores \
 Text score values must be provided as strings between 1 and 500 characters.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -509,8 +517,10 @@ await langfuse.flush();
 <Tab>
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -799,8 +809,10 @@ You can also enforce score configs via the [REST API](https://api.reference.lang
 When ingesting numeric scores, you can provide the value as a float. If you provide a configId, the score value will be validated against the config's numeric range.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -821,8 +833,10 @@ curl -X POST https://cloud.langfuse.com/api/public/scores \
 Categorical scores are used to evaluate data that falls into specific categories. If you provide a configId, the score value will be validated against the config's categories.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -843,8 +857,10 @@ curl -X POST https://cloud.langfuse.com/api/public/scores \
 When ingesting boolean scores, you can provide the value as a float. If you provide a configId, the score's name and config's name must match as well as their data types.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {
@@ -865,8 +881,10 @@ curl -X POST https://cloud.langfuse.com/api/public/scores \
 When ingesting text scores, provide the value as a string (1–500 characters). If you provide a configId, the score's name and config's name must match as well as their data types.
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 curl -X POST https://cloud.langfuse.com/api/public/scores \
-  -u "pk-lf-...":"sk-lf-..." \
+  -H "Authorization: Bearer sk-lf-..." \
+  -H "langfuse-project-id: <your-project-id>" \
   -H "Content-Type: application/json" \
   -d '[
     {

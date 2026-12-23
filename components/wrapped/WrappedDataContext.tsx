@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 /**
  * Page data passed from the server component (SectionDocPage) to
- * the Customers and Launches client components via React context,
+ * the Customers client component via React context,
  * avoiding a client-side import of lib/source / .source/server.ts.
  */
 export type PageData = {
@@ -17,7 +17,6 @@ export type PageData = {
 
 export type WrappedData = {
   usersPages: PageData[];
-  changelogPages: PageData[];
 };
 
 const WrappedDataContext = createContext<WrappedData | null>(null);
@@ -37,7 +36,5 @@ export function WrappedDataProvider({
 }
 
 export function useWrappedData(): WrappedData {
-  return (
-    useContext(WrappedDataContext) ?? { usersPages: [], changelogPages: [] }
-  );
+  return useContext(WrappedDataContext) ?? { usersPages: [] };
 }

@@ -51,6 +51,7 @@ const COMPANY_LOGOS: Record<string, NonNullable<Adopter["logo"]>> = {
   "Hugging Face": { src: huggingFaceLogo },
   Intuit: { src: intuitLogo },
   "Khan Academy": { src: khanAcademyLogo },
+  Langdock: { src: "/images/customers/langdock/langdock-light.svg" },
   "Magic Patterns": { src: magicPatternsLogo },
   "Merck Group": { src: merckLogo },
   Pigment: { src: pigmentLogo },
@@ -108,6 +109,7 @@ const COMPANY_DESCRIPTIONS: Record<string, string> = {
   Kombo: "Unified HR and payroll API platform",
   "La Suite numérique":
     "Digital collaboration suite for the French public sector",
+  Langdock: "Enterprise AI platform",
   LayerX: "Back-office AI software company",
   Lemonade: "Insurance technology company",
   "Magic Patterns": "AI-powered UI design tool",

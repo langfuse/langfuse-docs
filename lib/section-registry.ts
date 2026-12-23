@@ -150,6 +150,8 @@ export const MARKETING_SLUGS = marketingSource
 export const USE_CASE_SECTIONS = new Set<string>([
   "chat-agents",
   "coding-agents",
+  "gateway",
+  "government",
   "workflow-automation",
   "financial-services",
   "healthcare",
@@ -163,6 +165,7 @@ export const USE_CASE_SECTIONS = new Set<string>([
 export const NO_SIDEBAR_SECTIONS = new Set<string>([
   "financial-services",
   "healthcare",
+  "wrapped",
 ]);
 
 /** Build a unified config that includes both doc sections and marketing entries. */
@@ -190,8 +193,10 @@ export const SECTION_CONFIG: Record<string, SectionMeta> = {
 export const DEDICATED_MARKETING_SLUGS = new Set<string>([
   "pricing",
   "pricing-self-host",
+  "india",
   "japan",
   "events",
+  "reinvent",
 ]);
 
 export const DEDICATED_APP_SECTIONS = new Set<string>([

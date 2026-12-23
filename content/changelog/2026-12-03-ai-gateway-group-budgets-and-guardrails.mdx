@@ -1,0 +1,41 @@
+---
+date: 2026-12-03
+title: Set AI Gateway budgets and guardrails for groups
+description: Set shared group totals and per-member default budgets, and assign guardrails to organization groups in the Langfuse AI Gateway.
+author: Tobias Wochinger
+ogImage: /images/changelog/2026-12-03-ai-gateway-group-budgets-and-guardrails.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, ShieldCheck } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now set [group budgets](/docs/gateway/features/budgets#group-budgets) and [group guardrail targets](/docs/gateway/features/guardrails#group-targets) in the [Langfuse AI Gateway](/docs/gateway/overview). Configure a shared spend cap or a per-member default budget per [organization group](/docs/administration/scim-and-org-api#scim-groups), and assign guardrails directly to groups.
+
+<Cards num={2}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Budgets"
+    href="/docs/gateway/features/budgets#group-budgets"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Guardrails"
+    href="/docs/gateway/features/guardrails#group-targets"
+    icon={<ShieldCheck />}
+    arrow
+  />
+</Cards>

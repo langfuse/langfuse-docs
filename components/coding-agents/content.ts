@@ -80,7 +80,7 @@ export const codingAgentsGatewayIntegrationGroups: IntegrationGroup[] = [
       { label: "LiteLLM", href: "/integrations/gateways/litellm" },
       { label: "OpenRouter", href: "/integrations/gateways/openrouter" },
       {
-        label: "Langfuse AI Gateway (beta)",
+        label: "Langfuse AI Gateway",
         href: "/docs/gateway/overview",
       },
     ],

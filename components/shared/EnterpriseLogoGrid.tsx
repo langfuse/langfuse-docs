@@ -32,6 +32,15 @@ const LOGO_DISPLAY_HEIGHT = 56;
 
 type CompanyLogo = EnterpriseLogoCompany & {
   logo: StaticImageData;
+  /** Display height in px, for raster logos that aren't on the shared wordmark canvas. */
+  displayHeight?: number;
+};
+
+/** A logo outside the shared enterprise list, such as a page's own customers. */
+export type CustomLogo = {
+  name: string;
+  logo: StaticImageData;
+  displayHeight: number;
 };
 
 const logosByName: Record<string, StaticImageData> = {
@@ -58,16 +67,38 @@ const companies: CompanyLogo[] = enterpriseLogoCompanies.map((company) => ({
   logo: logosByName[company.name],
 }));
 
+// Size correction per logo so a row reads as one size; heavy marks shrink, thin wordmarks grow.
+const opticalScale: Record<string, number> = {
+  Ramp: 1.1,
+  Canva: 1.15,
+  "Expedia Group": 0.95,
+  Pigment: 0.95,
+  "Khan Academy": 1.02,
+  "Hugging Face": 0.88,
+  Intuit: 1.15,
+  SumUp: 0.95,
+};
+
 const LogoImage = ({
   logo,
   name,
+  displayHeight,
   hoverable = true,
 }: {
   logo: StaticImageData;
   name: string;
+  displayHeight?: number;
   hoverable?: boolean;
 }) => {
-  const { width, height } = wordmarkDisplaySize(logo, LOGO_DISPLAY_HEIGHT);
+  const { width, height } = displayHeight
+    ? {
+        width: (logo.width * displayHeight) / logo.height,
+        height: displayHeight,
+      }
+    : wordmarkDisplaySize(
+        logo,
+        LOGO_DISPLAY_HEIGHT * (opticalScale[name] ?? 1),
+      );
 
   return (
     <Image
@@ -115,6 +146,7 @@ function LogoMarqueeItems({
               hoverable={false}
               logo={company.logo}
               name={company.name}
+              displayHeight={company.displayHeight}
             />
           </div>
         );
@@ -128,19 +160,27 @@ interface EnterpriseLogoGridProps {
   small?: boolean;
   /** When set, only these company names are shown, in this order. */
   names?: readonly string[];
+  /** Hides the "Read story" tag on logos that link to a customer story. */
+  hideStoryTags?: boolean;
+  /** Shows these logos instead of the shared enterprise list. */
+  logos?: readonly CustomLogo[];
 }
 
 export const EnterpriseLogoGrid = ({
   className = "",
   small = false,
   names,
+  hideStoryTags = false,
+  logos,
 }: EnterpriseLogoGridProps) => {
   const shouldReduceMotion = useReducedMotion();
-  const selectedCompanies = names
-    ? names
-        .map((name) => companies.find((company) => company.name === name))
-        .filter((company): company is CompanyLogo => Boolean(company))
-    : visibleCompanies;
+  const selectedCompanies: CompanyLogo[] = logos
+    ? [...logos]
+    : names
+      ? names
+          .map((name) => companies.find((company) => company.name === name))
+          .filter((company): company is CompanyLogo => Boolean(company))
+      : visibleCompanies;
 
   return (
     <>
@@ -206,7 +246,7 @@ export const EnterpriseLogoGrid = ({
               }
               role="gridcell"
             >
-              {hasStory && (
+              {hasStory && !hideStoryTags && (
                 <div className="absolute inset-x-0 bottom-0 flex justify-center pointer-events-none">
                   <div
                     className={cn(
@@ -217,7 +257,11 @@ export const EnterpriseLogoGrid = ({
                   </div>
                 </div>
               )}
-              <LogoImage logo={company.logo} name={company.name} />
+              <LogoImage
+                logo={company.logo}
+                name={company.name}
+                displayHeight={company.displayHeight}
+              />
             </LinkBox>
           );
         })}

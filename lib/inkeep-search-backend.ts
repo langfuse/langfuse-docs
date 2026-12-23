@@ -4,7 +4,7 @@ const INKEEP_MODEL = "inkeep-rag";
 
 export type InkeepSearchResponse = {
   answer: string;
-  metadata: unknown;
+  metadata: Record<string, unknown>;
 };
 
 export const searchLangfuseDocsWithInkeep = async (

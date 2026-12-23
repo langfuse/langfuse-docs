@@ -47,9 +47,9 @@ Use traces to find repeated context, failed tool loops, and prompts that should 
 
 ### Any gateway, one place for LLM calls
 
-Route coding-agent traffic through the Langfuse AI Gateway (beta), LiteLLM, or OpenRouter. The Langfuse AI Gateway has gateway keys, access control, and tracing built in.
+Route coding-agent traffic through the Langfuse AI Gateway, LiteLLM, or OpenRouter. The Langfuse AI Gateway has gateway keys, access control, and tracing built in.
 
-**LLM gateways:** [LiteLLM](/integrations/gateways/litellm), [OpenRouter](/integrations/gateways/openrouter), [Langfuse AI Gateway (beta)](/docs/gateway/overview)
+**LLM gateways:** [LiteLLM](/integrations/gateways/litellm), [OpenRouter](/integrations/gateways/openrouter), [Langfuse AI Gateway](/docs/gateway/overview)
 
 ## Dive deep into session details
 

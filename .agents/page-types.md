@@ -27,7 +27,7 @@ Give each major concept a diagram or a table, and answer the questions a newcome
 ## Feature pages [#feature-pages]
 
 1. one or two sentences on what the feature does, who can use it, and where to find it in the UI
-2. a screenshot or screen recording of the feature in a `<Frame>` or `<Video>`
+2. a screenshot or screen recording of the feature in a `<Frame>` or `<Video>`. Only in rare exceptions, where the feature is mainly a concept (such as [Messages](/docs/observability/features/messages)), can a diagram replace it.
 3. how to set up/get started with the feature
 4. any other sections that are important enough are below this. These sections are ordered in terms of how often users need it. If all users need something, it should be higher up, edge cases and advanced features (only a small subgroup needs this) are lower
 5. Troubleshooting and FAQ are always at the bottom. When adding a section, always consider if it's important enough to have it featured on the main docs page, or if it could be linked in a troubleshooting/faq page
@@ -52,11 +52,12 @@ When the tool already has an integration page for another Langfuse product area,
 
 ## Changelog entries [#changelog-entries]
 
-- Title: describe what the user can now do, not an abstract concept. "Filter Observations by Tool Calls" > "Simplify for Scale". Never use the "Feature Name: Rephrasing of Feature Name" format (e.g., "Code-Based Evaluators: Deterministic Evaluation Without LLM Calls"). Keep titles short and punchy — e.g., "Code as a Judge" or "Code-Based Evaluators".
+- Title: name the feature or what the user can now do, not an abstract concept. "Filter Observations by Tool Calls" > "Simplify for Scale". A broad qualifier is fine when the title names the feature. Never use the "Feature Name: Rephrasing of Feature Name" format (e.g., "Code-Based Evaluators: Deterministic Evaluation Without LLM Calls"). Keep titles short and punchy — e.g., "Code as a Judge" or "Code-Based Evaluators".
 - Lead with what's now possible, not what was missing before. Frame positively — don't highlight past limitations of Langfuse. Weave the value naturally into the intro, not in a "Why This Matters" section buried later.
 - A changelog entry can be updated to record that something was retired. Do not copy that history onto a docs or integration page unless readers of that page would otherwise follow a dead path.
 - For new features, follow the intro immediately with 2-3 concrete use cases, not in a separate section. For additions to existing features, such as a new provider or endpoint, use cases are optional. A one-sentence entry that restates the title and links to docs is incomplete.
 - Keep it concise — every sentence should add new information. Don't repeat what was already said.
+- Do not reproduce durable conceptual breakdowns, schema inventories, or general how-it-works explanations. Link to evergreen docs instead, and make sure the feature's docs pages describe every capability the entry announces.
 - Use visuals (screenshots, `.mp4` videos) for UI changes, interleaved with text. Flag UI-change entries that have no screenshot or video. Frontmatter `ogImage` or `ogVideo` counts only when `showOgInHeader` is not `false`. When that flag is `false`, the visual has to be in the body. Do not invent a visual.
-- Be specific — name actual filters, metrics, commands. Avoid vague adjectives.
+- Be specific in the body — name actual filters, metrics, commands. Avoid vague adjectives.
 - Tone: helpful and conversational, not marketing copy. No filler headings like "Why This Matters", or "Key Benefits."

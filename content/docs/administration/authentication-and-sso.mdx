@@ -209,6 +209,7 @@ _Example of IdP-initiated SSO authentication flow (Okta):_
 To enable IdP-initiated SSO, configure Okta to redirect users to:
 
 ```
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted domain
 https://cloud.langfuse.com/auth/sso-initiate?provider=<PROVIDER>
 ```
 
@@ -218,7 +219,7 @@ https://cloud.langfuse.com/auth/sso-initiate?provider=<PROVIDER>
 ##### User Provisioning with SCIM
 
 Okta does not support SCIM on custom OIDC apps, so you need a **second Okta application** dedicated to SCIM provisioning in addition to the OIDC app above.
-See the [Okta SCIM Setup Guide](/docs/administration/scim-and-org-api#okta).
+See the [Okta SCIM Setup Guide](/faq/all/scim-okta).
 
 ## Related Resources
 
