@@ -173,7 +173,7 @@ Once done with a first draft, look at what you've written again and aim to cut 5
 
 #### Formatting [#formatting]
 
-- Use `info` callouts for side notes, requirements, defaults, pointers, failure modes, and scope limits. Reserve `warning` for things that expose or lose data, cost money unexpectedly, or break a setup.
+- Use `info` callouts for side notes, requirements, defaults, pointers, failure modes, and scope limits. A pointer that only links readers on an older path to the page owning the details may sit above the default path. Reserve `warning` for things that expose or lose data, cost money unexpectedly, or break a setup.
 - Use a table when several items share the same attributes, such as key types, ingestion modes, or per-key-type behavior. Cut or merge as many columns as you can, and keep only the ones that add real value or match similar tables on the same page. Keep cells to a few words and put explanations in the surrounding text. Turn a sentence that lists three or more parallel items into a bulleted list.
 - Code blocks in core documentation include all imports. Notebooks and cookbooks are exempt.
 - Link the key word or short phrase, not a whole sentence or bullet. Link text names its target, for example "trace user ID" or "Concepts". Put "See X" references in the sentence they support, not on a line of their own.
