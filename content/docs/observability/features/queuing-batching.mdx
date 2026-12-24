@@ -151,14 +151,18 @@ langfuse_handler.client.flush()
 <Tab>
 {/* Langchain (JS) */}
 
-```javascript
-await langfuseHandler.flushAsync();
+The `CallbackHandler` has no flush method of its own. Flush the `LangfuseSpanProcessor` that you export from your OTEL SDK setup file.
+
+```ts
+import { langfuseSpanProcessor } from "./instrumentation";
+
+await langfuseSpanProcessor.forceFlush();
 ```
 
-If you exit the application, use `shutdownAsync` method to make sure all requests are flushed and pending requests are awaited before the process exits.
+If you exit the application, shut down the processor to make sure all requests are flushed and pending requests are awaited before the process exits.
 
-```javascript
-await langfuseHandler.shutdownAsync();
+```ts
+await langfuseSpanProcessor.shutdown();
 ```
 
 </Tab>
