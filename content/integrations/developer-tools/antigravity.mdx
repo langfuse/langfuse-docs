@@ -1,0 +1,154 @@
+---
+title: Trace Google Antigravity with Langfuse
+sidebarTitle: Antigravity
+logo: /images/integrations/antigravity_icon.svg
+description: Trace Google Antigravity agent sessions in Langfuse, including prompts, model calls, tool calls, subagents, and token usage.
+category: Integrations
+---
+
+# Google Antigravity tracing with Langfuse
+
+<Callout type="info">
+  Want to route Antigravity through the [Langfuse AI Gateway](/docs/gateway/overview) instead? See [Antigravity with the AI Gateway](/integrations/developer-tools/antigravity-gateway).
+</Callout>
+
+> **What is Antigravity?** [Google Antigravity](https://antigravity.google) is Google's agentic development platform. Its agent plans changes, edits files, runs shell commands, calls MCP tools, and can start subagents. It runs as a desktop app, an IDE, and the `agy` CLI.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com/) is the open-source AI engineering platform. It helps teams collaboratively trace agentic applications, manage prompts, debug issues, evaluate quality, and monitor costs in production. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+## What can this integration trace?
+
+The [Langfuse Observability Plugin for Antigravity](https://github.com/langfuse/antigravity-observability-plugin) reads [Antigravity hooks](https://antigravity.google/docs/hooks) and Antigravity's transcript, then sends one trace per turn.
+
+- **Agent turns**: one `Antigravity Turn` per prompt, from your message to the final answer. A turn that ends with an error is `ERROR`.
+- **Model generations**: one `LLM` observation per model call, with the assistant text, thinking, and requested tool calls.
+- **Token usage and cost**: input, output, and cache-read tokens per model call. Langfuse prices them with its [model definitions](/docs/observability/features/token-and-cost-tracking). A model without a definition shows tokens and no cost.
+- **Tool calls**: every tool Antigravity runs (`run_command`, `read_file`, `edit_file`, MCP tools, and more) with input, output, and duration. Failed calls are `ERROR`.
+- **Subagents**: a subagent is its own `Antigravity Subagent Turn` trace, and the `invoke_subagent` tool call that started it carries the subagent's conversation ID.
+- **Sessions**: all turns of a conversation, including its subagents, are grouped into a [session](/docs/observability/features/sessions).
+
+## Quick start
+
+<Steps>
+
+### Set up Langfuse
+
+1. Sign up at [Langfuse Cloud](https://langfuse.com/cloud) and select the region, or [self-host Langfuse](/self-hosting) v4.
+2. Create a project. Open **Settings → API Keys**, create an API key, and copy the project ID, secret key, and base URL for that host.
+
+### Install the plugin
+
+Node.js 22 or newer must be on the `PATH` of the process that launches Antigravity.
+
+```bash
+agy plugin install https://github.com/langfuse/antigravity-observability-plugin
+```
+
+The plugin ships its own hook definitions. Where plugin hooks are not available, [register the hooks yourself](#install-as-hooks).
+
+### Set your Langfuse credentials [#set-credentials]
+
+Start a new conversation. If `~/.gemini/config/langfuse.json` is missing, the plugin creates it (mode 600, readable only by you) with empty strings. Replace each one:
+
+```json filename="~/.gemini/config/langfuse.json"
+{
+  "publicKey": "<your-project-id>",
+  "secretKey": "sk-lf-...",
+  "baseUrl": "https://cloud.langfuse.com"
+}
+```
+
+| Account     | `baseUrl`                          |
+| ----------- | ---------------------------------- |
+| Europe      | `https://cloud.langfuse.com`       |
+| US          | `https://us.cloud.langfuse.com`    |
+| US HIPAA    | `https://hipaa.cloud.langfuse.com` |
+| Japan       | `https://jp.cloud.langfuse.com`    |
+| Self-hosted | Your Langfuse v4 instance URL      |
+
+Tracing stays off until all three are set. Antigravity started from a terminal can take the same values from the environment:
+
+```bash
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_BASE_URL="https://cloud.langfuse.com" # EU. Other hosts are in the table above.
+```
+
+### Restart Antigravity and verify
+
+Restart Antigravity and send one prompt. `~/.gemini/langfuse-observability/hook.log` should contain `Exported turn 0 as trace <id>`.
+
+### View traces in Langfuse
+
+Open your Langfuse project and search for `Antigravity Turn`. Each trace is an [agent observation](/docs/observability/features/observation-types) with `LLM` generations and tool calls. Widen the time range if the trace is not there yet.
+
+![Antigravity Turn in Langfuse, with LLM calls and tool calls](https://langfuse.com/images/docs/antigravity/antigravity-example-trace.png)
+
+</Steps>
+
+## Install as global or workspace hooks [#install-as-hooks]
+
+`setup` writes the same hooks into Antigravity's global hooks file, or into the workspace with `--workspace`. It keeps hooks from other tools. Use one install path per machine, so the hooks do not fire twice.
+
+```bash
+git clone https://github.com/langfuse/antigravity-observability-plugin
+node antigravity-observability-plugin/dist/index.mjs setup              # ~/.gemini/config/hooks.json
+node antigravity-observability-plugin/dist/index.mjs setup --workspace  # ./.agents/hooks.json
+```
+
+`node dist/index.mjs status` prints whether tracing is configured and where the hooks are registered. `uninstall` removes them.
+
+## Configuration options
+
+Every option is a key in `langfuse.json` and has an environment variable. A workspace's `.agents/langfuse.json` overrides `~/.gemini/config/langfuse.json`, and environment variables override both. Each `LANGFUSE_*` variable also accepts a `LANGFUSE_ANTIGRAVITY_` prefix (for example `LANGFUSE_ANTIGRAVITY_PUBLIC_KEY`), which takes precedence.
+
+| Variable                                   | Config key          | Description                                                            | Required |
+| ------------------------------------------ | ------------------- | ---------------------------------------------------------------------- | -------- |
+| `LANGFUSE_PUBLIC_KEY`                      | `publicKey`         | Your Langfuse project ID                                               | Yes      |
+| `LANGFUSE_SECRET_KEY`                      | `secretKey`         | Your Langfuse secret key                                               | Yes      |
+| `LANGFUSE_BASE_URL`                        | `baseUrl`           | Langfuse host from the [region table](#set-credentials)                | Yes      |
+| `LANGFUSE_TRACING_ENABLED`                 | `enabled`           | Set to `false` to turn tracing off                                     | No       |
+| `LANGFUSE_TRACING_ENVIRONMENT`             | `environment`       | [Environment](/docs/observability/features/environments) of the traces | No       |
+| `LANGFUSE_RELEASE`                         | `release`           | Release of the traces                                                  | No       |
+| `LANGFUSE_USER_ID`                         | `userId`            | [User](/docs/observability/features/users) on every trace              | No       |
+| `LANGFUSE_TAGS`                            | `tags`              | Extra [tags](/docs/observability/features/tags), comma-separated       | No       |
+| `LANGFUSE_ANTIGRAVITY_METADATA`            | `metadata`          | Extra trace metadata, as a JSON object                                 | No       |
+| `LANGFUSE_ANTIGRAVITY_CAPTURE_TOOL_OUTPUT` | `captureToolOutput` | Set to `false` to leave tool results out                               | No       |
+| `LANGFUSE_ANTIGRAVITY_MAX_CHARS`           | `maxChars`          | Longest string exported before it is clipped (default `20000`)         | No       |
+| `LANGFUSE_ANTIGRAVITY_DEBUG`               | `debug`             | Log every hook to `hook.log`                                           | No       |
+
+A workspace file's `baseUrl` is used only with that file's own keys.
+
+## How it works
+
+Antigravity starts a process per hook and pipes it a JSON payload.
+
+1. `PreInvocation`, `PostInvocation`, `PreToolUse`, and `PostToolUse` append their event to a per-conversation log and answer immediately. The plugin never blocks a tool call or continues the agent loop.
+2. The `Stop` hook runs when the turn ends. It merges the event log with Antigravity's transcript. The transcript supplies the prompt, model output, tool results, and token usage. The hooks supply timing, tool call IDs, and tool errors.
+3. The turn becomes a Langfuse trace through the [TypeScript SDK](/docs/observability/sdk/overview).
+4. Trace IDs come from the conversation, so exporting a turn twice updates the same trace.
+
+If an upload fails, the plugin logs the cause and leaves the Antigravity session running.
+
+## Troubleshooting
+
+### No traces appearing in Langfuse
+
+Send one message, then read the newest lines in `~/.gemini/langfuse-observability/hook.log`.
+
+1. **No log file at all**: the hooks never ran. Run `/hooks` in the CLI, or open **Customizations → Hooks** in the app or IDE, to see whether they are loaded. A common cause is `node` missing from the `PATH` of the process that launched Antigravity.
+2. **`Tracing off: Langfuse config incomplete`**: a key or the host did not reach the hook. The log names the missing value.
+3. **`Tracing off: kill switch`**: `LANGFUSE_TRACING_ENABLED=false` is set in the environment Antigravity inherited.
+4. **`export failed`**: check that `baseUrl` matches the region of your keys, that the keys are valid, and that your network can reach Langfuse.
+5. **`Exported turn N as trace <id>` but nothing in Langfuse**: ingestion is asynchronous, so wait a few seconds, then confirm the keys belong to the project you are viewing.
+
+### Data privacy
+
+When tracing is on, the plugin uploads prompts, assistant messages, thinking text, tool inputs and outputs, model names, token usage, and workspace paths. Tool outputs stay out when `captureToolOutput` is off. Langfuse keys are masked before upload.
+
+## Resources
+
+- [Langfuse Antigravity Plugin (GitHub)](https://github.com/langfuse/antigravity-observability-plugin)
+- [Antigravity hooks documentation](https://antigravity.google/docs/hooks)
+- [Langfuse Sessions](/docs/observability/features/sessions)
+- [Tracing coding agents with Langfuse](/resources/engineering/coding-agent-tracing)
