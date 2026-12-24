@@ -80,6 +80,12 @@ test("serves 2026-07-28 requests without an initialize handshake", async () => {
   const list = await rpcResponse(await POST(modernRequest("tools/list")));
   assert.equal(list.result.resultType, "complete");
   assert.equal(list.result.tools.length, 4);
+  for (const { name, title, annotations } of list.result.tools) {
+    assert.ok(title, `${name} has a title`);
+    assert.equal(annotations.readOnlyHint, name !== "submitFeedback", name);
+    assert.equal(annotations.destructiveHint, name === "submitFeedback", name);
+    assert.equal(annotations.openWorldHint, name === "submitFeedback", name);
+  }
 });
 
 test("rejects bodies over 64 KiB before parsing, including streamed and misdeclared bodies", async () => {
