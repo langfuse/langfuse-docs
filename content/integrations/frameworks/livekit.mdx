@@ -228,6 +228,60 @@ After running the agent, navigate to your [Langfuse Trace Table](https://cloud.l
 
 </Steps>
 
+## Attach the call recording [#attach-the-call-recording]
+
+To listen to a call next to its trace, or to score its audio with a [multi-modal LLM-as-a-Judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-modal-evaluation), let LiveKit record the session and add the file to the trace as [Langfuse media](/docs/observability/features/multi-modality). This example uses the Python SDK.
+
+LiveKit writes a stereo OGG file (user on the left channel, agent on the right) to the session directory after the session ends. Wrap the session in a root span so the recording can be added to the same trace in `on_session_end`:
+
+```python filename="agent.py"
+from langfuse import get_client
+from langfuse.media import LangfuseMedia
+from livekit.agents import AgentServer, AgentSession, JobContext
+from livekit.plugins import silero
+from opentelemetry import trace as otel_trace
+
+server = AgentServer()
+root_spans: dict[str, otel_trace.Span] = {}
+
+
+async def on_session_end(ctx: JobContext):
+    span_context = root_spans.pop(ctx.room.name).get_span_context()
+
+    langfuse = get_client()
+    langfuse.create_event(
+        trace_context={
+            "trace_id": format(span_context.trace_id, "032x"),
+            "parent_span_id": format(span_context.span_id, "016x"),
+        },
+        name="session-recording",
+        metadata={
+            "recording": LangfuseMedia(
+                file_path=str(ctx.session_directory / "audio.ogg"),
+                content_type="audio/ogg",
+            )
+        },
+    )
+    langfuse.flush()
+
+
+@server.rtc_session(on_session_end=on_session_end)
+async def entrypoint(ctx: JobContext):
+    trace_provider = setup_langfuse(metadata={"langfuse.session.id": ctx.room.name})
+
+    # LiveKit's spans nest under this root span
+    root_span = trace_provider.get_tracer("voice-agent").start_span("voice-conversation")
+    root_spans[ctx.room.name] = root_span
+
+    session = AgentSession(vad=silero.VAD.load())
+    session.on("close", lambda _: root_span.end())
+
+    with otel_trace.use_span(root_span, end_on_exit=False):
+        await session.start(agent=MyAgent(), room=ctx.room, record={"audio": True})
+```
+
+The `session-recording` observation shows an audio player in the trace view. The [voice agent demo on langfuse.com](https://github.com/langfuse/langfuse-docs/blob/main/components/voiceAgent/livekit-agent/agent.py) is a complete agent that uses this setup.
+
 import LearnMore from "@/components-mdx/integration-learn-more.mdx";
 
 <LearnMore />
