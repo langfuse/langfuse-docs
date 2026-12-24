@@ -6,10 +6,10 @@ import styles from "./AiGatewayDiagram.module.css";
 // lib/markdown-component-renderers.js.
 const traceSteps = [
   {
-    title: "Trace arrives",
+    title: "Observations arrive",
     description: [],
     x: 16,
-    width: 130,
+    width: 178,
     highlight: false,
   },
   {
@@ -19,22 +19,22 @@ const traceSteps = [
       "after a delay since the",
       "last observation arrived",
     ],
-    x: 192,
+    x: 240,
     width: 180,
     highlight: false,
   },
   {
     title: "Summarize",
     description: ["One summary per", "active facet and trace"],
-    x: 392,
+    x: 440,
     width: 180,
     highlight: true,
   },
   {
     title: "Embed",
     description: ["Embed each", "facet summary"],
-    x: 618,
-    width: 166,
+    x: 654,
+    width: 130,
     highlight: false,
   },
 ];
@@ -194,7 +194,7 @@ export function TopicsArchitectureDiagram() {
               markerEnd="url(#topics-arrow)"
             />
           ))}
-          <text x="169" y="105" textAnchor="middle" style={bodyStyle}>
+          <text x="217" y="105" textAnchor="middle" style={bodyStyle}>
             Filters
           </text>
 
@@ -213,7 +213,7 @@ export function TopicsArchitectureDiagram() {
             Daily live maps / one-off snapshots
           </text>
           <path
-            d="M 701 176 V 208 Q 701 216 693 216 H 280 Q 272 216 272 224 V 286"
+            d="M 719 176 V 208 Q 719 216 711 216 H 280 Q 272 216 272 224 V 286"
             style={lineStyle}
             markerEnd="url(#topics-arrow)"
           />

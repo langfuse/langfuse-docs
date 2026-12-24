@@ -3,57 +3,53 @@ import styles from "./diagram-fit.module.css";
 
 // Keep labels in sync with renderTopicsIdleWindowDiagram in
 // lib/markdown-component-renderers.js.
-type Step = 1 | 2 | 3;
-
-const STEPS: { step: Step; label: string }[] = [
-  { step: 1, label: "Spans arrive" },
-  { step: 2, label: "Idle expires & dispatches" },
-  { step: 3, label: "Late span reopens" },
-];
-
 const EVENTS: {
-  step: Step;
   at: string;
+  maxWidth: string;
   time: string;
   title: string;
   note: string;
-  above?: boolean;
+  marker: "span" | "dispatch";
 }[] = [
   {
-    step: 1,
     at: "2%",
+    maxWidth: "10%",
     time: "t = 0s",
     title: "Span 1",
     note: "User prompt",
+    marker: "span",
   },
   {
-    step: 1,
     at: "13%",
+    maxWidth: "10%",
     time: "t = 8s",
     title: "Span 2",
-    note: "Tool call, countdown resets",
-    above: true,
+    note: "Tool call",
+    marker: "span",
   },
   {
-    step: 1,
     at: "24%",
+    maxWidth: "30%",
     time: "t = 22s",
     title: "Span 3",
-    note: "LLM response, countdown starts",
+    note: "LLM response, idle window starts",
+    marker: "span",
   },
   {
-    step: 2,
     at: "56%",
+    maxWidth: "18%",
     time: "t = 5m 22s",
     title: "Idle window expires",
     note: "Dispatched in a ClickHouse batch, then summarized",
+    marker: "dispatch",
   },
   {
-    step: 3,
     at: "75%",
+    maxWidth: "25%",
     time: "t = 9m 10s",
     title: "Late span",
     note: "After human approval. Trace reopens, next read covers the full trace",
+    marker: "span",
   },
 ];
 
@@ -61,7 +57,7 @@ export function TopicsIdleWindowDiagram() {
   return (
     <figure
       className={`not-prose my-8 leading-snug ${styles.figure}`}
-      aria-label="Trace timeline. Spans arrive at 0, 8 and 22 seconds, and each one resets the idle countdown. Five minutes after the last span, at 5 minutes 22 seconds, the trace is dispatched in a ClickHouse batch and summarized. A late span at 9 minutes 10 seconds reopens the trace and restarts the five-minute window, so the next read covers the full trace."
+      aria-label="Trace timeline. Spans arrive at 0, 8 and 22 seconds, and each one resets the idle countdown. Five minutes after the last span, at 5 minutes 22 seconds, the trace is dispatched in a ClickHouse batch and summarized. A late span at 9 minutes 10 seconds, for example after a human approval, reopens the trace, restarts the idle window, and the next read covers the full trace."
     >
       <div className="border border-line-structure bg-surface-1 px-5 py-5 text-left">
         <div className="mb-4 text-[11px] font-medium text-text-primary">
@@ -69,40 +65,8 @@ export function TopicsIdleWindowDiagram() {
         </div>
 
         <div className={`${styles.desktop} select-none`} aria-hidden="true">
-          {/* Phase brackets */}
-          <div className="relative h-9">
-            {[
-              { s: 1 as Step, left: "2%", width: "22%" },
-              { s: 2 as Step, left: "24%", width: "32%" },
-              { s: 3 as Step, left: "75%", width: "23%" },
-            ].map(({ s, left, width }) => (
-              <div
-                key={s}
-                className="absolute bottom-0 flex flex-col items-center"
-                style={{ left, width }}
-              >
-                <span className="mb-1.5 whitespace-nowrap text-[11px] font-medium text-text-primary">
-                  <span className="mr-1 font-mono text-[10px] text-text-tertiary">
-                    {s}
-                  </span>
-                  {STEPS[s - 1].label}
-                </span>
-                <div className="h-2.5 w-full border-l border-r border-t border-dashed border-line-cta" />
-              </div>
-            ))}
-          </div>
-
-          {/* Labels above the axis */}
-          <div className="relative mt-2 h-[68px]">
-            {EVENTS.filter((e) => e.above).map((e) => (
-              <div
-                key={e.title}
-                className="absolute bottom-1"
-                style={{ left: e.at, maxWidth: "20%" }}
-              >
-                <EventLabel {...e} />
-              </div>
-            ))}
+          {/* Window labels above the axis */}
+          <div className="relative h-6">
             <span
               className="absolute bottom-1 -translate-x-1/2 text-[11px] font-medium text-text-primary"
               style={{ left: "40%" }}
@@ -147,94 +111,58 @@ export function TopicsIdleWindowDiagram() {
               style={{ left: "75%", width: "23%" }}
             />
 
-            {/* Dispatch marker */}
-            <div
-              className="absolute top-1/2 h-6 -translate-x-1/2 -translate-y-1/2 border-l-2 border-line-cta"
-              style={{ left: "56%" }}
-            />
-
-            {EVENTS.filter((e) => e.step !== 2).map((e) => (
-              <div
-                key={e.title}
-                className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-cta bg-surface-bg"
-                style={{ left: e.at }}
-              />
-            ))}
+            {EVENTS.map((e) =>
+              e.marker === "dispatch" ? (
+                <div
+                  key={e.title}
+                  className="absolute top-1/2 h-6 -translate-x-1/2 -translate-y-1/2 border-l-2 border-line-cta"
+                  style={{ left: e.at }}
+                />
+              ) : (
+                <div
+                  key={e.title}
+                  className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-cta bg-surface-bg"
+                  style={{ left: e.at }}
+                />
+              ),
+            )}
           </div>
 
-          {/* Labels below the axis */}
+          {/* Event labels below the axis */}
           <div className="relative mt-2 h-[68px]">
-            {EVENTS.filter((e) => !e.above).map((e) => (
+            {EVENTS.map((e) => (
               <div
                 key={e.title}
-                className="absolute top-0"
-                style={{
-                  left: e.at,
-                  maxWidth: e.step === 3 ? "25%" : "18%",
-                }}
+                className="absolute top-0 flex flex-col leading-snug"
+                style={{ left: e.at, maxWidth: e.maxWidth }}
               >
-                <EventLabel {...e} />
+                <span className="whitespace-nowrap font-mono text-[10px] text-text-tertiary">
+                  {e.time}
+                </span>
+                <span className="whitespace-nowrap text-[11px] font-medium text-text-primary">
+                  {e.title}
+                </span>
+                <span className="text-[11px] text-text-tertiary">{e.note}</span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Mobile: stacked list */}
-        <ol className={`${styles.mobile} space-y-3`}>
-          {STEPS.map(({ step: s, label }) => (
-            <li key={s} className="border border-line-structure bg-surface-bg">
-              <div className="border-b border-line-structure px-3 py-1.5 text-[11px] font-medium text-text-primary">
-                <span className="mr-1 font-mono text-[10px] text-text-tertiary">
-                  {s}
-                </span>
-                {label}
-              </div>
-              <ul className="space-y-1.5 px-3 py-2">
-                {EVENTS.filter((e) => e.step === s).map((e) => (
-                  <li key={e.title} className="flex gap-3 text-[11px]">
-                    <span className="w-16 shrink-0 font-mono text-[10px] text-text-tertiary">
-                      {e.time}
-                    </span>
-                    <span className="text-text-secondary">
-                      <span className="font-medium text-text-primary">
-                        {e.title}
-                      </span>
-                      : {e.note}
-                    </span>
-                  </li>
-                ))}
-                {s === 1 && (
-                  <li className="text-[11px] text-text-tertiary">
-                    The 5 min idle window starts after the last span.
-                  </li>
-                )}
-              </ul>
+        <ol className={`${styles.mobile} space-y-1.5`}>
+          {EVENTS.map((e) => (
+            <li key={e.title} className="flex gap-3 text-[11px]">
+              <span className="w-16 shrink-0 font-mono text-[10px] text-text-tertiary">
+                {e.time}
+              </span>
+              <span className="text-text-secondary">
+                <span className="font-medium text-text-primary">{e.title}</span>
+                : {e.note}
+              </span>
             </li>
           ))}
         </ol>
       </div>
     </figure>
-  );
-}
-
-function EventLabel({
-  time,
-  title,
-  note,
-}: {
-  time: string;
-  title: string;
-  note: string;
-}) {
-  return (
-    <div className="flex flex-col leading-snug">
-      <span className="whitespace-nowrap font-mono text-[10px] text-text-tertiary">
-        {time}
-      </span>
-      <span className="whitespace-nowrap text-[11px] font-medium text-text-primary">
-        {title}
-      </span>
-      <span className="text-[11px] text-text-tertiary">{note}</span>
-    </div>
   );
 }
