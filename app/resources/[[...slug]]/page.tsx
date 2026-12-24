@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { resourcesSource } from "@/lib/source";
-import { loadPage, buildSectionMetadata } from "@/lib/mdx-page";
+import {
+  loadPage,
+  buildSectionJsonLd,
+  buildSectionMetadata,
+} from "@/lib/mdx-page";
+import { JsonLd } from "@/components/JsonLd";
 import { getMDXComponents } from "@/mdx-components";
 import { DocBodyChrome } from "@/components/DocBodyChrome";
 import { MainContentWrapper } from "@/components/MainContentWrapper";
@@ -20,11 +25,13 @@ export default async function ResourcesPage({ params }: PageProps) {
   const result = await loadPage(resourcesSource, slug);
   if (!result) notFound();
   const { page, MDX } = result;
+  const jsonLd = buildSectionJsonLd(page, "resources", "Resources", slug);
   const title = String(page.data.title ?? "");
 
   return (
     <ContentColumns footerClassName="xl:max-w-[680px]">
       <div className="mx-auto w-full max-w-[680px] px-4 py-6 md:px-0">
+        {jsonLd ? <JsonLd data={jsonLd} /> : null}
         <MainContentWrapper showCopyButton={false}>
           <PostArticleHeader items={resourcesCrumbs(slug, title)} />
           <DocBodyChrome showCopyButton={false}>

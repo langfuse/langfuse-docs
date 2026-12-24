@@ -142,8 +142,7 @@ const LocalizedLastUpdate = ({
 
   return (
     <p className={className}>
-      Last edited
-      {formattedDate ? ` ${formattedDate}` : null}
+      Last edited <time dateTime={date.toISOString()}>{formattedDate}</time>
     </p>
   );
 };

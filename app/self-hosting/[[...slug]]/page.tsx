@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { selfHostingSource } from "@/lib/source";
 import { DocsChromePage } from "@/components/DocsChromePage";
 import SelfHostHelpFooter from "@/components-mdx/self-host-help-footer.mdx";
-import { buildSectionMetadata } from "@/lib/mdx-page";
+import { buildSectionJsonLd, buildSectionMetadata } from "@/lib/mdx-page";
 
 type PageProps = {
   params: Promise<{ slug?: string[] }>;
@@ -19,6 +19,7 @@ export default async function SelfHostingPage({ params }: PageProps) {
   return (
     <DocsChromePage
       page={page}
+      jsonLd={buildSectionJsonLd(page, "self-hosting", "Self-hosting", slug)}
       bodyChromeProps={{ versionLabel }}
       bottomSuffix={<SelfHostHelpFooter />}
     />
