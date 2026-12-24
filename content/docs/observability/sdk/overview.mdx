@@ -214,6 +214,10 @@ sdk.start();
 
 By default, the processor exports Langfuse + GenAI/LLM spans. To customize this, use `shouldExportSpan`.
 
+<Callout type="warning">
+By default, `NodeSDK` sends the host name and command-line arguments as [resource attributes](/integrations/native/opentelemetry#metadata-mapping), which Langfuse stores on every observation. Command-line arguments can contain user input. To turn off host and process detection, set `OTEL_NODE_RESOURCE_DETECTORS=env`.
+</Callout>
+
 For more options to configure the [`LangfuseSpanProcessor`](https://langfuse-js-git-main-langfuse.vercel.app/classes/_langfuse_otel.LangfuseSpanProcessor.html) such as masking, filtering, and more, see [advanced features](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope).
 
 Learn more in the [OpenTelemetry JS getting-started guide](https://opentelemetry.io/docs/languages/js/getting-started/nodejs/).
