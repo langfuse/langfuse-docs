@@ -82,9 +82,9 @@ The docs site includes three interconnected features designed to make documentat
 2. **Copy as Markdown button**: UI button on docs pages that fetches the `.md` endpoint and copies to clipboard for pasting into ChatGPT/Claude/Cursor.
 
 3. **MCP Server**: Model Context Protocol server at `/api/mcp` with three tools:
-   - `searchLangfuseDocs`: RAG search via Inkeep API
-   - `getLangfuseDocsPage`: Fetches specific page markdown from `.md` URLs
-   - `getLangfuseOverview`: Returns `llms.txt` overview
+- `searchLangfuseDocs`: RAG search via Inkeep API
+    - `getLangfuseDocsPage`: Fetches specific page markdown from `.md` URLs
+    - `getLangfuseOverview`: Returns `llms.txt` overview
 
 Copy and MCP use the same pre-built static Markdown files.
 
