@@ -31,21 +31,23 @@ In late November, we [launched Topics](/blog/introducing-topics) in public beta.
   aspectRatio={16 / 9}
 />
 
-This post walks through that pipeline in order, including what surprised us and the trade-offs we accepted along the way.
+This post walks through the pipeline behind it in order, including what surprised us and the trade-offs we accepted along the way.
 
 ## Open-source topic discovery across 100% of your traffic
 
-In 2024, Anthropic published a paper on [Clio](https://arxiv.org/abs/2412.13678), a system that takes a similar approach. Turning that into a Langfuse feature meant designing around two constraints from the start. First, running Topics on 100% of traffic or on 1% had to be a budget decision, not a pipeline limit. Processing tens of millions of traces a day must not slow down ingestion or make ClickHouse reads expensive. Second, Topics needed to be open source and self-hostable from day one. It runs on your own [LLM connections](/docs/administration/llm-connection), so you choose the model and control the cost, and throughput scales with your provider's rate limits.
+In 2024, Anthropic published a paper on [Clio](https://arxiv.org/abs/2412.13678), a system that takes a similar approach. Turning that into a Langfuse feature meant designing around two constraints from the start. First, running Topics on 100% of traffic or on 1% had to be a budget decision, not a pipeline limit. Processing tens of millions of traces a day must not slow down ingestion or make our infrastructure expensive. Second, Topics needed to be open source and self-hostable from day one. It runs on your own [LLM connections](/docs/administration/llm-connection), so you choose the model and control the cost, and throughput scales with your provider's rate limits.
 
 <TopicsArchitectureDiagram />
 
-Most of our engineering went into the top half of that diagram. Once you have good summaries and embeddings, you can swap clustering algorithms or tune parameters later. You cannot cheaply reprocess all those traces if the front half of the pipeline is wrong.
+Each trace runs through the pipeline once, until its summaries and embeddings are stored in ClickHouse: we wait until the trace is finished, summarize it once per facet, and embed each summary. Take a trace where a traveler asks to move a Friday flight to Sunday and the agent confirms the change. The Intent facet summarizes it as "Move a flight from Friday to Sunday". Once a day, each map clusters its recent summaries and names every cluster, which puts this trace into a topic such as Flight changes.
+
+Most of our engineering went into the per-trace part. Once you have good summaries and embeddings, you can swap clustering algorithms or tune parameters later. You cannot cheaply reprocess all those traces if that part of the pipeline is wrong.
 
 ## When is a trace done?
 
 A trace has no end signal. An agent might send spans for two seconds or twenty minutes, and nothing in OpenTelemetry tells you the last span has arrived. Even if we invented a custom completion event in Langfuse, many workflows still would not know when to fire it. Think of an agent paused for human approval: does that approval land in the same trace, or start the next one?
 
-Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes without a new observation, [configurable per project](/docs/observability/features/topics#maps-and-snapshots) from 1 to 60 minutes. In production, p99 trace duration sits around three to five minutes depending on region, so the default covers almost all traces without holding every trace for the long tail. If a late span arrives afterward, it reopens the trace, and the next read covers the whole trace again.
+Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes without a new observation, [configurable per project](/docs/observability/features/topics#maps-and-snapshots) from 1 to 60 minutes. In production, p99 trace duration is around three to five minutes, so the default covers almost all traces without holding every trace for the long tail. If a late span arrives afterward, it reopens the trace, and the next read covers the whole trace again.
 
 <TopicsIdleWindowDiagram />
 
@@ -55,35 +57,39 @@ The trade-off is latency. A trace is picked up only after its idle window expire
 
 Redis tracks when each trace last received a span. During ingestion, while each span is already in memory, the worker checks whether it matches a [live map's](/docs/observability/features/topics#maps-and-snapshots) filters and whether its trace is sampled. Sampling hashes the trace ID, so every worker gives the same answer for every span of a trace without coordinating.
 
-For each tracked trace, Redis holds three small entries and no span payloads:
+For each tracked trace, Redis holds three small entries and no span payloads. For a trace whose spans arrived between 10:42:00 and 10:42:22:
 
 ```text
-{trace-dispatch:<shard>:<suffix>}:b:<trace hash>   earliest and latest span start, byte estimate
-{trace-dispatch:<shard>:<suffix>}:pending          hash: revision, matched live map IDs, failure count
-{trace-dispatch:<shard>:<suffix>}:due              sorted set, score = arrival time + idle interval
+bounds    10:42:00 to 10:42:22, 48 KB    first and last span start, size so far
+pending   revision 3, live map IDs       what to dispatch, and for which maps
+due       10:47:22                       last arrival plus the five-minute idle window
 ```
 
-Langfuse already leans on Redis for queues, rate limits and caches, so tracking every trace there at 100% sampling made us nervous. In our all-traffic rollout, tracking itself was cheap: under 250 bytes per tracked trace and a few milliseconds per ingestion batch, with no lost or double-dispatched traces.
+Langfuse already uses Redis for queues, rate limits and caches, so we load tested tracking before turning it on for all traffic. In production, tracking turned out to be cheap: under 250 bytes per tracked trace and a few milliseconds per ingestion batch, with no lost or double-dispatched traces.
 
-The bottleneck was the dispatcher. A single dispatcher wakes up every 60 seconds to collect due traces and pack them into batches. At 100% sampling, its runs stretched to several minutes and a backlog built up. Batching Redis commands inside Lua cut internal commands on a large run by over 90%, but Redis CPU barely moved because per-call overhead dominated. What helped was changing the key layout. We moved to one key per trace with a native TTL, and chose hash-tag suffixes that spread shards evenly across cluster primaries instead of sending half of all calls to one primary. Redis CPU dropped by about 20%.
+Review of the first design changed two things before rollout. Each trace's time bounds had lived in hourly hash buckets, which took up to 26 lookups per span update; they became one key per trace with a native expiry. And the shard names in the keys are now chosen so the shards spread evenly across the cluster's primaries. Before that, one primary took half of all calls in the load test. Together the two changes cut Redis CPU by about 20%. If you run Redis Cluster, check where your key names land: the hash tag decides the primary, and an uneven spread overloads one node while the others sit idle.
 
 ## A hundred traces, one ClickHouse query
 
-A finished trace has to be read back from ClickHouse, and one query per trace breaks down under concurrent load. Instead, the dispatcher packs roughly 100 to 150 due traces into batches whose rows sit close together on disk.
+Once a trace is done, the worker needs all of its spans in one place. We considered three places to get them.
 
-Our [events table](/blog/2026-03-10-simplify-langfuse-for-scale) is ordered by project, then start time, and ClickHouse reads it in granules: blocks of a few thousand rows that it skips as a whole when they cannot match. A batch of traces from the same projects and time range touches few granules, even when it spans several projects. In an early local benchmark, reading 240 traces from 240 projects in four batches instead of 240 queries was over 20 times faster and read over 20 times less data.
+**S3.** Ingestion already uploads every incoming batch of spans to S3, so a worker could assemble traces from those files without touching ClickHouse. But the files are keyed by upload, not by trace. Redis would have had to remember every file and byte range of every open trace instead of a few numbers, and the worker would have made one download per observation. The files also hold raw events from before ingestion processing, so a transcript built from them could differ from what you see in the Langfuse UI.
+
+**Inside ClickHouse.** A materialized view could build the transcript in SQL and call the model from there. That would have meant maintaining the transcript logic twice, in SQL and in TypeScript, and every self-hosted ClickHouse would have needed network access and settings for every LLM provider. A per-project idle window is also hard to express in a view.
+
+**ClickHouse, read by the worker.** The [events table](/blog/2026-03-10-simplify-langfuse-for-scale) already holds every span, processed exactly as the UI shows it. The open question was the read pattern. One lookup per trace means very high query concurrency, and one periodic scan over all recent data is too large to restart when a worker dies. We settled on a middle path: Redis knows which traces are due, and the dispatcher packs roughly a hundred of them into batches whose rows sit close together on disk.
+
+The events table is ordered by project, then start time, and ClickHouse reads it in granules: blocks of a few thousand rows that it skips as a whole when they cannot match. A batch of traces from the same projects and time range touches few granules, even when it spans several projects. In an early local benchmark, reading 240 traces from 240 projects in four batches instead of 240 queries was over 20 times faster and read over 20 times less data.
 
 <TopicsClickHouseBatchingDiagram />
 
-Getting batching right in production took several rounds. Four things mattered:
+Getting batching right in production took several rounds. Three things mattered:
 
-**1. Bytes predict failures, trace counts do not.** We capped batches by trace count, and a few traces carrying hundreds of megabytes failed on every retry. Batches are now bounded by estimated byte weight (64 MiB per batch), and oversized traces are logged and excluded.
+**1. Bytes predict failures, trace counts do not.** We capped batches by trace count, and a few traces carrying hundreds of megabytes failed on every retry. Ingestion now adds each accepted span's size to a running total per trace in Redis. The dispatcher closes a batch before it exceeds 64 MiB, and a single trace over 50 MiB is logged and never read.
 
-**2. Some database errors come from your own worker.** Reads failed with an "aborted" error, and we blamed ClickHouse first. The worker was pausing socket reads while busy with downstream work until the connection idled out. Draining the stream into a bounded buffer fixed it.
+**2. Some database errors come from our own worker.** Reads failed with an "aborted" error, and we blamed ClickHouse first. The worker waited for slow downstream work between traces and stopped reading from the connection, which then timed out. It now keeps reading while that work runs in the background, and pauses only when more than 100 MiB of traces are waiting.
 
-**3. Exact filtering is not pruning.** We use `arrayExists` over the batch's traces to select exact rows, but ClickHouse cannot use it to skip granules. Only plain comparisons on `project_id` and `start_time` prune, so those bounds have to stay tight.
-
-**4. One bad timestamp can fail a hundred healthy traces.** Some SDKs send spans with start time `0`, stored as `1970-01-01`. One such trace stretched its batch's time window across the entire project history, and every trace in the batch timed out with it. In a production test, 0.2% to 0.7% of dispatch jobs hit a ClickHouse timeout, and these traces explained most of them. We now exclude traces older than a year and give each project in a batch its own time window.
+**3. One bad timestamp can fail a hundred healthy traces.** The read has two filters. The exact list of traces picks the right rows, but ClickHouse cannot use it to skip granules. Only the bounds on project and start time can, so they have to stay tight. A handful of projects send spans with a start time of `0`, stored as `1970-01-01`. One such trace stretched its batch's time window across the entire project history, and every trace in the batch timed out with it. In a production test, 0.2% to 0.7% of dispatch jobs hit a ClickHouse timeout, and these traces explained most of them. We now exclude traces that start more than a year ago. Each project in a batch also gets its own time window, so one long trace no longer widens the read for the other projects in its batch.
 
 The trade-off is shared fate: when a batched read fails, every trace in it fails. We limit the damage by excluding oversized and bad-timestamp traces up front, and by sending traces that fail later back to Redis individually with exponential backoff.
 
@@ -93,7 +99,7 @@ Because every generation in an agent loop resends the prior conversation, a 30-s
 
 <TopicsTranscriptDedupDiagram />
 
-We write that transcript to S3 once per trace revision, and everything downstream reads from there. If a model call hits a rate limit and retries, ClickHouse never sees it.
+We write that transcript to S3 once per trace revision, and everything downstream reads from there. A model call that hits a rate limit and retries reads the transcript from S3 again and does not query ClickHouse.
 
 Solving this once paid off beyond Topics. The same transcript powers the [message view](/docs/observability/features/messages) in Trace View, the [session view](/docs/observability/features/sessions), and whole-trace evaluations.
 
@@ -119,7 +125,7 @@ Embeddings are under 1% of the bill because facet summaries are short. Topic nam
 
 <TopicsCostBreakdownDiagram />
 
-The surprise on our side of the bill was not Redis, ClickHouse or S3, the three systems that see the full volume. When you run a bring-your-own-key pipeline over large agent traces at high volume, your biggest internal infrastructure cost is network transfer through NAT gateways and outbound egress to external LLM providers. You barely notice it at small volume, and you notice it immediately at tens of millions of traces.
+Our own infrastructure cost held one surprise, and it was not Redis, ClickHouse or S3, the three systems that see the full volume. When you run a bring-your-own-key pipeline over large agent traces at high volume, your biggest internal infrastructure cost is network transfer through NAT gateways and outbound egress to external LLM providers. You barely notice it at small volume, and you notice it immediately at tens of millions of traces.
 
 ## Embeddings and the daily refit
 
