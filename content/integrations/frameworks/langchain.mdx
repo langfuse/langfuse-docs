@@ -110,7 +110,7 @@ After executing the application, navigate to your [Langfuse Trace Table](https:/
 ### Install Dependencies
 
 ```bash
-npm install @langfuse/core @langfuse/otel @langfuse/langchain @opentelemetry/sdk-node langchain @langchain/core @langchain/openai zod
+npm install @langfuse/core @langfuse/otel @langfuse/langchain @langfuse/tracing @opentelemetry/sdk-node langchain @langchain/core @langchain/openai zod
 ```
 
 `@langfuse/langchain` v6 requires `@langchain/core@^1`.
@@ -134,8 +134,10 @@ With the environment variables set, we can now initialize the `langfuseSpanProce
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { LangfuseSpanProcessor } from "@langfuse/otel";
 
+const langfuseSpanProcessor = new LangfuseSpanProcessor();
+
 const sdk = new NodeSDK({
-  spanProcessors: [new LangfuseSpanProcessor()],
+  spanProcessors: [langfuseSpanProcessor],
 });
 
 sdk.start();
@@ -465,20 +467,31 @@ print(f"Trace ID: {langfuse_handler.last_trace_id}") # Care needed in concurrent
 <Tab>
 
 ```typescript
-import { CallbackHandler } from "langfuse/langchain";
-import { v4 as uuidv4 } from "uuid";
+import { CallbackHandler } from "@langfuse/langchain";
+import { createTraceId, startActiveObservation } from "@langfuse/tracing";
 
 const langfuseHandler = new CallbackHandler();
 
-const predefinedRunId = uuid4();
+// Generate deterministic trace ID from external system
+const externalRequestId = "req_12345";
+const predefinedTraceId = await createTraceId(externalRequestId);
 
-await chain.invoke(
-  { animal: "dog" },
+await startActiveObservation(
+  "langchain-request",
+  async () => {
+    // LangChain execution will be part of this trace
+    await chain.invoke({ animal: "dog" }, { callbacks: [langfuseHandler] });
+  },
   {
-    callbacks: [langfuseHandler],
-    runId: predefinedRunId,
+    parentSpanContext: {
+      traceId: predefinedTraceId,
+      spanId: "0123456789abcdef", // any valid 16 hexchar string
+      traceFlags: 1, // mark trace as sampled
+    },
   }
 );
+
+console.log(`Trace ID: ${predefinedTraceId}`); // Use this for scoring later
 ```
 
 </Tab>
@@ -578,7 +591,8 @@ get_client().shutdown()
 <Tab>
 
 ```ts
-await langfuseHandler.shutdownAsync();
+// The NodeSDK instance from your setup
+await sdk.shutdown();
 ```
 
 </Tab>
@@ -600,7 +614,8 @@ get_client().flush()
 <Tab>
 
 ```ts
-await langfuseHandler.flushAsync();
+// The LangfuseSpanProcessor instance from your setup
+await langfuseSpanProcessor.forceFlush();
 ```
 
 </Tab>
