@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
-const { CONFIG } = require("./config");
+const { CONFIG, isExcludedContributor } = require("./config");
 
 // Single cache for all GitHub API responses
 const cache = new Map();
@@ -49,6 +49,13 @@ const extractGitHubUsernameFromEmail = (email) => {
   return match ? match[1] : null;
 };
 
+const extractGitHubAuthor = (commitData) => {
+  if (!commitData?.author || commitData.author.type === "Bot") {
+    return null;
+  }
+  return commitData.author.login || null;
+};
+
 const resolveContributor = async (email, commitSha) => {
   // Try GitHub noreply email pattern first (fast)
   const usernameFromEmail = extractGitHubUsernameFromEmail(email);
@@ -65,7 +72,7 @@ const resolveContributor = async (email, commitSha) => {
   const commitData = await fetchFromGitHub(
     `/repos/${CONFIG.github.repo}/commits/${commitSha}`,
   );
-  const githubUsername = commitData?.author?.login || null;
+  const githubUsername = extractGitHubAuthor(commitData);
 
   // Cache the result for this email
   emailToUsernameCache.set(email, githubUsername);
@@ -178,7 +185,7 @@ async function analyzeContributors() {
         const commitData = await fetchFromGitHub(
           `/repos/${CONFIG.github.repo}/commits/${commitSha}`,
         );
-        const githubUsername = commitData?.author?.login || null;
+        const githubUsername = extractGitHubAuthor(commitData);
         emailToUsernameCache.set(email, githubUsername);
       }
     });
@@ -214,7 +221,7 @@ async function analyzeContributors() {
 
     const contributor = await resolveContributor(commit.email, commit.hash);
 
-    if (contributor && !CONFIG.excludedContributors.includes(contributor)) {
+    if (contributor && !isExcludedContributor(contributor)) {
       if (!fileContributors[urlPath]) fileContributors[urlPath] = {};
 
       // Keep most recent contribution date
@@ -279,6 +286,30 @@ async function analyzeContributors() {
   return result;
 }
 
+function mergeContributors(sorted, existing) {
+  const result = { ...sorted };
+
+  for (const [urlPath, existingContributors] of Object.entries(existing)) {
+    if (!Array.isArray(existingContributors)) continue;
+    const filteredExisting = existingContributors.filter(
+      (contributor) => !isExcludedContributor(contributor),
+    );
+    if (!result[urlPath]) {
+      if (filteredExisting.length > 0) {
+        result[urlPath] = filteredExisting;
+      }
+    } else {
+      const merged = new Set(result[urlPath]);
+      for (const contributor of filteredExisting) merged.add(contributor);
+      result[urlPath] = [...merged];
+    }
+  }
+
+  return Object.keys(result)
+    .sort()
+    .reduce((acc, key) => ({ ...acc, [key]: result[key] }), {});
+}
+
 // Main execution
 async function main() {
   try {
@@ -293,22 +324,7 @@ async function main() {
     // rate-limited runs don't lose previously discovered contributors.
     if (fs.existsSync(CONFIG.contributors)) {
       const existing = JSON.parse(fs.readFileSync(CONFIG.contributors, "utf8"));
-
-      for (const [urlPath, existingContributors] of Object.entries(existing)) {
-        if (!Array.isArray(existingContributors)) continue;
-        if (!sorted[urlPath]) {
-          sorted[urlPath] = existingContributors;
-        } else {
-          const merged = new Set(sorted[urlPath]);
-          for (const c of existingContributors) merged.add(c);
-          sorted[urlPath] = [...merged];
-        }
-      }
-
-      // Re-sort keys after merge
-      const merged = Object.keys(sorted)
-        .sort()
-        .reduce((acc, key) => ({ ...acc, [key]: sorted[key] }), {});
+      const merged = mergeContributors(sorted, existing);
 
       fs.writeFileSync(CONFIG.contributors, JSON.stringify(merged, null, 2));
       console.log(
@@ -328,4 +344,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { analyzeContributors, resolveContributor };
+module.exports = { analyzeContributors, mergeContributors, resolveContributor };

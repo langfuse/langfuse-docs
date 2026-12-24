@@ -44,7 +44,7 @@ otel.SetTracerProvider(tp)
 defer tp.Shutdown(ctx) // flush before exit; short-lived programs lose spans otherwise
 ```
 
-Instrument LLM calls by setting `gen_ai.*` attributes on the spans you create around them. For automatic LLM instrumentation in Go, [OpenLIT](/docs/opentelemetry/example-openlit) provides library support that exports to Langfuse the same way.
+Instrument LLM calls by setting `gen_ai.*` attributes on the spans you create around them. The [Go OpenTelemetry guide](/resources/engineering/go-opentelemetry-llm-observability) has complete OpenAI and Anthropic examples. For automatic LLM instrumentation in Go, [OpenLIT](/docs/opentelemetry/example-openlit) provides library support that exports to Langfuse the same way.
 
 ## Java
 

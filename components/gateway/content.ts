@@ -102,7 +102,9 @@ export const valueProps: ValueProp[] = [
         text: "Revoke keys",
         href: "/docs/gateway/features/api-keys#key-types",
       },
-      " instantly, and add ",
+      " instantly, decide which ",
+      { text: "MCP servers", href: "/docs/gateway/features/mcp-gateway" },
+      " and tools each team can call, and add ",
       { text: "guardrails", href: "/docs/gateway/features/guardrails" },
       " for PII and secrets.",
     ],
@@ -298,7 +300,20 @@ export type FeatureSketch =
   | { kind: "models"; rows: { label: string; on: boolean }[] }
   | { kind: "agents"; agents: string[]; result: string }
   | { kind: "tracing"; spans: { label: string; cost: string }[] }
-  | { kind: "hosting"; options: { label: string; detail: string }[] };
+  | {
+      kind: "hosting";
+      /** tone colours the cell's two status dots; green when left out. */
+      options: { label: string; detail: string; tone?: SketchTone }[];
+      /** false leaves the status dots out. */
+      dots?: boolean;
+    }
+  | {
+      kind: "providers";
+      hub: string;
+      /** Provider names per row, each with its logo file. */
+      rows: { name: string; icon: string }[][];
+      more: string;
+    };
 
 export type FeatureCard = {
   title: string;
@@ -307,55 +322,68 @@ export type FeatureCard = {
   sketch: FeatureSketch;
 };
 
-export const providerCard = {
-  title: "Your providers, one endpoint",
-  description:
-    "Connect your own provider accounts, with no markup on tokens. Each provider keeps its own API format.",
-  href: "/docs/gateway/features/models#supported-providers",
-  hub: "AI Gateway",
-  chips: [
-    "OpenAI",
-    "Anthropic",
-    "Alibaba Cloud (Model Studio)",
-    "Amazon Bedrock",
-    "Google AI Studio",
-    "Google Vertex AI",
-    "Microsoft Azure (Foundry)",
-    "OpenRouter",
-    "Vercel AI Gateway",
-    "xAI",
-  ],
-  // Logo shown before each chip's name.
-  icons: {
-    OpenAI: "/images/integrations/openai_icon.svg",
-    Anthropic: "/images/integrations/anthropic_icon.png",
-    "Alibaba Cloud (Model Studio)": "/images/integrations/qwen_icon.png",
-    "Amazon Bedrock": "/images/integrations/bedrock_icon.svg",
-    "Google AI Studio": "/images/integrations/google_gemini_icon.svg",
-    "Google Vertex AI": "/images/integrations/vertexai_icon.png",
-    "Microsoft Azure (Foundry)": "/images/integrations/microsoft_icon.svg",
-    OpenRouter: "/images/integrations/openrouter_icon.svg",
-    "Vercel AI Gateway": "/images/integrations/vercel_ai_gateway_icon.svg",
-    xAI: "/images/integrations/xai_icon.svg",
-  } as Record<string, string>,
-};
-
-// Sits beside the provider card in the first row.
-export const budgetsCard: FeatureCard = {
-  title: "Budgets",
-  description:
-    "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
-  href: "/docs/gateway/features/budgets",
-  sketch: {
-    kind: "budget",
-    label: "platform",
-    usedPercent: 86,
-    warnAtPercent: [85, 95],
-    warning: "warning",
+// Nine cards, three per row.
+export const featureCards: FeatureCard[] = [
+  {
+    title: "Your providers, one endpoint",
+    description:
+      "Connect your own provider accounts, with no markup on tokens. Each provider keeps its own API format.",
+    href: "/docs/gateway/features/models#supported-providers",
+    sketch: {
+      kind: "providers",
+      hub: "AI Gateway",
+      rows: [
+        [
+          { name: "OpenAI", icon: "/images/integrations/openai_icon.svg" },
+          {
+            name: "Anthropic",
+            icon: "/images/integrations/anthropic_icon.png",
+          },
+        ],
+        [
+          { name: "Bedrock", icon: "/images/integrations/bedrock_icon.svg" },
+          { name: "Vertex AI", icon: "/images/integrations/vertexai_icon.png" },
+        ],
+        [
+          { name: "Azure", icon: "/images/integrations/microsoft_icon.svg" },
+          {
+            name: "OpenRouter",
+            icon: "/images/integrations/openrouter_icon.svg",
+          },
+        ],
+      ],
+      more: "and more",
+    },
   },
-};
-
-export const featureCardsTop: FeatureCard[] = [
+  {
+    title: "Budgets",
+    description:
+      "Avoid overspending by setting spend limits per key, per user, per group, or for the whole organization. Get notified before hitting the limit.",
+    href: "/docs/gateway/features/budgets",
+    sketch: {
+      kind: "budget",
+      label: "platform",
+      usedPercent: 86,
+      warnAtPercent: [85, 95],
+      warning: "warning",
+    },
+  },
+  {
+    title: "MCP Gateway",
+    description:
+      "Decide which tools each team can call and trace every tool call. Give agents one endpoint for your MCP servers.",
+    href: "/docs/gateway/features/mcp-gateway",
+    sketch: {
+      kind: "providers",
+      hub: "MCP Gateway",
+      rows: [
+        [{ name: "GitHub", icon: "/images/integrations/github_icon.svg" }],
+        [{ name: "Linear", icon: "/images/integrations/linear_icon.svg" }],
+        [{ name: "Sentry", icon: "/images/integrations/sentry_icon.svg" }],
+      ],
+      more: "and more",
+    },
+  },
   {
     title: "Gateway keys",
     description:
@@ -400,9 +428,6 @@ export const featureCardsTop: FeatureCard[] = [
       ],
     },
   },
-];
-
-export const featureCardsBottom: FeatureCard[] = [
   {
     title: "Model controls",
     description:

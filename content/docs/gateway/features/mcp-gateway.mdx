@@ -6,7 +6,7 @@ description: Route and govern MCP servers through the Langfuse AI Gateway with c
 
 # MCP Gateway
 
-The MCP Gateway sits between your agents and your MCP servers. Clients authenticate once with a [gateway API key](/docs/gateway/features/api-keys) while the gateway handles upstream authentication, bundles tools across servers with [virtual MCP servers](#virtual-mcp-servers), enforces tool-level access policies, and traces calls in Langfuse.
+The MCP Gateway sits between your agents and your MCP servers. Clients authenticate once with a [Gateway API key](/docs/gateway/features/api-keys) while the gateway handles upstream authentication, bundles tools across servers with [virtual MCP servers](#virtual-mcp-servers), enforces tool-level access policies, checks tool calls with [guardrails](/docs/gateway/features/guardrails#mcp-tool-calls), and traces calls in Langfuse.
 
 Organization owners and admins manage servers, virtual servers, and policies under **AI Gateway → MCP Gateway**. Other members with gateway access view servers, add per-user credentials, and connect clients.
 
@@ -27,13 +27,34 @@ The server name becomes its URL slug (`/mcp/<name>`) in a namespace shared by MC
   allowlists](/self-hosting/configuration/ai-gateway#gateway-to-providers).
 </Callout>
 
+## Upstream authentication [#upstream-authentication]
+
+The gateway strips the caller's gateway key and authenticates to the upstream MCP server using one of five modes:
+
+| Mode                 | Scope        | Auth mechanism                         |
+| -------------------- | ------------ | -------------------------------------- |
+| **None**             | Public       | No upstream credentials                |
+| **Shared API key**   | Organization | Bearer token or custom header          |
+| **Shared OAuth**     | Organization | OAuth 2.0 client credentials           |
+| **Per-user API key** | Per user     | Bearer token or custom header          |
+| **Per-user OAuth**   | Per user     | OAuth 2.0 authorization code with PKCE |
+
+Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic client discovery (metadata document or dynamic client registration) and pre-registered OAuth clients. Users manage their own credentials on a server's **Connect** tab; owners and admins inspect and revoke them on **User credentials**.
+
+<Callout type="info">
+  **Per-user API key** and **Per-user OAuth** require a [user gateway
+  key](/docs/gateway/features/api-keys#key-types). [Service account
+  keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user and
+  fail with `mcp_user_gateway_key_required`.
+</Callout>
+
 ## Connect a client [#connect-a-client]
 
-Every MCP server and virtual server is served at `<gateway-host>/mcp/<server-name>` and accepts a [gateway API key](/docs/gateway/features/api-keys) via `Authorization: Bearer <gateway-key>` or `x-api-key: <gateway-key>`.
+Every MCP server and virtual server is served at `<gateway-host>/mcp/<server-name>` and accepts a [Gateway API key](/docs/gateway/features/api-keys) via `Authorization: Bearer <gateway-key>` or `x-api-key: <gateway-key>`.
 
 Select **Connect** (or **Authenticate** when per-user credentials are missing) on any row for prefilled snippets and per-user sign-in, or configure your client below after exporting `LANGFUSE_GATEWAY_KEY`:
 
-<LangTabs items={["Claude Code", "Claude Desktop", "Cursor", "Codex", "VS Code", "HTTP / curl"]}>
+<LangTabs items={["Claude Code", "Claude Desktop", "Cursor", "Codex", "OpenCode", "VS Code", "HTTP / curl"]}>
 
 <Tab>
 
@@ -49,21 +70,25 @@ claude mcp add --transport http <server-name> https://gateway.cloud.langfuse.com
 
 <Tab>
 
-_**Requires** Node.js for `mcp-remote`._
+If you route Claude Desktop through the Langfuse AI Gateway, the downloadable [Claude Desktop profile](/integrations/developer-tools/claude-code-gateway#claude-desktop) already connects your accessible MCP Gateway servers over Streamable HTTP via `managedMcpServers`.
 
-Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**). Replace `gateway.cloud.langfuse.com` (EU) with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) for US, Japan, HIPAA, or self-hosted deployments:
+To connect a single server with a `claude.ai` account instead (_**requires** Node.js for `mcp-remote`_), add it to `claude_desktop_config.json` (**Settings → Developer → Edit config**):
 
-```json filename="claude_desktop_config.json"
+```jsonc filename="claude_desktop_config.json"
 {
   "mcpServers": {
     "<server-name>": {
       "command": "npx",
       "args": [
         "-y",
-        "mcp-remote",
+        "mcp-remote@latest",
+        // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
         "https://gateway.cloud.langfuse.com/mcp/<server-name>",
         "--header",
-        "x-api-key:${LANGFUSE_GATEWAY_KEY}"
+        "x-api-key:${LANGFUSE_GATEWAY_KEY}",
+        "--transport",
+        "http-only",
+        "--no-oauth"
       ],
       "env": {
         "LANGFUSE_GATEWAY_KEY": "<your-gateway-key>"
@@ -77,12 +102,13 @@ Add to `claude_desktop_config.json` (**Settings → Developer → Edit config**)
 
 <Tab>
 
-Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` to share with your team). Replace `gateway.cloud.langfuse.com` (EU) with your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts) for US, Japan, HIPAA, or self-hosted deployments:
+Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` to share with your team):
 
-```json filename="~/.cursor/mcp.json"
+```jsonc filename="~/.cursor/mcp.json"
 {
   "mcpServers": {
     "<server-name>": {
+      // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
       "url": "https://gateway.cloud.langfuse.com/mcp/<server-name>",
       "headers": {
         "Authorization": "Bearer ${env:LANGFUSE_GATEWAY_KEY}"
@@ -96,7 +122,13 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` to share with your team). Rep
 
 <Tab>
 
-Add to `~/.codex/config.toml` and export `LANGFUSE_GATEWAY_KEY` before starting Codex:
+Add the gateway key to `~/.codex/.env` instead of exporting it:
+
+```sh filename="~/.codex/.env"
+LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
+```
+
+Then add the server to `~/.codex/config.toml`. If Codex was already running, run `codex app-server daemon restart` afterwards:
 
 ```toml filename="~/.codex/config.toml"
 [mcp_servers.<server-name>]
@@ -104,6 +136,33 @@ Add to `~/.codex/config.toml` and export `LANGFUSE_GATEWAY_KEY` before starting 
 url = "https://gateway.cloud.langfuse.com/mcp/<server-name>"
 bearer_token_env_var = "LANGFUSE_GATEWAY_KEY"
 ```
+
+</Tab>
+
+<Tab>
+
+_**Requires** OpenCode 2.0 or later._ Add to `~/.config/opencode/opencode.json`:
+
+```jsonc filename="~/.config/opencode/opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "<server-name>": {
+        "type": "remote",
+        // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
+        "url": "https://gateway.cloud.langfuse.com/mcp/<server-name>",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:LANGFUSE_GATEWAY_KEY}"
+        }
+      }
+    }
+  }
+}
+```
+
+OpenCode's background service reads `LANGFUSE_GATEWAY_KEY` only when it starts. After exporting the key, run `opencode service restart`, then check the connection with `opencode mcp list`. If it shows `needs authentication`, the key is missing or invalid.
 
 </Tab>
 
@@ -159,27 +218,6 @@ curl -X POST "https://gateway.cloud.langfuse.com/mcp/<server-name>" \
   server's **Connect** tab.
 </Callout>
 
-## Upstream authentication [#upstream-authentication]
-
-The gateway strips the caller's gateway key and authenticates to the upstream MCP server using one of five modes:
-
-| Mode                 | Scope        | Auth mechanism                         |
-| -------------------- | ------------ | -------------------------------------- |
-| **None**             | Public       | No upstream credentials                |
-| **Shared API key**   | Organization | Bearer token or custom header          |
-| **Shared OAuth**     | Organization | OAuth 2.0 client credentials           |
-| **Per-user API key** | Per user     | Bearer token or custom header          |
-| **Per-user OAuth**   | Per user     | OAuth 2.0 authorization code with PKCE |
-
-Stored credentials are encrypted at rest. **Per-user OAuth** supports automatic client discovery (metadata document or dynamic client registration) and pre-registered OAuth clients. Users manage their own credentials on a server's **Connect** tab; owners and admins inspect and revoke them on **User credentials**.
-
-<Callout type="info">
-  **Per-user API key** and **Per-user OAuth** require a [user gateway
-  key](/docs/gateway/features/api-keys#key-types). [Service account
-  keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user and
-  fail with `mcp_user_gateway_key_required`.
-</Callout>
-
 ## Virtual MCP servers [#virtual-mcp-servers]
 
 A virtual MCP server bundles curated tools from multiple MCP servers behind one `/mcp/<name>` endpoint, so clients configure a single server instead of connecting to each upstream individually.
@@ -195,17 +233,10 @@ Owners and admins create them under **AI Gateway → MCP Gateway → Virtual ser
 
 Organization owners and admins control which tools callers can list and invoke under **AI Gateway → MCP Gateway → Access policies**:
 
-- **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**; deleting it leaves callers without a custom policy with no MCP access.
-- **Custom policies and precedence:** Assign a custom policy under **Applies to** to specific [groups](#group-policies), users, or [gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
+- **Default policy:** Adding your first MCP server creates a `Default` policy allowing `*` for **Everyone (default)**. At most one policy can apply to **Everyone (default)**. If you delete it, only callers with a custom policy keep MCP access.
+- **Custom policies and precedence:** Assign a custom policy under **Applies to** to specific [groups](#group-policies), users, or [Gateway API keys](/docs/gateway/features/api-keys). Matching custom policies replace **Everyone (default)** and union when multiple match.
 
-Patterns match `<server>:<tool>` (case-insensitive) with `*` as a wildcard and a leading `-` to exclude. Virtual servers match `<virtual-server>:<source-server>__<tool>`, and excludes targeting `<source-server>:<tool>` carry over automatically. Every policy requires at least one include pattern:
-
-| Patterns                          | The policy allows                                                  |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `github:*`, `linear:*`            | All tools on `github` and `linear`                                 |
-| `github:create_*`, `github:get_*` | Tools starting with `create_` or `get_` on `github`                |
-| `eng-bundle:github__*`            | All `github` tools on the `eng-bundle` virtual server              |
-| `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
+A policy lists tools as `<server>:<tool>` patterns, with `*` as a wildcard and a leading `-` to exclude. It needs at least one include. For example, `github:*` with `-github:delete_*` allows every tool on `github` except those starting with `delete_`. For virtual servers and more examples, see [how patterns match](#policy-patterns).
 
 Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
 
@@ -217,11 +248,11 @@ Policies filter `tools/list` in place and reject disallowed `tools/call` request
     core: "not-available",
     pro: "team-add-on",
     enterprise: "full",
-    selfHosted: "full",
+    selfHosted: "ee",
   }}
 />
 
-Assigning a policy to an [organization group](/docs/administration/scim-and-org-api#scim-groups) applies it to all member user keys. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so target them directly or rely on **Everyone (default)**.
+Assigning a policy to an [organization group](/docs/administration/rbac#groups) applies it to all member user keys. [Service account keys](/docs/gateway/features/api-keys#key-types) aren't bound to a user, so target them directly or rely on **Everyone (default)**.
 
 ## Tracing and analytics [#tracing-and-analytics]
 
@@ -255,6 +286,24 @@ Responses include `langfuse-request-id`, `langfuse-organization-id`, and `langfu
 ## FAQ [#faq]
 
 <FaqDetails>
+
+<Details id="policy-patterns">
+<Summary>How do access policy patterns match tools?</Summary>
+
+The part before the first `:` matches the server name, and the part after it matches the tool name. Matching is case-insensitive.
+
+- **Without `:`:** The pattern matches tool names on every server.
+- **Excludes:** They win over includes in the same policy.
+- **Virtual servers:** Use the tool's original name without the `<source-server>__` prefix, such as `eng-bundle:create_issue`. Excludes for a source server also block its tools on virtual servers, but includes for a source server don't grant access to them.
+
+| Patterns                          | The policy allows                                                  |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `github:create_*`, `github:get_*` | Tools starting with `create_` or `get_` on `github`                |
+| `search_*`                        | Tools starting with `search_` on every server                      |
+| `eng-bundle:*`, `-github:*`       | All tools on the `eng-bundle` virtual server except `github` tools |
+| `*`, `-*:delete_*`                | Every tool across all servers except tools starting with `delete_` |
+
+</Details>
 
 <Details id="limits">
 <Summary>What are the limits for MCP servers and virtual MCP servers?</Summary>

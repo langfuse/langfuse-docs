@@ -7,6 +7,7 @@ interface SectionHeadingProps {
   title: string;
   subtitle?: string;
   className?: string;
+  subtitleClassName?: string;
   children?: React.ReactNode;
   id?: string;
 }
@@ -15,22 +16,27 @@ export function SectionHeading({
   title,
   subtitle,
   className,
+  subtitleClassName,
   children,
   id,
 }: SectionHeadingProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 items-start mb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-8",
+        "flex flex-col gap-2.5 items-start mb-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8",
         className,
       )}
     >
       <div className="flex-1 min-w-0">
-        <Heading as="h2" id={id}>
+        <Heading as="h2" id={id} className="scroll-mt-24">
           {title}
         </Heading>
         {subtitle && (
-          <Text className="mt-3 text-left max-w-[64ch]">{subtitle}</Text>
+          <Text
+            className={cn("mt-1.5 text-left max-w-[640px]", subtitleClassName)}
+          >
+            {subtitle}
+          </Text>
         )}
       </div>
       {children && <div className="lg:text-right shrink-0">{children}</div>}

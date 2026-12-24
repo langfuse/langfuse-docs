@@ -6,7 +6,7 @@ description: "What the Langfuse AI Gateway records for each model call, the FULL
 
 # Tracing
 
-The gateway records every model call it routes. Chat, Responses, Decisions, and Messages calls are Langfuse [generations](/docs/observability/data-model). [Embeddings](/changelog/2026-11-11-ai-gateway-openai-embeddings) calls (`POST /openai/v1/embeddings`) are [embedding](/docs/observability/features/observation-types) observations, and their cost counts toward [budgets](/docs/gateway/features/budgets). Gateway traces are regular Langfuse traces, so you can filter, evaluate, and chart them like traces from the SDKs.
+The gateway records every model call it routes. Chat, Responses, Decisions, and Messages calls are Langfuse [generations](/docs/observability/data-model). [Embeddings](/changelog/2026-11-11-ai-gateway-openai-embeddings) calls (`POST /openai/v1/embeddings`) are [embedding](/docs/observability/features/observation-types) observations, and their cost counts toward [budgets](/docs/gateway/features/budgets). [MCP Gateway calls](/docs/gateway/features/mcp-gateway#tracing-and-analytics) are recorded as tool and span observations. Gateway traces are regular Langfuse traces, so you can filter, evaluate, and chart them like traces from the SDKs.
 
 <Frame fullWidth>
   ![Langfuse session view of a Codex conversation recorded by the gateway, with messages, tool calls, cost, and token usage](/images/docs/ai-gateway/tracing-session.png)
@@ -92,7 +92,7 @@ langfuse-metadata: repo:langfuse-docs,branch:main
 
 If your client already traces its work, for example with the [Langfuse SDK](/docs/observability/sdk/overview) or OpenTelemetry, the gateway can record its generation inside your trace instead of starting a new one:
 
-- **`traceparent`** (W3C Trace Context): the gateway uses its trace ID and nests the generation under the calling span. `tracestate` is kept. This is also how [turn grouping](/integrations/developer-tools/claude-code-gateway#turn-grouping) works for Claude Code.
+- **`traceparent`** (W3C Trace Context): the gateway uses its trace ID and nests the generation under the calling span. `tracestate` is kept. It takes precedence over the turn IDs that coding agents send.
 - **`baggage`** (W3C Baggage): the gateway reads these entries, the same keys the Langfuse SDKs propagate:
 
 | Baggage key               | Same as                |

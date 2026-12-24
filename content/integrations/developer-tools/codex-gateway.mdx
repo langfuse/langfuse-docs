@@ -30,15 +30,15 @@ import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-i
 
 Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/docs/gateway/features/api-keys#create-a-key).
 
-### Export the gateway key [#export-the-key]
+### Save the gateway key [#save-the-key]
 
-Codex reads the key from this variable when it starts:
+Add the key to `~/.codex/.env` (`$CODEX_HOME/.env` if you set `CODEX_HOME`). Create the file if it doesn't exist. Codex loads it on startup:
 
-```sh
- export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
+```sh filename="~/.codex/.env"
+LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
 ```
 
-The leading space keeps the key out of shell history if your shell ignores commands that start with a space. To keep the setup across sessions, add the `export` lines to `~/.zshrc`.
+The key is stored in plain text. Run `chmod 600 ~/.codex/.env` so only your user can read it.
 
 ### Add the gateway provider [#add-the-provider]
 
@@ -59,29 +59,35 @@ To pick a model, add `model = "<model-id>"` next to `model_provider`, using an I
 
 ### Start Codex [#start-codex]
 
+If Codex was already running, run `codex app-server daemon restart` first so it picks up the new key.
+
 ```sh
 codex
 ```
 
-Each turn appears in Langfuse as one trace.
+Each turn appears in Langfuse as [one trace](#turn-grouping).
 
 </Steps>
 
 ## Turn grouping [#turn-grouping]
 
-Codex sends its own turn ID, so the gateway groups all model rounds of a turn into one trace named `codex`, with no extra setup. Each model round is an `openai.responses` generation, and the session is `codex:<thread id>`.
+The gateway groups everything Codex does in a turn into one trace, with no extra setup. This includes subagents and [MCP Gateway](/docs/gateway/features/mcp-gateway) tool calls. All turns of a conversation share one session.
 
-- The trace's input and output are copied from the turn's **last** round.
-- Compaction calls appear in the same trace with `agent.request_kind=compaction`.
+- The trace's input and output come from the main agent's **last** model call, not from subagents.
+- MCP tool calls made by a subagent appear in the same session but in their own trace.
 
 ## Troubleshooting and FAQ [#troubleshooting-and-faq]
+
+For `400` errors and other error messages, see [gateway error codes](/faq/all/ai-gateway-error-codes).
 
 <FaqDetails>
 
 <Details id="old-credentials">
 <Summary>Codex still uses old credentials after a change</Summary>
 
-Restart the Codex app-server daemon with `codex app-server daemon restart`. The daemon can keep using credentials loaded before the change until it restarts.
+Restart the Codex app-server daemon with `codex app-server daemon restart`. The daemon keeps the credentials it started with, so it ignores later changes to `~/.codex/.env` and variables you export in a new terminal.
+
+If `LANGFUSE_GATEWAY_KEY` is set in both places, the value in `~/.codex/.env` wins.
 
 </Details>
 
@@ -89,13 +95,6 @@ Restart the Codex app-server daemon with `codex app-server daemon restart`. The 
 <Summary>Why is the input missing on long sessions?</Summary>
 
 Codex sends `store: false` and replays the **whole conversation** on every round. Each generation's input is the full history, so long sessions can exceed the 5 MiB input capture limit, and the input is then dropped. See [known limitations](/faq/all/ai-gateway-known-limitations).
-
-</Details>
-
-<Details id="model-400">
-<Summary>A model fails with a 400 error</Summary>
-
-A global `model_reasoning_effort` makes non-reasoning models fail with a `400`. Some small models reject Codex's `tool_search` tool.
 
 </Details>
 
