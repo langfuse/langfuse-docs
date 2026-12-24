@@ -76,9 +76,9 @@ What you get:
   The gateway route uses API billing through your organization's provider
   connection, such as Anthropic or Amazon Bedrock, not a claude.ai
   subscription.
-  Developers must log out of their subscription first. The gateway is in public
-  beta, and Anthropic 1-hour cache writes are currently priced at the 5-minute
-  rate. See [known limitations](/faq/all/ai-gateway-known-limitations).
+  Developers must log out of their subscription first. Anthropic 1-hour cache
+  writes are currently priced at the 5-minute rate. See [known
+  limitations](/faq/all/ai-gateway-known-limitations).
 </Callout>
 
 ## Option 2: trace Claude Code with hooks [#hooks]
@@ -103,7 +103,7 @@ Pick the gateway when spend control and enforcement matter: one place holds the 
 
 Once traces arrive, the questions teams usually answer first:
 
-1. **Which developers and repositories drive cost?** Group cost by user and by a `repo` tag set through [request headers](/docs/gateway/features/tracing#request-headers).
+1. **Which developers and repositories drive cost?** Group cost by user, and compare repositories set via a `repo` metadata value in [request headers](/docs/gateway/features/tracing#request-headers) using [filtered queries](/docs/metrics/features/custom-dashboards#fields-without-a-breakdown).
 2. **Which sessions are outliers?** Sort sessions by cost and open the most expensive ones. Repeated file reads and failing test loops are common causes.
 3. **How much does prompt caching save?** Generations record cached tokens separately, so you can compare cached and uncached input across sessions.
 4. **Is a cheaper model good enough?** Compare cost per session across models for the same kind of task before changing the default.

@@ -1,15 +1,12 @@
 ---
 title: Send your first request
-seoTitle: "Send your first request through the Langfuse AI Gateway (beta)"
+seoTitle: "Send your first request through the Langfuse AI Gateway"
 description: Create a personal gateway API key, connect your coding agent, SDK, or app to the Langfuse AI Gateway, and see your first trace.
 ---
 
-import AiGatewayBetaCallout from "@/components-mdx/ai-gateway-beta-callout.mdx";
 import { BookOpen } from "lucide-react";
 
 # Send your first request
-
-<AiGatewayBetaCallout />
 
 This page walks you through how to send your first request through the Gateway. If the gateway is not set up for your organization yet, ask an admin to follow [Set up the gateway](/docs/gateway/get-started/admin-setup) first.
 
@@ -25,12 +22,8 @@ Export the key and your region's gateway host in your shell. The setup for each 
 
 ```sh
 export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
-# 🇪🇺 EU region
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 export LANGFUSE_GATEWAY_HOST="https://gateway.cloud.langfuse.com"
-# 🇺🇸 US region: https://gateway.us.cloud.langfuse.com
-# 🇯🇵 Japan region: https://gateway.jp.cloud.langfuse.com
-# ⚕️ HIPAA region: https://gateway.hipaa.cloud.langfuse.com
-# Self-hosted: the gateway URL of your deployment
 ```
 
 <Callout type="info">
@@ -52,10 +45,10 @@ Pick a model you can call. Its ID has the form `<connection>:<model>`, for examp
 
 <Tab>
 
-Go to **AI Gateway → Connections & Models → Models** and choose a connection in the **Connection** filter. The list shows each model's name without the connection prefix, the routes it supports, and whether it's enabled. Add the connection's name as the prefix when you call a model.
+Go to **AI Gateway → Connections & Models → Models** and choose a connection in the **Connection** filter. The list shows each model's name without the connection prefix, the routes it supports, and whether it's available to you. Add the connection's name as the prefix when you call a model.
 
 <Frame fullWidth>
-  ![Connections & Models page on the Models tab, filtered to one connection, listing model names with a copy button, their supported routes, and an Enabled switch per model](/images/docs/ai-gateway/models-list.png)
+  ![Connections & Models page on the Models tab for a non-admin member, filtered to one connection, listing model names with a copy button, their supported routes, an All and Available filter, and an Access indicator per model](/images/docs/ai-gateway/models-list.png)
 </Frame>
 
 <Callout type="info">
@@ -115,14 +108,12 @@ claude -p "Reply with: hello gateway"
 <Tab>
 {/* CLAUDE DESKTOP */}
 
-_**Requires** an `ANTHROPIC` provider connection._
+_**Requires** a connection that serves the Anthropic Messages API, see [supported providers](/docs/gateway/features/models#supported-providers)._
 
-1. Open **Developer → Configure Third-Party Inference**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and enable Developer Mode.
-2. Under **Connection**, set **Inference provider** to **Gateway** and **Gateway base URL** to `https://gateway.cloud.langfuse.com/anthropic`, without `/v1`. Set **Credential kind** to **Static API key**, enter your gateway key under **Gateway API key**, and select **Bearer** as the **Gateway auth scheme**.
-3. Under **Capabilities → General restrictions**, add `*` to **Allowed egress hosts**. Otherwise, Claude can't reach services outside the gateway, such as GitHub.
-4. Select **Apply Changes**, then **Save & Restart**, and send a message in a new session.
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
+1. In **AI Gateway → Gateway keys**, open the setup instructions, select **Claude → Desktop**, and click **Download `langfuse-claude-desktop.json`** (your gateway URL and freshly created key are prefilled; if downloaded later, replace `<your-gateway-key>` with your key).
+2. In Claude Desktop, open **Developer → Configure Third-Party Inference…**. If the **Developer** menu is unavailable, open **Help → Troubleshooting** and select **Enable Developer Mode** first.
+3. Open the **Configurations** picker at the top right, select **Import configuration…**, and choose `langfuse-claude-desktop.json`.
+4. Select **Apply Changes**, then **Relaunch now**, delete `langfuse-claude-desktop.json`, and send a message in a new session.
 
 <Cards num={1}>
   <Card
@@ -140,10 +131,10 @@ _This example uses the EU host. If your organization is in another region, use y
 
 _**Requires** Codex CLI 0.157 or later and an `OPENAI` provider connection._
 
-Export the gateway key:
+Add the gateway key to `~/.codex/.env` (`$CODEX_HOME/.env` if you set `CODEX_HOME`):
 
-```sh
- export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
+```sh filename="~/.codex/.env"
+LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
 ```
 
 Add this to `~/.codex/config.toml` (`$CODEX_HOME/config.toml` if you set `CODEX_HOME`). Put `model` and `model_provider` next to your other top-level keys, before any `[table]` section, and the `[model_providers.langfuse]` table after them:
@@ -154,12 +145,11 @@ model_provider = "langfuse"
 
 [model_providers.langfuse]
 name = "Langfuse AI Gateway"
+# Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
 base_url = "https://gateway.cloud.langfuse.com/openai/v1"
 env_key = "LANGFUSE_GATEWAY_KEY"   # sent as Authorization: Bearer
 wire_api = "responses"
 ```
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 Then run a prompt:
 
@@ -183,31 +173,32 @@ codex exec "Reply with exactly: PONG"
 
 _**Requires** OpenCode 2.0 or later and an `ANTHROPIC` provider connection._
 
-Point OpenCode's Anthropic provider at the gateway in `opencode.json` (project root or `~/.config/opencode/opencode.json`). Remove any stored OpenCode account connection first, otherwise OpenCode keeps using it.
+Point OpenCode's Anthropic provider at the gateway in `~/.config/opencode/opencode.json` (or `opencode.json` in your project root):
 
-```json filename="opencode.json"
+```jsonc filename="~/.config/opencode/opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "anthropic/<model-id>",
-  "small_model": "anthropic/<small-model-id>",
   "providers": {
     "anthropic": {
       "settings": {
-        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1",
-        "apiKey": "{env:LANGFUSE_GATEWAY_KEY}"
+        // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
+        "baseURL": "https://gateway.cloud.langfuse.com/anthropic/v1"
+      },
+      "discovery": {
+        "format": "openrouter"
       }
     }
   }
 }
 ```
 
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
-
-Then run a prompt:
+Store your gateway key in OpenCode (or start `opencode`, type `/connect`, pick **Anthropic**, choose **API key**, and paste it):
 
 ```sh
-opencode run "Reply with exactly: pong"
+opencode auth login anthropic --method key
 ```
+
+Then start `opencode`, run `/models`, pick an Anthropic model, and send a prompt.
 
 <Cards num={1}>
   <Card
@@ -233,10 +224,11 @@ npm install -g @earendil-works/pi-coding-agent
 
 Add the gateway's Anthropic route as a provider in `~/.pi/agent/models.json`. Set the model values to those of the model you picked:
 
-```json filename="~/.pi/agent/models.json"
+```jsonc filename="~/.pi/agent/models.json"
 {
   "providers": {
     "langfuse-anthropic": {
+      // Replace gateway.cloud.langfuse.com (EU region) for other regions: 🇺🇸 US gateway.us.cloud.langfuse.com, 🇯🇵 Japan gateway.jp.cloud.langfuse.com, ⚕️ HIPAA gateway.hipaa.cloud.langfuse.com, or <your-gateway-url> (self-hosted)
       "baseUrl": "https://gateway.cloud.langfuse.com/anthropic",
       "api": "anthropic-messages",
       "apiKey": "$LANGFUSE_GATEWAY_KEY",
@@ -254,8 +246,6 @@ Add the gateway's Anthropic route as a provider in `~/.pi/agent/models.json`. Se
   }
 }
 ```
-
-_This example uses the EU host. If your organization is in another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts)._
 
 Then run a prompt:
 

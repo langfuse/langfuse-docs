@@ -1,0 +1,36 @@
+---
+title: How do I delete old data automatically on self-hosted Langfuse without an Enterprise license key?
+seoTitle: "Delete Old Data on Self-Hosted Langfuse (OSS)"
+description: "Expire old traces, observations, and scores on self-hosted Langfuse OSS with ClickHouse TTLs and a blob storage lifecycle rule."
+tags: [self-hosting, administration]
+---
+
+# How do I delete old data automatically on self-hosted Langfuse without an Enterprise license key?
+
+Without an Enterprise license key, Langfuse keeps event data indefinitely. You can expire it in your own infrastructure with a ClickHouse TTL and a blob storage lifecycle rule. Managed, per-project [Data Retention](/docs/administration/data-retention) is part of the [Enterprise Edition](/self-hosting/license-key).
+
+## ClickHouse TTL
+
+A [TTL](https://clickhouse.com/docs/guides/developer/ttl) lets ClickHouse drop rows older than a number of days. Set the same TTL on every table that stores event data:
+
+```sql
+ALTER TABLE events_full MODIFY TTL toDate(start_time) + INTERVAL 90 DAY DELETE;
+ALTER TABLE events_core MODIFY TTL toDate(start_time) + INTERVAL 90 DAY DELETE;
+ALTER TABLE observations MODIFY TTL toDate(start_time) + INTERVAL 90 DAY DELETE;
+ALTER TABLE traces MODIFY TTL toDate(timestamp) + INTERVAL 90 DAY DELETE;
+ALTER TABLE scores MODIFY TTL toDate(timestamp) + INTERVAL 90 DAY DELETE;
+```
+
+On a clustered deployment, add `ON CLUSTER <cluster>` after the table name. ClickHouse rewrites existing parts when you change a TTL, so run the statements during low traffic on large tables.
+
+<Callout type="info">
+  A TTL applies to all projects of the instance, including traces and scores
+  that belong to experiments. Datasets, prompts, and other data in Postgres are
+  not affected.
+</Callout>
+
+## Blob storage lifecycle rule
+
+Raw events in the event upload bucket are not removed by a ClickHouse TTL. Add a [bucket lifecycle policy](/self-hosting/deployment/infrastructure/blobstorage#bucket-lifecycle-policies) with the same number of days.
+
+Do not expire the media bucket. See [S3 / Blob Storage Disk Usage](/self-hosting/configuration/scaling#s3--blob-storage-disk-usage) for the reasons. To remove media for specific traces, [delete the traces](/docs/administration/data-deletion).

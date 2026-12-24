@@ -1268,6 +1268,15 @@ svg .edgeLabel {
   }
 }
 
+/* The gateway and government pages use the homepage's 840px column at xl, so their footers do too. */
+@media (min-width: 1280px) {
+  #home-main-area > div:has(> [data-use-case="gateway"]) > footer,
+  #home-main-area > div:has(> [data-use-case="government"]) > footer {
+    max-width: 52.5rem; /* 840px */
+    padding-inline: 0;
+  }
+}
+
 /*
  * Flush pages (no page padding, sections pad themselves with px-5 sm:px-10):
  * inset the feedback row and footer to the same section gutter.
@@ -1299,6 +1308,11 @@ inkeep-portal .inkeep-widget-vars {
  */
 .prose blockquote {
   quotes: none;
+  font-style: normal;
+  font-weight: 400;
+}
+.prose blockquote strong {
+  font-weight: 600;
 }
 .prose blockquote p:first-of-type::before,
 .prose blockquote p:last-of-type::after {

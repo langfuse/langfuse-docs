@@ -29,7 +29,7 @@ There is more information on e.g. cost tracking or interoperability with Langfus
 
 OpenRouter's [Broadcast feature](https://openrouter.ai/docs/guides/features/broadcast) can automatically send traces to Langfuse without any code changes. To enable this integration, go to your [OpenRouter settings](https://openrouter.ai/settings) and connect your Langfuse API keys. Once set up, all requests processed through OpenRouter will be traced and made available in your Langfuse project.
 
-<Frame className="my-10" fullWidth>
+<Frame className="my-10 max-w-lg" fullWidth>
   ![OpenRouter settings showing the Langfuse Broadcast
   configuration](/images/integrations/openrouter-broadcast-langfuse-config.png)
 </Frame>
@@ -53,7 +53,7 @@ import os
 
 # Set your Langfuse API keys
 LANGFUSE_SECRET_KEY="sk-lf-..."
-LANGFUSE_PUBLIC_KEY="pk-lf-..."
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
 # 🇪🇺 EU region
 LANGFUSE_BASE_URL="https://cloud.langfuse.com"
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -161,7 +161,7 @@ analyze_text(text_to_analyze)
 
 ![Example trace in Langfuse](/images/docs/openrouter-example-trace/openrouter-example-trace.png)
 
-_[Public link to example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f0f78d8887011612a3c25bdcb8fe75fd?timestamp=2025-09-04T09:39:47.697Z&display=details)_
+_[Public link to example trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f0f78d8887011612a3c25bdcb8fe75fd?observation=a3fa794d4cf7bb7c&timestamp=2025-09-04T09:39:47.697Z&display=details)_
 
 ### Cost Tracking
 

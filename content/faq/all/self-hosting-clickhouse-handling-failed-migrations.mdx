@@ -9,10 +9,28 @@ import { Details, Summary } from "@/components/Details";
 
 # Clickhouse handling failed migrations in self-hosted Langfuse
 
-If you encounter a migration error, the migration tool will prevent you from running additional migrations on the same database. You'll see an error message like "Dirty database version 1. Fix and force version" even after fixing the erred migration. This means your database has been marked as 'dirty'. You need to investigate whether the migration was partially applied or not applied at all. After determining the actual state, force your database to the version that accurately reflects its current state. Once you've forced the correct version and fixed the migration, your database will be 'clean' again, allowing you to proceed with subsequent migrations.
+When a ClickHouse migration fails, the migration tool marks the schema version as dirty and refuses to run further migrations (`Dirty database version <N>. Fix and force version`), causing the web container to exit on startup.
+
+## Recover from a dirty version [#recover-dirty-version]
+
+1. **Fix the underlying cause.** For `Not enough privileges`, add the missing grants from [ClickHouse user permissions](/self-hosting/deployment/infrastructure/clickhouse#user-permissions).
+2. **Check for partial changes.** Inspect ClickHouse to see whether the failed migration was partially applied or not applied at all, and reconcile any partial state so the schema matches the version you force.
+3. **Clear the dirty flag with `migrate force`.** Choose the version based on the migration direction:
+   - **Startup (up) migration failed at dirty version `N`:** run `migrate force <N-1>`, then restart the web container to apply migration `N` again.
+   - **Schema rewind (down) failed at dirty version `N`:** the failed step is the down migration of `N+1`. Run `migrate force <N+1>`, then re-run the `goto` command. Do not start a web container of the newer version in between, or it will apply the up migrations again.
+
+## Run `migrate` from a one-off container [#running-migrate]
+
+A web container that exits on startup cannot run `migrate`. Start a one-off container from the same web image with the entrypoint overridden and the same ClickHouse environment variables:
+
+```bash
+docker run --rm -it --env-file <web env file> --entrypoint sh langfuse/langfuse:<version>
+```
+
+Inside it, run the `migrate` command from [rolling back without a restore](/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4#rollback-without-restore), replacing `goto 37` with `force <version>`.
 
 <Details>
-<Summary>Code Example to fix failed migrations</Summary>
+<Summary>Code example to fix failed migrations locally</Summary>
 
 Let's assume your migration 16 failed. You have corrected the failed migration. If you try to migrate again, migrate will STILL refuse:
 

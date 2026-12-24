@@ -35,7 +35,7 @@ Want help cutting over? [Talk to us](/talk-to-us) about Cloud (EU, US, Japan; [H
 Teams tend to evaluate a Phoenix-to-Langfuse move for a few recurring reasons:
 
 - **Hosting and licensing model.** Phoenix is source-available under the Elastic License 2.0
-  (as of August 2026). It is free to self-host on SQLite or PostgreSQL. Arize AX is a
+  (as of December 2026). It is free to self-host on SQLite or PostgreSQL. Arize AX is a
   separate proprietary product; self-hosting AX is an Enterprise option. Langfuse's core is
   MIT-licensed, and [self-hosting](/self-hosting) runs the same core product as
   [Langfuse Cloud](https://cloud.langfuse.com) (EU, US, Japan; [HIPAA](/security/hipaa) on Pro+ with a signed BAA). Enterprise
@@ -46,8 +46,10 @@ Teams tend to evaluate a Phoenix-to-Langfuse move for a few recurring reasons:
   projects, plus project-level RBAC and [Enterprise SSO](/docs/administration/authentication-and-sso). Phoenix documents org/space multi-tenancy and SAML as
   [Arize AX](https://arize.com/docs/ax/security-and-settings/sso-and-rbac) features.
 - **One product for the production loop.** Phoenix covers tracing, evals, datasets,
-  experiments, and prompts as a local-first app. Continuous evals on production traffic with
-  alerting are an [Arize AX](https://arize.com/docs/ax/evaluate/online-evals) feature.
+  experiments, and prompts as a local-first app, and since version 23.0.0 its
+  [project evaluators](https://arize.com/docs/phoenix/evaluation/project-evaluators/overview)
+  score new spans, traces, and sessions. Production monitors and alerting are
+  [Arize AX](https://arize.com/docs/phoenix/resources/frequently-asked-questions/what-is-the-difference-between-phoenix-and-arize) features.
   Langfuse keeps that loop on one MIT codebase: production traces feed
   [datasets](/docs/evaluation/experiments/datasets) and
   [experiments](/docs/evaluation/experiments/experiments-via-sdk),
@@ -62,15 +64,15 @@ to consolidate on Langfuse.
 
 Phoenix and Langfuse share most concepts, which keeps the mental migration small:
 
-| Phoenix                        | Langfuse                                                                                                                                                   | Notes                                                                            |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Project                        | Project                                                                                                                                                    | Langfuse project is selected by API keys, not Phoenix `project_name`             |
-| Traces / spans (OpenInference) | [Traces / observations](/docs/observability/data-model)                                                                                                    | Same OTel foundation; spans map to observations                                  |
-| Datasets                       | [Datasets](/docs/evaluation/experiments/datasets)                                                                                                          | Versioned example collections in both                                            |
-| Experiments                    | [Experiments / dataset runs](/docs/evaluation/experiments/experiments-via-sdk)                                                                             | Runs linked to dataset items and scores                                          |
-| Evals (LLM and code)           | [Evaluators / LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) + [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Both can score experiments and traces. AX productizes online evals with alerting |
-| Playground                     | [Playground](/docs/prompt-management/features/playground)                                                                                                  | Replay and iterate on traced calls                                               |
-| Prompt Management              | [Prompt Management](/docs/prompt-management)                                                                                                               | Phoenix tags map to Langfuse labels                                              |
+| Phoenix                        | Langfuse                                                                                                                                                   | Notes                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Project                        | Project                                                                                                                                                    | Langfuse project is selected by API keys, not Phoenix `project_name`            |
+| Traces / spans (OpenInference) | [Traces / observations](/docs/observability/data-model)                                                                                                    | Same OTel foundation; spans map to observations                                 |
+| Datasets                       | [Datasets](/docs/evaluation/experiments/datasets)                                                                                                          | Versioned example collections in both                                           |
+| Experiments                    | [Experiments / dataset runs](/docs/evaluation/experiments/experiments-via-sdk)                                                                             | Runs linked to dataset items and scores                                         |
+| Evals (LLM and code)           | [Evaluators / LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) + [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) | Both can score experiments and incoming traces. Monitors and alerting are in AX |
+| Playground                     | [Playground](/docs/prompt-management/features/playground)                                                                                                  | Replay and iterate on traced calls                                              |
+| Prompt Management              | [Prompt Management](/docs/prompt-management)                                                                                                               | Phoenix tags map to Langfuse labels                                             |
 
 ## Step 1: Keep OpenInference, replace `register()` [#switch-exporter]
 
@@ -104,7 +106,7 @@ Worked example: [Tracing using the OpenInference SDK](/integrations/other/openin
 
 Do not rely on a naive OTEL env-var swap while still calling `register()`. That helper prefers
 `PHOENIX_COLLECTOR_ENDPOINT`, Bearer auth, and on Python defaults toward gRPC. Langfuse
-accepts [OTLP over HTTP](/integrations/native/opentelemetry) with Basic auth.
+accepts [OTLP over HTTP](/integrations/native/opentelemetry) with Bearer auth.
 
 In the **application** process, unset `PHOENIX_COLLECTOR_ENDPOINT` and `PHOENIX_API_KEY`, and
 check for a `.env.phoenix` file (Phoenix SDKs auto-load it). Restart after the change. Langfuse
@@ -115,12 +117,13 @@ If you already export with a generic `OTLPSpanExporter` or a collector (not `reg
 point that exporter at Langfuse:
 
 ```bash
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com
 OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"  # EU
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${AUTH_STRING},x-langfuse-ingestion-version=4"
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<your-project-id>,x-langfuse-ingestion-version=4"
 OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
 ```
 
-`AUTH_STRING` is `echo -n "pk-lf-...:sk-lf-..." | base64`. The traces path is
+The traces path is
 `/api/public/otel/v1/traces` when the exporter needs a signal-specific URL.
 
 Langfuse maps OpenTelemetry `user.id` / `session.id` (and `langfuse.user.id` /
@@ -268,7 +271,7 @@ via OTLP, so framework coverage carries over rather than resetting. See the
 <Summary>Is Langfuse open source where Phoenix is?</Summary>
 
 Langfuse's core platform is MIT-licensed and self-hostable. Core features match Cloud; enterprise governance modules need an [Enterprise license](/pricing-self-host) when self-hosted.
-Phoenix is licensed under the Elastic License 2.0 (source-available) as of August 2026. Check
+Phoenix is licensed under the Elastic License 2.0 (source-available) as of December 2026. Check
 both licenses against your compliance requirements: ELv2 restricts offering the software as
 a managed service, which matters to some platform teams.
 

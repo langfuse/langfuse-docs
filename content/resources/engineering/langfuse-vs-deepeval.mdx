@@ -1,0 +1,184 @@
+---
+title: Langfuse vs. DeepEval
+seoTitle: "DeepEval Alternative: Langfuse vs. DeepEval"
+description: Langfuse is the open-source alternative to DeepEval and Confident AI. December 2026 comparison of pytest and CI evals, tracing, self-hosting, and pricing.
+tags: [guide]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+import { Cloud, MessageSquare } from "lucide-react";
+
+# Langfuse vs. DeepEval
+
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide outlines how it differs from **[DeepEval](https://github.com/confident-ai/deepeval)** and its hosted platform, Confident AI, to help engineering teams choose how to evaluate and monitor LLM applications. All DeepEval and Confident AI facts were checked against the DeepEval README and the [Confident AI pricing page](https://www.confident-ai.com/pricing) in December 2026.
+
+## TL;DR
+
+- **A platform and a framework.** Langfuse is a platform: tracing, datasets, experiments, evaluators, annotation, and prompt management on one data model, on Cloud or self-hosted. DeepEval is a Python evaluation framework that runs metrics in your test process; storing, sharing, and monitoring results is the job of Confident AI, a separate commercial platform.
+- **The platform is open source and free to self-host.** Langfuse's core is [MIT-licensed](#open-source-and-deployment) and self-hosts on every tier. DeepEval is Apache 2.0, and Confident AI lists on-prem deployment on Enterprise.
+- **Evals from pytest, CI, the UI, or on live traffic.** Langfuse experiments run from [pytest or Vitest](#evals-in-pytest-and-ci), a GitHub Action, or the UI, and judges and code evaluators also run inside Langfuse on production traces. DeepEval ships more than 40 prebuilt metrics and a pytest-style runner, `deepeval test run`.
+- **Python and JS/TS.** Langfuse has [Python and JS/TS SDKs](/docs/observability/sdk/overview) and accepts OpenTelemetry from any language. DeepEval targets Python 3.10+.
+- **Paid plans start at $29.** [Langfuse Core](#pricing) is $29 a month with unlimited users. Confident AI's first paid plan, Starter, is $200 a month.
+- **They work together.** DeepEval metrics can run as evaluators in Langfuse experiments and write [scores](/docs/evaluation/scores/overview) to Langfuse. See [Using DeepEval with Langfuse](/resources/engineering/deepeval).
+
+**Choose Langfuse** if you want one open-source platform for tracing, evals, and prompts that you can self-host, with evaluators that run on production traffic and in CI, SDKs for Python and JS/TS, and published pricing from $29 a month.
+
+**Choose DeepEval** if you want a Python library of prebuilt metrics that runs in pytest with no platform to operate, and you do not need production tracing, shared results, or review workflows beyond what Confident AI offers.
+
+---
+
+## Open source and deployment [#open-source-and-deployment]
+
+Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed and available on Cloud or self-hosted; additional Enterprise features require a license. [Self-hosting](/self-hosting) runs the UI, login, and data in your environment on every tier, and Enterprise SSO and organization-level RBAC ship in the [free distribution](/pricing-self-host). Langfuse Cloud is covered by [SOC 2 Type II and ISO 27001 audits](/security).
+
+DeepEval is an Apache 2.0 Python package, so the metrics and test runner run wherever your code runs. The platform that stores test runs, traces, datasets, and prompts is Confident AI, a commercial product. Its pricing page lists a dedicated on-prem deployment, custom data residency, and HIPAA on Enterprise, and SSO and SOC 2 on Team.
+
+|              | Langfuse                                                                                                                                                                            | DeepEval and Confident AI                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| License      | **[MIT](https://github.com/langfuse/langfuse)** core: tracing, evaluation, prompts, APIs; Enterprise features licensed separately                                                   | DeepEval framework is Apache 2.0; the Confident AI platform is commercial                                                                                                                             |
+| GitHub stars | [![Langfuse GitHub stars](https://img.shields.io/github/stars/langfuse/langfuse?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/langfuse/langfuse) | [![DeepEval GitHub stars](https://img.shields.io/github/stars/confident-ai/deepeval?style=for-the-badge&label=%20&labelColor=black&color=grey)](https://github.com/confident-ai/deepeval) (framework) |
+| Self-hosting | **[Every tier, including free](/pricing-self-host)**                                                                                                                                | Framework runs locally; platform on-prem on Enterprise                                                                                                                                                |
+| SSO          | **Included in free OSS** when self-hosting; Cloud via the [Teams add-on](/pricing)                                                                                                  | Team ($2,000/month) and above                                                                                                                                                                         |
+| Languages    | Python and JS/TS SDKs; any language via [OpenTelemetry](/integrations/native/opentelemetry)                                                                                         | Python 3.10+                                                                                                                                                                                          |
+
+---
+
+## Evals in pytest and CI [#evals-in-pytest-and-ci]
+
+DeepEval is built around the test file. You write `assert_test` cases in pytest files and run them with `deepeval test run`, or call `evaluate()` outside pytest. It ships more than 40 prebuilt metrics for RAG, agents, multi-turn conversations, and more, plus G-Eval for custom criteria described in plain language. Metrics run in your process on your model keys. Logging in with `deepeval login` sends results to Confident AI as shareable reports.
+
+Langfuse treats a test run as an [experiment](/docs/evaluation/experiments/experiments-via-sdk): a task runs over a dataset, evaluators score each output, and the run is stored next to the traces it produced. You can run it three ways:
+
+- **In pytest or Vitest.** Keep your existing cases and grader, publish outputs and check results to Langfuse, and fail the suite when a case fails. See the [Pytest and Vitest examples](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems).
+- **In GitHub Actions.** The [experiment action](/docs/evaluation/experiments/experiments-ci-cd) runs the experiment on a pull request and fails the check on a regression. See the [LLM regression testing guide](/resources/engineering/llm-regression-testing).
+- **In the UI.** [Prompt and model experiments](/docs/evaluation/experiments/experiments-via-ui) run on a dataset without code.
+
+Evaluators are your choice: plain Python or TypeScript functions, [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) on your own model connection, or a metric library. Langfuse does not ship a metric library as large as DeepEval's, and you can [use DeepEval metrics as experiment evaluators](/resources/engineering/deepeval#experiments).
+
+|                    | Langfuse                                                                                                                               | DeepEval and Confident AI                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Test runner        | Your own: [pytest, Vitest](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems), or a script that calls `run_experiment` | `deepeval test run` on pytest files, or `evaluate()`                          |
+| Prebuilt metrics   | Managed LLM-as-a-judge templates; bring any metric library                                                                             | **40+ metrics**, including G-Eval, RAG, agent, and multi-turn metrics         |
+| Datasets           | [Hosted and versioned](/docs/evaluation/experiments/datasets), filled from production traces, or local data                            | Local goldens and a synthetic data generator; hosted datasets on Confident AI |
+| CI gate            | [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd) or a failing assertion in your test framework                          | Failing `assert_test` in any CI system                                        |
+| Comparing runs     | [Row-level comparison against a baseline](/docs/evaluation/experiments/compare-experiments) in Langfuse                                | Terminal output locally; test reports and regression testing on Confident AI  |
+| JS/TS applications | [JS/TS SDK experiments](/docs/evaluation/experiments/experiments-via-sdk)                                                              | Python framework                                                              |
+
+---
+
+## Tracing and production evaluation [#tracing-and-production-evaluation]
+
+DeepEval's `@observe` decorator traces the steps of an application so metrics can score individual components during a test run. Monitoring production traffic is a Confident AI feature: the pricing page lists LLM tracing on Free, and online evaluations on live traffic, annotation queues, and real-time alerting from Starter.
+
+Langfuse starts from the production trace. Every model call, tool call, and retrieval step is recorded through the [SDKs, native integrations](/integrations), or [OpenTelemetry](/integrations/native/opentelemetry), with cost and latency. [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) run inside Langfuse on those traces, with no evaluation process to deploy. Domain experts review traces in [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues), which are available on every plan, and a trace that fails in production can be added to a dataset so the same case runs in the next experiment.
+
+|                    | Langfuse                                                                                 | DeepEval and Confident AI                                             |
+| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Production tracing | Core product, on Cloud and self-hosted                                                   | Confident AI; `@observe` in DeepEval for component-level evals        |
+| Online evaluation  | Judges and code evaluators run in Langfuse on live traces                                | Confident AI Starter and above                                        |
+| Human review       | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues) on every plan | Annotation queues on Confident AI Starter and above                   |
+| Prompt management  | [Versioned prompts](/docs/prompt-management/overview) with labels, linked to traces      | Prompt versioning on Confident AI; Git-based prompt workflows on Team |
+| Instrumentation    | Python and JS/TS SDKs, [native integrations](/integrations), OpenTelemetry               | Python integrations for common frameworks and model providers         |
+
+---
+
+## Pricing [#pricing]
+
+DeepEval is free. Confident AI bills a monthly plan plus observability data by the gigabyte and evaluations on live traffic per thousand. Langfuse Cloud bills [units](/docs/administration/billable-units): each trace, observation, score, and facet result is one unit. The meters differ, so compare the plan your team size and history need rather than unit prices.
+
+|                 | Langfuse                                                 | Confident AI                                                                     |
+| --------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Framework       | MIT, free to [self-host](/pricing-self-host)             | DeepEval, Apache 2.0, free                                                       |
+| Free cloud tier | Hobby: 50,000 units, 2 users, 30 days                    | Free: 2 seats, 1 project, 1 GB of observability data a month, 5 test runs a week |
+| Paid entry      | **Core $29/month**, 100k units, unlimited users, 90 days | **Starter $200/month**, unlimited seats, 5 projects, 5 GB, 7,500 evaluations     |
+| Next plan       | **Pro $199/month**, 100k units, 3 years                  | **Team $2,000/month**, unlimited projects, 75 GB, 75,000 evaluations             |
+| Usage           | $8 per 100k units, lower with volume                     | From $1 per GB, priced by retention; $1 per 1,000 evaluations                    |
+| Self-hosted     | Free on every tier                                       | On-prem on Enterprise                                                            |
+
+See [Langfuse pricing](/pricing) for current rates, or [talk to us](/talk-to-us) about volume pricing.
+
+---
+
+## Which should you choose [#which-should-you-choose]
+
+Choose **Langfuse** if you want **one open-source platform across development and production**: traces, datasets, experiments, judges, code evaluators, annotation queues, and prompts on the same data, free to self-host, with experiments that run from pytest, Vitest, GitHub Actions, or the UI.
+
+Choose **DeepEval** if the decision is **a metric library for Python tests**: prebuilt metrics and a pytest runner in your repository, with results in the terminal or on Confident AI.
+
+Run **both** when your team has standardized on DeepEval metrics: keep them in your codebase and store the results as Langfuse scores on traces and experiment runs.
+
+---
+
+## Using DeepEval with Langfuse [#using-deepeval-with-langfuse]
+
+You do not have to replace DeepEval to adopt Langfuse.
+
+- **Keep the metrics:** wrap a DeepEval metric in an evaluator function and pass it to `run_experiment`. Langfuse records the value and DeepEval's reasoning as a score on the experiment run. The [DeepEval guide](/resources/engineering/deepeval) has the code.
+- **Move the datasets:** upload goldens as a [Langfuse dataset](/docs/evaluation/experiments/datasets) through the SDK, or keep local cases in JSON.
+- **Move the gate:** assert on the experiment result in pytest, or use the [GitHub Action](/docs/evaluation/experiments/experiments-ci-cd).
+- **Add production:** instrument the application once, then run judges and code evaluators on live traces.
+
+---
+
+## Start free: Cloud or self-host [#get-started]
+
+[Langfuse Cloud](https://cloud.langfuse.com) Hobby includes 50k units/month, no credit card. Or [self-host](/self-hosting) the MIT stack. The [example project](/docs/demo) is populated before you instrument anything.
+
+<Cards num={2}>
+  <Card
+    title="Get started free"
+    href="https://cloud.langfuse.com"
+    icon={<Cloud />}
+  />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
+
+---
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="is-langfuse-a-deepeval-alternative">
+<Summary>Is Langfuse a DeepEval alternative?</Summary>
+
+Yes, for teams that want evaluation and observability in one open-source platform. Langfuse runs experiments from pytest, CI, or the UI, and evaluates production traces. DeepEval remains the closer fit when you only need a Python metric library. See [Which should you choose](#which-should-you-choose).
+
+</Details>
+
+<Details id="can-i-use-deepeval-and-langfuse-together">
+<Summary>Can I use DeepEval and Langfuse together?</Summary>
+
+Yes. DeepEval computes the metric in your Python process and Langfuse stores the result as a score on a trace or experiment run. See [Using DeepEval with Langfuse](/resources/engineering/deepeval).
+
+</Details>
+
+<Details id="can-i-run-langfuse-evals-in-pytest">
+<Summary>Can I run Langfuse evals in pytest?</Summary>
+
+Yes. Run the experiment inside a pytest test and assert on the result, so a failing case fails the suite and the pipeline. See the [Pytest example](/docs/evaluation/experiments/experiments-ci-cd#other-cicd-systems).
+
+</Details>
+
+<Details id="is-deepeval-open-source">
+<Summary>Is DeepEval open source?</Summary>
+
+The DeepEval framework is Apache 2.0. Confident AI, the platform for hosted test reports, tracing, datasets, and prompts, is a commercial product with a free tier. Langfuse's platform core is MIT-licensed and self-hostable. See [Open source and deployment](#open-source-and-deployment).
+
+</Details>
+
+<Details id="can-i-self-host-confident-ai">
+<Summary>Can I self-host Confident AI?</Summary>
+
+The pricing page lists a dedicated on-prem deployment on the Enterprise plan. Langfuse self-hosts on every tier, including the free open-source distribution.
+
+</Details>
+
+</FaqDetails>
+
+<Callout type="info">
+  This comparison is out of date? Please [raise a pull request](https://github.com/langfuse/langfuse-docs/blob/main/content/resources/engineering/langfuse-vs-deepeval.mdx) with up-to-date information.
+</Callout>
+
+<SignupCTA className="my-6" />

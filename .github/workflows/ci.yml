@@ -10,16 +10,23 @@ on:
       - main
   workflow_dispatch:
 
+# A new push to a pull request cancels its previous run. Other events get a unique group and never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  # Add pre-job to skip duplicate actions in merge queues
+  # Skips push runs on main whose tree already passed in the merge queue. It never skips other events,
+  # so it only runs on push to spare pull requests and the merge queue a second wait for a runner.
   pre-job:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       should_skip: ${{ steps.skip_check.outputs.should_skip }}
     timeout-minutes: 15
     steps:
       - id: skip_check
-        uses: fkirc/skip-duplicate-actions@b974a9395958c231af965b70070979a577efa578 # v5.3.2
+        uses: fkirc/skip-duplicate-actions@68d9818f695f5790eaca026a4c1531c4985ccc4b # v5.3.3
         with:
           skip_after_successful_duplicate: "true"
           do_not_skip: '["workflow_dispatch", "schedule", "merge_group"]'
@@ -27,7 +34,7 @@ jobs:
   check_h1:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -36,9 +43,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Run H1 heading check
         run: node scripts/check-h1-headings.js
@@ -46,7 +53,7 @@ jobs:
   check_middle_dot:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -55,9 +62,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Run middle dot check
         run: node scripts/check-middle-dot.js
@@ -65,7 +72,7 @@ jobs:
   format:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -76,8 +83,10 @@ jobs:
 
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@22
+          runtime: node@24
           cache: true
+          # Only Cookie Consent saves the pnpm store, on push to main.
+          save-cache: false
           require-lockfile: true
 
       - name: Check Prettier formatting
@@ -122,7 +131,7 @@ jobs:
   build-and-check-links:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -135,8 +144,9 @@ jobs:
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         id: pnpm-install
         with:
-          runtime: node@22
+          runtime: node@24
           cache: true
+          save-cache: false
           require-lockfile: true
 
       - name: Run link checker and workshop sync unit tests
@@ -161,7 +171,7 @@ jobs:
   check-sitemap-links:
     needs:
       - pre-job
-    if: needs.pre-job.outputs.should_skip != 'true'
+    if: ${{ !failure() && !cancelled() && needs.pre-job.outputs.should_skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -174,8 +184,9 @@ jobs:
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         id: pnpm-install
         with:
-          runtime: node@22
+          runtime: node@24
           cache: true
+          save-cache: false
           require-lockfile: true
 
       - name: Run sitemap checker unit tests
@@ -210,7 +221,8 @@ jobs:
         build-and-check-links,
         check-sitemap-links,
       ]
-    if: always()
+    # Not always(): on a cancelled run this job would hold the concurrency group while it waits for a runner.
+    if: ${{ !cancelled() }}
     steps:
       - name: Successful CI
         if: ${{ !(contains(needs.*.result, 'failure')) }}

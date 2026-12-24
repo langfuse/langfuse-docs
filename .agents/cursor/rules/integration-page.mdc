@@ -74,11 +74,10 @@ Each integration page should follow this specific structure:
 
     # https://cloud.langfuse.com
 
-    os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..."
+    os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
     os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
-    os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com" # 🇪🇺 EU region
-
-    # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+    # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+    os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"
 
     # Get your Together.ai API key from the project settings page
 
@@ -103,8 +102,8 @@ Each integration page should follow this specific structure:
     Find out more about Langfuse Evaluations and Prompt Management in the [Langfuse documentation](mdc:https:/langfuse.com/docs).
 
   - **Step 6: See Traces in Langfuse**
-   - Screenshot of Langfuse UI showing example traces
-   - Link to a public example trace if available
+   - Screenshot of Langfuse UI showing example traces (optional, if available)
+   - Link to a public example trace (optional, if available)
    - Example:
      ```markdown
      After running your workflow, log in to @Langfuse to explore the generated traces. You will see logs for each workflow step along with metrics such as token counts, latencies, and execution paths.

@@ -7,7 +7,7 @@ const marketplaceFaqByVariant: Record<"cloud" | "selfHosted", FAQItem> = {
   cloud: {
     question: MARKETPLACE_QUESTION,
     answer:
-      "Yes. Core, Pro, and Enterprise customers with a yearly commitment can bill via AWS Marketplace. [Talk to us](/talk-to-us?deployment=cloud) to request a private offer. Invoice billing is also available for Enterprise customers.",
+      "Yes. Core, Pro, and Enterprise customers with a yearly commitment can bill via AWS Marketplace or invoice. [Talk to us](/talk-to-us?deployment=cloud) to request a private offer.",
   },
   selfHosted: {
     question: MARKETPLACE_QUESTION,
@@ -30,7 +30,7 @@ const faqs: FAQItem[] = [
   {
     question: "What is a billable unit?",
     answer:
-      "A billable unit in Langfuse is any tracing data point you send to our platform — this includes the trace (a complete application interaction), observations (individual steps within a trace: Spans, Events and Generations), and scores (evaluations of your AI outputs). For a detailed explanation and an example, see our [Langfuse Billable Units docs](/docs/administration/billable-units).",
+      "Each trace, observation, score, and facet result counts as one billable unit. [See how to track billable units](/docs/administration/billable-units#monitor-usage).",
   },
   {
     question: "How does the graduated pricing work?",
@@ -45,7 +45,7 @@ const faqs: FAQItem[] = [
   {
     question: "How can I reduce my Langfuse Cloud bill?",
     answer:
-      "The primary way to reduce your Langfuse Cloud bill is to reduce the number of billable units that you ingest. We have summarized how this can be done [here](/faq/all/cutting-costs). Additionally, with our new graduated pricing model, you automatically get lower rates per 100k units as your volume increases.",
+      "You can reduce usage by ingesting less traces and observations, creating fewer scores, or triggering fewer facet results in Topics. See the [cost-cutting guide](/faq/all/cutting-costs) for examples. Graduated pricing also lowers the rate per 100,000 units as volume grows.",
   },
   {
     question:
@@ -66,7 +66,7 @@ const faqs: FAQItem[] = [
   {
     question: "What are Langfuse Cloud Credits, and how do they affect me?",
     answer:
-      "A Langfuse Cloud Credit is a prepaid unit of credit, equal to one (1) US dollar, to be applied to a customer's use of Langfuse Cloud. Credits are drawn down according to the then-current pricing at [langfuse.com/pricing](/pricing). Langfuse Cloud Credits only apply to customers with a committed spend contract for Langfuse Cloud. If you have questions about your credit balance, drawdown schedule, or committed spend contract, please contact your account team. If you use Langfuse Cloud on a Pay-as-you-Go basis, Langfuse Cloud Credits do not apply to you.",
+      "A Langfuse Cloud Credit is a prepaid unit of credit, equal to one (1) US dollar, to be applied to a customer's use of Langfuse Cloud. Credits are drawn down according to the then-current pricing at [langfuse.com/pricing](/pricing). Langfuse Cloud Credits only apply to customers with a committed spend contract for Langfuse Cloud. If you have questions about your credit balance, drawdown schedule, or committed spend contract, please contact your account team. If you use Langfuse Cloud on a Pay-as-you-Go basis, Langfuse Cloud Credits do not apply to you. Credits from the [discount programs](/pricing#discounts) are separate and apply to any paid plan.",
   },
   {
     question: "Can I set up alerts on the usage fees?",

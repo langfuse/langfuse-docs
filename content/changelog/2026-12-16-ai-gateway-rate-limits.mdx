@@ -1,0 +1,39 @@
+---
+date: 2026-12-16
+title: Set request rate limits in the AI Gateway
+description: Cap requests per minute per caller, group, or model in the Langfuse AI Gateway to stop runaway agents and protect provider quotas.
+author: Tobias Wochinger
+ogImage: /images/changelog/2026-12-16-ai-gateway-rate-limits.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Gauge, KeyRound } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now set [request rate limits](/docs/gateway/features/models#rate-limits) in the [Langfuse AI Gateway](/docs/gateway/overview) to cap requests per minute across callers and models. Token limits are coming soon.
+
+- **Stop runaway agents or loops:** Set a default per-key or per-user limit so a single coding agent or script can't flood your provider account.
+- **Protect scarce frontier models:** Cap how fast a team or group can call expensive or quota-constrained models like Claude Opus or GPT-5 while leaving faster models unrestricted.
+- **Stay within shared provider quotas:** Put an organization-wide ceiling on a connection so concurrent apps and teammates don't exhaust your upstream rate limits.
+
+<Cards num={3}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Rate limits"
+    href="/docs/gateway/features/models#rate-limits"
+    icon={<Gauge />}
+    arrow
+  />
+</Cards>

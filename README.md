@@ -6,15 +6,15 @@ Repo for [langfuse.com](https://langfuse.com). Built with [Fumadocs](https://fum
 
 > ### 🧑‍💻 We're hiring
 >
-> Langfuse is growing fast (we doubled the team in the last 6 months) - since January 2026 we're part of ClickHouse, we're hiring engineers across Europe and in US-East time zones. Marketing and all other roles hire in Europe and all of the United States.
+> Langfuse is growing fast (we doubled the team in the last 6 months) - since January 2026 we're part of ClickHouse, we're hiring across Europe and in all of the United States.
 > We hire engineers who love open source and great developer experiences.
 > **[See open roles →](https://langfuse.com/careers?utm_source=github&utm_medium=readme&utm_campaign=hiring&utm_content=langfuse-docs)**
 
 ## Local Development
 
-Pre-requisites: Node.js 22 (22.13+), pnpm v12.8.1
+Pre-requisites: Node.js 24, pnpm v12.8.1
 
-To use Node 22 (e.g. with [nvm](https://github.com/nvm-sh/nvm)): `nvm install 22` then `nvm use` (or `nvm use 22`). The repo includes an `.nvmrc` so `nvm use` picks 22 automatically.
+To use Node 24 (e.g. with [nvm](https://github.com/nvm-sh/nvm)): `nvm install 24` then `nvm use` (or `nvm use 24`). The repo includes an `.nvmrc` so `nvm use` picks 24 automatically.
 
 1. Optional: Create env based on [.env.template](./.env.template)
 2. Run `pnpm i` to install the dependencies.

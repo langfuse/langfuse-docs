@@ -1,0 +1,41 @@
+---
+date: 2026-12-23
+title: Guardrails for MCP tool calls
+description: Block, redact, or log sensitive content in MCP tool call arguments and results with guardrails in the Langfuse AI Gateway.
+author: Tobias Wochinger
+ogImage: /images/changelog/2026-12-23-ai-gateway-mcp-guardrails.png
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, KeyRound, Plug, ShieldCheck } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now run [guardrails](/docs/gateway/features/guardrails#mcp-tool-calls) on tool calls through the [MCP Gateway](/docs/gateway/features/mcp-gateway) in the [Langfuse AI Gateway](/docs/gateway/overview). Block, redact, or log PII, secrets, and prompt injection in the arguments sent to an MCP server, the results it returns, or both.
+
+<Cards num={2}>
+  <Card
+    title="AI Gateway overview"
+    href="/docs/gateway/overview"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Send your first request"
+    href="/docs/gateway/get-started/first-request"
+    icon={<KeyRound />}
+    arrow
+  />
+  <Card
+    title="Guardrails"
+    href="/docs/gateway/features/guardrails#mcp-tool-calls"
+    icon={<ShieldCheck />}
+    arrow
+  />
+  <Card
+    title="MCP Gateway"
+    href="/docs/gateway/features/mcp-gateway"
+    icon={<Plug />}
+    arrow
+  />
+</Cards>

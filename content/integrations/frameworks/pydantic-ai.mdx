@@ -3,7 +3,7 @@ source: ⚠️ Jupyter Notebook
 title: Observability for Pydantic AI with Langfuse Integration
 sidebarTitle: Pydantic AI
 logo: /images/integrations/pydantic_ai_icon.svg
-description: Discover how to integrate Langfuse with Pydantic AI for enhanced LLM application monitoring, debugging, and tracing. Improve your AI development workflow today.
+description: Open source tracing and observability for Pydantic AI agents with Langfuse. Trace agent runs, LLM calls and tool calls, track token cost, and run evals.
 category: Integrations
 ---
 
@@ -34,7 +34,7 @@ Next, set up your Langfuse API keys. You can get these keys by signing up for a 
 import os
 
 # Get keys for your project from the project settings page: https://cloud.langfuse.com
-os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...");
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>");
 os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...");
 os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"); # 🇪🇺 EU region
 # Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
@@ -60,7 +60,7 @@ else:
 
 ### Step 3: Initialize Pydantic AI Instrumentation
 
-Now, we initialize the [Pydantic AI Instrumentation](https://ai.pydantic.dev/logfire/#logfire-with-an-alternative-otel-backend). This automatically captures Pydantic AI operations and exports OpenTelemetry (OTel) spans to Langfuse.
+Now, we initialize the [Pydantic AI Instrumentation](https://pydantic.dev/docs/ai/integrations/logfire/#using-opentelemetry). This automatically captures Pydantic AI operations and exports OpenTelemetry (OTel) spans to Langfuse.
 
 ```python
 from pydantic_ai.agent import Agent
@@ -69,11 +69,11 @@ from pydantic_ai.agent import Agent
 Agent.instrument_all()
 ```
 
+To change what the spans contain, pass [`InstrumentationSettings`](https://pydantic.dev/docs/ai/integrations/logfire/#advanced-usage) to `Agent.instrument_all()`. For example, `Agent.instrument_all(InstrumentationSettings(include_content=False))` keeps prompts and completions out of the spans.
+
 ### Step 4: Basic Pydantic AI Application
 
 Finally, run your Pydantic AI agent and generate trace data that will be sent to Langfuse. In the example below, the agent is executed with a dependency value (the winning square) and natural language input. The output from the tool function is then printed.
-
-Make sure to pass `instrument=True` while configuring the `Agent`.
 
 ```python
 from pydantic_ai import Agent, RunContext
@@ -85,7 +85,6 @@ roulette_agent = Agent(
         'Use the `roulette_wheel` function to see if the '
         'customer has won based on the number they provide.'
     ),
-    instrument=True
 )
 
 @roulette_agent.tool
@@ -101,15 +100,64 @@ result = await roulette_agent.run('Put my money on square eighteen', deps=succes
 print(result.output)
 ```
 
+In short-lived scripts and serverless functions, call `langfuse.flush()` before the process exits so that buffered spans are sent.
+
 ### Step 5: View Traces in Langfuse
 
 After executing the application, navigate to your [Langfuse Trace Table](https://cloud.langfuse.com). You will find detailed traces of the application's execution, providing insights into the LLM calls, retrieval operations, inputs, outputs, and performance metrics.
 
 ![Example Trace in Langfuse](https://langfuse.com/images/cookbook/otel-integration-pydantic-ai/pydanticai-openai-trace-tree.png)
 
-[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/25f4bdeebaab60e6e1bee7e8469554bc?display=details%3Ftimestamp%3D2025-06-06T14%3A39%3A55.786Z%3Ftimestamp%3D2025-06-06T14%3A37%3A30.656Z%3Ftimestamp%3D2025-06-06T14%3A39%3A55.786Z?timestamp=2025-06-06T14%3A40%3A28.562Z)
+[Example Trace in Langfuse](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/87d2c5153a22a2d366a6db4ce5bd3714?observation=b32adf1a9a68463c)
 
 </Steps>
+
+## Token usage and cost [#token-usage-and-cost]
+
+Langfuse reads the token usage and model name from Pydantic AI's model request spans and [infers the cost](/docs/observability/features/token-and-cost-tracking#infer) from its model definitions. Pydantic AI's own `operation.cost` attribute is not used. If a generation shows no cost, add a [custom model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions) for its model.
+
+## Span filtering [#span-filtering]
+
+By default, Langfuse exports only LLM-related spans, such as the ones Pydantic AI emits. HTTP and database spans from other instrumentation on the same OpenTelemetry `TracerProvider` stay out. To change which spans are exported, pass a `should_export_span` function to the Langfuse client as described in [unwanted spans in Langfuse](/faq/all/existing-otel-setup#unwanted-spans-in-langfuse).
+
+## Run Pydantic Evals cases as Langfuse experiments [#pydantic-evals]
+
+If you keep test cases in a [Pydantic Evals](https://pydantic.dev/docs/ai/evals/evals/) dataset file, you can run them with the Langfuse [experiment runner](/docs/evaluation/experiments/experiments-via-sdk). Each case becomes an experiment item with its scores and a link to the Pydantic AI trace. The example needs `pip install pydantic-evals`.
+
+```python
+from langfuse import Evaluation, get_client
+from pydantic_ai import Agent
+from pydantic_evals import Dataset
+
+Agent.instrument_all()
+langfuse = get_client()
+
+agent = Agent("openai:gpt-4o")
+dataset = Dataset[str, str].from_file("evals/cases.yaml")
+
+
+async def task(*, item, **kwargs):
+    result = await agent.run(item["input"])
+    return result.output
+
+
+def exact_match(*, output, expected_output, **kwargs):
+    return Evaluation(name="exact_match", value=float(output == expected_output))
+
+
+result = langfuse.run_experiment(
+    name="pydantic-ai-golden-cases",
+    data=[
+        {"input": case.inputs, "expected_output": case.expected_output}
+        for case in dataset.cases
+    ],
+    task=task,
+    evaluators=[exact_match],
+)
+print(result.format())
+```
+
+To run the experiment on every pull request and fail on regressions, see [experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd).
 
 import LearnMore from "@/components-mdx/integration-learn-more.mdx";
 

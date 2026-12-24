@@ -36,10 +36,14 @@ const ADOPTERS_TABLE_PATH = join(
 
 const COMPANY_LOGOS: Record<string, NonNullable<Adopter["logo"]>> = {
   Adobe: { src: adobeLogo },
+  "Blue Yonder": {
+    src: "/images/customers/blue-yonder/blue-yonder-light.png",
+  },
   "Bosch Power Tools": { src: boschLogo },
   Canva: { src: canvaLogo },
   Circleback: { src: circlebackLogo },
   Cisco: { src: ciscoLogo },
+  Criteo: { src: "/images/customers/criteo/criteo-light.svg" },
   DKB: { src: "/images/customers/dkb/dkb-light.svg" },
   EnBW: { src: enbwLogo },
   "Expedia Group": { src: expediaLogo },
@@ -47,6 +51,7 @@ const COMPANY_LOGOS: Record<string, NonNullable<Adopter["logo"]>> = {
   "Hugging Face": { src: huggingFaceLogo },
   Intuit: { src: intuitLogo },
   "Khan Academy": { src: khanAcademyLogo },
+  Langdock: { src: "/images/customers/langdock/langdock-light.svg" },
   "Magic Patterns": { src: magicPatternsLogo },
   "Merck Group": { src: merckLogo },
   Pigment: { src: pigmentLogo },
@@ -74,6 +79,7 @@ const COMPANY_DESCRIPTIONS: Record<string, string> = {
   Cisco: "Networking and cybersecurity company",
   "City of Munich": "Municipal government",
   Cornelsen: "Educational publisher and learning provider",
+  Criteo: "Global commerce intelligence platform",
   CyberAgent: "Digital advertising, media, and internet services company",
   Cybozu: "Workplace collaboration software company",
   "Dep for Environment, Food & Rural Affairs": "UK government department",
@@ -103,6 +109,7 @@ const COMPANY_DESCRIPTIONS: Record<string, string> = {
   Kombo: "Unified HR and payroll API platform",
   "La Suite numérique":
     "Digital collaboration suite for the French public sector",
+  Langdock: "Enterprise AI platform",
   LayerX: "Back-office AI software company",
   Lemonade: "Insurance technology company",
   "Magic Patterns": "AI-powered UI design tool",
@@ -139,6 +146,7 @@ const COMPANIES_WITH_DOCUMENTED_USE_CASES = new Set([
   "Bayer",
   "Canva",
   "City of Munich",
+  "Criteo",
   "CyberAgent",
   "Cybozu",
   "Dep for Environment, Food & Rural Affairs",

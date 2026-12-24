@@ -20,6 +20,10 @@ permissions:
   actions: read # for fetching base branch bundle stats
   pull-requests: write # for comments
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     runs-on: ubuntu-latest
@@ -31,8 +35,9 @@ jobs:
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         id: pnpm-install
         with:
-          runtime: node@22
+          runtime: node@24
           cache: true
+          save-cache: false
           require-lockfile: true
 
       - name: Build next.js app

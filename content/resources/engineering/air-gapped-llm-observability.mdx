@@ -1,6 +1,7 @@
 ---
 title: "Air-gapped LLM observability for government and regulated environments"
-description: "Run Langfuse without internet access: self-hosting in isolated networks, FIPS 140-3 mode, Iron Bank-hardened images, no telemetry, and what still needs a model endpoint."
+seoTitle: "Air-gapped LLM observability for regulated environments"
+description: "Run Langfuse without internet access: self-hosting in isolated networks, FIPS 140-3 mode, Iron Bank images, no telemetry, and model endpoint needs."
 tags: [guide]
 ---
 
@@ -56,7 +57,7 @@ Tracing, prompt management, datasets, dashboards, annotation queues, and scores 
 
 - [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators.
 - The [Playground](/docs/prompt-management/features/playground) and prompt experiments.
-- [Halo](/self-hosting/configuration/halo), which needs an instance-wide model.
+- [Halo](/self-hosting/configuration/halo), which needs an instance-wide model. Its optional Langfuse docs search skips gracefully without internet access.
 
 LLM connections accept a custom base URL, so an internally hosted model behind an OpenAI-compatible API can power them. Langfuse blocks private IP ranges for these URLs by default, so allow the internal host with `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST` or a related variable. See [blocked IP addresses](/docs/administration/llm-connection#blocked-ip-address). [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) score traces without calling a model.
 
