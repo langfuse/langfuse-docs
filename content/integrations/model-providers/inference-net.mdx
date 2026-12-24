@@ -1,0 +1,149 @@
+---
+title: Observability for Inference.net with Langfuse
+sidebarTitle: Inference.net
+logo: /images/integrations/inference_net_icon.png
+description: Trace Inference.net API calls in Langfuse using the OpenAI drop-in SDK for Python and JS/TS to monitor latency, token usage, and outputs.
+category: Integrations
+---
+
+# Observability for Inference.net with Langfuse
+
+Trace every [Inference.net](https://inference.net) API call in Langfuse using the OpenAI-compatible endpoint (`https://api.inference.net/v1`) and the Langfuse OpenAI SDK integration. Langfuse captures prompts, completions, tool calls, token usage, and latency without changing your application logic.
+
+> **What is Inference.net?** [Inference.net](https://inference.net) provides serverless inference for open-weight and frontier models through an OpenAI-compatible API, supporting chat completions, tool calling, structured outputs, and the Responses API.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source AI engineering platform that helps teams trace LLM applications, debug issues, evaluate quality, and monitor cost and latency. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+## Set up tracing [#setup]
+
+<Steps>
+
+### Install dependencies
+
+<Tabs items={["Python", "JS/TS"]}>
+<Tab>
+
+```bash
+pip install openai langfuse
+```
+
+</Tab>
+<Tab>
+
+```bash
+npm install @langfuse/openai openai
+```
+
+</Tab>
+</Tabs>
+
+### Configure credentials
+
+Get Langfuse project keys from your project settings in [Langfuse Cloud](/cloud) or your [self-hosted](/self-hosting) instance, and create an Inference.net API key at [inference.net/dashboard/api-keys](https://inference.net/dashboard/api-keys).
+
+```bash filename=".env"
+LANGFUSE_PUBLIC_KEY="pk-lf-..."
+LANGFUSE_SECRET_KEY="sk-lf-..."
+LANGFUSE_BASE_URL="https://cloud.langfuse.com" # EU region
+# Other Langfuse regions:
+# US: https://us.cloud.langfuse.com
+# Japan: https://jp.cloud.langfuse.com
+# HIPAA: https://hipaa.cloud.langfuse.com
+
+INFERENCE_API_KEY="inf_..."
+```
+
+### Initialize the traced client and run a request
+
+Point the Langfuse OpenAI integration at `https://api.inference.net/v1` with your `INFERENCE_API_KEY`. Every chat completion or Responses API request is traced automatically.
+
+<Tabs items={["Python", "JS/TS"]}>
+<Tab>
+
+Use the [Langfuse OpenAI Python drop-in replacement](/integrations/model-providers/openai-py) by importing `openai` from `langfuse.openai`:
+
+```python filename="main.py"
+import os
+from langfuse import get_client
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ.get("INFERENCE_API_KEY"),
+    base_url="https://api.inference.net/v1",
+)
+
+response = client.chat.completions.create(
+    model="deepseek-v4.1-flash-1017",
+    messages=[
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": "Explain prompt caching in two sentences."},
+    ],
+    name="inference-net-example",
+)
+
+print(response.choices[0].message.content)
+
+# Flush buffered traces before exiting short-lived scripts
+get_client().flush()
+```
+
+</Tab>
+<Tab>
+
+Wrap the OpenAI client with `observeOpenAI` from the [Langfuse OpenAI JS/TS integration](/integrations/model-providers/openai-js):
+
+```ts filename="index.ts"
+import OpenAI from "openai";
+import { observeOpenAI } from "@langfuse/openai";
+
+const client = observeOpenAI(
+  new OpenAI({
+    apiKey: process.env.INFERENCE_API_KEY,
+    baseURL: "https://api.inference.net/v1",
+  }),
+);
+
+const response = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-1017",
+  messages: [
+    { role: "system", content: "You are a helpful assistant." },
+    { role: "user", content: "Explain prompt caching in two sentences." },
+  ],
+});
+
+console.log(response.choices[0].message.content);
+```
+
+</Tab>
+</Tabs>
+
+### View traces in Langfuse
+
+Open **Tracing** in your Langfuse project to inspect each Inference.net request, including:
+
+- Request parameters, messages, and tool definitions
+- Response output and finish reason
+- Prompt, completion, and cached token usage
+- End-to-end latency and time to first token for streaming requests
+
+</Steps>
+
+## Available models [#models]
+
+Pass any model ID returned by `GET https://api.inference.net/v1/models` to the `model` parameter. Common examples include:
+
+| Model ID                   | Context Window | Capabilities                          |
+| -------------------------- | -------------- | ------------------------------------- |
+| `deepseek-v4.1-flash-1017` | 1,040,000      | Text, vision, tool calling, reasoning |
+| `moonshotai/kimi-k3.1-pro` | 1,048,576      | Text, vision, tool calling            |
+| `glm-5.3`                  | 1,048,576      | Text, tool calling                    |
+
+See the [Inference.net documentation](https://inference.net/docs) or query `https://api.inference.net/v1/models` for the full list of live models and pricing.
+
+## Track cost [#cost]
+
+Langfuse records token usage returned by Inference.net automatically. To calculate cost per generation for a specific model ID, add a [custom model definition](/docs/observability/features/token-and-cost-tracking#custom-model-definitions) in your Langfuse project settings with the per-token pricing returned by `https://api.inference.net/v1/models`.
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
