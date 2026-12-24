@@ -159,7 +159,7 @@ Once done with a first draft, look at what you've written again and aim to cut 5
 
 #### Wording and structure [#wording-and-structure]
 
-- Name what you refer to. Write "the **Models**, **Gateway keys**, and **Analytics** tabs", not "the other pages", and link to the section that explains a term, not to the top of its page.
+- Name what you refer to. Write "the **Models**, **Gateway keys**, and **Analytics** tabs", not "the other pages", and "the <name> plan", not the bare plan name. Link to the section that explains a term, not to the top of its page; link a named API endpoint to its reference and a plan to [pricing](/pricing).
 - A heading must tell the reader what the section contains. Prefer short names for the concept, such as "Request flow", "Credential types", or "Model and key routing", over vague phrases such as "How a request reaches a model".
 - Use sentence case for user-facing headlines, section headings, hero copy, and controls people click. Keep title case for short standalone navigation labels where it reads more naturally (for example, paired nouns like "Questions & Answers").
 - Always preserve proper nouns, acronyms, and official product names.
