@@ -1,1 +1,1 @@
-export const GITHUB_STARS = 39038;
+export const GITHUB_STARS = 39046;
