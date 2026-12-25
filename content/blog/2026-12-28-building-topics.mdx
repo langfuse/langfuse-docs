@@ -1,0 +1,123 @@
+---
+title: "Running an LLM over every trace: how we built Topics"
+date: 2026/12/28
+description: "The pipeline behind Topics: knowing when a trace is done, reading it back from ClickHouse in batches, and keeping one LLM call per trace affordable."
+tag: engineering
+author: Lysander
+highlight: true
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { TopicsArchitectureDiagram } from "@/components/TopicsArchitectureDiagram";
+import { TopicsIdleWindowDiagram } from "@/components/blog/TopicsIdleWindowDiagram";
+import { TopicsTranscriptDedupDiagram } from "@/components/blog/TopicsTranscriptDedupDiagram";
+import { TopicsClickHouseBatchingDiagram } from "@/components/blog/TopicsClickHouseBatchingDiagram";
+
+<BlogHeader
+  title="Running an LLM over every trace: how we built Topics"
+  description="The pipeline behind Topics: knowing when a trace is done, reading it back from ClickHouse in batches, and keeping one LLM call per trace affordable."
+  authors={["lysanderkiesel"]}
+  date="December 28, 2026"
+/>
+
+In late November, we [launched Topics](/blog/introducing-topics) in public beta. [Topics](/docs/observability/features/topics) summarizes each production trace across four built-in facets (Intent, Sentiment, Outcome and Issues) and any custom facets you define, embeds the summaries, and clusters them into a map. You see how your agent is used and where it breaks before you know what to evaluate.
+
+<Video
+  src="https://static.langfuse.com/docs-videos/topics-launch.mp4?v=3"
+  poster="/images/blog/introducing-topics/launch-thumbnail.jpg"
+  title="Langfuse Topics launch video"
+  description="Overview of Langfuse Topics: clustering production traces into named topics across Intent, Sentiment, Outcome and Issues, exploring them in treemap and scatter views, inspecting failing traces, and querying Topics with Halo."
+  aspectRatio={16 / 9}
+/>
+
+This post covers the three problems that took most of the engineering: knowing when a trace is done, reading finished traces back from ClickHouse, and keeping one LLM call per trace affordable.
+
+## Open-source topic discovery across 100% of your traffic
+
+In 2024, Anthropic published a paper on [Clio](https://arxiv.org/abs/2412.13678), a system that takes a similar approach. Turning that into a Langfuse feature meant designing around two constraints from the start. First, running Topics on 100% of traffic or on 1% had to be a budget decision, not a pipeline limit. Processing tens of millions of traces a day must not slow down ingestion or make our infrastructure expensive. Second, Topics needed to be open source and self-hostable from day one. It runs on your own [LLM connections](/docs/administration/llm-connection), so you choose the model and control the cost, and throughput scales with your provider's rate limits.
+
+<TopicsArchitectureDiagram />
+
+Each trace runs through the pipeline once, until its summaries and embeddings are stored in ClickHouse: we wait until the trace is finished, summarize it once per facet, and embed each summary. Take a trace where a traveler asks to move a Friday flight to Sunday and the agent confirms the change. The Intent facet summarizes it as "Move a flight from Friday to Sunday". Once a day, each map clusters its recent summaries and names every cluster, which puts this trace into a topic such as Flight changes.
+
+Most of our engineering went into the per-trace part. Once you have good summaries and embeddings, you can swap clustering algorithms or tune parameters later. You cannot cheaply reprocess all those traces if that part of the pipeline is wrong.
+
+## When is a trace done?
+
+A trace has no end signal. An agent might send spans for two seconds or twenty minutes, and nothing in OpenTelemetry tells you the last span has arrived. Even if we invented a custom completion event in Langfuse, many workflows still would not know when to fire it. Think of an agent paused for human approval: does that approval land in the same trace, or start the next one?
+
+Instead, we treat a trace as done after an idle window. Topics setup defaults to five minutes without a new observation, [configurable per project](/docs/observability/features/topics#maps-and-snapshots) from 1 to 60 minutes. In production, p99 trace duration is around three to five minutes, so the default covers almost all traces without holding every trace for the long tail. If a late span arrives afterward, it reopens the trace, and the next read covers the whole trace again.
+
+<TopicsIdleWindowDiagram />
+
+The trade-off is latency. A trace is picked up only after its idle window expires and the next 60-second dispatcher cycle runs, and long-paused traces are summarized again when late spans arrive. For a map that updates daily, that is a fair price for an approach that works with every framework.
+
+### Tracking every open trace in Redis
+
+Redis tracks when each trace last received a span. During ingestion, while each span is already in memory, the worker checks whether it matches a [live map's](/docs/observability/features/topics#maps-and-snapshots) filters and whether its trace is sampled. Sampling hashes the trace ID, so every worker gives the same answer for every span of a trace without coordinating.
+
+For each tracked trace, Redis holds three small entries and no span payloads. For a trace whose spans arrived between 10:42:00 and 10:42:22:
+
+```text
+bounds    10:42:00 to 10:42:22, 48 KB    first and last span start, size so far
+pending   revision 3, live map IDs       what to dispatch, and for which maps
+due       10:47:22                       last arrival plus the five-minute idle window
+```
+
+Langfuse already uses Redis for queues, rate limits and caches, so we load tested tracking before turning it on for all traffic. In production, tracking turned out to be cheap: under 250 bytes per tracked trace and a few milliseconds per ingestion batch, with no lost or double-dispatched traces.
+
+Review of the first design changed two things before rollout. Each trace's time bounds had lived in hourly hash buckets, which took up to 26 lookups per span update; they became one key per trace with a native expiry. And the shard names in the keys are now chosen so the shards spread evenly across the cluster's primaries. Before that, one primary took half of all calls in the load test. Together the two changes cut Redis CPU by about 20%. If you run Redis Cluster, check where your key names land: the hash tag decides the primary, and an uneven spread overloads one node while the others sit idle.
+
+## A hundred traces, one ClickHouse query
+
+Once a trace is done, the worker needs all of its spans in one place. We considered three places to get them.
+
+**S3.** Ingestion already uploads every incoming batch of spans to S3, so a worker could assemble traces from those files without touching ClickHouse. But the files are keyed by upload, not by trace. Redis would have had to remember every file and byte range of every open trace instead of a few numbers, and the worker would have made one download per observation. The files also hold raw events from before ingestion processing, so a transcript built from them could differ from what you see in the Langfuse UI.
+
+**Inside ClickHouse.** A materialized view could build the transcript in SQL and call the model from there. That would have meant maintaining the transcript logic twice, in SQL and in TypeScript, and every self-hosted ClickHouse would have needed network access and settings for every LLM provider. A per-project idle window is also hard to express in a view.
+
+**ClickHouse, read by the worker.** The [events table](/blog/2026-03-10-simplify-langfuse-for-scale) already holds every span, processed exactly as the UI shows it. The open question was the read pattern. One lookup per trace means very high query concurrency, and one periodic scan over all recent data is too large to restart when a worker dies. We settled on a middle path: Redis knows which traces are due, and the dispatcher packs roughly a hundred of them into batches whose rows sit close together on disk.
+
+The events table is ordered by project, then start time, and ClickHouse reads it in granules: blocks of a few thousand rows that it skips as a whole when they cannot match. A batch of traces from the same projects and time range touches few granules, even when it spans several projects. In an early local benchmark, reading 240 traces from 240 projects in four batches instead of 240 queries was over 20 times faster and read over 20 times less data.
+
+<TopicsClickHouseBatchingDiagram />
+
+Getting batching right in production took several rounds. Two lessons stood out:
+
+**1. Bytes predict failures, trace counts do not.** We capped batches by trace count, and a few traces carrying hundreds of megabytes failed on every retry. Ingestion now adds each accepted span's size to a running total per trace in Redis. The dispatcher closes a batch before it exceeds 64 MiB, and a single trace over 50 MiB is logged and never read.
+
+**2. One bad timestamp can fail a hundred healthy traces.** The read has two filters. The exact list of traces picks the right rows, but ClickHouse cannot use it to skip granules. Only the bounds on project and start time can, so they have to stay tight. A handful of projects send spans with a start time of `0`, stored as `1970-01-01`. One such trace stretched its batch's time window across the entire project history, and every trace in the batch timed out with it. In a production test, 0.2% to 0.7% of dispatch jobs hit a ClickHouse timeout, and these traces explained most of them. We now exclude traces that start more than a year ago. Each project in a batch also gets its own time window, so one long trace no longer widens the read for the other projects in its batch.
+
+The trade-off is shared fate: when a batched read fails, every trace in it fails. We limit the damage by excluding oversized and bad-timestamp traces up front, and by sending traces that fail later back to Redis individually with exponential backoff.
+
+## One LLM call per trace
+
+Every summary is an LLM call on your own model connection, so the size of that call decides what 100% sampling costs. Two decisions keep it small.
+
+### One transcript, read once
+
+Because every generation in an agent loop resends the prior conversation, a 30-step trace stores the first prompt 30 times, once per observation. As batch rows stream out of ClickHouse, we deduplicate at the message-part level into one canonical transcript per trace, keeping messages in order with tool calls, results, and errors attached. On one long agent trace in our test set, that cut raw JSON from 472,000 tokens down to 55,000.
+
+<TopicsTranscriptDedupDiagram />
+
+We write that transcript to S3 once per trace revision, and everything downstream reads from there. A model call that hits a rate limit and retries reads the transcript from S3 again and does not query ClickHouse.
+
+Solving this once paid off beyond Topics. The same transcript powers the [message view](/docs/observability/features/messages) in Trace View, the [session view](/docs/observability/features/sessions), and whole-trace evaluations.
+
+The trade-off is a hard size cap: rendered transcripts over 800,000 characters are skipped without making a model call. Dynamically trimming long traces without dropping the one error that explains a failure is still open work.
+
+### One call for all facets
+
+Standard [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) advice is to split criteria across separate calls so one dimension does not contaminate another. We tested both. On a test set of 40 agent traces, one call per trace sent 73% fewer input tokens than one call per facet, because the transcript goes out once instead of four times. Even with the transcript cached across separate calls, four calls still cost about 1.6x a single bundled call, and more as custom facets are added.
+
+Bundling needed work on quality. We graded how many of a user's scripted goals the Intent summary named, and naive bundling dropped that from 70% to 58% as outcomes leaked into intent. Explicit independence instructions brought it to 83%.
+
+## What's next
+
+We are working on dynamic transcript trimming next so very long traces do not get skipped, and on extending the shared transcript pipeline to session-level topics.
+
+This post stops where the summaries are stored. Follow-up posts cover the other half: how summaries become a map that stays stable from day to day, and how we measure whether a summary describes its trace and a topic groups traces that belong together.
+
+Topics is live in public beta on [Langfuse Cloud](/cloud) and on self-hosted Langfuse v4 (`>=v4.86.0`). See the [Topics docs](/docs/observability/features/topics) for setup, self-hosting notes and model selection.
+
+If one of these decisions gets in your way, tell us in the [feedback discussion](https://github.com/orgs/langfuse/discussions/20801). The code is open source in the [Langfuse repository](https://github.com/langfuse/langfuse), and if you enjoy working on systems problems like this, [we are hiring](/careers).
