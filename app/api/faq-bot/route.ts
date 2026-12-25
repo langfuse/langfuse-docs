@@ -6,7 +6,6 @@ import {
   getActiveTraceId,
   observe,
   propagateAttributes,
-  startActiveObservation,
 } from "@langfuse/tracing";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp";
 import { after } from "next/server";
@@ -18,6 +17,7 @@ import {
   trustedPageOrigins,
 } from "@/lib/faq-page-context";
 import { flush } from "@/src/instrumentation";
+import { startSupportCoordinator } from "@/src/supportCoordinator";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -80,8 +80,9 @@ export async function POST(req: Request) {
   ]);
   // Give each FAQ question its own root, independent of Next.js request spans.
   return context.with(ROOT_CONTEXT, () =>
-    startActiveObservation(
+    startSupportCoordinator(
       "FAQ-bot",
+      // The coordinator chooses the first tool based on the page context.
       async (observation) =>
         propagateAttributes(
           {
@@ -219,7 +220,6 @@ export async function POST(req: Request) {
             }
           },
         ),
-      { asType: "agent", endOnExit: false },
     ),
   );
 }
