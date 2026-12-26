@@ -184,7 +184,7 @@ See the full input reference in the [`langfuse/experiment-action` README](https:
 
 ### Failing on regressions [#failing-on-regressions]
 
-Raise `RegressionError` when a result should block the workflow. The example below fails when average exact-match accuracy is below the threshold.
+Raise `RegressionError` when accuracy falls below the threshold. This example requires exactly one binary `exact_match` score per returned item. Missing, duplicate, or invalid scores cause a script error, so keep `should_fail_on_script_error` enabled. To detect cases missing from the run entirely, [compare against an approved baseline](#approved-baseline).
 
 <LangTabs items={["Python SDK", "JS/TS SDK"]}>
 <Tab>
@@ -214,12 +214,15 @@ def experiment(context: RunnerContext):
         None,
     )
 
-    if not isinstance(accuracy, (int, float)) or accuracy < THRESHOLD:
+    if type(accuracy) not in (int, float) or not 0 <= accuracy <= 1:
+        raise ValueError("Expected avg_accuracy between 0 and 1")
+
+    if accuracy < THRESHOLD:
         raise RegressionError(
             # Attach the result so the action can include scores in the PR comment and `result_json` output.
             result=result,
             metric="avg_accuracy",
-            value=float(accuracy) if isinstance(accuracy, (int, float)) else 0.0,
+            value=accuracy,
             threshold=THRESHOLD,
         )
 
@@ -241,13 +244,21 @@ def exact_match(*, output, expected_output, **kwargs):
 
 
 def avg_accuracy(*, item_results, **kwargs):
-    scores = [
-        evaluation.value
-        for item in item_results
-        for evaluation in item.evaluations
-        if evaluation.name == "exact_match" and isinstance(evaluation.value, (int, float))
-    ]
-    return Evaluation(name="avg_accuracy", value=sum(scores) / len(scores) if scores else 0.0)
+    if not item_results:
+        raise ValueError("No items to evaluate")
+
+    correct = 0
+    for item in item_results:
+        scores = [e.value for e in item.evaluations if e.name == "exact_match"]
+        if (
+            len(scores) != 1
+            or type(scores[0]) not in (int, float)
+            or scores[0] not in (0, 1)
+        ):
+            raise ValueError("Expected one exact_match score of 0 or 1 per item")
+        correct += scores[0]
+
+    return Evaluation(name="avg_accuracy", value=correct / len(item_results))
 ```
 
 </Tab>
@@ -276,12 +287,16 @@ export async function experiment(context: RunnerContext) {
     (evaluation) => evaluation.name === "avg_accuracy",
   )?.value;
 
-  if (typeof accuracy !== "number" || accuracy < THRESHOLD) {
+  if (typeof accuracy !== "number" || !(accuracy >= 0 && accuracy <= 1)) {
+    throw new Error("Expected avg_accuracy between 0 and 1");
+  }
+
+  if (accuracy < THRESHOLD) {
     throw new RegressionError({
       // Attach the result so the action can include scores in the PR comment and `result_json` output.
       result,
       metric: "avg_accuracy",
-      value: typeof accuracy === "number" ? accuracy : 0,
+      value: accuracy,
       threshold: THRESHOLD,
     });
   }
@@ -316,18 +331,21 @@ async function avgAccuracy({
 }: {
   itemResults: Array<{ evaluations: Evaluation[] }>;
 }): Promise<Evaluation> {
-  const scores = itemResults
-    .flatMap((item) => item.evaluations)
-    .filter((evaluation) => evaluation.name === "exact_match")
-    .map((evaluation) => Number(evaluation.value))
-    .filter((score) => Number.isFinite(score));
+  if (!itemResults.length) {
+    throw new Error("No items to evaluate");
+  }
 
-  return {
-    name: "avg_accuracy",
-    value: scores.length
-      ? scores.reduce((sum, score) => sum + score, 0) / scores.length
-      : 0,
-  };
+  let correct = 0;
+  for (const item of itemResults) {
+    const scores = item.evaluations.filter((e) => e.name === "exact_match");
+    const score = scores[0]?.value;
+    if (scores.length !== 1 || (score !== 0 && score !== 1)) {
+      throw new Error("Expected one exact_match score of 0 or 1 per item");
+    }
+    correct += score;
+  }
+
+  return { name: "avg_accuracy", value: correct / itemResults.length };
 }
 ```
 
