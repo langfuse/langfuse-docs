@@ -1,0 +1,82 @@
+---
+title: "NeoMundi integration with Langfuse"
+sidebarTitle: NeoMundi
+logo: /images/integrations/neomundi_icon.png
+description: "Write NeoMundi's signed, verifiable AI behavioral measurements onto your Langfuse traces as scores, with the signed record's request_id in each score so you can go from a trace to independently verifiable evidence."
+category: Integrations
+---
+
+# NeoMundi integration with Langfuse
+
+Use the [NeoMundi Langfuse bridge](https://github.com/neomundi-io/neomundi-integrations/tree/main/integrations/langfuse) to write a NeoMundi measurement of an AI execution onto the Langfuse trace you already have open — as scores, each carrying the signed record's `request_id` in its metadata.
+
+> **What is NeoMundi?** [NeoMundi](https://neomundi.io) measures AI behavior at runtime, independently of the model or framework that produced it. A signal is reported only when it was actually measured — never estimated or invented — with its provenance attached, and an Ed25519-signed record anyone can verify without calling NeoMundi.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace API calls, monitor performance, and debug issues in their LLM applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+
+## Install the bridge
+
+```bash
+pip install langfuse-neomundi
+```
+
+## Write a measurement onto a trace
+
+`NeoMundiLangfuseBridge` reads a NeoMundi measurement result and writes its signals as Langfuse scores on the trace you give it — it reimplements neither client, measures nothing itself, and never calls the NeoMundi API on its own.
+
+```python
+from langfuse import get_client
+from neomundi import NeoMundiClient
+from langfuse_neomundi import NeoMundiLangfuseBridge
+
+langfuse = get_client()
+neomundi = NeoMundiClient(api_key="<your-neomundi-key>", base_url="https://api.neomundi.io")
+bridge = NeoMundiLangfuseBridge(langfuse)
+
+with langfuse.start_as_current_observation(name="answer"):
+    with neomundi.trace(model_name="my-model") as trace:
+        answer = call_my_llm(question)
+        trace.record(prompt=question, response=answer, token_count=usage.total_tokens)
+    bridge.write(trace.close())  # attaches to the active Langfuse trace
+```
+
+Get a NeoMundi API key — [500 observations free, no credit card](https://controltower.neomundi.io/welcome).
+
+What lands on the trace, exact names, measured offline:
+
+| Score | Type | Written when |
+|---|---|---|
+| `neomundi.stability_score` | NUMERIC | the server declared it measured |
+| `neomundi.coherence_score` | NUMERIC | idem |
+| `neomundi.factual_hallucination_score` | NUMERIC | idem |
+| `neomundi.semantic_instability_score` | NUMERIC | idem |
+| `neomundi.semantic_risk` | NUMERIC | idem |
+| `neomundi.measurement` | CATEGORICAL | always: `complete`, `partial`, `not_attempted`, `unknown`, `not_submitted`, `submitted_no_result` |
+
+Each score's metadata carries `request_id`, `measurement_version` and the evaluator provenance.
+
+## See the scores in Langfuse
+
+Open the scored trace in Langfuse, and a score's `request_id` takes you to the signed record behind it. No NeoMundi account is needed to verify that record: the [public, offline verifier](https://pypi.org/project/neomundi-evidence-verify/) checks it without a key, a network call, or trusting NeoMundi's own servers.
+
+</Steps>
+
+## What it refuses to do
+
+A signal NeoMundi did not actually measure is never written as a score — the bridge reports why instead of writing nothing silently or guessing a value. Running the bridge with `dry_run=True` on a measurement that found nothing to measure prints exactly this:
+
+```
+status          : dry_run
+written         : (none)
+planned         : neomundi.measurement=not_submitted
+withheld, and why:
+  stability_score              not submitted: nothing was measured
+  coherence_score              not submitted: nothing was measured
+  factual_hallucination_score  not submitted: nothing was measured
+  semantic_instability_score   not submitted: nothing was measured
+  semantic_risk                not submitted: nothing was measured
+```
+
+A bridge that invented a score from a record that measured nothing would be worse than one that writes nothing at all. Full detail, including what evidence level E2 established and did not: [LIMITATIONS.md](https://github.com/neomundi-io/neomundi-integrations/blob/main/integrations/langfuse/LIMITATIONS.md).
