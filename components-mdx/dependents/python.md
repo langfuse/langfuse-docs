@@ -36,7 +36,6 @@
 |![avatar](https://avatars.githubusercontent.com/u/132832125?s=40&v=4)  &nbsp; [getzep](https://github.com/getzep) / [zep](https://github.com/getzep/zep) | 4989 |
 |![avatar](https://avatars.githubusercontent.com/u/85702467?s=40&v=4)  &nbsp; [langflow-ai](https://github.com/langflow-ai) / [openrag](https://github.com/langflow-ai/openrag) | 4671 |
 |![avatar](https://avatars.githubusercontent.com/u/8251002?s=40&v=4)  &nbsp; [JoshuaC215](https://github.com/JoshuaC215) / [agent-service-toolkit](https://github.com/JoshuaC215/agent-service-toolkit) | 4564 |
-|![avatar](https://avatars.githubusercontent.com/u/308338691?s=40&v=4)  &nbsp; [FlowElement-xinliuyuansu](https://github.com/FlowElement-xinliuyuansu) / [m_flow](https://github.com/FlowElement-xinliuyuansu/m_flow) | 4509 |
 |![avatar](https://avatars.githubusercontent.com/u/98460328?s=40&v=4)  &nbsp; [panaversity](https://github.com/panaversity) / [learn-agentic-ai](https://github.com/panaversity/learn-agentic-ai) | 4395 |
 |![avatar](https://avatars.githubusercontent.com/u/188657705?s=40&v=4)  &nbsp; [bragai](https://github.com/bragai) / [bRAG-langchain](https://github.com/bragai/bRAG-langchain) | 4196 |
 |![avatar](https://avatars.githubusercontent.com/u/248286111?s=40&v=4)  &nbsp; [strukto-ai](https://github.com/strukto-ai) / [mirage](https://github.com/strukto-ai/mirage) | 3763 |
