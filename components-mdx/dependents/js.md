@@ -42,7 +42,6 @@
 |![avatar](https://avatars.githubusercontent.com/u/95047587?s=40&v=4)  &nbsp; [bugbasesecurity](https://github.com/bugbasesecurity) / [pentest-copilot](https://github.com/bugbasesecurity/pentest-copilot) | 1546 |
 |![avatar](https://avatars.githubusercontent.com/u/297117619?s=40&v=4)  &nbsp; [agentconnect-md](https://github.com/agentconnect-md) / [agentconnect](https://github.com/agentconnect-md/agentconnect) | 1514 |
 |![avatar](https://avatars.githubusercontent.com/u/22758471?s=40&v=4)  &nbsp; [Gsync](https://github.com/Gsync) / [jobsync](https://github.com/Gsync/jobsync) | 1493 |
-|![avatar](https://avatars.githubusercontent.com/u/123133689?s=40&v=4)  &nbsp; [inkeep](https://github.com/inkeep) / [agents](https://github.com/inkeep/agents) | 1490 |
 |![avatar](https://avatars.githubusercontent.com/u/2045570?s=40&v=4)  &nbsp; [hotovo](https://github.com/hotovo) / [aider-desk](https://github.com/hotovo/aider-desk) | 1463 |
 |![avatar](https://avatars.githubusercontent.com/u/184127137?s=40&v=4)  &nbsp; [cline](https://github.com/cline) / [kanban](https://github.com/cline/kanban) | 1376 |
 |![avatar](https://avatars.githubusercontent.com/u/16997807?s=40&v=4)  &nbsp; [FranciscoMoretti](https://github.com/FranciscoMoretti) / [chat-js](https://github.com/FranciscoMoretti/chat-js) | 1203 |
