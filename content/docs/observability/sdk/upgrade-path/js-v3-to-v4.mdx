@@ -18,6 +18,8 @@ If you encounter any questions or issues while upgrading, please raise an [issue
 
 The Langfuse base URL environment variable is now `LANGFUSE_BASE_URL` and no longer `LANGFUSE_BASEURL`. For backward compatibility however, the latter will still work in v4 but not in future versions.
 
+The `sampleRate` option and the `LANGFUSE_SAMPLE_RATE` environment variable no longer have an effect. Configure an [OpenTelemetry sampler](/docs/observability/features/sampling) instead, otherwise all traces are sent.
+
 ## Tracing
 
 The v4 SDK tracing is a major rewrite based on OpenTelemetry and introduces several breaking changes.
