@@ -34,7 +34,7 @@ API keys are never stored in plaintext; only their hashed values are cached.
 | Variable                             | Default | Description                                 |
 | ------------------------------------ | ------- | ------------------------------------------- |
 | `LANGFUSE_CACHE_API_KEY_ENABLED`     | `true`  | Enable or disable API key caching           |
-| `LANGFUSE_CACHE_API_KEY_TTL_SECONDS` | `300`   | Time-to-live for cached API keys in seconds |
+| `LANGFUSE_CACHE_API_KEY_TTL_SECONDS` | `60`    | Time-to-live for cached API keys in seconds |
 
 ### Disabling API Key Caching
 
@@ -59,7 +59,7 @@ Prompt caching stores frequently accessed prompts in Redis to improve retrieval 
 | Variable                            | Default | Description                                |
 | ----------------------------------- | ------- | ------------------------------------------ |
 | `LANGFUSE_CACHE_PROMPT_ENABLED`     | `true`  | Enable or disable prompt caching           |
-| `LANGFUSE_CACHE_PROMPT_TTL_SECONDS` | `300`   | Time-to-live for cached prompts in seconds |
+| `LANGFUSE_CACHE_PROMPT_TTL_SECONDS` | `3600`  | Time-to-live for cached prompts in seconds |
 
 ### Disabling Prompt Caching
 
