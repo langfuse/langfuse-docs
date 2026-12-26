@@ -159,7 +159,7 @@ Once done with a first draft, look at what you've written again and aim to cut 5
 
 #### Wording and structure [#wording-and-structure]
 
-- Name what you refer to. Write "the **Models**, **Gateway keys**, and **Analytics** tabs", not "the other pages", and link to the section that explains a term, not to the top of its page.
+- Name what you refer to. Write "the **Models**, **Gateway keys**, and **Analytics** tabs", not "the other pages", and "the <name> plan", not the bare plan name. Link to the section that explains a term, not to the top of its page; link a named API endpoint to its reference and a plan to [pricing](/pricing).
 - A heading must tell the reader what the section contains. Prefer short names for the concept, such as "Request flow", "Credential types", or "Model and key routing", over vague phrases such as "How a request reaches a model".
 - Use sentence case for user-facing headlines, section headings, hero copy, and controls people click. Keep title case for short standalone navigation labels where it reads more naturally (for example, paired nouns like "Questions & Answers").
 - Always preserve proper nouns, acronyms, and official product names.
@@ -173,7 +173,7 @@ Once done with a first draft, look at what you've written again and aim to cut 5
 
 #### Formatting [#formatting]
 
-- Use `info` callouts for side notes, requirements, defaults, pointers, failure modes, and scope limits. Reserve `warning` for things that expose or lose data, cost money unexpectedly, or break a setup.
+- Use `info` callouts for side notes, requirements, defaults, pointers, failure modes, and scope limits. A pointer that only links readers on an older path to the page owning the details may sit above the default path. Reserve `warning` for things that expose or lose data, cost money unexpectedly, or break a setup.
 - Use a table when several items share the same attributes, such as key types, ingestion modes, or per-key-type behavior. Cut or merge as many columns as you can, and keep only the ones that add real value or match similar tables on the same page. Keep cells to a few words and put explanations in the surrounding text. Turn a sentence that lists three or more parallel items into a bulleted list.
 - Code blocks in core documentation include all imports. Notebooks and cookbooks are exempt.
 - Link the key word or short phrase, not a whole sentence or bullet. Link text names its target, for example "trace user ID" or "Concepts". Put "See X" references in the sentence they support, not on a line of their own.

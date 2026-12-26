@@ -32,7 +32,7 @@ Give each major concept a diagram or a table, and answer the questions a newcome
 4. any other sections that are important enough are below this. These sections are ordered in terms of how often users need it. If all users need something, it should be higher up, edge cases and advanced features (only a small subgroup needs this) are lower
 5. Troubleshooting and FAQ are always at the bottom. When adding a section, always consider if it's important enough to have it featured on the main docs page, or if it could be linked in a troubleshooting/faq page
 
-Put long reference lists, such as every recorded field or response header, in a `<Details>` block whose `<Summary>` names the content. Put optional deep-dive topics in a closing `## FAQ` section that wraps question-titled `<Details>` blocks in `<FaqDetails>`.
+Put long reference lists, such as every recorded field or response header, in a `<Details>` block whose `<Summary>` names the content. Put optional deep-dive topics, and each question readers ask that the page doesn't otherwise raise, in a closing `## FAQ` section that wraps question-titled `<Details>` blocks in `<FaqDetails>`.
 
 ## Troubleshooting/FAQ pages [#troubleshooting-pages]
 
