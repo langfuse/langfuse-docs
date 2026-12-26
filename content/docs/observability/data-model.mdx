@@ -134,7 +134,7 @@ The approach above works well for long-running applications (like web servers or
 
 For applications that start, execute something, and shut down quickly (short-lived applications), there's a risk that the application terminates while there are still unsent traces in the queue.
 
-To avoid losing data, short-lived applications **must explicitly call [`flush()`](/docs/observability/features/queuing-batching#manual-flushing) before exiting**. This forces the exporter to send all buffered traces immediately, so nothing is lost when the process terminates.
+Python calls `shutdown()` from `atexit` on a normal exit. Call [`flush()` or `shutdown()`](/docs/observability/sdk/instrumentation#client-lifecycle--flushing) when that hook does not run, and await `sdk.shutdown()` before a JS/TS process ends.
 
 ```mermaid
 sequenceDiagram
@@ -150,12 +150,12 @@ sequenceDiagram
     SDK->>Exporter: enqueue(trace)
     Note over Exporter: Trace buffered in memory
 
-    alt No flush() used
+    alt Exit the hook does not cover
         Note over Exporter: Exporter waits for next<br/>background send
         App-->>User: job finished
         App-->>App: process exits
-        Note over App,Exporter: Process terminates before<br/>buffer is sent → traces lost
-    else flush() used
+        Note over App,Exporter: JS/TS exit, or Python SIGTERM,<br/>os._exit, or SIGKILL: queued spans dropped
+    else flush() or Python atexit shutdown
         App->>SDK: flush() before exit
         SDK->>Exporter: flush()
         Exporter->>Langfuse: send(all buffered traces)

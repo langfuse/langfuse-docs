@@ -25,7 +25,7 @@ Seeing `AttributeError` or `is not a function` errors after upgrading? Follow th
 
 - See [Missing traces](/faq/all/missing-traces) for common reasons and solutions.
 - Confirm `tracing_enabled` is `True` and `sample_rate` is not `0.0`.
-- Call `langfuse.shutdown()` (or `langfuse.flush()` in short-lived jobs) so queued data is exported.
+- Queued spans are dropped when the exit hook does not run. Python calls `shutdown()` on a normal exit. In JS/TS, await `sdk.shutdown()` (`langfuse.flush()` sends scores only). See [client lifecycle and flushing](/docs/observability/sdk/instrumentation#client-lifecycle--flushing).
 - Enable debug logging (`debug=True` or `LANGFUSE_DEBUG="True"` on Python, `LANGFUSE_DEBUG="true"` or `LANGFUSE_LOG_LEVEL="DEBUG"` on JS/TS) to inspect exporter output.
 
 </Details>

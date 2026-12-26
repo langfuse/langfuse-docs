@@ -812,14 +812,21 @@ span.end();
 
 ## Client lifecycle & flushing
 
-As the Langfuse SDKs are [asynchronous](/docs/observability/data-model#background-processing), they buffer [observations](/docs/observability/data-model#observations-traces-and-sessions) in the background. Always [`flush()`](https://python.reference.langfuse.com/langfuse#Langfuse.flush) or [`shutdown()`](https://python.reference.langfuse.com/langfuse#Langfuse.shutdown) the client in short-lived processes (scripts, serverless functions, workers) to avoid losing data.
+The SDKs queue [observations](/docs/observability/data-model#observations-traces-and-sessions) and export them in the background ([background processing](/docs/observability/data-model#background-processing)).
+
+<Callout type="info">
+Python calls `shutdown()` from `atexit` on a normal exit, an unhandled exception, and Ctrl-C (`SIGINT`). Call `shutdown()` from a `SIGTERM` handler, and call `flush()` before `os._exit()` or while the process stays up (a serverless handler, a notebook). `SIGKILL` cannot be caught, so queued spans are lost.
+
+JS/TS registers no exit hook, and the batch timer does not keep the process alive. Await `sdk.shutdown()` or `langfuseSpanProcessor.forceFlush()` before the process ends. `process.exit()`, `SIGTERM`, an unhandled exception, and `SIGKILL` do not flush. `LangfuseClient.flush()` sends scores only.
+
+</Callout>
 
 <LangTabs items={["Python SDK", "JS/TS SDK"]}>
 <Tab title="Python SDK">
 
 **[`flush()`](https://python.reference.langfuse.com/langfuse#Langfuse.flush)**
 
-Manually triggers the sending of all buffered observations, scores, and media metadata to the Langfuse API. This is useful in short-lived scripts or before exiting an application to ensure all data is persisted.
+Sends buffered observations, scores, and media metadata immediately. Use it when the `atexit` hook does not run.
 
 ```python
 from langfuse import get_client
@@ -838,10 +845,7 @@ Gracefully shuts down the Langfuse client. This includes:
 1.  Flushing all buffered data (similar to `flush()`).
 2.  Waiting for background threads (for data ingestion and media uploads) to finish their current tasks and terminate.
 
-It's crucial to call `shutdown()` before your application exits to prevent data loss and ensure clean resource release. The SDK automatically registers an `atexit` hook to call `shutdown()` on normal program termination, but manual invocation is recommended in scenarios like:
-
-- Long-running daemons or services when they receive a shutdown signal.
-- Applications where `atexit` might not reliably trigger (e.g., certain serverless environments or forceful terminations).
+`shutdown()` is what the `atexit` hook calls. Call it yourself when that hook does not run.
 
 ```python
 from langfuse import get_client
