@@ -550,6 +550,75 @@ Do not send partial score updates (only the changed fields) and rely on Langfuse
 
 See [How to update traces, observations, and scores](/faq/all/tracing-data-updates#updating-scores) for more details on Langfuse's immutable data model.
 
+### Score a trace later by your own ID [#score-by-external-id]
+
+Some outcomes arrive weeks after the trace, for example when a customer disputes a refund your agent approved. If you [create the trace with an ID](/docs/observability/features/trace-ids-and-distributed-tracing#setting-a-custom-trace-id) seeded from your own refund ID, such as `refund-agent:<refund_id>`, a later job can rebuild that trace ID and attach the score:
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+<Tab>
+
+```python
+from datetime import datetime
+from langfuse import get_client
+
+langfuse = get_client()
+
+def record_outcome(refund_id: str, disputed: bool, first_recorded_at: datetime):
+    # Same seed as in your application, so this is the same trace ID
+    trace_id = langfuse.create_trace_id(seed=f"refund-agent:{refund_id}")
+
+    langfuse.create_score(
+        score_id=f"{trace_id}-refund_disputed",
+        trace_id=trace_id,
+        name="refund_disputed",
+        value=1 if disputed else 0,
+        data_type="BOOLEAN",
+        timestamp=first_recorded_at, # timezone-aware, same value on every run
+    )
+
+    # Flush the scores in short-lived environments
+    langfuse.flush()
+```
+
+</Tab>
+<Tab>
+
+```ts
+import { LangfuseClient } from "@langfuse/client";
+import { createTraceId } from "@langfuse/tracing";
+
+const langfuse = new LangfuseClient();
+
+async function recordOutcome(
+  refundId: string,
+  disputed: boolean,
+  firstRecordedAt: Date,
+) {
+  // Same seed as in your application, so this is the same trace ID
+  const traceId = await createTraceId(`refund-agent:${refundId}`);
+
+  langfuse.score.create({
+    id: `${traceId}-refund_disputed`,
+    traceId,
+    name: "refund_disputed",
+    value: disputed ? 1 : 0,
+    dataType: "BOOLEAN",
+    timestamp: firstRecordedAt.toISOString(), // same value on every run
+  });
+
+  // Flush the scores in short-lived environments
+  await langfuse.flush();
+}
+```
+
+</Tab>
+</LangTabs>
+
+Two stored values keep reruns and repeated refunds correct:
+
+- **Timestamp:** Store the time you first recorded the outcome and send that stored value on every run, including the first. With a different `timestamp`, Langfuse can keep the old value or [add a second score](#preventing-duplicate-scores). Dashboards count the score at this time, not at the time of the trace.
+- **Seed:** Traces that share a seed are merged into one. If your agent can handle the same refund more than once, add an attempt number to the seed, store it with the refund, and use it in the job too.
+
 ### Enforcing a Score Config
 
 Score configs are helpful when you want to standardize your scores for future analysis.
