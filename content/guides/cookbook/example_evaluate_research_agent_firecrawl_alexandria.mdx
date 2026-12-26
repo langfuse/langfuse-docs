@@ -1,0 +1,492 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Evaluate a Research Agent with Firecrawl Alexandria and Langfuse
+sidebarTitle: Evaluate a Research Agent (Firecrawl Alexandria)
+description: Build a sourced eval dataset from Firecrawl Alexandria, review records, compare two retrieval setups in Langfuse Experiments, and debug failing traces.
+category: Evaluation
+seoTitle: Evaluate a Research Agent with Firecrawl Alexandria
+---
+
+# Evaluate a Research Agent with Firecrawl Alexandria and Langfuse
+
+When you evaluate an AI research agent that searches the live web, two failure modes look identical in a headline score: the agent can miss the right answer, or your ground-truth dataset can go stale. Storing the reporting source URLs alongside each expected answer turns every score into an audit trail you can inspect in seconds.
+
+In this notebook, we will build an evaluation loop for a funding-round research agent using [Langfuse](https://langfuse.com) and [Firecrawl](https://www.firecrawl.dev). You will learn how to:
+
+- Pull recent startup funding rounds with reporting source URLs from [Firecrawl Alexandria](https://alexandria.firecrawl.dev)
+- Review candidate records before uploading them into a versioned [Langfuse Dataset](https://langfuse.com/docs/evaluation/experiments/datasets)
+- Run [Langfuse Experiments](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk) comparing two retrieval setups: search snippets only vs. search with full-page Markdown scraping
+- Open failing traces in Langfuse to separate snippet truncation from extraction or paywall issues
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source LLM engineering platform for tracing, evaluation, prompt management, and datasets. You can use [Langfuse Cloud](https://langfuse.com/cloud) (free tier available) or [self-host](https://langfuse.com/self-hosting).
+
+> **What is Firecrawl?** [Firecrawl](https://www.firecrawl.dev) provides web search, full-page scraping to clean Markdown, and [Firecrawl Alexandria](https://alexandria.firecrawl.dev), which returns structured, sourced records from data providers through the same API key.
+
+---
+
+Not using Langfuse yet? [Get started](https://langfuse.com/docs/get-started) by creating a project in Langfuse Cloud or self-hosting.
+
+## Setup
+
+### Step 1 - Install dependencies
+
+Requires **Python 3.11+** (Langfuse Python SDK v5) and Langfuse Cloud (or self-hosted `>= v4.59.0`).
+
+
+```python
+%pip install langfuse firecrawl anthropic -U
+```
+
+### Step 2 - Configure environment variables
+
+Grab your project ID and secret key from the project settings page in [Langfuse Cloud](https://cloud.langfuse.com) (or your self-hosted instance). You also need a [Firecrawl API key](https://www.firecrawl.dev/app/api-keys) and an Anthropic API key for the research agent.
+
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://cloud.langfuse.com
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "<your-project-id>")
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...")
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com")
+os.environ.setdefault("FIRECRAWL_API_KEY", "fc-...")
+os.environ.setdefault("ANTHROPIC_API_KEY", "sk-ant-...")
+print("Environment variables configured.")
+```
+
+    Environment variables configured.
+
+
+
+```python
+from firecrawl import Firecrawl
+from langfuse import get_client
+
+langfuse = get_client()
+assert langfuse.auth_check(), "Check your Langfuse keys and LANGFUSE_BASE_URL region"
+firecrawl = Firecrawl(api_key=os.environ["FIRECRAWL_API_KEY"])
+print("Langfuse auth_check passed.")
+```
+
+    Langfuse auth_check passed.
+
+
+### Step 3 - Pull sourced candidate records from Firecrawl Alexandria
+
+Using recent funding rounds from the last 21 days keeps every question past the model's training cutoff, so your experiment measures live retrieval rather than memorized facts.
+
+The [Fireround provider](https://alexandria.firecrawl.dev/providers/fireround) in Firecrawl Alexandria returns structured funding announcements with the written amount, USD equivalent, lead investors, an evidence sentence, and reporting source URLs. Set `FETCH_LIVE_CANDIDATES = True` to pull fresh candidates from Fireround; by default we inspect the reviewed snapshot in Step 4 so rerunning this notebook stays deterministic and does not spend extra credits.
+
+
+```python
+from datetime import date, timedelta
+
+FETCH_LIVE_CANDIDATES = False
+live_candidates = []
+
+if FETCH_LIVE_CANDIDATES:
+    res = firecrawl.scrape(alexandria={
+        "provider": "fireround", "capability": "rounds/search",
+        "options": {"since": (date.today() - timedelta(days=21)).isoformat(), "certainty": "announced", "min_usd": 10, "limit": 40},
+    })
+    call = res.alexandria[0]
+    if call.error is not None:
+        raise RuntimeError(f"Firecrawl Alexandria call failed: {call.error}")
+    rounds = (call.data or {}).get("data", [])
+    live_candidates = [
+        r for r in rounds
+        if 1 <= len(r.get("lead_investors") or []) <= 2 and r.get("source_count", 0) >= 2
+        and (r.get("amount") or {}).get("usd_millions") is not None and r.get("primary_source") and not r.get("earlier_round")
+    ][:12]
+    print(f"Fetched {len(rounds)} rounds ({res.credits_cost} credits); {len(live_candidates)} selected.")
+else:
+    print("FETCH_LIVE_CANDIDATES=False: using the reviewed snapshot in Step 4.")
+```
+
+    FETCH_LIVE_CANDIDATES=False: using the reviewed snapshot in Step 4.
+
+
+### Step 4 - Review candidate records before creating the dataset
+
+**Looking at the data is the most important part of any evaluation process.** Live news feeds and automated extractors can occasionally attach a recent roundup article's date to an older funding round or list participating investors alongside lead investors.
+
+Before uploading candidates to Langfuse, print each row with its primary source URL and spot-check the date, amount, and lead investors against the original announcement. Below is a reviewed snapshot of 12 December 2026 funding rounds checked against their primary company blogs and wire releases.
+
+
+```python
+# (id, company, announced_on, amount_usd_millions, lead_investors, primary_source_url)
+REVIEWED_RECORDS = [
+    ("superdial:series_b:2026-12-16", "SuperDial", "2026-12-16", 38.5, ["N47"], "https://www.superdial.com/series-b"),
+    ("orca-computing:series_b:2026-12-17", "ORCA Computing", "2026-12-17", 40.9, ["Quantonation", "Moulton Goodies"], "https://orcacomputing.com/orca-computing-secures-32m-series-b-appoints-new-cto-and-wins-landmark-government-investment"),
+    ("bean:seed:2026-12-17", "Bean", "2026-12-17", 15.0, ["Headline"], "https://www.businesswire.com/news/home/20261217895594/en/Bean-Raises-%2415-Million-to-Expand-Insurance-Covered-Childhood-Obesity-Care-Nationwide"),
+    ("crux-climate:series_c:2026-12-17", "Crux", "2026-12-17", 100.0, ["G2 Venture Partners", "CalSTRS"], "https://www.crux.com/blog/what-our-100-million-series-c-means-for-crux-clients"),
+    ("kira-learning:series_b:2026-12-17", "Kira", "2026-12-17", 35.0, ["NEA", "Solari Capital"], "https://www.businesswire.com/news/home/20261217343069/en/Kira-Raises-%2435M-in-New-Funding-With-Series-B-Led-by-NEA-and-Solari-Capital-as-AI-Adoption-in-Education-Accelerates"),
+    ("launchpoint:series_a:2026-12-16", "Launchpoint", "2026-12-16", 45.0, ["Goodwater Capital", "GV"], "https://www.businesswire.com/news/home/20261216569926/en/Launchpoint-Announces-%2445M-in-Series-A-Funding-Co-Led-by-Goodwater-and-GV"),
+    ("beo:series_a:2026-12-16", "BEO (Battery Energy Organization)", "2026-12-16", 47.1, ["QED Investors"], "https://tech.eu/2026/12/16/beo-powers-up-with-eur44m-to-cut-europes-industrial-electricity-costs"),
+    ("savitar-enterprises:growth:2026-12-18", "Savitar Enterprises", "2026-12-18", 45.0, ["RMB Capitalworks"], "https://www.globenewswire.com/news-release/2026/12/18/3424367/0/en/savitar-enterprises-announces-us-45-million-investment-from-rmb-capitalworks-to-scale-its-ai-native-operating-system-for-energy-and-utilities.html"),
+    ("monarch-quantum:strategic:2026-12-15", "Monarch Quantum", "2026-12-15", 40.0, ["Quantinuum"], "https://www.prnewswire.com/news-releases/quantinuum-announces-strategic-investment-in-monarch-quantum-to-strengthen-us-supply-chain-for-utility-scale-quantum-computing-302966981.html"),
+    ("desert-ant:seed:2026-12-21", "Desert Ant Labs", "2026-12-21", 22.5, ["Plural", "Relentless"], "https://desertant.com/blog/21m-seed-round/"),
+    ("elixrbio:seed:2026-12-18", "Elixrbio", "2026-12-18", 15.0, ["Red Sea Ventures"], "https://www.forbes.com/sites/amyfeldman/2026/12/18/meet-the-biotech-startup-taking-on-gray-hair"),
+    ("enmacc:series_c:2026-12-17", "enmacc", "2026-12-17", 80.3, ["Sixth Street"], "https://enmacc.com/news/series-c/"),
+]
+# Amounts as announced for the non-USD rounds, so the evaluator can flag figures returned without FX conversion.
+NATIVE_AMOUNTS = {"orca-computing:series_b:2026-12-17": 32.0, "beo:series_a:2026-12-16": 44.0, "desert-ant:seed:2026-12-21": 21.0, "enmacc:series_c:2026-12-17": 75.0}
+
+records = [
+    (r["id"], r["company"]["name"], r["announced_on"], r["amount"]["usd_millions"], r["lead_investors"], (r.get("sources") or [{}])[0].get("url"))
+    for r in live_candidates
+] if live_candidates else REVIEWED_RECORDS
+
+for i, (_, company, dt, usd, leads, url) in enumerate(records, 1):
+    print(f"{i:2d}. {company} | {dt} | ${usd}M | leads={leads}\n    source: {url}")
+```
+
+     1. SuperDial | 2026-12-16 | $38.5M | leads=['N47']
+        source: https://www.superdial.com/series-b
+     2. ORCA Computing | 2026-12-17 | $40.9M | leads=['Quantonation', 'Moulton Goodies']
+        source: https://orcacomputing.com/orca-computing-secures-32m-series-b-appoints-new-cto-and-wins-landmark-government-investment
+     3. Bean | 2026-12-17 | $15.0M | leads=['Headline']
+        source: https://www.businesswire.com/news/home/20261217895594/en/Bean-Raises-%2415-Million-to-Expand-Insurance-Covered-Childhood-Obesity-Care-Nationwide
+     4. Crux | 2026-12-17 | $100.0M | leads=['G2 Venture Partners', 'CalSTRS']
+        source: https://www.crux.com/blog/what-our-100-million-series-c-means-for-crux-clients
+     5. Kira | 2026-12-17 | $35.0M | leads=['NEA', 'Solari Capital']
+        source: https://www.businesswire.com/news/home/20261217343069/en/Kira-Raises-%2435M-in-New-Funding-With-Series-B-Led-by-NEA-and-Solari-Capital-as-AI-Adoption-in-Education-Accelerates
+     6. Launchpoint | 2026-12-16 | $45.0M | leads=['Goodwater Capital', 'GV']
+        source: https://www.businesswire.com/news/home/20261216569926/en/Launchpoint-Announces-%2445M-in-Series-A-Funding-Co-Led-by-Goodwater-and-GV
+     7. BEO (Battery Energy Organization) | 2026-12-16 | $47.1M | leads=['QED Investors']
+        source: https://tech.eu/2026/12/16/beo-powers-up-with-eur44m-to-cut-europes-industrial-electricity-costs
+     8. Savitar Enterprises | 2026-12-18 | $45.0M | leads=['RMB Capitalworks']
+        source: https://www.globenewswire.com/news-release/2026/12/18/3424367/0/en/savitar-enterprises-announces-us-45-million-investment-from-rmb-capitalworks-to-scale-its-ai-native-operating-system-for-energy-and-utilities.html
+     9. Monarch Quantum | 2026-12-15 | $40.0M | leads=['Quantinuum']
+        source: https://www.prnewswire.com/news-releases/quantinuum-announces-strategic-investment-in-monarch-quantum-to-strengthen-us-supply-chain-for-utility-scale-quantum-computing-302966981.html
+    10. Desert Ant Labs | 2026-12-21 | $22.5M | leads=['Plural', 'Relentless']
+        source: https://desertant.com/blog/21m-seed-round/
+    11. Elixrbio | 2026-12-18 | $15.0M | leads=['Red Sea Ventures']
+        source: https://www.forbes.com/sites/amyfeldman/2026/12/18/meet-the-biotech-startup-taking-on-gray-hair
+    12. enmacc | 2026-12-17 | $80.3M | leads=['Sixth Street']
+        source: https://enmacc.com/news/series-c/
+
+
+### Step 5 - Create the Langfuse Dataset
+
+Each dataset item stores the question and structured query fields in `input`, and the reviewed answer plus `source_url` in `expected_output`. Building a deterministic item `id` makes this cell idempotent, so re-running it updates existing items in place instead of creating duplicates.
+
+
+```python
+DATASET_NAME = "fireround-funding-rounds-reviewed"
+langfuse.create_dataset(name=DATASET_NAME, description="Reviewed December 2026 startup funding rounds with primary source URLs.")
+
+for rec_id, company, announced_on, usd, leads, source_url in records:
+    langfuse.create_dataset_item(
+        dataset_name=DATASET_NAME,
+        id=f"{DATASET_NAME}:{rec_id}",
+        input={
+            "question": f"Which investor led {company}'s funding round announced on {announced_on}, and how much did it raise?",
+            "company": company, "announced_on": announced_on,
+        },
+        expected_output={
+            "amount_usd_millions": usd, "amount_native_millions": NATIVE_AMOUNTS.get(rec_id),
+            "lead_investors": leads, "source_url": source_url,
+        },
+    )
+print(f"Upserted {len(records)} items into '{DATASET_NAME}'.")
+```
+
+    Upserted 12 items into 'fireround-funding-rounds-reviewed'.
+
+
+### Step 6 - Build the research agent with two retrieval setups
+
+Instead of comparing our agent against a zero-score no-web baseline, we hold the model (`claude-haiku-5-5`), query builder, and prompt constant and toggle one retrieval setting in Firecrawl `/search`:
+
+1. **`snippets` (`scrape=False`):** retrieves top web search titles, URLs, and short SERP descriptions (`highlights=False`).
+2. **`scraped` (`scrape=True`):** retrieves the same queries and scrapes each result page into clean Markdown (`only_main_content=True`) so the model reads full press-release paragraphs.
+
+Both retrieval and extraction are traced as Langfuse observations (`as_type="retriever"` and `as_type="generation"`). Passing standard `role`/`content` messages into the generation observation ensures every trace renders cleanly and supports **Open in Playground** in the Langfuse UI.
+
+A lightweight retry loop handles transient `429`/5xx/timeout errors with exponential backoff so the notebook runs smoothly even on Free-tier rate limits.
+
+
+```python
+import json, re, time
+from datetime import datetime
+import anthropic
+from firecrawl.types import ScrapeOptions
+
+MODEL = "claude-haiku-5-5"
+claude = anthropic.Anthropic()
+SYSTEM = (
+    "Answer startup funding questions using only the provided search evidence. Reply with JSON only: "
+    '{"amount_usd_millions": number|null, "lead_investors": [string], "source_url": string|null}. '
+    "Convert EUR/GBP amounts to USD millions. List every lead or co-lead investor. "
+    "Copy source_url verbatim from the evidence. Use null or [] if missing."
+)
+
+def search_web(query: str, scrape: bool = False) -> list[dict]:
+    extra = {"scrape_options": ScrapeOptions(formats=["markdown"], only_main_content=True)} if scrape else {"highlights": False}
+    for attempt in range(4):
+        try:
+            res = firecrawl.search(query, sources=["web"], lane="instant", limit=5, **extra)
+            break
+        except Exception as err:
+            code = getattr(err, "status_code", None)
+            if attempt == 3 or (code not in (429, 500, 502, 503, 504) and not any(t in str(err).lower() for t in ("429", "rate limit", "timeout"))):
+                raise
+            time.sleep(min(60, 4 * 2**attempt))
+    hits = []
+    for item in res.web or []:
+        md = getattr(item, "metadata_dict", {})
+        hit = {
+            "url": md.get("source_url") or md.get("sourceURL") or md.get("url") or getattr(item, "url", None),
+            "title": md.get("title") or getattr(item, "title", None),
+            "description": md.get("description") or getattr(item, "description", None),
+        }
+        if scrape:
+            hit["markdown"] = (getattr(item, "markdown", None) or "")[:5000]
+        hits.append(hit)
+    return hits
+
+def run_agent(item_input: dict, scrape: bool = False) -> dict:
+    company = item_input["company"].split(" (")[0].strip()
+    month = datetime.strptime(item_input["announced_on"], "%Y-%m-%d").strftime("%B %Y")
+    query = f'"{company}" funding round {month}'
+    mode = "scraped" if scrape else "snippets"
+
+    with langfuse.start_as_current_observation(
+        name=f"firecrawl-search-{mode}", as_type="retriever", input={"query": query, "mode": mode}
+    ) as span:
+        hits = search_web(query, scrape=scrape)
+        urls = [h["url"] for h in hits if h["url"]]
+        span.update(output={"result_count": len(hits), "urls": urls, "hits": hits})
+
+    messages = [{"role": "user", "content": f"{item_input['question']}\n\nSearch evidence:\n{json.dumps(hits)}"}]
+    with langfuse.start_as_current_observation(
+        name="claude-extract", as_type="generation", model=MODEL,
+        input=[{"role": "system", "content": SYSTEM}, *messages],
+    ) as gen:
+        msg = claude.messages.create(
+            model=MODEL, max_tokens=400, thinking={"type": "disabled"}, system=SYSTEM, messages=messages
+        )
+        text = "".join(b.text for b in msg.content if b.type == "text").strip()
+        gen.update(output=text, usage_details={"input": msg.usage.input_tokens, "output": msg.usage.output_tokens})
+
+    try:
+        parsed = json.loads(re.search(r"\{.*\}", text, flags=re.S).group(0))
+        answer = parsed if isinstance(parsed, dict) else {}
+    except (AttributeError, json.JSONDecodeError):
+        answer = {}
+    return {
+        "amount_usd_millions": answer.get("amount_usd_millions"),
+        "lead_investors": answer.get("lead_investors") or [],
+        "source_url": answer.get("source_url"),
+        "retrieved_urls": urls,
+    }
+```
+
+### Step 7 - Define deterministic evaluators
+
+We define three item-level evaluators and three run-level averages using Langfuse's `Evaluation` interface (see [Experiments via SDK](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk)):
+
+- **`amount_match`**: checks whether the extracted USD amount is within 15% of the expected figure (allowing for exchange-rate variance on EUR/GBP rounds), and scores a miss when the agent returns the native EUR/GBP figure without converting it.
+- **`lead_match`**: scores **co-lead recall** (`matched / len(expected_leads)`), normalizing punctuation, legal suffixes (`Limited`, `Ltd`, `LLC`), parenthetical abbreviations (`(NEA)`), and common aliases so finding only 1 of 2 co-leads scores `0.5` instead of hiding snippet truncation behind a `1.0`.
+- **`grounded_citation`**: normalizes host/path formatting and checks that the cited `source_url` appeared in the URLs actually retrieved by Firecrawl.
+
+
+```python
+from urllib.parse import urlparse
+from langfuse import Evaluation
+
+ALIASES = {
+    "nea": "new enterprise associates", "gv": "google ventures", "g2vp": "g2 venture partners",
+    "calstrs": "california state teachers retirement system", "goodwater": "goodwater capital",
+    "sixth street growth": "sixth street", "qed": "qed investors", "solari": "solari capital",
+    "plural platform": "plural",
+}
+
+def norm_investor(name: str) -> set[str]:
+    text = (name or "").lower()
+    variants = {text, re.sub(r"\([^)]*\)", " ", text), *re.findall(r"\(([^)]+)\)", text)}
+    out = set()
+    for v in variants:
+        c = re.sub(r"\s+", " ", re.sub(r"\b(limited|ltd|llc|inc|lp|llp)\b", " ", re.sub(r"[^a-z0-9 ]", " ", v))).strip()
+        if c:
+            out.add(ALIASES.get(c, c))
+    return out
+
+def amount_match(*, output, expected_output, **kwargs):
+    got, want = output.get("amount_usd_millions"), expected_output["amount_usd_millions"]
+    native = expected_output.get("amount_native_millions")
+    is_num = isinstance(got, (int, float)) and not isinstance(got, bool)
+    unconverted = is_num and native is not None and abs(got - native) <= 0.01 * native
+    ok = is_num and not unconverted and abs(got - want) <= 0.15 * want
+    note = " (native currency, not converted)" if unconverted else ""
+    return Evaluation(name="amount_match", value=1.0 if ok else 0.0, comment=f"got ${got}M, expected ${want}M{note}")
+
+def lead_match(*, output, expected_output, **kwargs):
+    got = set().union(*(norm_investor(n) for n in (output.get("lead_investors") or [])))
+    want = expected_output["lead_investors"]
+    matched = sum(1 for w in want if norm_investor(w) & got)
+    return Evaluation(name="lead_match", value=matched / len(want) if want else None,
+                      comment=f"matched {matched}/{len(want)}: got {output.get('lead_investors')}, expected {want}")
+
+def norm_url(url: str) -> str:
+    p = urlparse((url or "").strip())
+    return f"{p.netloc.lower().removeprefix('www.')}{p.path.rstrip('/')}"
+
+def grounded_citation(*, output, **kwargs):
+    url = output.get("source_url")
+    retrieved = {norm_url(u) for u in (output.get("retrieved_urls") or []) if u}
+    return Evaluation(name="grounded_citation", value=1.0 if url and norm_url(url) in retrieved else 0.0, comment=f"cited {url}")
+
+def avg(metric: str):
+    def _run(*, item_results, **kwargs):
+        vals = [e.value for r in item_results for e in r.evaluations if e.name == metric and e.value is not None]
+        return Evaluation(name=f"{metric}_avg", value=sum(vals) / len(vals) if vals else None)
+    return _run
+```
+
+### Step 8 - Run both experiments in Langfuse
+
+Now we run the same dataset through both retrieval setups. Omitting a hardcoded `run_name` lets Langfuse append a timestamp automatically so repeated experiments never collide, and passing `metadata` makes filtering and comparing runs straightforward. Wrapping the runs in `try ... finally: langfuse.flush()` ensures completed traces are flushed even if a run stops partway through.
+
+If you are running on a Firecrawl Free plan (10 `/search` requests/minute), set `MAX_CONCURRENCY = 1`.
+
+
+```python
+dataset = langfuse.get_dataset(DATASET_NAME)
+MAX_CONCURRENCY = 2  # Set to 1 on a Firecrawl Free plan (10 /search req/min)
+
+def run_experiment(scrape: bool):
+    mode = "scraped" if scrape else "snippets"
+    return dataset.run_experiment(
+        name=f"research-agent-{mode}",
+        task=lambda *, item, **kwargs: run_agent(item.input, scrape=scrape),
+        evaluators=[amount_match, lead_match, grounded_citation],
+        run_evaluators=[avg("amount_match"), avg("lead_match"), avg("grounded_citation")],
+        metadata={"retrieval_mode": mode, "model": MODEL},
+        max_concurrency=MAX_CONCURRENCY,
+    )
+
+try:
+    snippets_run = run_experiment(scrape=False)
+    scraped_run = run_experiment(scrape=True)
+finally:
+    langfuse.flush()
+
+print(snippets_run.format())
+print(scraped_run.format())
+```
+
+    Individual Results: Hidden (12 items)
+    💡 Set include_item_results=True to view them
+    
+    ──────────────────────────────────────────────────
+    🧪 Experiment: research-agent-snippets
+    📋 Run name: research-agent-snippets - 2026-12-22T19:15:27.656939Z
+    12 items
+    Evaluations:
+      • grounded_citation
+      • amount_match
+      • lead_match
+    
+    Average Scores:
+      • grounded_citation: 1.000
+      • amount_match: 0.917
+      • lead_match: 0.792
+    
+    Run Evaluations:
+      • amount_match_avg: 0.917
+      • lead_match_avg: 0.792
+      • grounded_citation_avg: 1.000
+    
+    🔗 Experiment:
+       https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/experiments/results?baseline=52204b4b865ca2d7
+    Individual Results: Hidden (12 items)
+    💡 Set include_item_results=True to view them
+    
+    ──────────────────────────────────────────────────
+    🧪 Experiment: research-agent-scraped
+    📋 Run name: research-agent-scraped - 2026-12-22T19:15:38.912862Z
+    12 items
+    Evaluations:
+      • grounded_citation
+      • amount_match
+      • lead_match
+    
+    Average Scores:
+      • grounded_citation: 0.833
+      • amount_match: 0.833
+      • lead_match: 0.917
+    
+    Run Evaluations:
+      • amount_match_avg: 0.833
+      • lead_match_avg: 0.917
+      • grounded_citation_avg: 0.833
+    
+    🔗 Experiment:
+       https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/experiments/results?baseline=9cf091bacd9a495d
+
+
+### Step 9 - Open and inspect failing traces in Langfuse
+
+Aggregate averages tell you which retrieval setup scored higher, while opening individual failing traces in Langfuse shows you *why* a specific item missed.
+
+Print every item that scored below `1.0` on any evaluator alongside a clickable Langfuse trace URL so you can jump straight to the `firecrawl-search-*` retriever span and `claude-extract` generation span:
+
+
+```python
+def print_failures(run, label: str):
+    print(f"--- Misses in {label} ---")
+    for res in run.item_results:
+        misses = [e for e in res.evaluations if e.value is not None and e.value < 1.0]
+        if misses:
+            url = langfuse.get_trace_url(trace_id=res.trace_id) if res.trace_id else None
+            print(f"{res.item.input['company']} | {url}")
+            for e in misses:
+                print(f"  {e.name}={e.value:.2f} ({e.comment})")
+
+print_failures(snippets_run, "research-agent-snippets")
+print_failures(scraped_run, "research-agent-scraped")
+```
+
+    --- Misses in research-agent-snippets ---
+    enmacc | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/f4205bc43c7dcfcd26ccbb14ac0265d4
+      amount_match=0.00 (got $NoneM, expected $80.3M)
+    Bean | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/a0a5d6b5d265a8730337bb7e21433808
+      lead_match=0.00 (matched 0/1: got [], expected ['Headline'])
+    ORCA Computing | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/cfbeb61f5600de09be084dbb9c82f7ed
+      lead_match=0.50 (matched 1/2: got ['Quantonation', 'Moulton'], expected ['Quantonation', 'Moulton Goodies'])
+    SuperDial | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/4586b7c9651c8c650ffd0990ca4f5d4d
+      lead_match=0.00 (matched 0/1: got [], expected ['N47'])
+    --- Misses in research-agent-scraped ---
+    enmacc | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/f77afeb5aa01d26d0036638750bdf602
+      amount_match=0.00 (got $NoneM, expected $80.3M)
+      lead_match=0.00 (matched 0/1: got [], expected ['Sixth Street'])
+      grounded_citation=0.00 (cited None)
+    ORCA Computing | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/ddd980dc65ff3f28a9f728086c14229a
+      amount_match=0.00 (got $NoneM, expected $40.9M)
+    SuperDial | https://us.cloud.langfuse.com/project/cmxyy34fe01svad0dvbyu1lsr/traces/45b4c516dc9bd695be78bbfd61f8c238
+      grounded_citation=0.00 (cited https://www.finsmes.com/2026/12/superdial-raises-38-5m-in-series-b-funding.html)
+
+
+In the Langfuse UI, open **Datasets** -> `fireround-funding-rounds-reviewed` -> **Experiments**, select both runs, and click **Compare**. Clicking any low-scoring cell opens the trace view where you can inspect what Firecrawl retrieved beside what Claude extracted, replay the extraction prompt in **Playground**, or queue ambiguous items for **Human annotation**.
+
+Two patterns stand out when inspecting these traces:
+
+- **Snippet truncation (`research-agent-snippets`):** the headline in the search snippet includes the round size, while a lead or co-lead investor sits deeper in the press release body. Full-page Markdown scraping recovers those leads directly.
+- **Extraction or citation drift (`research-agent-scraped`):** once full pages are scraped, remaining misses are easy to classify in the trace view, such as an un-converted foreign currency amount, an inline link copied from the page body instead of the retrieved URL, or paywall and boilerplate dilution.
+
+## Conclusion
+
+In this notebook, we built a reproducible, auditable evaluation loop for a live-web research agent:
+
+1. **Sourced ground truth with provenance:** Pulled recent startup funding rounds from Firecrawl Alexandria with a reporting `source_url` attached to every record.
+2. **Pre-upload human review:** Spot-checked candidate rows against their primary announcements before creating a deterministic Langfuse Dataset.
+3. **Side-by-side retrieval experiments:** Compared Firecrawl `/search` snippets against full-page Markdown scraping on identical questions using co-lead recall and grounded citation evaluators.
+4. **Trace-level debugging:** Printed direct Langfuse trace URLs for every miss so retrieval failures and extraction failures can be separated in seconds.
+
+### Next steps
+
+- Add an [LLM-as-a-Judge evaluator](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge) to score whether the agent's cited URL matches the dataset's primary `source_url` or a syndicated reprint.
+- Run these experiments automatically in CI with [Experiments in CI/CD](https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd) to catch retrieval or prompt regressions before shipping.
