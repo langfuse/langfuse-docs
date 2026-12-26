@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { trace } from "@opentelemetry/api";
 import { createMcpHandler } from "mcp-handler";
 import {
   memorySkillFiles,
@@ -108,6 +109,27 @@ const trackMcpToolUsage = async (
   );
 };
 
+const recordMcpToolSpan = (
+  args: Record<string, unknown>,
+  result: { content: unknown; isError?: boolean },
+) => {
+  const span = trace.getActiveSpan();
+  if (!span) return;
+  span.setAttribute("langfuse.environment", "docs-mcp");
+  span.setAttribute("gen_ai.tool.call.arguments", JSON.stringify(args));
+  span.setAttribute(
+    "gen_ai.tool.call.result",
+    JSON.stringify({
+      content: result.content,
+      ...(result.isError ? { isError: true } : {}),
+    }),
+  );
+  const userAgent = mcpRequestContextStorage.getStore()?.userAgent;
+  if (userAgent) {
+    span.setAttribute("mcp.client.user_agent", userAgent);
+  }
+};
+
 // langfuse.com reads its pages and llms.txt from the docs site itself, searches
 // with Inkeep, and sends feedback to the Langfuse team. The self-hosted server
 // (mcp-server/) registers the same tools with bundled content instead.
@@ -142,6 +164,9 @@ const cloudBackends: DocsMcpBackends = {
   trackToolUsage: (toolName, status, properties) => {
     void trackMcpToolUsage(toolName, status, properties);
   },
+  recordToolResult: (_toolName, args, result) => {
+    recordMcpToolSpan(args, result);
+  },
 };
 
 // The Langfuse Agent Skills (github.com/langfuse/skills, synced at build time
@@ -161,5 +186,12 @@ export const mcpHandler = createMcpHandler(
     (await langfuseSkills).attach(server);
     registerDocsMcpTools(server, cloudBackends);
   },
-  { ...buildDocsMcpServerOptions({ feedback: true }), verboseLogs: true },
+  // Disable mcp-handler's own post-hoc spans so @modelcontextprotocol/server's
+  // active OTel spans are the single source of truth without duplicate spans.
+  {
+    ...buildDocsMcpServerOptions({ feedback: true }),
+    openTelemetry: true,
+    telemetry: false,
+    verboseLogs: true,
+  },
 );

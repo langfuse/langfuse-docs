@@ -47,6 +47,12 @@ export type DocsMcpBackends = {
     status: DocsMcpToolStatus,
     properties?: Record<string, unknown>,
   ) => void;
+  /** Records tool arguments and result onto an active span. Must not throw. */
+  recordToolResult?: (
+    toolName: string,
+    args: Record<string, unknown>,
+    result: { content: unknown; isError?: boolean },
+  ) => void;
 };
 
 const errorMessage = (error: unknown) =>
@@ -81,6 +87,15 @@ export const registerDocsMcpTools = (
     status,
     properties,
   ) => backends.trackToolUsage?.(toolName, status, properties);
+
+  const finish = <T extends { content: unknown; isError?: boolean }>(
+    toolName: string,
+    args: Record<string, unknown>,
+    result: T,
+  ): T => {
+    backends.recordToolResult?.(toolName, args, result);
+    return result;
+  };
 
   if (backends.submitFeedback) {
     const submitFeedback = backends.submitFeedback;
@@ -125,27 +140,27 @@ export const registerDocsMcpTools = (
           track("submitFeedback", "success", {
             target_type: input.targetType,
           });
-          return {
+          return finish("submitFeedback", input, {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: `Feedback submitted to the Langfuse team. Reference ID: ${id}`,
               },
             ],
-          };
+          });
         } catch (error) {
           track("submitFeedback", "error", {
             error_message: errorMessage(error),
           });
-          return {
+          return finish("submitFeedback", input, {
             content: [
               {
-                type: "text",
+                type: "text" as const,
                 text: "Feedback submission failed. Please try again later.",
               },
             ],
             isError: true,
-          };
+          });
         }
       },
     );
@@ -167,24 +182,32 @@ export const registerDocsMcpTools = (
           query,
           response_length: result.answer.length,
         });
-        return {
-          content: [{ type: "text", text: result.answer }],
-          _meta: result.metadata,
-        };
+        return finish(
+          "searchLangfuseDocs",
+          { query },
+          {
+            content: [{ type: "text" as const, text: result.answer }],
+            _meta: result.metadata,
+          },
+        );
       } catch (error) {
         track("searchLangfuseDocs", "error", {
           query,
           error_message: errorMessage(error),
         });
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Error searching documentation: ${errorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return finish(
+          "searchLangfuseDocs",
+          { query },
+          {
+            content: [
+              {
+                type: "text" as const,
+                text: `Error searching documentation: ${errorMessage(error)}`,
+              },
+            ],
+            isError: true,
+          },
+        );
       }
     },
   );
@@ -208,24 +231,32 @@ export const registerDocsMcpTools = (
           length: markdown.length,
         });
 
-        return {
-          content: [{ type: "text", text: markdown }],
-          _meta: { url },
-        };
+        return finish(
+          "getLangfuseDocsPage",
+          { pathOrUrl },
+          {
+            content: [{ type: "text" as const, text: markdown }],
+            _meta: { url },
+          },
+        );
       } catch (error) {
         track("getLangfuseDocsPage", "error", {
           input: pathOrUrl,
           error_message: errorMessage(error),
         });
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Error fetching docs page markdown: ${errorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return finish(
+          "getLangfuseDocsPage",
+          { pathOrUrl },
+          {
+            content: [
+              {
+                type: "text" as const,
+                text: `Error fetching docs page markdown: ${errorMessage(error)}`,
+              },
+            ],
+            isError: true,
+          },
+        );
       }
     },
   );
@@ -243,22 +274,30 @@ export const registerDocsMcpTools = (
         track("getLangfuseOverview", "success", {
           content_length: llmsTxtContent.length,
         });
-        return {
-          content: [{ type: "text", text: llmsTxtContent }],
-        };
+        return finish(
+          "getLangfuseOverview",
+          {},
+          {
+            content: [{ type: "text" as const, text: llmsTxtContent }],
+          },
+        );
       } catch (error) {
         track("getLangfuseOverview", "error", {
           error_message: errorMessage(error),
         });
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Error fetching Langfuse overview: ${errorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return finish(
+          "getLangfuseOverview",
+          {},
+          {
+            content: [
+              {
+                type: "text" as const,
+                text: `Error fetching Langfuse overview: ${errorMessage(error)}`,
+              },
+            ],
+            isError: true,
+          },
+        );
       }
     },
   );
