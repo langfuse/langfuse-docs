@@ -1235,6 +1235,21 @@ function McpGatewayAnimation({
   );
 }
 
+/** A full-bleed photo stage for greeting or milestone doors. */
+function PhotoAnimation({ src, alt }: { src: string; alt: string }) {
+  return (
+    <Stage className="min-h-0 p-0 sm:min-h-0 sm:p-0">
+      <img
+        src={src}
+        alt={alt}
+        width={1024}
+        height={682}
+        className="block aspect-[3/2] h-auto w-full object-cover"
+      />
+    </Stage>
+  );
+}
+
 const PROVIDER_TOUR: {
   name: string;
   mark?: ProviderMarkName;
@@ -1382,5 +1397,7 @@ export function DoorAnimation({ spec }: { spec: DoorAnimationSpec }) {
       return (
         <McpGatewayAnimation endpoint={spec.endpoint} tools={spec.tools} />
       );
+    case "photo":
+      return <PhotoAnimation src={spec.src} alt={spec.alt} />;
   }
 }
