@@ -13,8 +13,8 @@ const MCP_SERVER_SCOPES = new Set([
   "mcp-handler",
 ]);
 
-// Exclude MCP server spans from public demo projects so docs MCP traffic
-// (including submitFeedback payloads) only reaches internal Langfuse projects.
+// Exclude MCP server spans from demo processors so docs MCP traffic
+// (including submitFeedback payloads) only exports to the dedicated Docs MCP project.
 export const shouldExportDemoSpan: ShouldExportSpan = ({ otelSpan }) =>
   isDefaultExportSpan(otelSpan) &&
   !MCP_SERVER_SCOPES.has(otelSpan.instrumentationScope.name);
