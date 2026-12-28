@@ -1,4 +1,5 @@
 import React from "react";
+import { CornerBox } from "@/components/ui/corner-box";
 
 const ACCENT_STROKE =
   "color-mix(in oklab, var(--surface-cta-primary) 80%, var(--text-tertiary))";
@@ -70,444 +71,111 @@ function ThinDownArrow({
   );
 }
 
+const ERROR_ANALYSIS_STEPS = [
+  {
+    num: "01",
+    title: "Select a sample",
+    summary:
+      "Pull 50-100 traces from random traffic, user signals, or outliers",
+  },
+  {
+    num: "02",
+    title: "Open coding",
+    summary: "Read each trace, mark Pass/Fail, and write raw notes",
+  },
+  {
+    num: "03",
+    title: "Axial coding",
+    summary: "Group notes into named failure modes and count prevalence",
+  },
+  {
+    num: "04",
+    title: "Fix or evaluate",
+    summary: "Ship obvious fixes directly; build evaluators for what recurs",
+  },
+];
+
 /**
- * Shows where error analysis sits in the workflow: sampling strategies (random,
- * user signals, outliers) feed a trace sample into error analysis (open coding
- * -> axial coding), which produces direct fixes as well as evaluators and
- * dataset cases.
+ * The four sequential steps of error analysis:
+ * Select a sample -> Open coding -> Axial coding -> Fix or evaluate.
  */
 export function ErrorAnalysisWorkflowDiagram() {
   return (
     <figure
       className="my-7 not-prose"
-      aria-label="Workflow diagram showing traces filtered into a sample using random sampling, user signals, and outliers, analyzed via open coding and axial coding inside error analysis, and resulting in direct fixes or automated evaluators and datasets"
+      aria-label="The four steps of error analysis: 01 Select a sample, 02 Open coding, 03 Axial coding, and 04 Fix or evaluate"
     >
-      {/* Desktop horizontal layout */}
-      <svg
-        viewBox="0 0 1200 328"
-        role="img"
-        className="hidden sm:block w-full h-auto"
-      >
-        <defs>
-          <marker
-            id="eaw-arrow"
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="9"
-            markerHeight="9"
-            orient="auto"
-            markerUnits="userSpaceOnUse"
-          >
-            <path
-              d="M1.5,1.5 L9,5 L1.5,8.5"
-              fill="none"
-              stroke="var(--text-secondary)"
-              strokeWidth="1.15"
-            />
-          </marker>
-          <marker
-            id="eaw-note-arrow"
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="9"
-            markerHeight="9"
-            orient="auto"
-            markerUnits="userSpaceOnUse"
-          >
-            <path
-              d="M1.5,1.5 L9,5 L1.5,8.5"
-              fill="none"
-              stroke="var(--text-tertiary)"
-              strokeWidth="1.1"
-            />
-          </marker>
-        </defs>
+      <div className="flex flex-col sm:flex-row items-stretch gap-2">
+        {ERROR_ANALYSIS_STEPS.map((step, idx) => (
+          <React.Fragment key={step.num}>
+            <CornerBox className="flex-1 p-4 flex flex-col justify-start">
+              <div className="mb-2.5 flex items-center">
+                <span
+                  className="px-0.5 leading-none"
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 11,
+                    letterSpacing: "0.02em",
+                    color: "var(--text-primary)",
+                    backgroundImage:
+                      "linear-gradient(transparent 55%, color-mix(in oklab, var(--surface-cta-primary) 85%, transparent) 55% 95%, transparent 95%)",
+                  }}
+                >
+                  {step.num}
+                </span>
+              </div>
+              <div
+                style={{
+                  fontFamily: "var(--font-analog), serif",
+                  fontWeight: 500,
+                  fontSize: 16,
+                  lineHeight: 1.2,
+                  letterSpacing: "-0.005em",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {step.title}
+              </div>
+              <div className="mt-2 text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
+                {step.summary}
+              </div>
+            </CornerBox>
 
-        {/* 1. Traces */}
-        <rect
-          x="20"
-          y="96"
-          width="148"
-          height="92"
-          fill="var(--surface-1)"
-          stroke="var(--line-structure)"
-          strokeWidth="1.1"
-        />
-        <text
-          x="94"
-          y="136"
-          textAnchor="middle"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 22,
-            fontWeight: 500,
-          }}
-        >
-          Traces
-        </text>
-        <text
-          x="94"
-          y="164"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 18 }}
-        >
-          all traffic
-        </text>
-
-        <line
-          x1="168"
-          y1="142"
-          x2="214"
-          y2="142"
-          stroke="var(--text-secondary)"
-          strokeWidth="1.15"
-          markerEnd="url(#eaw-arrow)"
-        />
-
-        {/* 2. Sample */}
-        <rect
-          x="222"
-          y="96"
-          width="174"
-          height="92"
-          fill="var(--surface-1)"
-          stroke="var(--line-structure)"
-          strokeWidth="1.1"
-        />
-        <text
-          x="309"
-          y="136"
-          textAnchor="middle"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 22,
-            fontWeight: 500,
-          }}
-        >
-          Trace sample
-        </text>
-        <text
-          x="309"
-          y="164"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-mono)", fontSize: 17 }}
-        >
-          ~50-100 traces
-        </text>
-
-        {/* Sampling inputs feeding Trace sample from below */}
-        <line
-          x1="309"
-          y1="246"
-          x2="309"
-          y2="196"
-          stroke="var(--text-tertiary)"
-          strokeWidth="1.1"
-          strokeDasharray="4 4"
-          markerEnd="url(#eaw-note-arrow)"
-        />
-        <text
-          x="309"
-          y="274"
-          textAnchor="middle"
-          fill="var(--text-secondary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 20 }}
-        >
-          random mix, user signals, outliers
-        </text>
-        <text
-          x="309"
-          y="300"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 18 }}
-        >
-          choose what you read
-        </text>
-
-        <line
-          x1="396"
-          y1="142"
-          x2="442"
-          y2="142"
-          stroke="var(--text-secondary)"
-          strokeWidth="1.15"
-          markerEnd="url(#eaw-arrow)"
-        />
-
-        {/* 3. Error analysis container */}
-        <rect
-          x="450"
-          y="42"
-          width="426"
-          height="182"
-          fill="color-mix(in oklab, var(--surface-cta-primary) 22%, var(--surface-bg))"
-          stroke={ACCENT_STROKE}
-          strokeWidth="1.15"
-        />
-        <text
-          x="472"
-          y="74"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 21,
-            fontWeight: 500,
-          }}
-        >
-          Error analysis
-        </text>
-
-        {/* Open coding */}
-        <rect
-          x="472"
-          y="96"
-          width="174"
-          height="92"
-          fill="var(--surface-bg)"
-          stroke="var(--line-structure)"
-          strokeWidth="1.05"
-        />
-        <text
-          x="559"
-          y="135"
-          textAnchor="middle"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 21,
-            fontWeight: 500,
-          }}
-        >
-          Open coding
-        </text>
-        <text
-          x="559"
-          y="163"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 18 }}
-        >
-          read + raw notes
-        </text>
-
-        <line
-          x1="646"
-          y1="142"
-          x2="674"
-          y2="142"
-          stroke="var(--text-secondary)"
-          strokeWidth="1.15"
-          markerEnd="url(#eaw-arrow)"
-        />
-
-        {/* Axial coding */}
-        <rect
-          x="682"
-          y="96"
-          width="172"
-          height="92"
-          fill="var(--surface-bg)"
-          stroke="var(--line-structure)"
-          strokeWidth="1.05"
-        />
-        <text
-          x="768"
-          y="135"
-          textAnchor="middle"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 21,
-            fontWeight: 500,
-          }}
-        >
-          Axial coding
-        </text>
-        <text
-          x="768"
-          y="163"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 18 }}
-        >
-          failure modes
-        </text>
-
-        {/* Branching outputs */}
-        <path
-          d="M876,120 L912,120 L912,72 L946,72"
-          fill="none"
-          stroke="var(--text-secondary)"
-          strokeWidth="1.15"
-          markerEnd="url(#eaw-arrow)"
-        />
-        <path
-          d="M876,164 L912,164 L912,208 L946,208"
-          fill="none"
-          stroke="var(--text-secondary)"
-          strokeWidth="1.15"
-          markerEnd="url(#eaw-arrow)"
-        />
-
-        {/* 4a. Direct fixes */}
-        <rect
-          x="954"
-          y="28"
-          width="226"
-          height="88"
-          fill="var(--surface-1)"
-          stroke="var(--line-structure)"
-          strokeWidth="1.1"
-        />
-        <text
-          x="1067"
-          y="67"
-          textAnchor="middle"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 21,
-            fontWeight: 500,
-          }}
-        >
-          Direct fixes
-        </text>
-        <text
-          x="1067"
-          y="95"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 18 }}
-        >
-          prompt, tool, or UX
-        </text>
-
-        {/* 4b. Evaluators & datasets */}
-        <rect
-          x="954"
-          y="164"
-          width="226"
-          height="88"
-          fill="var(--surface-1)"
-          stroke="var(--line-structure)"
-          strokeWidth="1.1"
-        />
-        <text
-          x="1067"
-          y="203"
-          textAnchor="middle"
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 21,
-            fontWeight: 500,
-          }}
-        >
-          Evaluators &amp; datasets
-        </text>
-        <text
-          x="1067"
-          y="231"
-          textAnchor="middle"
-          fill="var(--text-tertiary)"
-          style={{ fontFamily: "var(--font-sans)", fontSize: 18 }}
-        >
-          measure what recurs
-        </text>
-      </svg>
-
-      {/* Stacked mobile layout */}
-      <div
-        className="sm:hidden flex flex-col items-center text-center"
-        style={{ fontFamily: "var(--font-sans)" }}
-      >
-        <div className="w-full max-w-[280px] border border-[var(--line-structure)] bg-[var(--surface-1)] px-3.5 py-2.5">
-          <div className="text-[13px] font-medium text-[var(--text-primary)]">
-            Traces
-          </div>
-          <div className="text-[11.5px] text-[var(--text-tertiary)]">
-            all traffic
-          </div>
-        </div>
-
-        <ThinDownArrow />
-
-        <div className="w-full max-w-[280px] border border-[var(--line-structure)] bg-[var(--surface-1)] px-3.5 py-2.5">
-          <div className="text-[13px] font-medium text-[var(--text-primary)]">
-            Trace sample{" "}
-            <span
-              className="text-[11.5px] font-normal text-[var(--text-tertiary)]"
-              style={{ fontFamily: "var(--font-mono)" }}
-            >
-              (~50-100)
-            </span>
-          </div>
-          <div className="mt-0.5 text-[11.5px] text-[var(--text-secondary)]">
-            from random mix, user signals, outliers
-          </div>
-        </div>
-
-        <ThinDownArrow />
-
-        <div
-          className="w-full max-w-[280px] p-3 border"
-          style={{
-            background:
-              "color-mix(in oklab, var(--surface-cta-primary) 22%, var(--surface-bg))",
-            borderColor: ACCENT_STROKE,
-          }}
-        >
-          <div className="mb-2 text-left text-[12px] font-medium text-[var(--text-primary)]">
-            Error analysis
-          </div>
-          <div className="border border-[var(--line-structure)] bg-[var(--surface-bg)] px-3 py-2">
-            <div className="text-[12.5px] font-medium text-[var(--text-primary)]">
-              Open coding
-            </div>
-            <div className="text-[11.5px] text-[var(--text-tertiary)]">
-              read + raw notes
-            </div>
-          </div>
-          <div className="flex justify-center py-0.5">
-            <ThinDownArrow height={18} />
-          </div>
-          <div className="border border-[var(--line-structure)] bg-[var(--surface-bg)] px-3 py-2">
-            <div className="text-[12.5px] font-medium text-[var(--text-primary)]">
-              Axial coding
-            </div>
-            <div className="text-[11.5px] text-[var(--text-tertiary)]">
-              group into failure modes
-            </div>
-          </div>
-        </div>
-
-        <ThinDownArrow />
-
-        <div className="grid w-full max-w-[280px] grid-cols-2 gap-2">
-          <div className="border border-[var(--line-structure)] bg-[var(--surface-1)] px-2.5 py-2.5">
-            <div className="text-[12.5px] font-medium text-[var(--text-primary)]">
-              Direct fixes
-            </div>
-            <div className="text-[11px] text-[var(--text-tertiary)]">
-              prompt, tool, UX
-            </div>
-          </div>
-          <div className="border border-[var(--line-structure)] bg-[var(--surface-1)] px-2.5 py-2.5">
-            <div className="text-[12.5px] font-medium text-[var(--text-primary)]">
-              Evaluators &amp; datasets
-            </div>
-            <div className="text-[11px] text-[var(--text-tertiary)]">
-              measure what recurs
-            </div>
-          </div>
-        </div>
+            {idx < ERROR_ANALYSIS_STEPS.length - 1 && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:flex items-center justify-center text-[var(--line-cta)] shrink-0"
+                >
+                  <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+                    <line
+                      x1="1"
+                      y1="6"
+                      x2="13"
+                      y2="6"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                    <polyline
+                      points="9,2.5 13.5,6 9,9.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="sm:hidden flex justify-center py-0.5 text-[var(--line-cta)] text-[12px]"
+                >
+                  ↓
+                </div>
+              </>
+            )}
+          </React.Fragment>
+        ))}
       </div>
     </figure>
   );
