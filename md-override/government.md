@@ -36,7 +36,7 @@ Used by GovTech Singapore, Allocore, Arizona State University, the Town of Cary 
 
 **Deployment architecture: your infrastructure (VPC / on-premises)**
 
-UI, API, and SDK clients send requests to [Langfuse Web](/self-hosting/deployment/infrastructure/containers) (`langfuse/langfuse`), which serves the UI and APIs. [Langfuse Worker](/self-hosting/deployment/infrastructure/containers) (`langfuse/worker`) processes events asynchronously.
+UI, API, and SDK clients send requests to [Langfuse Web](/self-hosting/deployment/infrastructure/containers) (`langfuse/langfuse`), which serves the UI and APIs. [Langfuse Worker](/self-hosting/deployment/infrastructure/containers) (`langfuse/langfuse-worker`) processes events asynchronously.
 
 | Storage service                                                          | Purpose                                | Connections                                         |
 | ------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------- |
