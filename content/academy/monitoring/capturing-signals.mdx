@@ -64,9 +64,11 @@ Unlike evaluating the quality of production traffic, capturing user signals does
 
 ## Why this is important [#why-this-is-important]
 
-This is a **cheap and scalable way to get quality judgments on production traffic**, compared to other methods such as experts annotating traces (human time) or LLM-as-a-judge evaluators on production traffic (LLM cost). Your users judge every output anyway, through what they do next, so you just need to instrument your application to catch these signals.
+Looking at your traces yourself (through [error analysis](/academy/monitoring/error-analysis)) is the most important thing you can do to understand how your application fails and what to improve next.
 
-While through traditional evaluation you encode what you believe is important, user signals will also **surface behaviors you didn't anticipate but might be worth taking a look at**. This makes them especially valuable in staying on top of how users experience your agent's work.
+User signals **help you find the traces worth reading**. Reviewing random traces works well early on, but gets less productive as traffic grows and obvious issues become rarer. Your users already react to outputs as they use your product, so capturing those signals is a cheap, scalable way to spot where things went wrong.
+
+Evaluators only check for failure modes you already know to look for. User signals **surface problems you didn't anticipate**, making them a strong starting point for error analysis.
 
 ![Comparison of evaluation methods by scalability and value of discovering new cases](/images/blog/trace-evaluation-methods/scalability-discovery-tradeoff.png)
 
