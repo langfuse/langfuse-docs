@@ -4,6 +4,12 @@ import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
+import {
+  InMemorySpanExporter,
+  NodeTracerProvider,
+  SimpleSpanProcessor,
+} from "@opentelemetry/sdk-trace-node";
 import { build } from "esbuild";
 
 // test:mcp uses --test-force-exit because mcp-handler owns a cleanup interval.
@@ -14,18 +20,25 @@ await symlink(
   join(root, "node_modules"),
   join(temporaryDirectory, "node_modules"),
 );
-const bundle = join(temporaryDirectory, "route.mjs");
+const outdir = join(temporaryDirectory, "dist");
 await build({
   absWorkingDir: root,
-  entryPoints: ["app/api/mcp/route.ts"],
+  entryPoints: {
+    route: "app/api/mcp/route.ts",
+    instrumentation: "src/instrumentation.ts",
+  },
   bundle: true,
   platform: "node",
   format: "esm",
   packages: "external",
-  outfile: bundle,
+  outdir,
+  outExtension: { ".js": ".mjs" },
   define: { "process.env.NEXT_PUBLIC_POSTHOG_KEY": "undefined" },
 });
-const { POST } = await import(pathToFileURL(bundle).href);
+const { POST } = await import(pathToFileURL(join(outdir, "route.mjs")).href);
+const { shouldExportDemoSpan, shouldExportDocsMcpSpan } = await import(
+  pathToFileURL(join(outdir, "instrumentation.mjs")).href
+);
 
 const headers = {
   "content-type": "application/json",
@@ -232,4 +245,119 @@ test("serves the Langfuse skills through the MCP Skills extension", async () => 
     await POST(modernRequest("resources/read", { uri })),
   );
   assert.match(read.result.contents[0].text, /^---\nname: langfuse\n/);
+});
+
+test("emits OpenTelemetry tool spans with I/O and filters them from demo projects", async (t) => {
+  const exporter = new InMemorySpanExporter();
+  const provider = new NodeTracerProvider({
+    spanProcessors: [new SimpleSpanProcessor(exporter)],
+  });
+  trace.disable();
+  provider.register();
+  t.after(async () => {
+    await provider.shutdown();
+    trace.disable();
+  });
+
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === "https://langfuse.com/llms.txt") {
+      return new Response("# Langfuse overview");
+    }
+    return new Response("Not Found", { status: 404 });
+  });
+
+  const listResult = await rpcResponse(
+    await POST(request(JSON.stringify(message("tools/list")))),
+  );
+  assert.equal(listResult.result.tools.length, 4);
+
+  const okResult = await rpcResponse(
+    await POST(
+      request(
+        JSON.stringify(
+          message("tools/call", {
+            name: "getLangfuseOverview",
+            arguments: {},
+          }),
+        ),
+        {
+          headers: {
+            ...headers,
+            "user-agent": "claude-code/1.0",
+          },
+        },
+      ),
+    ),
+  );
+  assert.notEqual(okResult.result.isError, true);
+
+  const errorResult = await rpcResponse(
+    await POST(
+      request(
+        JSON.stringify(
+          message("tools/call", {
+            name: "getLangfuseDocsPage",
+            arguments: { pathOrUrl: "/docs/missing-page" },
+          }),
+        ),
+      ),
+    ),
+  );
+  assert.equal(errorResult.result.isError, true);
+
+  await provider.forceFlush();
+  const spans = exporter.getFinishedSpans();
+
+  // mcp-handler's own post-hoc spans must stay disabled to avoid duplicates.
+  assert.equal(
+    spans.filter((span) => span.instrumentationScope.name === "mcp-handler")
+      .length,
+    0,
+  );
+
+  const listSpan = spans.find(
+    (span) => span.attributes["mcp.method.name"] === "tools/list",
+  );
+  assert.ok(listSpan, "expected tools/list span");
+  assert.equal(shouldExportDemoSpan({ otelSpan: listSpan }), false);
+  assert.equal(shouldExportDocsMcpSpan({ otelSpan: listSpan }), false);
+
+  const okSpan = spans.find(
+    (span) => span.attributes["gen_ai.tool.name"] === "getLangfuseOverview",
+  );
+  assert.ok(okSpan, "expected getLangfuseOverview tool span");
+  assert.equal(
+    okSpan.instrumentationScope.name,
+    "@modelcontextprotocol/server",
+  );
+  assert.equal(okSpan.attributes["gen_ai.operation.name"], "execute_tool");
+  assert.equal(okSpan.attributes["langfuse.environment"], "docs-mcp");
+  assert.equal(okSpan.attributes["mcp.client.user_agent"], "claude-code/1.0");
+  assert.deepEqual(
+    JSON.parse(okSpan.attributes["gen_ai.tool.call.arguments"]),
+    {},
+  );
+  assert.deepEqual(JSON.parse(okSpan.attributes["gen_ai.tool.call.result"]), {
+    content: [{ type: "text", text: "# Langfuse overview" }],
+  });
+  assert.equal(shouldExportDemoSpan({ otelSpan: okSpan }), false);
+  assert.equal(shouldExportDocsMcpSpan({ otelSpan: okSpan }), true);
+
+  const errorSpan = spans.find(
+    (span) => span.attributes["gen_ai.tool.name"] === "getLangfuseDocsPage",
+  );
+  assert.ok(errorSpan, "expected getLangfuseDocsPage tool span");
+  assert.equal(errorSpan.status.code, SpanStatusCode.ERROR);
+  assert.equal(errorSpan.attributes["error.type"], "tool_error");
+  assert.deepEqual(
+    JSON.parse(errorSpan.attributes["gen_ai.tool.call.arguments"]),
+    { pathOrUrl: "/docs/missing-page" },
+  );
+  const parsedErrorResult = JSON.parse(
+    errorSpan.attributes["gen_ai.tool.call.result"],
+  );
+  assert.equal(parsedErrorResult.isError, true);
+  assert.match(parsedErrorResult.content[0].text, /404/);
+  assert.equal(shouldExportDemoSpan({ otelSpan: errorSpan }), false);
+  assert.equal(shouldExportDocsMcpSpan({ otelSpan: errorSpan }), true);
 });
