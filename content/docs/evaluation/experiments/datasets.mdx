@@ -6,7 +6,7 @@ sidebarTitle: Datasets
 
 # Datasets
 
-A dataset is a collection of inputs and expected outputs and is used to test your application. [UI-based](/docs/evaluation/experiments/experiments-via-ui), [SDK-based](/docs/evaluation/experiments/experiments-via-sdk), and [OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry) experiments can all use Langfuse Datasets. To run a dataset on every pull request, see [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd).
+A dataset is a collection of inputs and expected outputs and is used to test your application. [UI-based](/docs/evaluation/experiments/experiments-via-ui), [SDK-based](/docs/evaluation/experiments/experiments-via-sdk), and [OpenTelemetry](/docs/evaluation/experiments/experiments-via-opentelemetry) experiments can all use Langfuse Datasets.
 
 _Langfuse Dataset View_
 
@@ -432,14 +432,32 @@ A common workflow is to select production traces where the application did not p
 <Tab>
 
 ```python
+import json
+
+from langfuse import get_client
+
+langfuse = get_client()
+
+trace_id = "<trace_id>"
+
+# Fetch the root observation to get the input your application received
+observations = langfuse.api.observations.get_many(
+    trace_id=trace_id,
+    is_root_observation=True,
+    fields="core,basic,io",
+)
+if not observations.data:
+    raise ValueError(f"No root observation found for trace {trace_id}")
+root = observations.data[0]
+
 langfuse.create_dataset_item(
     dataset_name="<dataset_name>",
-    input={ "text": "hello world" },
-    expected_output={ "text": "hello world" },
-    # link to a trace
-    source_trace_id="<trace_id>",
+    # The v2 Observations API returns I/O as raw strings; skip json.loads for plain text
+    input=json.loads(root.input),
+    expected_output="<expected_output>",
+    source_trace_id=trace_id,
     # optional: link to a specific observation
-    source_observation_id="<observation_id>"
+    source_observation_id=root.id,
 )
 ```
 
@@ -451,14 +469,25 @@ import { LangfuseClient } from "@langfuse/client";
 
 const langfuse = new LangfuseClient();
 
+const traceId = "<trace_id>";
+
+// Fetch the root observation to get the input your application received
+const observations = await langfuse.api.observations.getMany({
+  traceId,
+  isRootObservation: true,
+  fields: "core,basic,io",
+});
+const root = observations.data[0];
+if (!root) throw new Error(`No root observation found for trace ${traceId}`);
+
 await langfuse.dataset.createItem({
   datasetName: "<dataset_name>",
-  input: { text: "hello world" },
-  expectedOutput: { text: "hello world" },
-  // link to a trace
-  sourceTraceId: "<trace_id>",
+  // The v2 Observations API returns I/O as raw strings; skip JSON.parse for plain text
+  input: JSON.parse(root.input as string),
+  expectedOutput: "<expected_output>",
+  sourceTraceId: traceId,
   // optional: link to a specific observation
-  sourceObservationId: "<observation_id>",
+  sourceObservationId: root.id,
 });
 ```
 
@@ -543,10 +572,9 @@ In the UI, you can edit the item by clicking on the item id. To archive or delet
 
 Once you created a dataset, you can test and evaluate your application based on it.
 
-import { Table, WandSparkles, CodeXml, Database, Radio } from "lucide-react";
+import { WandSparkles, CodeXml, GitPullRequest, Radio } from "lucide-react";
 
 <Cards num={1}>
-
   <Card
     icon={<WandSparkles size="24" />}
     title="Experiments via SDK"
@@ -560,6 +588,12 @@ import { Table, WandSparkles, CodeXml, Database, Radio } from "lucide-react";
     arrow
   />
   <Card
+    icon={<GitPullRequest size="24" />}
+    title="Experiments in CI/CD"
+    href="/docs/evaluation/experiments/experiments-ci-cd"
+    arrow
+  />
+  <Card
     icon={<Radio size="24" />}
     title="Experiments via OpenTelemetry"
     href="/docs/evaluation/experiments/experiments-via-opentelemetry"
@@ -568,7 +602,3 @@ import { Table, WandSparkles, CodeXml, Database, Radio } from "lucide-react";
 </Cards>
 
 Learn more about the [Experiments data model](/docs/evaluation/experiments/data-model).
-
-## Run datasets in CI/CD [#ci-cd]
-
-Run a dataset on every pull request with [`langfuse/experiment-action`](https://github.com/langfuse/experiment-action) and fail the check when scores regress, as described in [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd). For evaluators to use in the gate, see the [code evaluator examples](/resources/engineering/code-evaluator-examples) and the [RAG evaluation guide](/resources/engineering/rag-evaluation).
