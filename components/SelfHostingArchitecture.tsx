@@ -380,7 +380,7 @@ function DesktopDiagram() {
         y={WORKER_Y}
         name="Langfuse Worker"
         detail="Async event processing"
-        image="langfuse/worker"
+        image="langfuse/langfuse-worker"
         icon={Blocks}
         path="containers"
         accent="worker"
@@ -471,7 +471,7 @@ function MobileDiagram() {
         <MobileCard
           name="Langfuse Worker"
           detail="Async event processing"
-          image="langfuse/worker"
+          image="langfuse/langfuse-worker"
           icon={Blocks}
           href={`${infrastructure}/containers`}
           accent="worker"

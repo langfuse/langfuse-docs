@@ -16,11 +16,9 @@ The workflow is:
 5. Create a GitHub Actions workflow that runs the script with [langfuse/experiment-action](https://github.com/langfuse/experiment-action).
 
 <Callout type="info">
-  Experiments in CI are supported on Langfuse v4. If a CI script still calls the
-  dataset run endpoints (`GET /datasets/{name}/runs`, `POST /dataset-run-items`),
-  replace them with the Experiment runner SDK and the Experiments API
-  (`GET /experiments`, `GET /experiment-items`). The [dataset run
-  migration](/faq/all/deprecated-api-migration#dataset-runs) has the mapping.
+  Experiments in CI are supported on Langfuse v4. To migrate to v4, see the
+  [dataset run migration
+  guide](/faq/all/deprecated-api-migration#dataset-runs).
 </Callout>
 
 ## Choose your release policy [#release-policy]
@@ -184,7 +182,7 @@ See the full input reference in the [`langfuse/experiment-action` README](https:
 | `result_json` | Normalized JSON result for downstream workflow steps.                              |
 | `failed`      | `true` if any experiment script errored or raised a regression; otherwise `false`. |
 
-### Failing on regressions
+### Failing on regressions [#failing-on-regressions]
 
 Raise `RegressionError` when a result should block the workflow. The example below fails when average exact-match accuracy is below the threshold.
 
@@ -397,6 +395,34 @@ Your experiment task can call your application code directly, so the app's exist
     should_skip_sdk_installation: true
     # ...
 ```
+
+## Turn a failed production trace into a regression case [#failed-trace-regression-case]
+
+When a production trace shows a wrong answer, add it to the dataset of your gate. The pull request with the fix then has to pass this case, and later changes cannot reintroduce the failure.
+
+<Steps>
+
+### Add the trace to the dataset
+
+Add the trace's input and the expected output to your dataset using the SDK or UI (see [Create items from production data](/docs/evaluation/experiments/datasets#create-items-from-production-data)). Keep the input in the shape your experiment task reads.
+
+### Confirm that the gate fails without the fix
+
+Re-run the gate on a commit that does not contain the fix, for example the latest gate run of an open pull request. The action loads the latest dataset version, so the run includes the new case and must end in a `RegressionError`.
+
+If the run passes, the gate cannot see the failure yet. Either your evaluators do not detect it, or an average threshold hides one failing case among many passing ones. Tighten the evaluator, or require every case to pass by setting `THRESHOLD = 1.0` in the [gate script](#failing-on-regressions).
+
+### Fix the application and open a pull request
+
+Change the prompt, retrieval, or code, and open a pull request. The gate now passes on the new case, and the pull request comment links to Langfuse, where you can [compare](/docs/evaluation/experiments/compare-experiments) the outputs of the failing and the passing run.
+
+</Steps>
+
+<Callout type="info">
+  Until the fix is merged, the new case fails the gate on every other pull
+  request. To avoid this, pin `dataset_version` in the workflow and update it
+  in the pull request that contains the fix.
+</Callout>
 
 ## Compare against an approved baseline [#approved-baseline]
 

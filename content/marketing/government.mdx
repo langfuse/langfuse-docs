@@ -1,0 +1,83 @@
+---
+title: Langfuse Government
+seoTitle: "Langfuse Government: self-hosted, air-gapped AI engineering"
+description: Self-hosted, air-gapped AI engineering platform for government, with FIPS mode, hardened images and no telemetry.
+contentWidth: full
+---
+
+{/* Markdown for agents and .md consumers lives in md-override/government.md. Keep both files in sync. */}
+{/* Claims rules for this page are at the top of components/government/content.ts. */}
+
+import { SelfHostingArchitecture } from "@/components/SelfHostingArchitecture";
+import { Highlight } from "@/components/government/Highlight";
+import { GovernmentFeatureGrid } from "@/components/government/GovernmentFeatureGrid";
+import { GovernmentHero, GovernmentHeroLogos } from "@/components/government/GovernmentHero";
+import { GovernmentSteps } from "@/components/government/GovernmentSteps";
+import { GovernmentValueProps } from "@/components/government/GovernmentValueProps";
+import { faqs, TALK_TO_US_HREF, valueProps } from "@/components/government/content";
+import { Button } from "@/components/ui/button";
+import { FAQAccordion } from "@/components/shared/FAQAccordion";
+
+<h1 className="sr-only">Govern AI agents inside your walls with Langfuse Government</h1>
+
+<GovernmentHero />
+
+<GovernmentHeroLogos />
+
+<div className="@container not-prose mx-auto xl:max-w-[896px]">
+
+  <section data-use-case-section="value" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="value" data-toc-title="Why Langfuse" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Deploy "}<Highlight>{"high-quality AI agents"}</Highlight>{", without compromising on data security."}
+    </h2>
+    <GovernmentValueProps id="value" items={valueProps} />
+  </section>
+
+  <section data-use-case-section="features" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="security" data-toc-title="Security" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"Built for "}<Highlight>{"enterprise security and compliance"}</Highlight>
+    </h2>
+    <GovernmentFeatureGrid />
+  </section>
+
+  <section data-use-case-section="architecture" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="architecture" data-toc-title="Architecture" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      <Highlight>{"Self-host Langfuse"}</Highlight>{" inside the isolated network"}
+    </h2>
+    <div className="mx-auto max-w-[680px]">
+      <SelfHostingArchitecture />
+      <a href="/self-hosting/configuration/hardening#hardening-for-government" className="text-[13px] text-text-secondary underline decoration-line-structure underline-offset-4 hover:text-text-primary">{"Self-hosting for government →"}</a>
+    </div>
+  </section>
+
+  <section data-use-case-section="get_started" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <div className="relative z-10">
+      <p className="text-[13px] text-text-tertiary">{"Get started"}</p>
+      <h2 id="get-started" data-toc-title="Get started" className="isolate scroll-mt-36 mb-10 mt-2 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+        {"Run Langfuse Government in "}<Highlight>{"three steps"}</Highlight>
+      </h2>
+      <GovernmentSteps />
+    </div>
+  </section>
+
+  <section data-use-case-section="faq" className="px-5 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <h2 id="faq" data-toc-title="FAQ" className="isolate scroll-mt-28 mb-10 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+      {"FAQ"}
+    </h2>
+    <FAQAccordion faqs={faqs} askMode="ask-ai" />
+  </section>
+
+  <section data-use-case-section="closing_cta" className="px-5 pb-4 pt-28 sm:px-10 sm:pt-40 xl:px-7">
+    <div>
+      <h2 id="talk-to-us" data-toc-title="Talk to us" className="isolate scroll-mt-28 mb-4 text-[34px] leading-[1.08] text-text-primary sm:text-[42px]">
+        {"Talk to a "}<Highlight>{"government expert"}</Highlight>{" at Langfuse"}
+      </h2>
+      <p className="max-w-[44ch] text-[15px] leading-[1.5] text-text-tertiary">
+        {"Tell us about your environment. We'll walk you through deployment, licensing and pricing."}
+      </p>
+      <Button href={TALK_TO_US_HREF} size="default" className="w-auto" wrapperClassName="-ml-1 mt-6 w-fit">
+        {"Talk to us"}
+      </Button>
+    </div>
+  </section>
+</div>

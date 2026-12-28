@@ -1,0 +1,197 @@
+---
+title: Langfuse vs. Promptfoo
+seoTitle: "Promptfoo Alternative: Langfuse vs. Promptfoo"
+description: Langfuse is the open-source Promptfoo alternative. December 2026 comparison of CI gates, datasets, judges, tracing, prompts, and red teaming.
+tags: [guide, evaluation]
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+
+import { Cloud, MessageSquare } from "lucide-react";
+
+# Langfuse vs. Promptfoo
+
+**[Langfuse](/)** is the [most widely adopted open-source LLM engineering platform](/adoption). This guide outlines how it differs from **[Promptfoo](https://www.promptfoo.dev)**, the open-source CLI for LLM evals and red teaming, to help engineering teams choose the right tool for evaluation in CI. All Promptfoo facts were checked against public Promptfoo pages in December 2026.
+
+## TL;DR
+
+- **A platform, not a test runner.** Langfuse stores [datasets, experiments, scores, prompts, and production traces](#evaluation) in one system on Cloud or self-hosted. Promptfoo is a CLI and library: a YAML config, a run, and results in a local SQLite database and web viewer.
+- **CI gates with history.** The [Langfuse GitHub Action](#ci) runs an experiment on every pull request, fails the job on a regression, and comments with scores and a link to the run. Every run stays comparable in Langfuse. Promptfoo's GitHub Action runs a before and after comparison and links to its viewer.
+- **Judges run on production traffic.** Langfuse [LLM-as-a-judge and code evaluators](#evaluation) score live observations and experiments with the same definition. Promptfoo assertions run during an eval; its tracing collects spans for eval runs, not for production monitoring.
+- **Full platform to self-host for free.** Langfuse's MIT core [self-hosts](#open-source-and-deployment) with UI, login, SSO, and organization RBAC. Promptfoo's CLI is MIT; its open-source server has no built-in authentication and is not recommended for production, and team features are in the custom-priced Enterprise and On-Premise plans.
+- **Promptfoo does red teaming, Langfuse does not.** Promptfoo's [red teaming and vulnerability scanning](#red-teaming) have no Langfuse equivalent. Many teams run both.
+
+**Choose Langfuse** if evals should live where your traces live: datasets built from production observations, judges that score live traffic and experiments, a pull request gate with a persistent history, annotation queues for domain experts, and prompt versions the application fetches at runtime, on an MIT core you can self-host. You accept that test logic is Python or TypeScript code, not a YAML assertion catalog.
+
+**Choose Promptfoo** if you want a declarative, local test runner: a YAML matrix of prompts, providers, and tests with a broad assertion library, plus red teaming. You accept that results live in local files or a shared viewer, that production tracing and prompt management come from another tool, and that team access controls are an Enterprise feature.
+
+---
+
+## Open source and deployment [#open-source-and-deployment]
+
+Langfuse's core tracing, evaluation, prompt management, and APIs are MIT-licensed and available on Cloud or self-hosted; additional Enterprise features require a license. [Self-hosting](/self-hosting) runs the UI, login, and data in your environment, and Enterprise SSO and organization-level RBAC ship in the [free distribution](/pricing-self-host).
+
+Promptfoo is an [MIT-licensed](https://github.com/promptfoo/promptfoo) CLI and library that runs evals locally. Promptfoo [joined OpenAI](https://www.promptfoo.dev/blog/promptfoo-joining-openai) in 2026 and says it remains open source and keeps supporting other providers. The open-source [self-hosted server](https://www.promptfoo.dev/docs/usage/self-hosting) is for sharing results: it stores them in a local SQLite database, has no built-in authentication, SSO, or role-based access control, does not scale horizontally, and the docs say it is not recommended for production use cases. Team sharing, SSO, and permissions are part of [Promptfoo Enterprise](https://www.promptfoo.dev/pricing/), with an On-Premise plan for deployment on your own infrastructure.
+
+|                    | Langfuse                                                                                                                                                                            | Promptfoo                                                                                                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| License            | **[MIT](https://github.com/langfuse/langfuse)** core: tracing, evaluation, prompts, APIs; Enterprise features licensed separately                                                   | [MIT](https://github.com/promptfoo/promptfoo) CLI and library; Enterprise platform is commercial                                                                                         |
+| GitHub stars       | [![Langfuse GitHub stars](https://img.shields.io/github/stars/langfuse/langfuse?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/langfuse/langfuse) | [![Promptfoo GitHub stars](https://img.shields.io/github/stars/promptfoo/promptfoo?style=for-the-badge&label=%20&labelColor=black&color=orange)](https://github.com/promptfoo/promptfoo) |
+| What it is         | Platform with UI, API, and SDKs                                                                                                                                                     | CLI and library with a local web viewer                                                                                                                                                  |
+| Where results live | ClickHouse-backed platform, Cloud or self-hosted                                                                                                                                    | Local SQLite and output files; optional sharing to Promptfoo's cloud or a self-hosted server                                                                                             |
+| Self-hosting       | **[Full platform, including free](/pricing-self-host)**                                                                                                                             | Single-instance sharing server (not recommended for production); On-Premise plan for teams                                                                                               |
+| SSO and RBAC       | **Included in free OSS** when self-hosting; Cloud SSO via the [Teams add-on](/pricing)                                                                                              | Enterprise and On-Premise                                                                                                                                                                |
+| Company            | Part of [ClickHouse](/blog/joining-clickhouse)                                                                                                                                      | Part of OpenAI                                                                                                                                                                           |
+
+---
+
+## Evaluation [#evaluation]
+
+The two tools define a test differently. In Promptfoo, a `promptfooconfig.yaml` lists prompts, providers, and tests, and Promptfoo expands them into a matrix, calls the providers, and checks each output with [assertions](https://www.promptfoo.dev/docs/configuration/expected-outputs/) such as `contains`, `is-json`, `llm-rubric`, or custom JavaScript and Python. This is fast for comparing prompts and models, and it needs no code.
+
+In Langfuse, test cases are [dataset items](/docs/evaluation/experiments/datasets) that are versioned, editable in the UI, and can be added from any production observation. An [experiment](/docs/evaluation/experiments/experiments-via-sdk) runs your own task function over the dataset, so it exercises your retrieval, tools, and glue code, and every item execution is stored as a trace. [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) are configured once in the platform and score both experiments and live traffic. Prompt and model comparisons can also run [from the UI](/docs/evaluation/experiments/experiments-via-ui) without code, and domain experts label outputs in [annotation queues](/docs/evaluation/evaluation-methods/annotation-queues).
+
+| Feature              | Langfuse                                                                                                                                                                 | Promptfoo                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Test cases           | Hosted, versioned [datasets](/docs/evaluation/experiments/datasets), filled from production observations in the UI                                                       | `tests` in YAML, CSV, or other files in your repository                            |
+| Deterministic checks | Evaluator functions in the SDK, or [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) authored in the UI                                             | Built-in assertion types, negatable and weightable                                 |
+| Model-graded checks  | Managed [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators on your own model connections; autoevals scorers in the SDK                      | `llm-rubric`, `factuality`, and RAG assertions run during the eval                 |
+| Variant comparison   | One experiment run per variant, [compared row by row](/docs/evaluation/experiments/compare-experiments)                                                                  | Automatic `providers` × `prompts` × `tests` matrix in the viewer                   |
+| Online evaluation    | Judges and code evaluators run on live observations                                                                                                                      | Not offered in the open-source tool; continuous monitoring is listed on Enterprise |
+| Human review         | [Annotation queues](/docs/evaluation/evaluation-methods/annotation-queues); [score analytics](/docs/evaluation/scores/score-analytics) compares judges with human labels | Manual pass, fail, and score ratings with comments in the viewer                   |
+
+### CI gates [#ci]
+
+Both tools fail a pull request on a regression. `promptfoo eval` exits with a non-zero code when a test fails, and [`promptfoo/promptfoo-action`](https://www.promptfoo.dev/docs/integrations/github-action) runs a before and after comparison when a prompt changes and posts a link to the results viewer.
+
+The [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) GitHub Action runs an experiment script against a dataset, fails the job when the script raises `RegressionError`, and posts a pull request comment with run-level scores, an item-level table, and a link to the experiment. The dataset version can be pinned, and each case can be checked against an [approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline). Because runs are stored in Langfuse, the history of every gate stays available for comparison. For a full setup, see the guides to [LLM regression testing](/resources/engineering/llm-regression-testing) and [TypeScript CI regression gates](/resources/engineering/typescript-llm-ci-regression-gates).
+
+---
+
+## Tracing and production monitoring [#tracing]
+
+Langfuse records [traces](/docs/observability/data-model) of production traffic: generations, tool calls, retrieval, [sessions](/docs/observability/features/sessions), token usage, and cost, through [OpenTelemetry-based SDKs and native integrations](/integrations). The same traces feed datasets, online evaluators, dashboards, and annotation queues.
+
+Promptfoo's [tracing](https://www.promptfoo.dev/docs/tracing/) serves evals. A built-in OTLP receiver stores the spans of an eval run in local SQLite, linked to the test case, so assertions can check tool use, step counts, and span durations. The receiver does not forward spans to other backends, and the docs do not describe production monitoring. Promptfoo can read traces from Langfuse for these assertions.
+
+---
+
+## Prompt management [#prompt-management]
+
+Promptfoo reads prompts from your config or from files in the repository. Langfuse [prompt management](/docs/prompt-management/get-started) versions prompts together with [model and tool config](/docs/prompt-management/features/config), promotes versions with [labels](/docs/prompt-management/features/prompt-version-control), and serves them to the running application, which can link each version to its traces and scores.
+
+The two connect: Promptfoo resolves `langfuse://` prompt references, so a Promptfoo suite can test the prompt version that Langfuse serves in production. See the [Promptfoo integration](/integrations/other/promptfoo).
+
+---
+
+## Red teaming [#red-teaming]
+
+Promptfoo generates adversarial inputs and scans applications and models for vulnerabilities such as prompt injection and data leakage. The Community plan includes 10,000 red-team probes a month; higher limits are on Enterprise.
+
+Langfuse does not generate attacks. It traces and scores the [guardrails](/docs/security-and-guardrails) your application runs, so you can monitor how often they trigger in production. Teams that need adversarial testing keep Promptfoo for it.
+
+---
+
+## Pricing [#pricing]
+
+Promptfoo's CLI is free and runs on your machine or CI runner. [Promptfoo Enterprise and On-Premise](https://www.promptfoo.dev/pricing/) add team sharing, SSO, permissions, and continuous monitoring at custom prices.
+
+Langfuse is free to self-host. Langfuse Cloud bills [units](/docs/administration/billable-units): each trace, observation, score, and facet result counts as one unit, so an experiment run in CI consumes units like production traffic does. There is no seat fee on Core and above.
+
+|                 | Langfuse                                                                 | Promptfoo                                                 |
+| --------------- | ------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Free            | Self-hosted OSS; Cloud Hobby with 50,000 units a month, 2 users, 30 days | Community: CLI, local viewer, 10k red-team probes a month |
+| Published plans | **Core $29/month**, **Pro $199/month**, each with 100k units included    | None                                                      |
+| Team features   | Unlimited users from Core; SSO and RBAC free when self-hosting           | Enterprise and On-Premise, custom pricing                 |
+
+In both tools, model calls made by your application and your judges are billed by your model provider. See [Langfuse pricing](/pricing) for current rates.
+
+---
+
+## Which should you choose [#which-should-you-choose]
+
+Choose **Langfuse** if evals are part of a larger loop: production traces become dataset items, the same judges score experiments and live traffic, a pull request gate keeps its history, and reviewers and product managers work in the UI.
+
+Choose **Promptfoo** if you want a local, declarative runner for prompt and model matrices, or you need red teaming.
+
+Run **both** when Promptfoo covers red teaming and quick local comparisons while Langfuse holds prompts, datasets, production traces, and the regression gate.
+
+---
+
+## Switching from Promptfoo [#switching-from-promptfoo]
+
+A `promptfooconfig.yaml` maps onto Langfuse concepts, and the move can be incremental.
+
+- **Tests:** `tests` and their `vars` become dataset items with `input` and `expected_output`.
+- **Assertions:** deterministic assertions become evaluator functions or code evaluators; model-graded assertions become LLM-as-a-judge evaluators or autoevals scorers.
+- **Prompts:** templates use the same `{{variable}}` syntax and move into prompt management unchanged.
+- **CI:** `promptfoo eval` becomes an experiment script that raises `RegressionError` in the `langfuse/experiment-action` GitHub Action.
+
+The [Promptfoo migration guide](/resources/engineering/migrate-from-promptfoo) has the code for each step and lists what does not port, such as per-assertion weights and red-team configs.
+
+---
+
+## Start free: Cloud or self-host [#get-started]
+
+[Langfuse Cloud](https://cloud.langfuse.com) Hobby includes 50k units/month, no credit card. Or [self-host](/self-hosting) the MIT stack. The [example project](/docs/demo) is populated before you instrument anything.
+
+<Cards num={2}>
+  <Card title="Get started free" href="https://cloud.langfuse.com" icon={<Cloud />} />
+  <Card title="Talk to us" href="/talk-to-us" icon={<MessageSquare />} />
+</Cards>
+
+---
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="is-langfuse-a-promptfoo-alternative">
+<Summary>Is Langfuse a Promptfoo alternative?</Summary>
+
+Yes, for evaluation and CI regression testing. Langfuse replaces `promptfoo eval` with datasets, experiments, and a GitHub Action that fails pull requests on regressions, and adds production tracing, online judges, annotation queues, and prompt management. It does not replace Promptfoo's red teaming. See [Which should you choose](#which-should-you-choose).
+
+</Details>
+
+<Details id="can-i-use-promptfoo-and-langfuse-together">
+<Summary>Can I use Promptfoo and Langfuse together?</Summary>
+
+Yes. Promptfoo resolves `langfuse://` prompt references and can read traces from Langfuse, so a Promptfoo suite can test prompts managed in Langfuse. The [Promptfoo integration](/integrations/other/promptfoo) covers the setup.
+
+</Details>
+
+<Details id="is-promptfoo-open-source">
+<Summary>Is Promptfoo open source?</Summary>
+
+Yes. The Promptfoo CLI and library are MIT-licensed, and Promptfoo says they remain open source as part of OpenAI. Team sharing, SSO, and permissions are in the commercial Enterprise and On-Premise plans. Langfuse's core platform, UI and login included, is MIT-licensed. See [Open source and deployment](#open-source-and-deployment).
+
+</Details>
+
+<Details id="can-langfuse-run-llm-evals-in-github-actions">
+<Summary>Can Langfuse run LLM evals in GitHub Actions?</Summary>
+
+Yes. The `langfuse/experiment-action` GitHub Action runs a Python or TypeScript experiment script against a dataset, fails the job when the script raises `RegressionError`, and comments on the pull request with scores and a link to the run. See [CI gates](#ci).
+
+</Details>
+
+<Details id="does-langfuse-do-red-teaming">
+<Summary>Does Langfuse do red teaming?</Summary>
+
+No. Langfuse traces and scores the guardrails your application runs but does not generate adversarial inputs. Keep Promptfoo for red teaming. See [Red teaming](#red-teaming).
+
+</Details>
+
+<Details id="how-do-i-migrate-from-promptfoo">
+<Summary>How do I migrate from Promptfoo to Langfuse?</Summary>
+
+Turn tests into dataset items, port assertions to evaluators, move prompts into prompt management, and replace `promptfoo eval` in CI with the experiment action. The [migration guide](/resources/engineering/migrate-from-promptfoo) walks through each step.
+
+</Details>
+
+</FaqDetails>
+
+<Callout type="info">
+  This comparison is out of date? Please [raise a pull request](https://github.com/langfuse/langfuse-docs/blob/main/content/resources/engineering/langfuse-vs-promptfoo.mdx) with up-to-date information.
+</Callout>
+
+<SignupCTA className="my-6" />

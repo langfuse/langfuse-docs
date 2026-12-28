@@ -97,6 +97,7 @@ export function RolePermissionTable({ roleScopes }) {
             "organizationMembers:CUD",
             "organizationMembers:read",
             "orgAuditLogs:read",
+            "orgAuditLogExport:CRUD",
             "langfuseCloudBilling:CRUD",
             "gateway:read",
             "gateway:manage",
@@ -113,6 +114,7 @@ export function RolePermissionTable({ roleScopes }) {
             "organizationMembers:CUD",
             "organizationMembers:read",
             "orgAuditLogs:read",
+            "orgAuditLogExport:CRUD",
             "gateway:read",
             "gateway:manage",
             "gateway:invoke",
@@ -334,6 +336,7 @@ Each scope is `resource:action`. `read` grants viewing; `CUD` (create, update, d
 | View or manage organization LLM connections                                                                                          | Organization `Admin` (`organizationLlmApiKeys:read`, `organizationLlmApiKeys:CUD`)                     |
 | View or manage [organization model definitions](/docs/observability/features/token-and-cost-tracking#organization-model-definitions) | Organization `Admin` (`organizationModels:read`, `organizationModels:CUD`)                             |
 | Create organization API keys, delete the organization, or manage billing                                                             | Organization `Owner` (`organization:CRUD_apiKeys`, `organization:delete`, `langfuseCloudBilling:CRUD`) |
+| Set up the [scheduled audit log export](/docs/administration/audit-logs#blob-storage-export)                                         | Organization `Admin` (`orgAuditLogExport:CRUD`)                                                        |
 | Call the [AI Gateway](/docs/gateway/overview) and create their own gateway keys                                                      | Organization `AI Gateway` or `Member` (`gateway:invoke`)                                               |
 | See [AI Gateway analytics](/docs/gateway/features/analytics) of their own usage                                                      | Organization `AI Gateway` (`gateway:invoke`)                                                           |
 | Set up and manage the AI Gateway: provider connections, policies, budgets, guardrails, MCP servers, and service account keys         | Organization `Admin` (`gateway:manage`)                                                                |

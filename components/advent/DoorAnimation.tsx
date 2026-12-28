@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Bell, Check, KeyRound, Lock, Split, User, X } from "lucide-react";
+import {
+  Bell,
+  Check,
+  KeyRound,
+  Lock,
+  Plug,
+  Split,
+  User,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   ProviderMark,
@@ -1152,6 +1161,80 @@ function VirtualModelAnimation({
   );
 }
 
+/** Virtual MCP servers bundle tools behind one endpoint with auth, policies, and tracing. */
+function McpGatewayAnimation({
+  endpoint,
+  tools,
+}: {
+  endpoint: string;
+  tools: { name: string; badge: string; allowed: boolean }[];
+}) {
+  const tick = useTick(1800);
+  if (tools.length === 0) return null;
+  const activeIndex = tick % tools.length;
+  const current = tools[activeIndex];
+
+  return (
+    <Stage className="p-3 sm:p-4">
+      <div className="flex w-full max-w-[460px] flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2 text-[12px]">
+          <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-text-primary">
+            <Plug className="size-3.5 text-text-secondary" />
+            {endpoint}
+          </span>
+          <span className="text-[11px] text-text-tertiary">
+            Virtual MCP + policy
+          </span>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          {tools.map((tool, i) => {
+            const active = i === activeIndex;
+            const allowedActive = active && tool.allowed;
+            const blockedActive = active && !tool.allowed;
+            return (
+              <div
+                key={tool.name}
+                className={cn(
+                  "adv-field justify-between border border-line-structure",
+                  !tool.allowed && !active && "adv-field-off",
+                  allowedActive && "adv-field-match",
+                  blockedActive && "border-destructive/50",
+                )}
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[11.5px]">
+                  {tool.allowed ? (
+                    <Check className="size-3.5 shrink-0" />
+                  ) : (
+                    <X className="size-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">{tool.name}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-text-tertiary">
+                  {tool.badge}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="min-h-[3.75rem] sm:min-h-[2.25rem]">
+          <div
+            key={`mcp-${activeIndex}`}
+            className="adv-budget-event adv-slide-in inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono"
+            data-tone={current.allowed ? undefined : "block"}
+          >
+            <span className="text-text-tertiary">tools/call</span>
+            <span>
+              {current.allowed
+                ? "200 OK (TOOL observation)"
+                : "mcp_tool_not_allowed"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
 const PROVIDER_TOUR: {
   name: string;
   mark?: ProviderMarkName;
@@ -1294,6 +1377,10 @@ export function DoorAnimation({ spec }: { spec: DoorAnimationSpec }) {
           primary={spec.primary}
           fallback={spec.fallback}
         />
+      );
+    case "mcpGateway":
+      return (
+        <McpGatewayAnimation endpoint={spec.endpoint} tools={spec.tools} />
       );
   }
 }

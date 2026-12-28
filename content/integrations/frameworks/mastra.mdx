@@ -54,10 +54,10 @@ LANGFUSE_BASE_URL=https://cloud.langfuse.com # Optional. Defaults to https://clo
 
 ### Install the `@mastra/langfuse` package
 
-Add the `@mastra/langfuse` package to your project:
+Add the `@mastra/langfuse` and `@mastra/observability` packages to your project:
 
 ```bash
-npm install @mastra/langfuse
+npm install @mastra/langfuse @mastra/observability
 ```
 
 ### Set up an agent
@@ -87,12 +87,13 @@ Create or update your Mastra instance configuration to register the agent and co
 
 ```typescript
 import { Mastra } from "@mastra/core";
+import { Observability } from "@mastra/observability";
 import { LangfuseExporter } from "@mastra/langfuse";
 import { chefAgent } from "./agents/chefAgent";
 
 export const mastra = new Mastra({
   agents: { chefAgent },
-  observability: {
+  observability: new Observability({
     configs: {
       langfuse: {
         serviceName: "my-service",
@@ -101,14 +102,12 @@ export const mastra = new Mastra({
             publicKey: process.env.LANGFUSE_PUBLIC_KEY!,
             secretKey: process.env.LANGFUSE_SECRET_KEY!,
             baseUrl: process.env.LANGFUSE_BASE_URL,
-            options: {
-              environment: process.env.NODE_ENV,
-            },
+            environment: process.env.NODE_ENV,
           }),
         ],
       },
     },
-  },
+  }),
 });
 ```
 
@@ -172,16 +171,39 @@ new LangfuseExporter({
   logLevel: "info", // debug | info | warn | error
 
   // Langfuse-specific options
-  options: {
-    environment: process.env.NODE_ENV,
-    version: process.env.APP_VERSION,
-    release: process.env.GIT_COMMIT,
-  },
+  environment: process.env.NODE_ENV,
+  release: process.env.GIT_COMMIT,
 })
 ```
 
+## Prompt management and versioning
+
+To manage the agent's prompt in [Langfuse Prompt Management](/docs/prompt-management/overview) instead of hardcoding it in `instructions`, fetch it with `@langfuse/client` and link each run to the prompt version with `withLangfusePrompt`:
+
+```ts
+import { buildTracingOptions } from "@mastra/observability";
+import { withLangfusePrompt } from "@mastra/langfuse";
+import { LangfuseClient } from "@langfuse/client";
+import { mastra } from "./mastra";
+
+const langfuse = new LangfuseClient();
+const prompt = await langfuse.prompt.get("chef-agent");
+
+const result = await mastra
+  .getAgent("chefAgent")
+  .generate("What can I cook with chicken and lemon?", {
+    instructions: prompt.compile(),
+    tracingOptions: buildTracingOptions(
+      withLangfusePrompt({ name: prompt.name, version: prompt.version }),
+    ),
+  });
+```
+
+The guide to [Mastra prompt management, versioning, and CI evals](/resources/engineering/mastra-prompt-management-and-evals) covers labels, caching, fallbacks, and evals in CI.
+
 ## Troubleshooting
 
+- **"Expected an Observability instance, but received a config object"**: Mastra disables tracing when `observability` is a plain object. Wrap the config in `new Observability({ configs })` from `@mastra/observability`.
 - **NextJS Integration Issues**: If you encounter issues when using Mastra with Langfuse in NextJS applications, refer to the [Mastra NextJS tracing documentation](https://mastra.ai/en/docs/observability/nextjs-tracing) for NextJS-specific configuration and setup instructions.
 - **No Traces in Langfuse**: Ensure that your credentials are correct and follow this [troubleshooting guide](/faq/all/missing-traces)
 

@@ -42,7 +42,7 @@ These views report totals. They don't show what happened inside a turn: which mo
 
 The [Langfuse AI Gateway](/docs/gateway/overview) gives each developer a gateway key and forwards Codex's requests to OpenAI with a provider connection your organization stores in Langfuse. Every turn becomes a trace.
 
-Add a provider to `~/.codex/config.toml` and export the key:
+Add a provider to `~/.codex/config.toml` and the key to `~/.codex/.env`:
 
 ```toml filename="~/.codex/config.toml"
 model_provider = "langfuse"
@@ -59,10 +59,11 @@ env_key = "LANGFUSE_GATEWAY_KEY"
 wire_api = "responses"
 ```
 
-```sh
-export LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
-codex
+```sh filename="~/.codex/.env"
+LANGFUSE_GATEWAY_KEY="<your-gateway-key>"
 ```
+
+If Codex was already running, run `codex app-server daemon restart` so it picks up the new key.
 
 The [Codex gateway guide](/integrations/developer-tools/codex-gateway) lists the version requirements.
 

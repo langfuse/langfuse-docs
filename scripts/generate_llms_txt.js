@@ -164,6 +164,7 @@ const IGNORED_SECTION_PATHS = new Set([
   "workflow-automation",
   "financial-services",
   "healthcare",
+  "government",
   "cloud",
   "status",
   "support",

@@ -10,6 +10,7 @@ import { DeploymentModeSlider } from "@/components/financial-services/Deployment
 import { EvalCapabilityGrid } from "@/components/financial-services/EvalCapabilityGrid";
 import { HeroReasons } from "@/components/financial-services/HeroReasons";
 import { TrustPoints } from "@/components/financial-services/TrustPoints";
+import { IndiaHeroArt } from "@/components/india/IndiaHeroArt";
 import { IndiaWaitlistCard } from "@/components/india/IndiaWaitlistCard";
 import {
   indiaCapabilityColumns,
@@ -60,39 +61,45 @@ export default function IndiaPage() {
       <div className="not-prose mt-6 overflow-hidden border border-line-structure bg-surface-bg">
         <section className="grid border-b border-line-structure lg:grid-cols-[2fr_1fr]">
           <div className="min-w-0 border-b border-line-structure px-6 pb-7 pt-10 sm:px-10 sm:pb-8 sm:pt-12 lg:border-b-0 lg:border-r">
-            <h1 className="text-[38px] leading-[0.95] text-text-primary sm:text-[48px]">
-              <span className="block">Langfuse Cloud,</span>
-              <span className="mt-1 block leading-[1.15]">
-                <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">
-                  coming to India
-                </span>
-              </span>
-            </h1>
-            <p className="mt-4 max-w-[56ch] text-[14px] leading-[1.45] text-text-secondary">
-              LLM tracing, prompt management, evaluations, metrics, and the AI
-              Gateway hosted on AWS and ClickHouse Cloud in Mumbai (ap-south-1).
-              Customer data stays in India. Launching in early 2027.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button
-                href="#waitlist"
-                size="default"
-                shortcutKey="r"
-                className="w-auto"
-                wrapperClassName="w-fit"
-              >
-                Register for waitlist
-              </Button>
-              <Button
-                href="#talk-to-india-team"
-                variant="secondary"
-                size="default"
-                shortcutKey="t"
-                className="w-auto"
-                wrapperClassName="w-fit"
-              >
-                Talk to our India team
-              </Button>
+            <div className="flex items-start justify-between gap-8">
+              <div className="min-w-0">
+                <h1 className="text-[38px] leading-[0.95] text-text-primary sm:text-[48px]">
+                  <span className="block">Langfuse Cloud,</span>
+                  <span className="mt-1 block leading-[1.15]">
+                    <span className="-mx-1.5 bg-surface-cta-primary box-decoration-clone px-1.5">
+                      coming to India
+                    </span>
+                  </span>
+                </h1>
+                <p className="mt-4 max-w-[56ch] text-[14px] leading-[1.45] text-text-secondary">
+                  LLM tracing, prompt management, evaluations, metrics, and the
+                  AI Gateway hosted on AWS and ClickHouse Cloud in Mumbai
+                  (ap-south-1). Customer data stays in India. Launching in early
+                  2027.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Button
+                    href="#waitlist"
+                    size="default"
+                    shortcutKey="r"
+                    className="w-auto"
+                    wrapperClassName="w-fit"
+                  >
+                    Register for waitlist
+                  </Button>
+                  <Button
+                    href="#talk-to-india-team"
+                    variant="secondary"
+                    size="default"
+                    shortcutKey="t"
+                    className="w-auto"
+                    wrapperClassName="w-fit"
+                  >
+                    Talk to our India team
+                  </Button>
+                </div>
+              </div>
+              <IndiaHeroArt />
             </div>
             <HeroReasons reasons={indiaReasons} />
             <div className="mt-5">

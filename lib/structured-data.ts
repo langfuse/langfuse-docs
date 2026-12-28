@@ -22,7 +22,7 @@ export const HOME_JSON_LD = {
       email: "contact@langfuse.com",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "Oranienburgerstraße 91",
+        streetAddress: "Karl-Liebknecht-Straße 29A",
         postalCode: "10178",
         addressLocality: "Berlin",
         addressCountry: "DE",

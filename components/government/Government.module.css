@@ -1,0 +1,179 @@
+/* /government: the value prop panels. */
+
+/* Trace view in the value prop panel, modeled on the Langfuse trace tree. */
+.traceBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--app-line);
+}
+
+.traceBadge {
+  padding: 2px 8px;
+  border: 1px solid var(--app-line);
+  border-radius: 4px;
+  background: var(--app-raised);
+  color: var(--app-text-soft);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.traceTree {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+
+.traceRow {
+  --row: 56px;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  height: var(--row);
+  padding-top: 8px;
+  padding-right: 20px;
+}
+
+.traceRowActive {
+  background: var(--app-chip);
+}
+
+/* An L from the row `--span` rows up into this row's icon (centered 18px
+   from the row top). It starts just below that row's icon. */
+.traceConnector {
+  position: absolute;
+  top: calc(30px - var(--span) * var(--row));
+  width: 10px;
+  height: calc(var(--span) * var(--row) - 12px);
+  border-bottom: 1px solid var(--app-control-line);
+  border-left: 1px solid var(--app-control-line);
+}
+
+.traceIcon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.traceIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.trace-agent {
+  color: #7c3aed;
+}
+
+.trace-generation {
+  color: #db2777;
+}
+
+.trace-tool {
+  color: #ea580c;
+}
+
+.trace-retriever {
+  color: #0d9488;
+}
+
+.trace-guardrail {
+  color: #2563eb;
+}
+
+.traceText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.traceName {
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.traceMeta {
+  display: flex;
+  overflow: hidden;
+  white-space: nowrap;
+  gap: 0 10px;
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two-column settings list in the value prop panels. */
+.pairTable {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Shorter than the /gateway screens, whose lists are longer; fits the five review rows. */
+.panelBody.panelBody {
+  height: 466px;
+}
+
+/* Value cell of the pair table: an optional check, then the chip. */
+.pairValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-green-600);
+}
+
+/* A small chart beside a stat value. */
+.statRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Sits on the baseline of the 24px value in its 30px line. */
+.statChart {
+  flex: none;
+  margin-bottom: 7px;
+  overflow: visible;
+}
+
+.chartSoft {
+  fill: var(--app-data-soft);
+}
+
+.chartStrong {
+  fill: var(--app-data);
+}
+
+.chartGrid {
+  fill: none;
+  stroke: var(--app-grid);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chartLine {
+  fill: none;
+  stroke: var(--app-data);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chartDot {
+  fill: var(--app-data);
+}

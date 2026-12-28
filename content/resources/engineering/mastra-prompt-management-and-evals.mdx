@@ -1,0 +1,346 @@
+---
+title: "Mastra prompt management, versioning, and CI evals with Langfuse"
+seoTitle: "Mastra prompt management, versioning, and CI evals"
+description: "Move hardcoded prompts out of a Mastra agent into Langfuse, version them with labels, link versions to traces, and gate pull requests with evals."
+tags: [guide, agents, evaluation]
+---
+
+# Mastra prompt management, versioning, and CI evals with Langfuse
+
+A Mastra agent usually starts with its prompt as a string in `instructions`. Every wording change then needs a code change and a deploy, and nothing records which wording produced which answer. This guide moves that prompt into [Langfuse Prompt Management](/docs/prompt-management/overview), versions it with labels, links each Mastra trace to the prompt version it used, and runs an eval on every pull request.
+
+**TL;DR:**
+
+- Fetch the prompt with `langfuse.prompt.get(...)` from `@langfuse/client` inside the agent's `instructions` function. The SDK caches it, and the hardcoded string stays in the repository as the `fallback`.
+- A label such as `production` or `staging` decides which version an environment reads. Promoting or rolling back a prompt is a label move, not a deploy.
+- `withLangfusePrompt` from `@mastra/langfuse` links every span of an agent run to the prompt name and version.
+- `langfuse/experiment-action` runs the agent on a dataset in GitHub Actions and fails the pull request when a score drops below your threshold.
+
+## Move a hardcoded prompt out of a Mastra agent [#move-prompt]
+
+The code in this guide ran with `@mastra/core` 1.91, `@mastra/langfuse` 1.8, and `@langfuse/client` 6.2 in December 2026. It needs `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` in the environment, as on the [Mastra integration page](/integrations/frameworks/mastra).
+
+```bash
+npm install @mastra/core @mastra/observability @mastra/langfuse @langfuse/client @ai-sdk/openai
+```
+
+Create the prompt once from the string you have today. Text in double curly braces is a [variable](/docs/prompt-management/features/variables) that the application fills in at runtime.
+
+```typescript title="scripts/migrate-prompt.ts"
+import { LangfuseClient } from "@langfuse/client";
+
+const langfuse = new LangfuseClient();
+
+const created = await langfuse.prompt.create({
+  name: "support-agent",
+  type: "text",
+  prompt:
+    "You are a support agent for {{product}}. Answer in two sentences and name the plan a feature belongs to.",
+  labels: ["production", "staging"],
+});
+console.log(created.name, created.version, created.labels);
+```
+
+Run it with `npx tsx scripts/migrate-prompt.ts`. Both labels point at the first version, so every environment has a prompt to read from the start. To migrate many prompts at once, let a coding agent do it with the [Langfuse skill](/docs/prompt-management/get-started).
+
+Then fetch the prompt in one place. The old string becomes the fallback:
+
+```typescript title="src/prompts.ts"
+import { LangfuseClient } from "@langfuse/client";
+
+export const langfuse = new LangfuseClient();
+
+// The prompt that used to be hardcoded stays in the repository as the fallback.
+const FALLBACK_INSTRUCTIONS =
+  "You are a support agent for {{product}}. Answer in two sentences and name the plan a feature belongs to.";
+
+export async function getSupportPrompt() {
+  return langfuse.prompt.get("support-agent", {
+    label: process.env.LANGFUSE_PROMPT_LABEL ?? "production",
+    cacheTtlSeconds: 300,
+    fallback: FALLBACK_INSTRUCTIONS,
+  });
+}
+```
+
+Mastra accepts a function for `instructions` and calls it on every run, so the agent picks up a new prompt version without a restart:
+
+```typescript title="src/mastra/agents/support-agent.ts"
+import { Agent } from "@mastra/core/agent";
+import { openai } from "@ai-sdk/openai";
+import { getSupportPrompt } from "../../prompts";
+
+export const supportAgent = new Agent({
+  id: "support-agent",
+  name: "support-agent",
+  // Resolved on every run and served from the SDK cache after the first fetch.
+  instructions: async () => {
+    const prompt = await getSupportPrompt();
+    return prompt.compile({ product: "Acme Cloud" });
+  },
+  model: openai("gpt-4.1-mini"),
+});
+```
+
+Register the agent and the Langfuse exporter on the Mastra instance:
+
+```typescript title="src/mastra/index.ts"
+import { Mastra } from "@mastra/core";
+import { Observability } from "@mastra/observability";
+import { LangfuseExporter } from "@mastra/langfuse";
+import { supportAgent } from "./agents/support-agent";
+
+export const mastra = new Mastra({
+  agents: { supportAgent },
+  observability: new Observability({
+    configs: {
+      langfuse: {
+        serviceName: "support-service",
+        // Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, and LANGFUSE_BASE_URL.
+        exporters: [new LangfuseExporter()],
+      },
+    },
+  }),
+});
+```
+
+Two options in `getSupportPrompt` keep the prompt off the critical path of a request:
+
+- **`cacheTtlSeconds`** sets how long the SDK serves the prompt from memory. After it expires, the SDK returns the cached prompt and refreshes it in the background, so only the first fetch of a new process waits for the network. See [caching](/docs/prompt-management/features/caching).
+- **`fallback`** is returned when that first fetch fails or the label does not exist. `prompt.isFallback` is then `true`. See [guaranteed availability](/docs/prompt-management/features/guaranteed-availability#fallback).
+
+## Version prompts and roll back with labels [#versioning]
+
+Every save in Langfuse creates a new immutable version. [Labels](/docs/prompt-management/features/prompt-version-control#versions--labels) point at versions, and the application reads a label, so `LANGFUSE_PROMPT_LABEL=staging` in a staging environment and the default `production` elsewhere is all the environment handling the code needs.
+
+A typical change goes through three steps:
+
+1. Edit the prompt in the Langfuse UI or with `langfuse.prompt.create(...)` and give the new version the `staging` label.
+2. Test it in staging and in [CI](#ci-evals).
+3. Move the `production` label to the new version in the UI or from a script:
+
+```typescript
+import { LangfuseClient } from "@langfuse/client";
+
+const langfuse = new LangfuseClient();
+
+await langfuse.prompt.update({
+  name: "support-agent",
+  version: 2,
+  newLabels: ["production"],
+});
+```
+
+Running instances switch to the new version once their cache TTL expires. A rollback is the same call with the previous version number. To restrict who can move `production`, use [protected prompt labels](/docs/prompt-management/features/prompt-version-control#protected-prompt-labels).
+
+## Link prompt versions to Mastra traces [#link-traces]
+
+Pass the prompt name and version to the agent run with `withLangfusePrompt`. The exporter sets them on every span of the run, and Langfuse shows latency, cost, and scores [per prompt version](/docs/prompt-management/features/link-to-traces).
+
+```typescript title="src/support.ts"
+import { buildTracingOptions } from "@mastra/observability";
+import { withLangfusePrompt } from "@mastra/langfuse";
+import { mastra } from "./mastra";
+import { getSupportPrompt } from "./prompts";
+
+export async function answerSupportQuestion(question: string) {
+  const prompt = await getSupportPrompt();
+  const result = await mastra.getAgent("supportAgent").generate(question, {
+    // A fallback prompt has no version in Langfuse, so it is not linked.
+    tracingOptions: prompt.isFallback
+      ? undefined
+      : buildTracingOptions(
+          withLangfusePrompt({ name: prompt.name, version: prompt.version }),
+        ),
+  });
+  return result.text;
+}
+```
+
+This call and the one in the agent's `instructions` function share the SDK cache, so the linked version is the one the agent runs with.
+
+## Run evals in CI before a prompt or code change ships [#ci-evals]
+
+The [`langfuse/experiment-action`](/docs/evaluation/experiments/experiments-ci-cd) GitHub Action loads a Langfuse [dataset](/docs/evaluation/experiments/datasets), calls the `experiment(context)` function your script exports, posts the scores as a pull request comment, and fails the job when the script throws `RegressionError`.
+
+The script below runs the Mastra agent on every dataset item. Each item has a support question as `input` and the plan name the answer must mention as `expectedOutput`.
+
+```typescript title="experiments/support-agent-gate.ts"
+import {
+  RegressionError,
+  type Evaluation,
+  type ExperimentTaskParams,
+  type RunnerContext,
+} from "@langfuse/client";
+import { mastra } from "../src/mastra";
+import { getSupportPrompt } from "../src/prompts";
+import { answerSupportQuestion } from "../src/support";
+
+const MIN_PLAN_MATCH = 0.9;
+
+async function supportTask(item: ExperimentTaskParams): Promise<string> {
+  return answerSupportQuestion(item.input as string);
+}
+
+async function planMatch({
+  output,
+  expectedOutput,
+}: {
+  output: unknown;
+  expectedOutput?: unknown;
+}): Promise<Evaluation> {
+  const plan = String(expectedOutput ?? "").toLowerCase();
+  if (!plan) {
+    throw new Error("Dataset item is missing the expected plan name");
+  }
+  // Whole-word match, so "pro" does not match "provided".
+  const escaped = plan.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const namesPlan = new RegExp(`\\b${escaped}\\b`, "i").test(
+    String(output ?? ""),
+  );
+  return { name: "plan_match", value: namesPlan ? 1 : 0 };
+}
+
+async function averagePlanMatch({
+  itemResults,
+}: {
+  itemResults: Array<{ evaluations: Evaluation[] }>;
+}): Promise<Evaluation> {
+  const values = itemResults
+    .flatMap((row) => row.evaluations)
+    .filter((ev) => ev.name === "plan_match")
+    .map((ev) => Number(ev.value));
+  // A failed evaluator must not drop out of the denominator.
+  if (values.length !== itemResults.length || values.length === 0) {
+    throw new Error("Incomplete plan_match evaluations");
+  }
+  return {
+    name: "avg_plan_match",
+    value: values.reduce((sum, val) => sum + val, 0) / values.length,
+  };
+}
+
+export async function experiment(context: RunnerContext) {
+  try {
+    // Without this check, a missing label would test the fallback prompt.
+    if ((await getSupportPrompt()).isFallback) {
+      throw new Error("Prompt label not found in Langfuse");
+    }
+
+    const result = await context.runExperiment({
+      name: "PR gate: support agent",
+      task: supportTask,
+      evaluators: [planMatch],
+      runEvaluators: [averagePlanMatch],
+      maxConcurrency: 5,
+    });
+
+    // The runner leaves out items whose task failed, so count them here.
+    if (result.itemResults.length !== context.data?.length) {
+      throw new Error("Some dataset items did not complete");
+    }
+
+    const avg = result.runEvaluations.find(
+      (ev) => ev.name === "avg_plan_match",
+    )?.value;
+    if (typeof avg !== "number" || avg < MIN_PLAN_MATCH) {
+      throw new RegressionError({
+        result,
+        metric: "avg_plan_match",
+        value: typeof avg === "number" ? avg : 0,
+        threshold: MIN_PLAN_MATCH,
+      });
+    }
+    return result;
+  } finally {
+    // Sends the buffered Mastra spans before the CI job exits.
+    await mastra.shutdown();
+  }
+}
+```
+
+The workflow sets `LANGFUSE_PROMPT_LABEL` to `staging`, so the gate tests the candidate prompt version before anyone moves `production` to it. Keep `staging` on a version at all times, because the gate fails when the label is missing:
+
+```yaml title=".github/workflows/support-agent-gate.yml"
+name: Support agent eval gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
+
+      - uses: langfuse/experiment-action@<release tag>
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # Read by src/prompts.ts and the Mastra Langfuse exporter.
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          # Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+          LANGFUSE_BASE_URL: https://cloud.langfuse.com
+          LANGFUSE_PROMPT_LABEL: staging
+        with:
+          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          langfuse_base_url: https://cloud.langfuse.com
+          experiment_path: experiments/support-agent-gate.ts
+          dataset_name: support-agent-regression-set
+          should_skip_sdk_installation: true
+          github_token: ${{ github.token }}
+```
+
+Pin the action to a release from the [`langfuse/experiment-action` releases](https://github.com/langfuse/experiment-action/releases). With `should_skip_sdk_installation: true`, the lockfile also has to provide `@langfuse/tracing`, `@langfuse/otel`, `@opentelemetry/sdk-node`, and `tsx`. The guide to [TypeScript CI regression gates](/resources/engineering/typescript-llm-ci-regression-gates) adds a per-case baseline check and a pinned dataset version, and [Prompt CI/CD](/resources/engineering/prompt-cicd) covers gradual rollouts.
+
+## FAQ [#faq]
+
+<FaqDetails>
+
+<Details id="mastra-prompt-versioning">
+<Summary>How do I version the prompts of a Mastra agent?</Summary>
+
+Mastra agents take their prompt from the `instructions` option, which is a string or a function. Because it can be a function, the agent can read a versioned prompt from Langfuse on every run, as in the [example above](#move-prompt).
+
+</Details>
+
+<Details id="langfuse-down">
+<Summary>What happens to the Mastra agent when Langfuse is unreachable?</Summary>
+
+Running instances keep serving the prompt from the SDK cache. A new instance that cannot fetch the prompt uses the `fallback` string, and `prompt.isFallback` is `true` so you can log or alert on it.
+
+</Details>
+
+<Details id="deploy-prompt-change">
+<Summary>Do I need to redeploy the Mastra app to change a prompt?</Summary>
+
+No. Save a new version in Langfuse and move the label the application reads. Instances switch to it when their cache TTL expires.
+
+</Details>
+
+<Details id="prompt-config">
+<Summary>Can the prompt version also set the model or temperature?</Summary>
+
+Yes. A prompt version stores a [config](/docs/prompt-management/features/config) object next to the text, available as `prompt.config`. Read it in the agent's `model` function to version model settings together with the wording.
+
+</Details>
+
+<Details id="self-hosting">
+<Summary>Does this work with self-hosted Langfuse?</Summary>
+
+Yes. Point `LANGFUSE_BASE_URL` at your [self-hosted Langfuse](/self-hosting) deployment. Prompt management, datasets, and experiments are part of the MIT-licensed version.
+
+</Details>
+
+</FaqDetails>

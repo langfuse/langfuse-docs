@@ -5,7 +5,8 @@ export type UseCase =
   | "coding_agents"
   | "workflow_automation"
   | "financial_services"
-  | "healthcare";
+  | "healthcare"
+  | "government";
 export type SetupPath = "gateway" | "hooks";
 export type DestinationGroup =
   | "signup"
@@ -54,6 +55,7 @@ export function isUseCase(value: unknown): value is UseCase {
     "workflow_automation",
     "financial_services",
     "healthcare",
+    "government",
   ].includes(value as UseCase);
 }
 

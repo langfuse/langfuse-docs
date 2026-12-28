@@ -300,7 +300,13 @@ export type FeatureSketch =
   | { kind: "models"; rows: { label: string; on: boolean }[] }
   | { kind: "agents"; agents: string[]; result: string }
   | { kind: "tracing"; spans: { label: string; cost: string }[] }
-  | { kind: "hosting"; options: { label: string; detail: string }[] }
+  | {
+      kind: "hosting";
+      /** tone colours the cell's two status dots; green when left out. */
+      options: { label: string; detail: string; tone?: SketchTone }[];
+      /** false leaves the status dots out. */
+      dots?: boolean;
+    }
   | {
       kind: "providers";
       hub: string;

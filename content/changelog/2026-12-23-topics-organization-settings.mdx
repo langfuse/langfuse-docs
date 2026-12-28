@@ -1,0 +1,31 @@
+---
+date: 2026-12-23
+title: Manage Topics models and sampling across your organization
+description: Organization owners and admins can now choose the Topics models for every project and set a maximum sampling rate for live maps.
+badge: Beta
+author: Lysander Kiesel
+ogImage: /images/changelog/2026-12-23-topics-organization-settings.png
+showOgInHeader: false
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+<Frame className="my-6" fullWidth>
+  ![Organization Topics settings with Manage models for all projects turned on,
+  three models selected, and a maximum sampling rate of 25
+  percent](/images/changelog/2026-12-23-topics-organization-settings.png)
+</Frame>
+
+In **Organization Settings > Topics**, choose the summary, embedding, and grouping models for every project and set a maximum sampling rate for live maps. This keeps [Topics](/docs/observability/features/topics) cost-efficient across many projects. Projects still choose their own facets and maps.
+
+<Cards num={1}>
+  <Card
+    title="Topics organization settings"
+    href="/docs/observability/features/topics#organization-settings"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
