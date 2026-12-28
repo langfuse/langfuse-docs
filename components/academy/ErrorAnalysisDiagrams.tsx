@@ -1,5 +1,4 @@
 import React from "react";
-import { CornerBox } from "@/components/ui/corner-box";
 
 const ACCENT_STROKE =
   "color-mix(in oklab, var(--surface-cta-primary) 80%, var(--text-tertiary))";
@@ -103,7 +102,7 @@ export function ErrorAnalysisWorkflowDiagram() {
       <div className="flex flex-col sm:flex-row items-stretch gap-2">
         {ERROR_ANALYSIS_STEPS.map((step, idx) => (
           <React.Fragment key={step.title}>
-            <CornerBox className="flex-1 p-4 flex flex-col justify-start">
+            <div className="flex-1 p-4 flex flex-col justify-start border border-[var(--line-structure)] bg-[var(--surface-bg)]">
               <div
                 style={{
                   fontFamily: "var(--font-analog), serif",
@@ -119,7 +118,7 @@ export function ErrorAnalysisWorkflowDiagram() {
               <div className="mt-2 text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
                 {step.summary}
               </div>
-            </CornerBox>
+            </div>
 
             {idx < ERROR_ANALYSIS_STEPS.length - 1 && (
               <>
