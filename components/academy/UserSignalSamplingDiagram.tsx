@@ -55,61 +55,11 @@ const TIME_BARS: Array<{
   {
     rows: 19,
     issues: [
-      [8, 2],
-      [15, 0],
+      [8, 1],
+      [18, 2],
     ],
   },
 ];
-
-function TraceSwatchLegend() {
-  return (
-    <div
-      className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-[var(--text-tertiary)]"
-      style={{ fontFamily: "var(--font-sans)" }}
-    >
-      <span className="inline-flex items-center gap-2">
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 10 10"
-          aria-hidden="true"
-          className="shrink-0"
-        >
-          <rect
-            x="0.3"
-            y="0.3"
-            width="9.4"
-            height="9.4"
-            fill="var(--surface-cta-primary)"
-            stroke={ISSUE_STROKE}
-            strokeWidth="0.5"
-          />
-        </svg>
-        <span>something went wrong</span>
-      </span>
-      <span className="inline-flex items-center gap-2">
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 10 10"
-          aria-hidden="true"
-          className="shrink-0"
-        >
-          <rect
-            x="0.3"
-            y="0.3"
-            width="9.4"
-            height="9.4"
-            fill="var(--surface-2)"
-            stroke="var(--line-structure)"
-            strokeWidth="0.5"
-          />
-        </svg>
-        <span>nothing to fix</span>
-      </span>
-    </div>
-  );
-}
 
 /**
  * Visualization 1: As traffic grows over time, total traces climb steeply while
@@ -125,14 +75,14 @@ export function TraceVolumeCapacityDiagram() {
   const barGap = 62;
   const startX = 112;
   const axisX = 64;
-  const axisY = 498;
+  const axisY = 588;
   const bottomCellY = axisY - 6 - cell;
   const capacityY = bottomCellY - 3 * pitch - gap / 2;
 
   const trendCurvePath = Array.from({ length: 37 })
     .map((_, i) => {
-      const x = 112 + (i * (1004 - 112)) / 36;
-      const y = 485.5 - 43.5 * Math.exp(0.00254 * (x - 86));
+      const x = 112 + (i * (988 - 112)) / 36;
+      const y = 575.5 - 43.5 * Math.exp(0.00254 * (x - 86));
       return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
@@ -143,7 +93,7 @@ export function TraceVolumeCapacityDiagram() {
       aria-label="Graph of traces over time showing your agent's traffic growing over time along an upward trend curve, your capacity to read traces staying constant as a flat horizontal line, and fewer and fewer traces where you find something to fix"
     >
       <svg
-        viewBox="0 0 1200 538"
+        viewBox="0 0 1200 624"
         role="img"
         style={{ display: "block", width: "100%", height: "auto" }}
       >
@@ -200,7 +150,7 @@ export function TraceVolumeCapacityDiagram() {
           strokeWidth="1.15"
         />
         <polyline
-          points="1127,492 1138,498 1127,504"
+          points="1127,582 1138,588 1127,594"
           fill="none"
           stroke="var(--text-secondary)"
           strokeWidth="1.15"
@@ -226,7 +176,7 @@ export function TraceVolumeCapacityDiagram() {
         </text>
         <text
           x="1138"
-          y="528"
+          y="618"
           textAnchor="end"
           fill="var(--text-tertiary)"
           className="tvc-axis-label"
@@ -293,16 +243,16 @@ export function TraceVolumeCapacityDiagram() {
 
         {/* Capacity annotation */}
         <text fill="var(--text-primary)" className="tvc-note">
-          <tspan x="112" y="314">
+          <tspan x="112" y="404">
             your capacity to read traces
           </tspan>
-          <tspan x="112" y="344">
+          <tspan x="112" y="434">
             stays constant
           </tspan>
         </text>
         <line
           x1="210"
-          y1="356"
+          y1="446"
           x2="210"
           y2={capacityY - 8}
           stroke="var(--text-tertiary)"
@@ -314,7 +264,7 @@ export function TraceVolumeCapacityDiagram() {
         {/* Traffic growth trend annotation */}
         <text
           x="646"
-          y="226"
+          y="316"
           textAnchor="end"
           fill="var(--text-primary)"
           className="tvc-note"
@@ -323,44 +273,42 @@ export function TraceVolumeCapacityDiagram() {
         </text>
         <line
           x1="660"
-          y1="221"
+          y1="311"
           x2="740"
-          y2="248"
+          y2="338"
           stroke="var(--text-tertiary)"
           strokeWidth="1.1"
           strokeDasharray="4 4"
           markerEnd="url(#tvc-note-arrow)"
         />
 
-        {/* Fewer issues annotation pointing directly to yellow square [15, 0] in Bar 6 */}
+        {/* Fewer issues annotation positioned above the last pillar, pointing down to top-row yellow square [18, 2] */}
         <text
           textAnchor="end"
           fill="var(--text-secondary)"
           className="tvc-note"
         >
-          <tspan x="808" y="60">
+          <tspan x="1138" y="38">
             as you are continuously improving, there are
           </tspan>
-          <tspan x="808" y="90">
+          <tspan x="1138" y="70">
             fewer and fewer traces where you find
           </tspan>
-          <tspan x="808" y="120">
+          <tspan x="1138" y="102">
             something to fix
           </tspan>
         </text>
         <line
-          x1="822"
+          x1="1044.5"
           y1="114"
-          x2="983"
-          y2="145"
+          x2="1044.5"
+          y2="154"
           stroke="var(--text-tertiary)"
           strokeWidth="1.1"
           strokeDasharray="4 4"
           markerEnd="url(#tvc-note-arrow)"
         />
       </svg>
-
-      <TraceSwatchLegend />
 
       <style>{`
         .trace-volume-capacity .tvc-axis-label {
@@ -445,10 +393,10 @@ export function UserSignalSamplingDiagram() {
       className="my-7 not-prose"
       aria-label="Comparison of your fixed trace review capacity at scale: a random sample surfaces almost only uneventful traces with very few issues, whereas sampling traces with a negative user signal concentrates traces where something went wrong"
     >
-      <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-6">
-        <div className="flex flex-col items-start">
+      <div className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-4 sm:gap-5">
+        <div className="flex flex-col items-center sm:w-[196px]">
           <div
-            className="mb-2 text-[12.5px] text-[var(--text-secondary)] leading-snug whitespace-nowrap"
+            className="mb-2 text-[12.5px] text-[var(--text-secondary)] leading-snug whitespace-nowrap text-center"
             style={{
               fontFamily: "var(--font-sans)",
               letterSpacing: "-0.005em",
@@ -463,17 +411,17 @@ export function UserSignalSamplingDiagram() {
           aria-hidden="true"
           className="hidden sm:flex items-center justify-center pt-[25px] h-[150px] text-[var(--text-secondary)] shrink-0"
         >
-          <svg width="36" height="10" viewBox="0 0 36 10" fill="none">
+          <svg width="72" height="10" viewBox="0 0 72 10" fill="none">
             <line
               x1="0"
               y1="5"
-              x2="33"
+              x2="69"
               y2="5"
               stroke="currentColor"
               strokeWidth="0.7"
             />
             <polyline
-              points="28.5,1.8 33.5,5 28.5,8.2"
+              points="64.5,1.8 69.5,5 64.5,8.2"
               fill="none"
               stroke="currentColor"
               strokeWidth="0.7"
@@ -484,7 +432,7 @@ export function UserSignalSamplingDiagram() {
         </div>
         <div
           aria-hidden="true"
-          className="sm:hidden flex items-center pl-[57px] py-0.5 text-[var(--text-secondary)]"
+          className="sm:hidden flex items-center justify-center py-0.5 text-[var(--text-secondary)]"
         >
           <svg width="10" height="24" viewBox="0 0 10 24" fill="none">
             <line
@@ -506,9 +454,9 @@ export function UserSignalSamplingDiagram() {
           </svg>
         </div>
 
-        <div className="flex flex-col items-start">
+        <div className="flex flex-col items-center sm:w-[196px]">
           <div
-            className="mb-2 text-[12.5px] text-[var(--text-secondary)] leading-snug whitespace-nowrap"
+            className="mb-2 text-[12.5px] text-[var(--text-secondary)] leading-snug whitespace-nowrap text-center"
             style={{
               fontFamily: "var(--font-sans)",
               letterSpacing: "-0.005em",
@@ -519,8 +467,6 @@ export function UserSignalSamplingDiagram() {
           <SquareSampleGrid highlights={NEGATIVE_SIGNAL_ISSUES} />
         </div>
       </div>
-
-      <TraceSwatchLegend />
     </figure>
   );
 }
