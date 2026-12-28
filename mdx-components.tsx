@@ -28,6 +28,7 @@ import { TracingHierarchyDiagram } from "@/components/academy/TracingHierarchyDi
 import { RagTraceViewDiagram } from "@/components/academy/RagTraceViewDiagram";
 import { DatasetFieldsDiagram } from "@/components/academy/DatasetFieldsDiagram";
 import { ErrorAnalysisProcessDiagram } from "@/components/academy/ErrorAnalysisProcessDiagram";
+import { UserSignalSamplingDiagram } from "@/components/academy/UserSignalSamplingDiagram";
 import {
   CostPriceVsQualityDiagram,
   CostSpecializedModelDiagram,
@@ -161,6 +162,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     RagTraceViewDiagram,
     DatasetFieldsDiagram,
     ErrorAnalysisProcessDiagram,
+    UserSignalSamplingDiagram,
     CostPriceVsQualityDiagram,
     CostSpecializedModelDiagram,
     CostPerStepDiagram,
