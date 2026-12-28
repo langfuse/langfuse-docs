@@ -1,0 +1,56 @@
+---
+title: Check each step against what was agreed, beside your Langfuse traces
+sidebarTitle: As-Agreed
+description: Learn how to check each step of a pipeline against what was agreed, with traces imported from Langfuse.
+category: Integrations
+---
+
+# Check each step against what was agreed, beside your Langfuse traces
+
+This guide shows how to import a trace you already hold from Langfuse. As-Agreed then checks each step of the run against what was agreed.
+
+> **What is As-Agreed?** [As-Agreed](https://github.com/as-agreed/as-agreed) is an open-source Python library that checks each step of a pipeline against what was agreed. It stops the step that takes effect if a must term changed.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source LLM engineering platform that helps teams trace, debug, and evaluate their LLM applications. Use [Langfuse Cloud](https://langfuse.com/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](https://langfuse.com/self-hosting) it.
+
+As-Agreed runs beside your tracing: your Langfuse traces say what happened, As-Agreed names the hand-off where an agreed term changed.
+
+<Steps>
+
+## Step 1: Install As-Agreed
+
+```text
+pip install as-agreed
+```
+
+The trace import needs no extra.
+
+## Step 2: Export a trace and write your order
+
+Export a trace you already hold from your Langfuse project (for example `trace.json` from an export in project settings). Then write the order: the record of what was agreed, as a Markdown file. One entry per agreed term: the act, the party who owes it, and the terms that must hold. A limit with its unit is one such term.
+
+```text
+order/order.md
+```
+
+## Step 3: Import the trace and check it
+
+```text
+as-agreed import langfuse trace.json stages --commitment order/order.md
+as-agreed reconcile stages/<folder>
+```
+
+The import prints one line for each trace, starting with the folder it wrote. Give that folder to `reconcile`. Read two lines at the end of the output:
+
+```text
+gate: HOLD (1 reasons)
+Kept as agreed: 0 of 1 binding terms, checked at delivery; 1 held (refund-5512 limit.amount WIDENED: 260 where at most 240 EUR was agreed); 0 unchecked
+```
+
+The output lines above come from a run on a Langfuse trace export, as-agreed 0.4.4 from PyPI, tested 2026-12-16. One run keeps the agreed terms; one changes a must term.
+
+</Steps>
+
+## What the import does and does not do
+
+The import checks a run that already happened. It names the hand-off where an agreed term changed, with the value agreed and the value that arrived. It does not stop the run. To stop the step that takes effect, put As-Agreed inside the run. Use the adapter for plain Python, for [LangGraph](https://github.com/as-agreed/as-agreed/blob/main/docs/LANGGRAPH.md) or for [Temporal](https://github.com/as-agreed/as-agreed/blob/main/docs/TEMPORAL.md), or the plugin for Claude Code. See the [connectors table](https://github.com/as-agreed/as-agreed/blob/main/docs/CONNECTORS.md) for what connects today and what does not.
