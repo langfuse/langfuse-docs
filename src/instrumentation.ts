@@ -52,22 +52,18 @@ function initializeTracing() {
     shouldExportSpan: shouldExportDemoSpan,
   });
 
-  const hasDedicatedDocsMcpProject = Boolean(
-    process.env.DOCS_MCP_LANGFUSE_PUBLIC_KEY &&
-    process.env.DOCS_MCP_LANGFUSE_SECRET_KEY,
-  );
-
   const internalSpanProcessor = new LangfuseSpanProcessor({
     publicKey: process.env.NEXT_PUBLIC_INTERNAL_LANGFUSE_PUBLIC_KEY,
     secretKey: process.env.INTERNAL_LANGFUSE_SECRET_KEY,
     baseUrl: process.env.NEXT_PUBLIC_INTERNAL_LANGFUSE_BASE_URL,
     additionalHeaders: realtimeIngestionHeaders,
-    shouldExportSpan: hasDedicatedDocsMcpProject
-      ? shouldExportDemoSpan
-      : ({ otelSpan }) =>
-          isDefaultExportSpan(otelSpan) &&
-          otelSpan.instrumentationScope.name !== "mcp-handler",
+    shouldExportSpan: shouldExportDemoSpan,
   });
+
+  const hasDedicatedDocsMcpProject = Boolean(
+    process.env.DOCS_MCP_LANGFUSE_PUBLIC_KEY &&
+    process.env.DOCS_MCP_LANGFUSE_SECRET_KEY,
+  );
 
   const spanProcessors = [
     euSpanProcessor,
