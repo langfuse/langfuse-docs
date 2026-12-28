@@ -572,9 +572,10 @@ In the UI, you can edit the item by clicking on the item id. To archive or delet
 
 Once you created a dataset, you can test and evaluate your application based on it.
 
-import { WandSparkles, CodeXml, GitPullRequest, Radio } from "lucide-react";
+import { Table, WandSparkles, CodeXml, Database, Radio } from "lucide-react";
 
 <Cards num={1}>
+
   <Card
     icon={<WandSparkles size="24" />}
     title="Experiments via SDK"
@@ -588,12 +589,6 @@ import { WandSparkles, CodeXml, GitPullRequest, Radio } from "lucide-react";
     arrow
   />
   <Card
-    icon={<GitPullRequest size="24" />}
-    title="Experiments in CI/CD"
-    href="/docs/evaluation/experiments/experiments-ci-cd"
-    arrow
-  />
-  <Card
     icon={<Radio size="24" />}
     title="Experiments via OpenTelemetry"
     href="/docs/evaluation/experiments/experiments-via-opentelemetry"
@@ -602,3 +597,7 @@ import { WandSparkles, CodeXml, GitPullRequest, Radio } from "lucide-react";
 </Cards>
 
 Learn more about the [Experiments data model](/docs/evaluation/experiments/data-model).
+
+## Run datasets in CI/CD [#ci-cd]
+
+Run a dataset on every pull request with [`langfuse/experiment-action`](https://github.com/langfuse/experiment-action) and fail the check when scores regress, as described in [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd). For evaluators to use in the gate, see the [code evaluator examples](/resources/engineering/code-evaluator-examples) and the [RAG evaluation guide](/resources/engineering/rag-evaluation).
