@@ -27,7 +27,10 @@ import { EvaluationEvolutionDiagram } from "@/components/academy/EvaluationEvolu
 import { TracingHierarchyDiagram } from "@/components/academy/TracingHierarchyDiagram";
 import { RagTraceViewDiagram } from "@/components/academy/RagTraceViewDiagram";
 import { DatasetFieldsDiagram } from "@/components/academy/DatasetFieldsDiagram";
-import { ErrorAnalysisProcessDiagram } from "@/components/academy/ErrorAnalysisProcessDiagram";
+import {
+  ErrorAnalysisWorkflowDiagram,
+  OpenToAxialCodingDiagram,
+} from "@/components/academy/ErrorAnalysisDiagrams";
 import {
   SamplingMixDiagram,
   TraceVolumeCapacityDiagram,
@@ -165,7 +168,8 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     TracingHierarchyDiagram,
     RagTraceViewDiagram,
     DatasetFieldsDiagram,
-    ErrorAnalysisProcessDiagram,
+    ErrorAnalysisWorkflowDiagram,
+    OpenToAxialCodingDiagram,
     SamplingMixDiagram,
     TraceVolumeCapacityDiagram,
     UserSignalSamplingDiagram,
