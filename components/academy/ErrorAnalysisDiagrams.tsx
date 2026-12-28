@@ -73,25 +73,20 @@ function ThinDownArrow({
 
 const ERROR_ANALYSIS_STEPS = [
   {
-    num: "01",
     title: "Select a sample",
-    summary:
-      "Pull 50-100 traces from random traffic, user signals, or outliers",
+    summary: "Pick 50-100 traces to review",
   },
   {
-    num: "02",
     title: "Open coding",
-    summary: "Read each trace, mark Pass/Fail, and write raw notes",
+    summary: "Read traces and note failures",
   },
   {
-    num: "03",
     title: "Axial coding",
-    summary: "Group notes into named failure modes and count prevalence",
+    summary: "Group notes into failure modes",
   },
   {
-    num: "04",
     title: "Fix or evaluate",
-    summary: "Ship obvious fixes directly; build evaluators for what recurs",
+    summary: "Ship fixes or build evaluators",
   },
 ];
 
@@ -103,27 +98,12 @@ export function ErrorAnalysisWorkflowDiagram() {
   return (
     <figure
       className="my-7 not-prose"
-      aria-label="The four steps of error analysis: 01 Select a sample, 02 Open coding, 03 Axial coding, and 04 Fix or evaluate"
+      aria-label="The four steps of error analysis: Select a sample, Open coding, Axial coding, and Fix or evaluate"
     >
       <div className="flex flex-col sm:flex-row items-stretch gap-2">
         {ERROR_ANALYSIS_STEPS.map((step, idx) => (
-          <React.Fragment key={step.num}>
+          <React.Fragment key={step.title}>
             <CornerBox className="flex-1 p-4 flex flex-col justify-start">
-              <div className="mb-2.5 flex items-center">
-                <span
-                  className="px-0.5 leading-none"
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 11,
-                    letterSpacing: "0.02em",
-                    color: "var(--text-primary)",
-                    backgroundImage:
-                      "linear-gradient(transparent 55%, color-mix(in oklab, var(--surface-cta-primary) 85%, transparent) 55% 95%, transparent 95%)",
-                  }}
-                >
-                  {step.num}
-                </span>
-              </div>
               <div
                 style={{
                   fontFamily: "var(--font-analog), serif",
