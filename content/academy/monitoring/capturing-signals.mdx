@@ -74,6 +74,14 @@ Luckily, your users already react to outputs as they are using your product, and
 
 <UserSignalSamplingDiagram />
 
+### Don't fully replace random sampling [#keep-random-sampling]
+
+User signals only surface failures that users noticed and reacted to, so they miss silent failures (for example, an agent confidently quoting the wrong policy while the user says thanks and moves on).
+
+As your traffic grows, shift more of your review capacity toward flagged traces to discover new failure modes, but always keep a slice of random sampling to catch silent failures and measure your failure rate honestly.
+
+<SamplingMixDiagram />
+
 ## Four kinds of signals [#four-kinds]
 
 So what kinds of signals are we talking about? We can divide user feedback signals into four kinds: explicit ratings, behavioral signals, conversation signals, and outcome signals.

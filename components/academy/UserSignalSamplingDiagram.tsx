@@ -470,3 +470,188 @@ export function UserSignalSamplingDiagram() {
     </figure>
   );
 }
+
+/**
+ * Visualization 3: As your application grows, shift your fixed review capacity
+ * toward flagged traces to discover new failure modes, while always keeping a
+ * slice of random sampling to catch silent failures and measure rates honestly.
+ */
+export function SamplingMixDiagram() {
+  const barX = 112;
+  const barWidth = 1008;
+  const barHeight = 46;
+  const bars = [
+    { y: 76, flaggedWidth: 0 },
+    { y: 144, flaggedWidth: 504 },
+    { y: 212, flaggedWidth: 720 },
+  ];
+
+  return (
+    <figure
+      className="my-7 not-prose sampling-mix-diagram"
+      aria-label="Diagram showing how your trace review mix shifts over time from 100% random sampling to a larger share of flagged traces while always keeping a slice of random sampling to measure failure rates honestly and catch silent failures"
+    >
+      <svg
+        viewBox="0 0 1200 336"
+        role="img"
+        style={{ display: "block", width: "100%", height: "auto" }}
+      >
+        <defs>
+          <marker
+            id="smd-note-arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="9"
+            markerHeight="9"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+          >
+            <path
+              d="M1.5,1.5 L9,5 L1.5,8.5"
+              fill="none"
+              stroke="var(--text-tertiary)"
+              strokeWidth="1.1"
+            />
+          </marker>
+        </defs>
+
+        {/* Vertical time progression arrow */}
+        <line
+          x1="64"
+          y1="76"
+          x2="64"
+          y2="256"
+          stroke="var(--text-secondary)"
+          strokeWidth="1.15"
+        />
+        <polyline
+          points="58,245 64,256 70,245"
+          fill="none"
+          stroke="var(--text-secondary)"
+          strokeWidth="1.15"
+        />
+        <text
+          x="42"
+          y="166"
+          transform="rotate(-90 42 166)"
+          textAnchor="middle"
+          fill="var(--text-tertiary)"
+          className="smd-axis-label"
+        >
+          time
+        </text>
+
+        {/* Stacked review-mix bars */}
+        {bars.map((bar, idx) => {
+          const randomWidth = barWidth - bar.flaggedWidth;
+          const randomX = barX + bar.flaggedWidth;
+          const textY = bar.y + barHeight / 2 + 7;
+
+          return (
+            <g key={idx}>
+              {bar.flaggedWidth > 0 && (
+                <>
+                  <rect
+                    x={barX}
+                    y={bar.y}
+                    width={bar.flaggedWidth}
+                    height={barHeight}
+                    fill="var(--surface-cta-primary)"
+                    stroke={ISSUE_STROKE}
+                    strokeWidth="0.85"
+                  />
+                  <text
+                    x={barX + 20}
+                    y={textY}
+                    fill="var(--text-primary)"
+                    className="smd-bar-label"
+                  >
+                    flagged traces
+                  </text>
+                </>
+              )}
+              <rect
+                x={randomX}
+                y={bar.y}
+                width={randomWidth}
+                height={barHeight}
+                fill="var(--surface-2)"
+                stroke="var(--line-structure)"
+                strokeWidth="0.85"
+              />
+              <text
+                x={randomX + 20}
+                y={textY}
+                fill="var(--text-secondary)"
+                className="smd-bar-label"
+              >
+                random sampling
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Top annotation pointing to random sampling */}
+        <text
+          x="610"
+          y="33"
+          textAnchor="start"
+          fill="var(--text-secondary)"
+          className="smd-note"
+        >
+          measure rates honestly, catch silent failures
+        </text>
+        <path
+          d="M596,26 Q548,26 536,70"
+          fill="none"
+          stroke="var(--text-tertiary)"
+          strokeWidth="1.1"
+          strokeDasharray="4 4"
+          markerEnd="url(#smd-note-arrow)"
+        />
+
+        {/* Bottom annotation pointing to flagged traces */}
+        <text
+          x="424"
+          y="316"
+          textAnchor="end"
+          fill="var(--text-secondary)"
+          className="smd-note"
+        >
+          discover new failure modes
+        </text>
+        <path
+          d="M438,309 Q486,309 498,264"
+          fill="none"
+          stroke="var(--text-tertiary)"
+          strokeWidth="1.1"
+          strokeDasharray="4 4"
+          markerEnd="url(#smd-note-arrow)"
+        />
+      </svg>
+
+      <style>{`
+        .sampling-mix-diagram .smd-axis-label {
+          font-family: var(--font-mono);
+          font-size: 20px;
+        }
+        .sampling-mix-diagram .smd-bar-label,
+        .sampling-mix-diagram .smd-note {
+          font-family: var(--font-sans);
+          font-size: 22px;
+          letter-spacing: -0.005em;
+        }
+        @media (max-width: 640px) {
+          .sampling-mix-diagram .smd-axis-label {
+            font-size: 25px;
+          }
+          .sampling-mix-diagram .smd-bar-label,
+          .sampling-mix-diagram .smd-note {
+            font-size: 25px;
+          }
+        }
+      `}</style>
+    </figure>
+  );
+}

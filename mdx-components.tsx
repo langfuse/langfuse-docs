@@ -29,6 +29,7 @@ import { RagTraceViewDiagram } from "@/components/academy/RagTraceViewDiagram";
 import { DatasetFieldsDiagram } from "@/components/academy/DatasetFieldsDiagram";
 import { ErrorAnalysisProcessDiagram } from "@/components/academy/ErrorAnalysisProcessDiagram";
 import {
+  SamplingMixDiagram,
   TraceVolumeCapacityDiagram,
   UserSignalSamplingDiagram,
 } from "@/components/academy/UserSignalSamplingDiagram";
@@ -165,6 +166,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     RagTraceViewDiagram,
     DatasetFieldsDiagram,
     ErrorAnalysisProcessDiagram,
+    SamplingMixDiagram,
     TraceVolumeCapacityDiagram,
     UserSignalSamplingDiagram,
     CostPriceVsQualityDiagram,
