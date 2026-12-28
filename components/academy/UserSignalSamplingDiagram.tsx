@@ -55,8 +55,8 @@ const TIME_BARS: Array<{
   {
     rows: 19,
     issues: [
-      [8, 1],
-      [15, 3],
+      [8, 2],
+      [15, 0],
     ],
   },
 ];
@@ -125,17 +125,25 @@ export function TraceVolumeCapacityDiagram() {
   const barGap = 62;
   const startX = 112;
   const axisX = 64;
-  const axisY = 462;
+  const axisY = 498;
   const bottomCellY = axisY - 6 - cell;
   const capacityY = bottomCellY - 3 * pitch - gap / 2;
+
+  const trendCurvePath = Array.from({ length: 37 })
+    .map((_, i) => {
+      const x = 112 + (i * (1004 - 112)) / 36;
+      const y = 485.5 - 43.5 * Math.exp(0.00254 * (x - 86));
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
 
   return (
     <figure
       className="my-7 not-prose trace-volume-capacity"
-      aria-label="Graph of traces over time showing total traffic growing steeply, almost all additional volume consisting of traces with nothing to fix while traces where something went wrong become rarer, and your capacity to read traces staying constant as a flat horizontal line"
+      aria-label="Graph of traces over time showing your agent's traffic growing over time along an upward trend curve, your capacity to read traces staying constant as a flat horizontal line, and fewer and fewer traces where you find something to fix"
     >
       <svg
-        viewBox="0 0 1200 502"
+        viewBox="0 0 1200 538"
         role="img"
         style={{ display: "block", width: "100%", height: "auto" }}
       >
@@ -157,6 +165,23 @@ export function TraceVolumeCapacityDiagram() {
               strokeWidth="1.1"
             />
           </marker>
+          <marker
+            id="tvc-trend-arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="10"
+            markerHeight="10"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+          >
+            <path
+              d="M1.5,1.5 L9,5 L1.5,8.5"
+              fill="none"
+              stroke="var(--text-primary)"
+              strokeWidth="1.2"
+            />
+          </marker>
         </defs>
 
         {/* Axes */}
@@ -175,7 +200,7 @@ export function TraceVolumeCapacityDiagram() {
           strokeWidth="1.15"
         />
         <polyline
-          points="1127,456 1138,462 1127,468"
+          points="1127,492 1138,498 1127,504"
           fill="none"
           stroke="var(--text-secondary)"
           strokeWidth="1.15"
@@ -201,7 +226,7 @@ export function TraceVolumeCapacityDiagram() {
         </text>
         <text
           x="1138"
-          y="492"
+          y="528"
           textAnchor="end"
           fill="var(--text-tertiary)"
           className="tvc-axis-label"
@@ -244,6 +269,17 @@ export function TraceVolumeCapacityDiagram() {
           );
         })}
 
+        {/* Traffic growth trend line */}
+        <path
+          d={trendCurvePath}
+          fill="none"
+          stroke="var(--text-primary)"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          markerEnd="url(#tvc-trend-arrow)"
+        />
+
         {/* Constant reading capacity line */}
         <line
           x1={axisX}
@@ -257,16 +293,16 @@ export function TraceVolumeCapacityDiagram() {
 
         {/* Capacity annotation */}
         <text fill="var(--text-primary)" className="tvc-note">
-          <tspan x="112" y="272">
+          <tspan x="112" y="314">
             your capacity to read traces
           </tspan>
-          <tspan x="112" y="302">
+          <tspan x="112" y="344">
             stays constant
           </tspan>
         </text>
         <line
           x1="210"
-          y1="316"
+          y1="356"
           x2="210"
           y2={capacityY - 8}
           stroke="var(--text-tertiary)"
@@ -275,24 +311,48 @@ export function TraceVolumeCapacityDiagram() {
           markerEnd="url(#tvc-note-arrow)"
         />
 
-        {/* Growing uneventful traffic annotation */}
+        {/* Traffic growth trend annotation */}
+        <text
+          x="646"
+          y="226"
+          textAnchor="end"
+          fill="var(--text-primary)"
+          className="tvc-note"
+        >
+          your agent&apos;s traffic grows over time
+        </text>
+        <line
+          x1="660"
+          y1="221"
+          x2="740"
+          y2="248"
+          stroke="var(--text-tertiary)"
+          strokeWidth="1.1"
+          strokeDasharray="4 4"
+          markerEnd="url(#tvc-note-arrow)"
+        />
+
+        {/* Fewer issues annotation pointing directly to yellow square [15, 0] in Bar 6 */}
         <text
           textAnchor="end"
           fill="var(--text-secondary)"
           className="tvc-note"
         >
-          <tspan x="768" y="88">
-            more traffic, mostly traces
+          <tspan x="808" y="60">
+            as you are continuously improving, there are
           </tspan>
-          <tspan x="768" y="118">
-            with nothing to fix
+          <tspan x="808" y="90">
+            fewer and fewer traces where you find
+          </tspan>
+          <tspan x="808" y="120">
+            something to fix
           </tspan>
         </text>
         <line
-          x1="784"
-          y1="102"
-          x2="976"
-          y2="114"
+          x1="822"
+          y1="114"
+          x2="983"
+          y2="145"
           stroke="var(--text-tertiary)"
           strokeWidth="1.1"
           strokeDasharray="4 4"
