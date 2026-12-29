@@ -179,7 +179,7 @@ Response guardrails run on successful (`2xx`) JSON and SSE responses from `/open
 <Details id="mcp-tasks">
 <Summary>Why are MCP tasks unavailable with guardrails?</Summary>
 
-While a **Block**, **Redact**, or Bedrock **Enforce** guardrail runs on **Tool call results**, the gateway rejects MCP tasks (`tools/call` with `task`, `tasks/get`, and `tasks/result`) with JSON-RPC error `-32601` before the tool runs. **Log** guardrails don't affect tasks.
+While a **Block**, **Redact**, or Bedrock **Enforce** guardrail runs on **Tool call results**, the gateway rejects MCP tasks (`tools/call` with `task`, `tasks/get`, `tasks/result`, and `subscriptions/listen` with `taskIds`) with JSON-RPC error `-32601` before the tool runs. **Log** guardrails don't affect tasks.
 
 </Details>
 
