@@ -238,7 +238,15 @@ Organization owners and admins control which tools callers can list and invoke u
 
 A policy lists tools as `<server>:<tool>` patterns, with `*` as a wildcard and a leading `-` to exclude. It needs at least one include. For example, `github:*` with `-github:delete_*` allows every tool on `github` except those starting with `delete_`. For virtual servers and more examples, see [how patterns match](#policy-patterns).
 
-Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). MCP tasks need a policy that allows every tool on the server (`mcp_tasks_not_allowed`), because callers that share an upstream credential can read and cancel each other's tasks. Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
+Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
+
+<Callout type="warning">
+  Policies control which tools a caller can run, not access to MCP tasks. On a
+  server with a shared credential, callers may be able to read the results of
+  each other's tasks, including those of tools their policy blocks, and update
+  or cancel them. Turning off **Tools** doesn't prevent this. If callers must be
+  isolated, use a [per-user authentication method](#upstream-authentication).
+</Callout>
 
 ### Group policies [#group-policies]
 
