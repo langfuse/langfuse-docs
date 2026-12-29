@@ -162,7 +162,7 @@ rootSpan.end();
 
 <Callout type="info">
 
-Publishing from the SDK requires an API key with **Full access**, **Developer**, or **Application** [permissions](/docs/administration/rbac#api-key-permissions). With an older **Ingestion** key, Langfuse stores the trace but ignores the public flag.
+Publishing from the SDK requires an API key with `objects:publish` [permissions](/docs/administration/rbac#api-key-permissions). If an API key has `traces:create`, but not `objects:publish`, Langfuse stores the trace but ignores the public flag.
 
 </Callout>
 
