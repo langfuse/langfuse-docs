@@ -1,0 +1,123 @@
+---
+title: "Release Gate Integration with Langfuse Experiments"
+sidebarTitle: Release Gate
+description: "Gate Langfuse experiment runs in CI with an exact paired sign test and Tango score intervals returning ship, hold, or cannot tell."
+category: Integrations
+---
+
+# Release Gate Integration with Langfuse Experiments
+
+Use [Release Gate](https://github.com/zuhalsicim/release-gate) alongside [Langfuse Experiments](/docs/evaluation/experiments/experiments-via-sdk) to turn paired item-level evaluation outcomes into a statistical CI release decision (`ship`, `hold`, or `cannot tell`).
+
+> **What is Release Gate?** [Release Gate](https://github.com/zuhalsicim/release-gate) is an open-source, zero-dependency Python CLI and [GitHub Marketplace Action](https://github.com/marketplace/actions/release-gate-for-model-evals) (`zuhalsicim/release-gate@v1`). It compares baseline and candidate evaluation results item by item using an exact two-sided sign test and paired Tango score intervals, separating true regressions from small-sample noise.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com/) is an open-source AI engineering platform that helps teams trace applications, debug issues, and evaluate quality in CI and production. Use [Langfuse Cloud](/cloud) or [self-host](/self-hosting) it.
+
+## Why pair statistical gating with Langfuse experiments [#why-statistical-gating]
+
+When comparing two [Langfuse experiments](/docs/evaluation/experiments/compare-experiments) on 50 to 1,000+ dataset items, a fixed average threshold can fail in two ways: random variance blocks a healthy pull request, or an underpowered sample passes a real regression. Release Gate checks paired disagreements (`lost` vs. `gained` on identical items) and returns:
+
+- **`ship` (exit 0):** No regression exceeds your policy allowance, and the sample has enough power to detect one of that size.
+- **`hold` (exit 1):** The exact sign test shows a statistically significant accuracy drop exceeding `max-accuracy-loss-points`.
+- **`cannot tell` (exit 2):** No significant drop was observed, but the dataset is too small to rule out a regression of the allowed size.
+
+## Get started [#get-started]
+
+<Steps>
+
+### Export paired boolean outcomes from a Langfuse experiment [#export-outcomes]
+
+After running an experiment with the Langfuse Python SDK (see [Experiments in CI/CD](/docs/evaluation/experiments/experiments-ci-cd)), write each item's boolean pass/fail verdict in deterministic order to a JSONL file. Commit the reviewed baseline file (`evals/baseline.jsonl`) to your repository and generate `evals/candidate.jsonl` on each pull request.
+
+```python title="experiments/export_release_gate.py"
+import json
+from pathlib import Path
+
+
+def export_for_release_gate(
+    result,
+    *,
+    evaluator_name: str,
+    output_path: str | Path,
+) -> Path:
+    """Write deterministic paired JSONL verdicts for zuhalsicim/release-gate."""
+    rows = []
+    for row in result.item_results:
+        item = row.item
+        metadata = item.get("metadata") if isinstance(item, dict) else item.metadata
+        case_id = (metadata or {}).get("case_id")
+        scores = [e.value for e in row.evaluations if e.name == evaluator_name]
+        if not isinstance(case_id, str) or len(scores) != 1 or scores[0] not in (0, 1):
+            raise ValueError(f"Missing or non-binary score for case_id={case_id!r}")
+        rows.append((case_id, scores[0] == 1))
+
+    rows.sort(key=lambda pair: pair[0])
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as fh:
+        for index, (case_id, correct) in enumerate(rows):
+            fh.write(
+                json.dumps({"index": index, "correct": correct, "note": case_id}) + "\n"
+            )
+    return out
+```
+
+### Gate pull requests in GitHub Actions [#github-actions]
+
+Add `zuhalsicim/release-gate@v1` right after your Langfuse experiment step. The action requires no extra Python packages, writes a summary table to `$GITHUB_STEP_SUMMARY`, and exits `0` (`ship`), `1` (`hold`), or `2` (`cannot tell`).
+
+```yaml title=".github/workflows/langfuse-release-gate.yml"
+name: Langfuse statistical release gate
+
+on:
+  pull_request:
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Run Langfuse candidate experiment
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: https://cloud.langfuse.com
+        run: python experiments/run_candidate.py --out evals/candidate.jsonl
+
+      - name: Gate candidate against approved baseline
+        uses: zuhalsicim/release-gate@v1
+        with:
+          baseline-file: evals/baseline.jsonl
+          candidate-file: evals/candidate.jsonl
+          max-accuracy-loss-points: "1.0"
+          significance-level: "0.05"
+```
+
+### Inspect the decision locally [#inspect-locally]
+
+To test the exact same gate locally before opening a pull request, run the zero-dependency CLI directly against both JSONL files:
+
+```bash
+python -m release_gate.cli \
+  --baseline-file evals/baseline.jsonl \
+  --candidate-file evals/candidate.jsonl \
+  --max-accuracy-loss-points 1.0 \
+  --significance-level 0.05
+```
+
+</Steps>
+
+## Scope and notes [#scope]
+
+- Release Gate operates on paired binary item outcomes (`{"index": int, "correct": bool}`) evaluated on the exact same dataset version and item ordering.
+- Keep hard zero-regression checks for mission-critical cases alongside statistical gating (see [Compare against an approved baseline](/docs/evaluation/experiments/experiments-ci-cd#approved-baseline)).
+- To estimate how many dataset items are needed before running an expensive evaluation suite, see the companion stdlib calculator [how-many-questions](https://github.com/zuhalsicim/how-many-questions).
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
