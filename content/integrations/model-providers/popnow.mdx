@@ -65,16 +65,12 @@ client = openai.OpenAI(
 
 ## Step 4: Run An Example
 
-The following cell calls a PopNow chat model through the traced OpenAI client. Model IDs follow the `<lab>/<model>/chat` pattern; list them with `client.models.list()`. All API calls will be automatically traced by Langfuse.
+Choose a model from the [PopNow chat catalog](https://popnow.ai/docs/chat) and enter its full `publisher/model/chat` ID when the next cell prompts you. The request uses your [API balance](https://popnow.ai/api/console/billing). Langfuse traces it through the client created in Step 3.
 
 ```python
-client = openai.OpenAI(
-  api_key=os.environ.get("POPNOW_API_KEY"),
-  base_url="https://api.popnow.ai/v1",
-)
-
 response = client.chat.completions.create(
-  model="google/gemini-3.7-flash/chat",
+  model=input("PopNow chat model ID: ").strip(),
+  max_tokens=512,
   messages=[
     {"role": "system", "content": "Act like you are a helpful assistant."},
     {"role": "user", "content": "What are the famous attractions in San Francisco?"},
