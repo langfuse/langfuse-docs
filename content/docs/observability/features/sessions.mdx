@@ -31,7 +31,7 @@ In the session view you can:
 
 ## Set up sessions [#set-up-sessions]
 
-Get started by propagating the `sessionId` attribute across observations. The `sessionId` can be any US-ASCII character string less than 200 characters that you use to identify the session. All observations with the same `sessionId` will be grouped together including their enclosing traces. If a session ID exceeds 200 characters, it will be dropped.
+Get started by propagating the `sessionId` attribute across observations. The `sessionId` can be any US-ASCII character string less than 200 characters that you use to identify the session. All observations with the same `sessionId` will be grouped together including their enclosing traces. [Session evaluations](/docs/evaluation/core-concepts#rules) read only the observations that have the `sessionId`. If a session ID exceeds 200 characters, it will be dropped.
 
 <LangTabs items={["Python SDK", "JS/TS SDK", "OpenAI (Python)", "Langchain (Python)", "Langchain (JS/TS)", "Flowise"]}>
 
@@ -207,7 +207,7 @@ The [Flowise Integration](/docs/flowise) automatically maps the Flowise chatId t
 ## Other features
 
 - Add `session-level` scores programmatically via SDK or API, for example from [user feedback forms](/docs/observability/features/user-feedback), moderation checks, or conversation-level QA pipelines. See [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk).
-- How to [evaluate sessions](/resources/engineering/evaluating-sessions-conversations) in Langfuse?
+- Score whole sessions automatically with [LLM-as-a-Judge, decision model, or code evaluators](/docs/evaluation/get-started/evaluate-production-traffic). See [other ways to evaluate sessions](/resources/engineering/evaluating-sessions-conversations).
 
 ## Related Resources
 

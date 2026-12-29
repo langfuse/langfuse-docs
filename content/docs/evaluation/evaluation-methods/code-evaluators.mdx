@@ -1,6 +1,6 @@
 ---
 title: Code evaluators
-description: Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations, traces, and experiments.
+description: Use Python or TypeScript code in Langfuse to run deterministic evaluations on observations, traces, sessions, and experiments.
 ---
 
 import { Details, Summary } from "@/components/Details";
@@ -56,7 +56,7 @@ Go to the Evaluators page and click **New evaluator**. Under **Start from scratc
 
 <span id="define-and-test-the-evaluator" />
 
-The evaluator definition contains the language and `evaluate` function that Langfuse runs. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations or traces on which it runs.
+The evaluator definition contains the language and `evaluate` function that Langfuse runs. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations, traces, or sessions on which it runs.
 
 Implement the `evaluate` function and return one or more [scores](#score-fields). Keep the code deterministic and within the [runtime constraints](#runtime-constraints).
 
@@ -68,7 +68,7 @@ Implement the `evaluate` function and return one or more [scores](#score-fields)
 
 Unlike LLM-as-a-Judge, code evaluators do not have a separate variable-mapping step. Your code reads the data it needs directly from `ctx`.
 
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tabs items={["Observations", "Traces", "Sessions"]} storageKey="evaluation-scope">
 <Tab>
 
 Read the observation's input, output, metadata, and tool calls from `ctx.observation`. In experiments, `ctx.experiment` also holds the item's expected output and metadata. See [Observation context](#observation-context).
@@ -79,6 +79,11 @@ Read the observation's input, output, metadata, and tool calls from `ctx.observa
 Read the trace's messages from `ctx.trace.threads[0].messages`. In TypeScript, type the function as `evaluate(ctx: EvaluationContext<"trace">)`. If the trace has several threads, see [Multi-threaded agents](#multi-threaded-agents). See [Trace context](#trace-context).
 
 </Tab>
+<Tab>
+
+Loop over `ctx.session.threads` to read the messages of every trace in the session. In TypeScript, type the function as `evaluate(ctx: EvaluationContext<"session">)`. See [Session context](#session-context).
+
+</Tab>
 </Tabs>
 
 To score observations and traces with the same evaluator, branch on the target type. See [Observations and traces in one evaluator](#observations-and-traces).
@@ -87,7 +92,7 @@ To score observations and traces with the same evaluator, branch on the target t
 
 Select a sample and run the evaluator. Use the test result to confirm that the data passed to `ctx` matches what your code expects.
 
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tabs items={["Observations", "Traces", "Sessions"]} storageKey="evaluation-scope">
 <Tab>
 
 <Frame fullWidth>
@@ -102,13 +107,18 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 {/* Screenshot: code evaluator test panel with a single-thread trace sample */}
 
 </Tab>
+<Tab>
+
+The sample shows the session's messages, the same data the evaluator reads. If it shows **No messages in this session**, see [Why is my session evaluator not running?](/faq/all/session-evaluation-not-running#no-messages)
+
+</Tab>
 </Tabs>
 
 ### Save the evaluator
 
 After saving, you can:
 
-- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
+- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations, traces, or sessions. The rule uses the scope you tested with, and the scope is fixed after creation.
 - Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
@@ -461,9 +471,100 @@ function evaluate(ctx: EvaluationContext<"trace">): EvaluationResult {
 | `parts`                                                    | The message content: `text`, `reasoning`, `tool-call`, `tool-result`, `file`, `data`, or `custom` parts. In Python, threads, messages, and parts are dictionaries with the same keys. |
 | `ctx.target_type` (Python) / `ctx.targetType` (TypeScript) | `"trace"` for trace evaluators.                                                                                                                                                       |
 
+### Session context [#session-context]
+
+Session evaluators receive the threads of every trace in the session. `ctx.observation`, `ctx.experiment`, and `ctx.trace` are not set. Types not defined below are the same as in the [observation context](#observation-context) and [trace context](#trace-context). This example checks whether a tool was called at least once in the session:
+
+<LangTabs items={["Python", "TypeScript"]}>
+<Tab>
+
+```python
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class SessionContext:
+    threads: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class EvaluationContext:
+    observation: ObservationContext | None = None
+    experiment: ExperimentContext | None = None
+    trace: TraceContext | None = None
+    target_type: str = "observation"
+    session: SessionContext | None = None
+
+
+def evaluate(ctx: EvaluationContext) -> EvaluationResult:
+    """Checks whether any trace in the session called the create_ticket tool."""
+    ticket_created = any(
+        part["type"] == "tool-call" and part["toolName"] == "create_ticket"
+        for thread in ctx.session.threads
+        for message in thread["messages"]
+        for part in message["parts"]
+    )
+
+    return EvaluationResult(
+        scores=[
+            Score(
+                name="Ticket created",
+                value=ticket_created,
+                data_type="BOOLEAN",
+            )
+        ]
+    )
+```
+
+</Tab>
+<Tab>
+
+```ts
+type SessionEvaluationContext = {
+  targetType: "session";
+  session: {
+    threads: TraceThread[];
+  };
+};
+
+type EvaluationContext<
+  T extends "observation" | "trace" | "session" = "observation",
+> = Extract<
+  | ObservationEvaluationContext
+  | TraceEvaluationContext
+  | SessionEvaluationContext,
+  { targetType: T }
+>;
+
+function evaluate(ctx: EvaluationContext<"session">): EvaluationResult {
+  const ticketCreated = ctx.session.threads.some((thread) =>
+    thread.messages.some((message) =>
+      message.parts.some(
+        (part) =>
+          part.type === "tool-call" && part.toolName === "create_ticket",
+      ),
+    ),
+  );
+
+  return {
+    scores: [
+      {
+        name: "Ticket created",
+        value: ticketCreated,
+        dataType: "BOOLEAN",
+      },
+    ],
+  };
+}
+```
+
+</Tab>
+</LangTabs>
+
 ### Observations and traces in one evaluator [#observations-and-traces]
 
-One code evaluator can score both observations and traces. Check `ctx.target_type` (Python) or `ctx.targetType` (TypeScript), then read `ctx.observation` or `ctx.trace`. The value is `"trace"` on trace rules and `"observation"` on observation rules and in experiments, and only that target's context is set. In TypeScript, type the function as `evaluate(ctx: EvaluationContext<"observation" | "trace">)` so the check narrows `ctx`.
+One code evaluator can score both observations and traces. Check `ctx.target_type` (Python) or `ctx.targetType` (TypeScript), then read `ctx.observation` or `ctx.trace`. The value is `"trace"` on trace rules and `"observation"` on observation rules and in experiments, and only that target's context is set. In TypeScript, type the function as `evaluate(ctx: EvaluationContext<"observation" | "trace">)` so the check narrows `ctx`. Sessions work the same way, with the value `"session"` and `ctx.session`.
 
 <LangTabs items={["Python", "TypeScript"]}>
 <Tab>
@@ -635,7 +736,7 @@ You can show code evaluator execution traces by filtering for the environment `l
 
 </Details>
 
-Use the evaluator test run before enabling a new evaluator. It is the fastest way to validate the selected observation or trace data, experiment context, score names, score values, and score data types.
+Use the evaluator test run before enabling a new evaluator. It is the fastest way to validate the selected observation, trace, or session data, experiment context, score names, score values, and score data types.
 
 ## Runtime constraints [#runtime-constraints]
 
@@ -690,7 +791,7 @@ No. Code evaluators currently support standard libraries only. If your evaluatio
 <Details>
 <Summary>Can I create code evaluators via API or SDK?</Summary>
 
-Yes. In addition to the Langfuse UI, the stable public evaluator endpoints accept `type: "code"` to create code evaluators and reference them from evaluation rules, including [trace rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api). See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
+Yes. In addition to the Langfuse UI, the stable public evaluator endpoints accept `type: "code"` to create code evaluators and reference them from evaluation rules, including [trace rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api). Session rules can only be created in the UI. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
 
 If you want to run deterministic evaluation logic in your own application or CI pipeline, use [Scores via API/SDK](/docs/evaluation/evaluation-methods/scores-via-sdk) to ingest the resulting scores into Langfuse.
 

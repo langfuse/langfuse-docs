@@ -1,6 +1,6 @@
-On the right, under **Evaluate**, choose whether the evaluator scores single observations or whole traces, then filter to representative samples.
+On the right, under **Evaluate**, choose whether the evaluator scores single observations, whole traces, or whole sessions, then filter to representative samples.
 
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tabs items={["Observations", "Traces", "Sessions"]} storageKey="evaluation-scope">
 <Tab>
 
 Filter observations by type, name, metadata, or trace attributes such as tags. An observation evaluator sees only the matched observation, not its sibling or child observations. To score a whole trace, choose **Traces**, or filter on **Is Root Observation** and record the trace's overall input and output on the root observation.
@@ -11,6 +11,23 @@ Filter observations by type, name, metadata, or trace attributes such as tags. A
 Filter traces by trace attributes such as trace name, user ID, session ID, or tags, or by observation attributes such as name, type, model, or metadata. Langfuse checks the filters against each observation in the trace. A trace matches if at least one observation matches all filters, so **Name** `= guardrail` with **Provided Model Name** `= gpt-5` matches only traces whose guardrail step itself used `gpt-5`.
 
 A trace evaluator reads the trace's [messages](/docs/observability/features/messages), not only the observation that matched. An observation rule scores each matching observation, while a trace rule scores the whole trace once it stops receiving observations, however many of its observations match.
+
+</Tab>
+<Tab>
+
+<AvailabilityBanner
+  availability={{
+    hobby: "public-beta",
+    core: "public-beta",
+    pro: "public-beta",
+    enterprise: "public-beta",
+    selfHosted: "not-available",
+  }}
+/>
+
+Filter sessions by trace attributes such as trace name, user ID, or tags, or by observation attributes such as name, type, model, or metadata. A session matches if at least one of its observations matches all filters.
+
+A session evaluator reads the [messages](/docs/observability/features/messages) of every trace in the [session](/docs/observability/features/sessions). A session rule scores the whole session once it stops receiving observations, after 30 minutes by default. You can [change this wait](/faq/all/session-evaluation-not-running#idle-time).
 
 </Tab>
 </Tabs>

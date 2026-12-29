@@ -1,6 +1,6 @@
 ---
 title: Messages
-description: Messages groups and deduplicates a trace's LLM and tool calls into one sequence, powering the Messages view, trace evaluations, and Topics.
+description: Messages groups and deduplicates a trace's LLM and tool calls into one sequence, powering the Messages view, trace and session evaluations, and Topics.
 sidebarTitle: Messages
 ---
 
@@ -11,7 +11,7 @@ import { MessagesOverviewDiagram } from "@/components/MessagesOverviewDiagram";
 
 **Messages** is a processed object that groups a trace's LLM and tool calls and deduplicates repeated history into one sequence of `system`, `user`, `assistant`, and `tool` messages. Langfuse derives it automatically from your observations with no extra instrumentation.
 
-You can see messages in the **Messages** tab (tracing and [session](/docs/observability/features/sessions) views). Other features, like [trace evaluations](/docs/evaluation/core-concepts#rules) and [Topics](/docs/observability/features/topics), use the messages object as input.
+You can see messages in the **Messages** tab (tracing and [session](/docs/observability/features/sessions) views). Other features, like [trace and session evaluations](/docs/evaluation/core-concepts#rules) and [Topics](/docs/observability/features/topics), use the messages object as input.
 
 <MessagesOverviewDiagram />
 
