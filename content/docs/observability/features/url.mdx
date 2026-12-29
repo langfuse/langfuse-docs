@@ -160,6 +160,12 @@ rootSpan.end();
 </Tab>
 </LangTabs>
 
+<Callout type="info">
+
+Publishing from the SDK requires an API key with `objects:publish` [permissions](/docs/administration/rbac#api-key-permissions). If an API key has `traces:create`, but not `objects:publish`, Langfuse stores the trace but ignores the public flag.
+
+</Callout>
+
 ### Disable public sharing [#disable-public-sharing]
 
 <AvailabilityBanner
