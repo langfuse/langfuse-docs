@@ -23,9 +23,13 @@ Runkite's built-in run and LangChain instrumentation provides ordinary operation
 <Steps>
 ## Connect a Langfuse project [#connect-project]
 
-Start with an existing [Runkite deployment](https://github.com/getrunkite/runkite/blob/main/docs/quickstart.md). Create Langfuse project API keys and prepare an OTLP header list using the [OpenTelemetry authentication instructions](/integrations/native/opentelemetry#opentelemetry-endpoint).
+Start with an existing [Runkite deployment](https://github.com/getrunkite/runkite/blob/main/docs/quickstart.md). You need your Langfuse secret key and the ID of the project that will receive the traces. See [OpenTelemetry authentication](/integrations/native/opentelemetry#opentelemetry-endpoint).
 
-Have your process-secret mechanism supply this value as `LANGFUSE_OTLP_HEADERS` in each emitting process. It must contain Basic authorization for the project key pair and `x-langfuse-ingestion-version=4`, with header values encoded for the OTLP environment format. The [v4 ingestion header](/integrations/native/opentelemetry#real-time-ingestion) selects the current ingestion path.
+Use your secret manager to set `LANGFUSE_OTLP_HEADERS` in each process that exports traces. Provide these headers as a comma-separated list and encode the values for the OTLP environment format.
+
+- Set `Authorization` to `Bearer` followed by a space and your secret key.
+- Set `langfuse-project-id` to the destination project ID.
+- Include `x-langfuse-ingestion-version=4` for [real-time ingestion](/integrations/native/opentelemetry#real-time-ingestion).
 
 In the snippets below, replace `https://langfuse.example/api/public/otel/v1/traces` with your full Langfuse traces endpoint, including any reverse-proxy prefix.
 
