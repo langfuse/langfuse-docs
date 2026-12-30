@@ -38,6 +38,11 @@ A request counts against every budget that applies to it: its key's budget, its 
   [price](/docs/observability/features/token-and-cost-tracking) for (or
   providers that report billed cost). For routed traffic, see [virtual model
   pricing and budgets](/docs/gateway/features/virtual-models#access-and-budgets).
+
+OpenAI [background
+responses](https://developers.openai.com/api/docs/guides/background) can return
+before their cost is known, so the gateway rejects them for keys with a budget.
+
 </Callout>
 
 ### Group budgets [#group-budgets]
