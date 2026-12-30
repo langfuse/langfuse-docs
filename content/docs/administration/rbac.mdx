@@ -23,6 +23,8 @@ graph LR
   B -->|1:n| C[Projects]
   A -.->|optional: project-role| C
   D[API Keys] -->|n:1| C
+  D -.->|or| B
+  D -.->|or| A
 ```
 
 ## Access Organizations and Projects
