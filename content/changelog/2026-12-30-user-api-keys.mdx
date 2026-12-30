@@ -1,0 +1,37 @@
+---
+date: 2026-12-30
+title: User API keys
+description: Create API keys that act with your own permissions, and manage every API key of your organization on one page.
+author: Mark Salpeter
+canonical: /docs/administration/rbac#api-keys
+ogImage: /images/changelog/2026-12-30-user-api-keys.png
+showOgInHeader: false
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { KeyRound } from "lucide-react";
+
+<ChangelogHeader />
+
+<Frame fullWidth>
+  ![Create API key dialog with Issued as set to My user, which acts with your
+  permissions and stops working if you leave the
+  organization](/images/changelog/2026-12-30-user-api-keys.png)
+</Frame>
+
+Any organization member can now create a user API key in **Organization Settings > API Keys**. A user key works in every project you can access and acts with your own permissions, so it can never do more than you can. When you leave the organization, your user keys are revoked.
+
+- Give a coding agent or the [MCP server](/docs/api-and-data-platform/features/mcp-server) a key that only reaches the projects you can reach.
+- Run personal scripts and exports without asking an owner for an organization key.
+- Hand out narrower keys, such as Viewer, that still stop at your own access.
+
+All API keys now live on this page, in two tables: **User API keys** and **Service account API keys** (organization or project keys). Search them by name, `permission:`, `project:`, or `user:`. To find a leaked key, paste its public or secret key into the search, then delete it.
+
+<Cards num={1}>
+  <Card
+    title="API keys"
+    href="/docs/administration/rbac#api-keys"
+    icon={<KeyRound />}
+    arrow
+  />
+</Cards>

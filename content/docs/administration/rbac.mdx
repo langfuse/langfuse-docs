@@ -15,7 +15,7 @@ The role-based access control (RBAC) in Langfuse is based on users, organization
   - By default, users get assigned a role on the organizational level.
   - For more fine-grained control, users can be assigned project-roles. This is useful when you want to differentiate permissions for different projects within the same organization.
 
-`API Keys` are used to authenticate with the Langfuse API. They are associated with a project and can be used to access the project's data programmatically. API keys are not tied to a user.
+`API Keys` are used to authenticate with the Langfuse API. They belong to a project, the organization, or a user, and can be used to access project data programmatically.
 
 ```mermaid
 graph LR
@@ -23,6 +23,8 @@ graph LR
   B -->|1:n| C[Projects]
   A -.->|optional: project-role| C
   D[API Keys] -->|n:1| C
+  D -.->|or| B
+  D -.->|or| A
 ```
 
 ## Access Organizations and Projects
@@ -446,18 +448,20 @@ To lower access that a group grants, remove the user from the group or change th
 
 ## API keys [#api-keys]
 
-API keys authenticate calls to the [public API](/docs/api-and-data-platform/features/public-api), the SDKs, and the [MCP server](/docs/api-and-data-platform/features/mcp-server). They are not tied to a user:
+API keys authenticate calls to the [public API](/docs/api-and-data-platform/features/public-api), the SDKs, and the [MCP server](/docs/api-and-data-platform/features/mcp-server). All keys are managed in **Organization Settings → API Keys**, in two tables:
 
-- **Project API keys** (`pk-lf-…` / `sk-lf-…`) are scoped to one project and are created in **Project Settings → API Keys**. Managing them requires the `apiKeys:CUD` scope (`Owner` or `Admin` on the project); `Member` can see the list.
-- **Organization API keys** are scoped to the whole organization and are created in **Organization Settings → API Keys**. They work with the [Organization Management API](/docs/administration/scim-and-org-api), and with the SDKs, the public API, and the MCP server in every project of the organization. Managing them requires the `organization:CRUD_apiKeys` scope (organization `Owner`).
+- **User API keys** act with the permissions of the user who created them, in every project that user can access. Any organization member can create one for themselves. A user key is revoked when its user leaves the organization.
+- **Service account API keys** are not tied to a user:
+  - **Project API keys** are scoped to one project. Managing them requires the `apiKeys:CUD` scope (`Owner` or `Admin` on the project); `Member` can see the list.
+  - **Organization API keys** are scoped to the whole organization. They work with the [Organization Management API](/docs/administration/scim-and-org-api), and with the SDKs, the public API, and the MCP server in every project of the organization. Managing them requires the `organization:CRUD_apiKeys` scope (organization `Owner`), which also lets you see and delete every member's user keys.
 
-To pick the project, set its ID where the SDKs expect the public key, or send it in the `langfuse-project-id` header of [public API requests](/docs/api-and-data-platform/features/public-api#authentication).
+For user and organization API keys, pick the project by setting its ID where the SDKs expect the public key, or send it in the `langfuse-project-id` header of [public API requests](/docs/api-and-data-platform/features/public-api#authentication).
 
-**The secret key is shown exactly once, when the key is created.** Langfuse stores only a one-way hash of the secret, so it cannot be displayed again or recovered by support. The settings page shows only the public key and a masked preview (`sk-lf-...1234`) of each secret. If you lose a secret key, create a new key and delete the old one; there is no separate "rotate" operation, and rotation is exactly that pair of steps. Deleting a key invalidates it immediately, so switch your application to the new key before deleting the old one. Optionally set an expiry date on a key and use the **Last used** column to find keys that are safe to remove.
+**The secret key is shown exactly once, when the key is created.** Langfuse stores only a one-way hash of the secret, so it cannot be displayed again or recovered by support. The settings page shows only the public key and a masked preview (`sk-lf-...1234`) of each secret. To find a leaked key, paste its public or secret key into the search on the settings page. If you lose a secret key, create a new key and delete the old one; there is no separate "rotate" operation, and rotation is exactly that pair of steps. Deleting a key invalidates it immediately, so switch your application to the new key before deleting the old one. Optionally set an expiry date on a key and use the **Last used** column to find keys that are safe to remove.
 
-### Project API key permissions [#api-key-permissions]
+### API key permissions [#api-key-permissions]
 
-Choose a set of permissions under **Permissions** when creating a project API key to limit what the key can do. Give each integration the narrowest set of permissions that covers its job:
+Choose a set of permissions under **Permissions** when creating an API key to limit what the key can do. Give each integration the narrowest set of permissions that covers its job. A user key never gets more than its user's own permissions:
 
 | Permissions           | Access                                                                            | Typical use                                                                |
 | --------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
