@@ -184,7 +184,7 @@ See the full input reference in the [`langfuse/experiment-action` README](https:
 
 ### Failing on regressions [#failing-on-regressions]
 
-Raise `RegressionError` when a result should block the workflow. The example below fails when average exact-match accuracy is below the threshold.
+Raise `RegressionError` when a result should block the workflow. The example below fails when a task fails or when average exact-match accuracy is below the threshold.
 
 <LangTabs items={["Python SDK", "JS/TS SDK"]}>
 <Tab>
@@ -204,6 +204,11 @@ def experiment(context: RunnerContext):
         evaluators=[exact_match],
         run_evaluators=[avg_accuracy],
     )
+
+    # Failed tasks are left out of the result, so an average alone would not show them.
+    missing = len(context.data) - len(result.item_results)
+    if missing:
+        raise RegressionError(result=result, message=f"{missing} items returned no result")
 
     accuracy = next(
         (
@@ -271,6 +276,15 @@ export async function experiment(context: RunnerContext) {
     evaluators: [exactMatch],
     runEvaluators: [avgAccuracy],
   });
+
+  // Failed tasks are left out of the result, so an average alone would not show them.
+  const missing = (context.data?.length ?? 0) - result.itemResults.length;
+  if (missing > 0) {
+    throw new RegressionError({
+      result,
+      message: `${missing} items returned no result`,
+    });
+  }
 
   const accuracy = result.runEvaluations.find(
     (evaluation) => evaluation.name === "avg_accuracy",
