@@ -240,6 +240,14 @@ A policy lists tools as `<server>:<tool>` patterns, with `*` as a wildcard and a
 
 Policies filter `tools/list` in place and reject disallowed `tools/call` requests (`mcp_tool_not_allowed`). Prompts and resources aren't filtered by tool patterns; restrict them via **Capabilities** on a server's **Settings** tab.
 
+<Callout type="warning">
+  Policies control which tools a caller can run, not access to MCP tasks. On a
+  server with a shared credential, callers may be able to read the results of
+  each other's tasks, including those of tools their policy blocks, and update
+  or cancel them. Turning off **Tools** doesn't prevent this. If callers must be
+  isolated, use a [per-user authentication method](#upstream-authentication).
+</Callout>
+
 ### Group policies [#group-policies]
 
 <AvailabilityBanner
