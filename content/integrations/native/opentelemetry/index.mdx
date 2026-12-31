@@ -492,6 +492,12 @@ with tracer.start_as_current_span("Langfuse Attributes") as span:
 3. **A model attribute infers `generation` only as a fallback** — when no recognized `langfuse.observation.type` and no higher-priority convention applied. A valid explicit type always wins, even if the span also has a model name (`langfuse.observation.model.name`, `gen_ai.request.model`, `gen_ai.response.model`, `llm.model_name`, or `model`).
 4. **Missing timestamps are filled in.** If `startTimeUnixNano` or `endTimeUnixNano` is missing or unparseable, Langfuse copies the remaining edge so both start and end are set (the observation has zero duration). If both are missing, both become the ingest time. Send both fields on every span.
 
+### Trace correlation is not proof of a state change [#trace-correlation-state-change]
+
+A trace ID correlates observations with each other — it does not by itself confirm that application state actually changed, such as a record being written or a payment being captured. Spans describe what your instrumentation reported, and a span can be emitted even if the underlying operation was a no-op or was rolled back.
+
+To confirm a state change, read the result back from the system of record (for example, your database or the relevant API). If that confirmation matters for debugging, attach the read-back result to the observation as an attribute or output.
+
 ## Next steps
 
 Once spans are arriving in Langfuse, [Tracing in the Langfuse Academy](/academy/tracing) covers how traces are structured and which attributes make them useful downstream, and [Monitoring](/academy/monitoring) covers how to read them once they are there.
