@@ -1,0 +1,111 @@
+---
+title: Monitor SpicyAPI with Langfuse
+sidebarTitle: SpicyAPI
+logo: /images/integrations/spicyapi_icon.svg
+description: Learn how to trace and monitor SpicyAPI chat and embedding calls with Langfuse using the OpenAI drop-in replacement.
+category: Integrations
+---
+
+# Observability for SpicyAPI with Langfuse
+
+This guide shows you how to integrate [SpicyAPI](https://spicyapi.ai) with Langfuse. SpicyAPI exposes an OpenAI-compatible Chat Completions and Embeddings API (`https://api.spicyapi.ai/v1`), so you can use the Langfuse OpenAI drop-in replacement to trace latency, token usage, prompt caching, and request metadata automatically.
+
+> **What is SpicyAPI?** [SpicyAPI](https://spicyapi.ai) is a pay-as-you-go developer API gateway that serves chat and embedding models from Anthropic, OpenAI, Google, DeepSeek, xAI, Alibaba (Qwen), Z.ai (GLM), and MiniMax behind a single OpenAI-compatible endpoint with per-key spend caps and upfront USD pricing.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source LLM engineering platform that helps teams trace API calls, monitor latency and token usage, and evaluate model outputs. Use [Langfuse Cloud](https://langfuse.com/cloud) or [self-host](https://langfuse.com/self-hosting) it.
+
+<Steps>
+
+## Step 1: Install Dependencies
+
+Install the OpenAI and Langfuse Python packages:
+
+```bash
+pip install openai langfuse
+```
+
+## Step 2: Set Up Environment Variables
+
+Create a SpicyAPI key (`sk-spicy-...`) in the [SpicyAPI console](https://spicyapi.ai/console/keys) and configure both Langfuse and SpicyAPI credentials:
+
+```python
+import os
+
+# Get keys for your project from the Langfuse project settings page
+# https://cloud.langfuse.com
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-...")
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-...")
+os.environ.setdefault("LANGFUSE_BASE_URL", "https://cloud.langfuse.com")  # EU region
+# For US region: os.environ.setdefault("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com")
+
+# Get your SpicyAPI key from https://spicyapi.ai/console/keys
+os.environ.setdefault("SPICY_API_KEY", "sk-spicy-...")
+```
+
+## Step 3: Use the Langfuse OpenAI Drop-in Replacement
+
+Import the Langfuse-instrumented [OpenAI Python client](/integrations/model-providers/openai-py) and point `base_url` to `https://api.spicyapi.ai/v1`:
+
+```python
+# instead of: from openai import OpenAI
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ.get("SPICY_API_KEY"),
+    base_url="https://api.spicyapi.ai/v1",
+)
+```
+
+<Callout type="info">
+  The OpenAI drop-in replacement works alongside the [Langfuse SDK](/docs/observability/sdk/overview) and [`@observe()` instrumentation](/docs/observability/sdk/instrumentation) so SpicyAPI calls nest cleanly inside multi-step agent traces.
+</Callout>
+
+## Step 4: Run a Traced Chat Completion
+
+Call any SpicyAPI chat model using its `<vendor>/<model>/chat` ID (see the [SpicyAPI model catalog](https://spicyapi.ai/models) or `GET https://api.spicyapi.ai/v1/models`):
+
+```python
+response = client.chat.completions.create(
+    model="deepseek/v4.1-flash/chat",
+    messages=[
+        {"role": "system", "content": "You are a concise technical assistant."},
+        {"role": "user", "content": "Explain how an OpenAI-compatible API gateway works in two sentences."},
+    ],
+)
+
+print(response.choices[0].message.content)
+```
+
+For JavaScript and TypeScript applications, wrap the standard OpenAI SDK client with [`observeOpenAI`](/integrations/model-providers/openai-js) and pass `baseURL: "https://api.spicyapi.ai/v1"`:
+
+```typescript
+import OpenAI from "openai";
+import { observeOpenAI } from "@langfuse/openai";
+
+const client = observeOpenAI(
+  new OpenAI({
+    apiKey: process.env.SPICY_API_KEY,
+    baseURL: "https://api.spicyapi.ai/v1",
+  }),
+);
+
+const response = await client.chat.completions.create({
+  model: "deepseek/v4.1-flash/chat",
+  messages: [{ role: "user", content: "Explain what prompt caching does in one sentence." }],
+});
+
+console.log(response.choices[0].message.content);
+```
+
+## Step 5: View Traces in Langfuse
+
+Open your Langfuse project dashboard to inspect each SpicyAPI generation trace, including prompt/completion payloads, latency, token usage, and cached token details.
+
+</Steps>
+
+## Related Resources
+
+- [SpicyAPI OpenAI Migration Guide](https://docs.spicyapi.ai/docs/migrate-from-openai)
+- [SpicyAPI Model Catalog](https://spicyapi.ai/models)
+- [Langfuse OpenAI Integration (Python)](/integrations/model-providers/openai-py)
+- [Langfuse OpenAI Integration (JS/TS)](/integrations/model-providers/openai-js)
