@@ -81,6 +81,11 @@ export type DoorAnimation =
       kind: "mcpGateway";
       endpoint: string;
       tools: { name: string; badge: string; allowed: boolean }[];
+    }
+  | {
+      kind: "photo";
+      src: string;
+      alt: string;
     };
 
 export type GuardrailTemplate =
@@ -95,7 +100,7 @@ export type AdventDoor = {
   title: string;
   description: string;
   icon: LucideIcon;
-  link: { type: "blog" | "changelog" | "docs"; href: string };
+  link: { type: "blog" | "changelog" | "docs" | "team"; href: string };
   /** URL of the social post announcing this door. Add it once the post is live. */
   socialUrl?: string;
   animation: DoorAnimation;
@@ -511,19 +516,18 @@ export const ADVENT_DOORS: AdventDoor[] = [
   },
   {
     day: 24,
-    title: "Ask Halo what your teams use AI for",
+    title: "Merry Christmas from the Langfuse Team",
     description:
-      "Most gateways stop at token counts. Because every Langfuse AI Gateway call becomes a full trace, you can ask Halo questions in plain English about spend spikes, model adoption, and how teams use coding agents, right inside Langfuse.",
+      "Thank you for opening all 24 doors of Gateway to Christmas and building with Langfuse this year. Wishing you, your team, and your loved ones a restful holiday season and a great start to the new year.",
     icon: Sparkles,
     link: {
-      type: "docs",
-      href: `/docs/api-and-data-platform/features/halo?${ADVENT_UTM}`,
+      type: "team",
+      href: `/about?${ADVENT_UTM}`,
     },
     animation: {
-      kind: "chat",
-      question: "Which team spent the most on Claude Code this week?",
-      answer:
-        "Platform spent $412 across 184 sessions (38% of total gateway spend), mostly on Claude Sonnet.",
+      kind: "photo",
+      src: "/images/advent/langfuse-team-christmas-2026.jpg",
+      alt: "The Langfuse team standing together on stage smiling for a group photo",
     },
   },
 ];
@@ -543,4 +547,5 @@ export const LINK_LABELS: Record<AdventDoor["link"]["type"], string> = {
   blog: "Read the blog post",
   changelog: "Read the changelog",
   docs: "Read the docs",
+  team: "Meet the team",
 };
