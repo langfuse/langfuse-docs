@@ -603,8 +603,32 @@ If you don't see cost on your generations, check the following:
 - **Usage or cost must be present.** Langfuse can only infer cost if usage is ingested. If neither cost nor usage is ingested, no cost is calculated. Check that your integration captures provider usage, or [ingest usage or cost manually](#ingest).
 - **The model must match a definition.** Inferred cost requires a model definition whose `match_pattern` matches the generation's `model` value. If no model matches, add a [custom model definition](#custom-model-definitions).
 - **Model definition changes only apply to new generations.** If you change or add a model definition, the updated costs are applied only to generations logged afterward.
-- **Only `generation` and `embedding` observations track cost.** Other observation types do not carry usage or cost.
+- **Any observation type can carry cost.** Langfuse calculates it when usage is present and a model definition matches, or when cost is ingested.
 - **Gateways:** If you use [OpenRouter](/integrations/gateways/openrouter#cost-tracking), Langfuse can directly capture the OpenRouter cost information. If you use LiteLLM, Langfuse directly captures the cost information returned in each LiteLLM response.
+
+### Costs are higher than my provider/gateway bill [#costs-higher-than-bill]
+
+Langfuse prices token usage on each OpenTelemetry span that carries `gen_ai.usage.*` or `llm.token_count.*`. The trace total adds every span's cost, including spans that repeat one model call.
+
+Usage is skipped on `invoke_agent` and `agent_step` spans, on the Claude Platform `anthropic.messages.create` span, and on Claude Managed Agent session-creation spans. Every other span with usage is priced.
+
+The same call is often recorded on more than one span:
+
+- An agent framework span, a gateway span, and the model client's own instrumentation each include usage.
+- Google ADK native telemetry (scope `gcp.vertex.agent`) can repeat usage on nested model spans, such as `call_llm` and its child `generate_content` span.
+
+Put usage on one span for that call. To fix spans you already emit, delete `gen_ai.usage.*` from the wrapper spans with an OpenTelemetry Collector [transform processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor) (`delete_matching_keys`), or drop the extra instrumentation with the SDK [span filter](/docs/observability/sdk/advanced-features#filtering-by-instrumentation-scope).
+
+```yaml
+processors:
+  transform:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          # Match the wrapper span. Leave usage on the span that should be priced.
+          - delete_matching_keys(attributes, "^gen_ai\\.usage\\.") where name == "call_llm"
+```
 
 ## GitHub Discussions
 
