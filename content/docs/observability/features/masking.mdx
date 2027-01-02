@@ -226,6 +226,123 @@ def mask_otel_spans(
 langfuse = Langfuse(mask_otel_spans=mask_otel_spans)
 ```
 
+#### Remove nested fields from tool output
+
+This example strips nested `customer_ref` keys from JSON tool outputs while preserving the tool name and span timing, and verifies the exported span locally with `InMemorySpanExporter`.
+
+```python
+import json
+from typing import Any, Optional
+
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+    InMemorySpanExporter,
+)
+
+from langfuse import Langfuse, observe
+from langfuse.types import (
+    MaskOtelSpansParams,
+    MaskOtelSpansResult,
+    OtelSpanPatch,
+)
+
+
+def remove_field(value: Any, field: str) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: remove_field(item, field)
+            for key, item in value.items()
+            if key != field
+        }
+    if isinstance(value, list):
+        return [remove_field(item, field) for item in value]
+    return value
+
+
+def mask_otel_spans(
+    *, params: MaskOtelSpansParams
+) -> Optional[MaskOtelSpansResult]:
+    patches = {}
+
+    for identifier, span in params.spans.items():
+        if span.attributes.get("langfuse.observation.type") != "tool":
+            continue
+
+        raw_output = span.attributes.get("langfuse.observation.output")
+        if not isinstance(raw_output, str):
+            continue
+
+        try:
+            parsed_output = json.loads(raw_output)
+        except json.JSONDecodeError:
+            continue
+
+        masked_output = remove_field(parsed_output, "customer_ref")
+        if masked_output != parsed_output:
+            patches[identifier] = OtelSpanPatch(
+                set_attributes={
+                    "langfuse.observation.output": json.dumps(masked_output)
+                }
+            )
+
+    return MaskOtelSpansResult(span_patches=patches) if patches else None
+
+
+exporter = InMemorySpanExporter()
+
+# Remove span_exporter and local placeholder keys to send masked spans to Langfuse.
+langfuse = Langfuse(
+    public_key="pk-lf-local",
+    secret_key="sk-lf-local",
+    mask_otel_spans=mask_otel_spans,
+    span_exporter=exporter,
+)
+
+
+@observe(as_type="tool")
+def lookup_order(order_id: str) -> dict[str, Any]:
+    return {
+        "order_id": order_id,
+        "status": "shipped",
+        "customer": {
+            "customer_ref": "CUST-00042",
+            "tier": "pro",
+        },
+        "events": [
+            {"step": "packed", "customer_ref": "CUST-00042"},
+            {"step": "dispatched"},
+        ],
+    }
+
+
+result = lookup_order("ORD-1001")
+langfuse.flush()
+
+spans = exporter.get_finished_spans()
+assert len(spans) == 1
+span = spans[0]
+exported_output = json.loads(span.attributes["langfuse.observation.output"])
+
+# Application return value is unchanged.
+assert result["customer"]["customer_ref"] == "CUST-00042"
+
+# Exported span removes nested customer_ref fields while keeping tool name and timing.
+assert span.name == "lookup_order"
+assert span.attributes["langfuse.observation.type"] == "tool"
+assert span.start_time is not None and span.end_time is not None
+assert span.end_time >= span.start_time
+assert "customer_ref" not in exported_output["customer"]
+assert "customer_ref" not in exported_output["events"][0]
+assert "CUST-00042" not in span.attributes["langfuse.observation.output"]
+assert exported_output == {
+    "order_id": "ORD-1001",
+    "status": "shipped",
+    "customer": {"tier": "pro"},
+    "events": [{"step": "packed"}, {"step": "dispatched"}],
+}
+
+langfuse.shutdown()
+```
+
 </Tab>
 <Tab title="JS/TS SDK">
 
