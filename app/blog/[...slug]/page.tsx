@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { blogSource } from "@/lib/source";
-import { loadPage, buildSectionMetadata } from "@/lib/mdx-page";
+import {
+  loadPage,
+  buildSectionJsonLd,
+  buildSectionMetadata,
+} from "@/lib/mdx-page";
+import { JsonLd } from "@/components/JsonLd";
 import { getBlogTagCounts } from "@/lib/blog-index";
 import { getMDXComponents } from "@/mdx-components";
 import { ContentColumns } from "@/components/layout";
@@ -25,6 +30,7 @@ export default async function BlogPostPage(props: PageProps) {
   const result = await loadPage(blogSource, slug);
   if (!result) notFound();
   const { page, MDX } = result;
+  const jsonLd = buildSectionJsonLd(page, "blog", "Blog", slug);
 
   const { tags, total } = getBlogTagCounts();
 
@@ -48,6 +54,7 @@ export default async function BlogPostPage(props: PageProps) {
       footerClassName="xl:max-w-[680px]"
     >
       <div className="mx-auto w-full max-w-[680px] px-4 py-6 md:px-0">
+        {jsonLd ? <JsonLd data={jsonLd} /> : null}
         <MainContentWrapper>
           <DocBodyChrome withProse>
             <MDX components={getMDXComponents()} />

@@ -4,6 +4,7 @@ import {
   companyLabelFromLogo,
 } from "@/components/customers/CustomerStoryBackNav";
 import { Authors } from "../Authors";
+import { toIsoDate } from "@/lib/iso-date";
 
 export const BlogHeader = ({
   authors = [],
@@ -20,6 +21,7 @@ export const BlogHeader = ({
   image?: string;
   customerLogo?: string;
 }) => {
+  const isoDate = toIsoDate(date);
   return (
     <div className="my-4 md:my-6 flex flex-col gap-3">
       {customerLogo ? (
@@ -35,7 +37,13 @@ export const BlogHeader = ({
             className="rounded mb-6 md:mb-14 my-0"
           />
         )}
-        <span className="text-primary/60">{date}</span>
+        {isoDate ? (
+          <time dateTime={isoDate} className="text-primary/60">
+            {date}
+          </time>
+        ) : (
+          <span className="text-primary/60">{date}</span>
+        )}
         {customerLogo && (
           <div className="not-prose my-0">
             <Image

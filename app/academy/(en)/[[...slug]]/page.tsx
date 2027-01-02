@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { academyJaSource, academySource } from "@/lib/source";
 import { DocsChromePage } from "@/components/DocsChromePage";
-import { buildSectionMetadata } from "@/lib/mdx-page";
+import { buildSectionJsonLd, buildSectionMetadata } from "@/lib/mdx-page";
 import { buildLocalizedAlternates } from "@/lib/localization";
 
 type PageProps = {
@@ -13,7 +13,12 @@ export default async function AcademyPage({ params }: PageProps) {
   const { slug = [] } = await params;
   const page = academySource.getPage(slug);
   if (!page) notFound();
-  return <DocsChromePage page={page} />;
+  return (
+    <DocsChromePage
+      page={page}
+      jsonLd={buildSectionJsonLd(page, "academy", "Academy", slug)}
+    />
+  );
 }
 
 export async function generateMetadata({

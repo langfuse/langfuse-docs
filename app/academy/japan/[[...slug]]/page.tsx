@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { academyJaSource, academySource } from "@/lib/source";
 import { DocsChromePage } from "@/components/DocsChromePage";
-import { buildSectionMetadata } from "@/lib/mdx-page";
+import { buildSectionJsonLd, buildSectionMetadata } from "@/lib/mdx-page";
 import { buildLocalizedAlternates } from "@/lib/localization";
 import { TranslationNotice } from "@/components/academy/japan/TranslationNotice";
 
@@ -24,6 +24,7 @@ export default async function JaAcademyPage({ params }: PageProps) {
   return (
     <DocsChromePage
       page={page}
+      jsonLd={buildSectionJsonLd(page, "academy/japan", "Academy", slug)}
       contentDir="content/academy/japan"
       bodyChromeProps={{ lang: "ja" }}
       topPrefix={

@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { changelogSource } from "@/lib/source";
-import { loadPage, buildSectionMetadata, primitiveOnly } from "@/lib/mdx-page";
+import {
+  loadPage,
+  buildSectionJsonLd,
+  buildSectionMetadata,
+  primitiveOnly,
+} from "@/lib/mdx-page";
+import { JsonLd } from "@/components/JsonLd";
 import { getMDXComponents } from "@/mdx-components";
 import { ContentColumns } from "@/components/layout";
 import { DocBodyChrome } from "@/components/DocBodyChrome";
@@ -20,6 +26,7 @@ export default async function ChangelogPostPage(props: PageProps) {
   const result = await loadPage(changelogSource, slug);
   if (!result) notFound();
   const { page, MDX } = result;
+  const jsonLd = buildSectionJsonLd(page, "changelog", "Changelog", slug);
 
   const frontMatter = primitiveOnly(
     page.data as unknown as Record<string, unknown>,
@@ -36,6 +43,7 @@ export default async function ChangelogPostPage(props: PageProps) {
   return (
     <ContentColumns footerClassName="xl:max-w-[680px]">
       <div className="mx-auto w-full max-w-[680px] px-4 py-6 md:px-0">
+        {jsonLd ? <JsonLd data={jsonLd} /> : null}
         <ChangelogFrontMatterProvider frontMatter={frontMatter}>
           <MainContentWrapper>
             <DocBodyChrome withProse>
