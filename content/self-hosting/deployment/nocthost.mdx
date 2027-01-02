@@ -1,0 +1,27 @@
+---
+title: Deploy Langfuse v4 on NoctHost
+description: Deploy self-hosted Langfuse v4 on a NoctHost Cloud VPS via the one-click Ubuntu 24.04 Docker Compose recipe.
+label: "Version: v4"
+sidebarTitle: "NoctHost"
+---
+
+# NoctHost
+
+import SelfHostCommunityDeployment from "@/components-mdx/self-host-community-deployment.mdx";
+
+<SelfHostCommunityDeployment />
+
+You can deploy self-hosted Langfuse v4 on a VPS using the [NoctHost one-click Langfuse recipe](https://nocthost.com/apps/langfuse).
+
+The first-boot recipe provisions the official Langfuse v4 stack (`langfuse-web`, `langfuse-worker`, PostgreSQL 17, ClickHouse, Redis, and MinIO) on Ubuntu 24.04 with `TZ=UTC`, generates unique random secrets for every service, initializes the first admin user in `/root/langfuse-admin.txt`, and binds the web UI to `127.0.0.1:3000` for private first sign-in over SSH.
+
+## Minimum requirements
+
+- 2 vCPU, 4 GB RAM, 40 GB NVMe disk (4 vCPU / 8 GB RAM recommended for heavier ClickHouse trace volume).
+
+## Deploy
+
+1. Open [Deploy Langfuse on NoctHost](https://nocthost.com/apps/langfuse), pick a region and plan meeting the minimum requirements, and deploy the server.
+2. Wait 3 to 5 minutes for containers and migrations to finish, then read `/root/langfuse-admin.txt` over SSH.
+3. Open an SSH tunnel (`ssh -N -L 3000:127.0.0.1:3000 root@SERVER_IP`) and sign in at `http://localhost:3000`.
+4. For team access and SDK ingestion from other hosts, place an HTTPS reverse proxy (Caddy or Nginx) in front of `127.0.0.1:3000` and update `NEXTAUTH_URL` in `/opt/nocthost/langfuse/.env`.
