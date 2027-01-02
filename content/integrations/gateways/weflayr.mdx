@@ -1,0 +1,81 @@
+---
+title: "Weflayr tracing with Langfuse"
+sidebarTitle: Weflayr
+logo: /images/integrations/weflayr_icon.svg
+logoAppearance: dark
+description: "Weflayr tracing and observability with Langfuse: trace Weflayr gateway calls with the Langfuse OpenAI SDK wrapper."
+---
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+import EnvPythonOs from "@/components-mdx/env-python-os.mdx";
+
+# Weflayr tracing with Langfuse
+
+Trace the calls you send through [Weflayr](https://weflayr.com/) with [Langfuse](/).
+
+> **What is Weflayr?** [Weflayr](https://weflayr.com/) is an AI gateway with an OpenAI-compatible API. It [benchmarks](https://docs.weflayr.com/concepts/benchmarking) candidate models on your own past calls, then [routes](https://docs.weflayr.com/concepts/routing) each new call to the model that performed best on similar calls.
+
+> **What is Langfuse?** [Langfuse](/) is an open source AI engineering platform that helps teams trace LLM calls, monitor performance, and debug issues in their AI applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+Weflayr uses the OpenAI API schema, so you can use Langfuse's native integration with the OpenAI SDK, available in both [Python](/integrations/model-providers/openai-py) and [TypeScript](/integrations/model-providers/openai-js).
+
+<Steps>
+
+## Install the packages
+
+```bash
+pip install langfuse openai
+```
+
+## Set the API keys
+
+<EnvPythonOs />
+
+```python
+# Set your Weflayr API key (a key with the Gateway scope)
+os.environ["WEFLAYR_API_KEY"] = "<YOUR_WEFLAYR_API_KEY>"
+```
+
+## Trace a Weflayr call
+
+The Langfuse OpenAI SDK wrapper logs each Weflayr call as a generation in Langfuse. Two request fields are specific to Weflayr:
+
+- `model` takes any model listed by [`GET /v1/models`](https://docs.weflayr.com/api/gateway/models), or a routing strategy written as `strategy/<slug>`. Model names carry no provider prefix.
+- `weflayr.call_name` names the call in Weflayr. Benchmarks are set up per call name.
+
+```python
+import os
+
+# Import the Langfuse OpenAI SDK wrapper
+from langfuse.openai import openai
+
+# Create an OpenAI client with the Weflayr gateway base URL
+client = openai.OpenAI(
+    api_key=os.environ["WEFLAYR_API_KEY"],
+    base_url="https://gateway.weflayr.com/v1",
+)
+
+response = client.chat.completions.create(
+    model="gpt-6-luna",
+    messages=[
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": "Tell me a fun fact about space."},
+    ],
+    extra_body={"weflayr": {"call_name": "fun_fact"}},  # Name of the call in Weflayr
+    name="fun-fact-request",  # Optional: name of the generation in Langfuse
+)
+
+print(response.choices[0].message.content)
+```
+
+</Steps>
+
+## Benchmark your Langfuse traces in Weflayr
+
+Weflayr can also benchmark calls you already traced with Langfuse. Export your generations from Langfuse as a CSV, then [import the file in Weflayr](https://docs.weflayr.com/product/import-past-calls): the import reads the usage details and the `latencyMs` column as Langfuse exports them.
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
