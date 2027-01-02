@@ -7,6 +7,7 @@
 
 - Applies to `content/docs/`, `content/integrations/`, `content/guides/`, and `content/faq/`.
 - A `content/changelog/` entry is an announcement, including when the docs already explain the feature. Judge it with [Changelog entries](page-types.md#changelog-entries), and with the workflow rules and CI checks in [AGENTS.md](AGENTS.md).
+- When a changelog entry adds or changes what a feature can do, check that the evergreen docs pages for that feature say the same thing: its feature, setup, API, and reference pages, not only the pages the entry links to. Flag the entry if a capability lives only in the changelog, or if a docs page still describes the old behavior. For example, when organization API keys started working with the SDKs, the public API, and the MCP server, the API keys, public API authentication, SDK setup, and MCP setup pages all had to say so.
 - `content/resources/engineering/` pages are marketing content and skip gate 1: they may repeat docs content and don't need a docs home. Flag only claims that contradict the docs, such as a stated default, limit, or permission the docs describe differently.
 
 ### Necessity
