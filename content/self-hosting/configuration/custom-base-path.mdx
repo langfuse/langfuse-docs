@@ -34,9 +34,9 @@ NEXTAUTH_URL="https://yourdomain.com/langfuse-base-path/api/auth"
 
 ### Build Langfuse Web image from source
 
-Build image for the Langfuse Web container (`langfuse/langfuse`) from source with `NEXT_PUBLIC_BASE_PATH` as build argument:
+Build image for the Langfuse Web container (`langfuse/langfuse`) from source with `NEXT_PUBLIC_BASE_PATH` and `NEXT_PUBLIC_BUILD_ID` as build arguments:
 
-```bash /NEXT_PUBLIC_BASE_PATH/
+```bash /NEXT_PUBLIC_BASE_PATH/ /NEXT_PUBLIC_BUILD_ID/
 # clone repo
 git clone https://github.com/langfuse/langfuse.git
 cd langfuse
@@ -46,8 +46,20 @@ cd langfuse
 git checkout production
 
 # build image with NEXT_PUBLIC_BASE_PATH
-docker build -t langfuse/langfuse --build-arg NEXT_PUBLIC_BASE_PATH=/langfuse-base-path -f ./web/Dockerfile .
+docker build -t langfuse/langfuse \
+  --build-arg NEXT_PUBLIC_BASE_PATH=/langfuse-base-path \
+  --build-arg NEXT_PUBLIC_BUILD_ID=$(git rev-parse --short HEAD) \
+  -f ./web/Dockerfile .
 ```
+
+<Callout type="info">
+  Pass the same `NEXT_PUBLIC_BUILD_ID` to every build of the same version.
+  Without it, Next.js picks a random build ID per build. If you build the
+  image for several CPU architectures (e.g. `docker buildx build --platform
+  linux/amd64,linux/arm64`) and run replicas on mixed nodes, each replica then
+  serves `/_next/static/<build-id>/` under a different ID, and requests that
+  reach another replica return 404, so the UI can hang while loading.
+</Callout>
 
 ### Run Langfuse
 
