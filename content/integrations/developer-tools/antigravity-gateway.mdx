@@ -1,0 +1,107 @@
+---
+title: "Antigravity with the Langfuse AI Gateway"
+sidebarTitle: Antigravity (gateway)
+seoTitle: "Trace Google Antigravity with the Langfuse AI Gateway"
+description: Route the Google Antigravity CLI through the Langfuse AI Gateway to trace every model call, token, and cost.
+logo: /images/integrations/antigravity_icon.svg
+category: Integrations
+---
+
+import AiGatewayIntegrationIntro from "@/components-mdx/ai-gateway-integration-intro.mdx";
+
+# Antigravity with the Langfuse AI Gateway
+
+<AiGatewayIntegrationIntro title="What is Antigravity?">
+[Google Antigravity](https://antigravity.google) is Google's agentic development platform. Its agent plans changes, edits files, runs shell commands, and can start subagents. It runs as a desktop app, an IDE, and the `agy` CLI.
+</AiGatewayIntegrationIntro>
+
+**Requires** a provider connection that serves [OpenAI Chat Completions](/docs/gateway/features/models#supported-providers). Verified with Antigravity CLI 1.5.32.
+
+<Callout type="info">
+  For tracing Antigravity without the gateway, see the [Antigravity integration](/integrations/developer-tools/antigravity).
+</Callout>
+
+## Setup [#setup]
+
+<Steps>
+
+### Create a gateway API key [#create-a-key]
+
+Create a gateway API key under **AI Gateway → Gateway keys**. See [API keys](/docs/gateway/features/api-keys#create-a-key).
+
+### Export the gateway key [#export-the-key]
+
+Antigravity reads the key from this variable when it starts:
+
+```sh
+ export AGY_LLM_GATEWAY_API_KEY="<your-gateway-key>"
+```
+
+The leading space keeps the key out of shell history if your shell ignores commands that start with a space. To keep the setup across sessions, add the `export` line to `~/.zshrc`.
+
+### Point Antigravity at Langfuse [#point-antigravity-at-langfuse]
+
+Add a `gateway` block to `~/.gemini/config/config.json`, next to any keys already in the file:
+
+```json filename="~/.gemini/config/config.json"
+{
+  "gateway": {
+    "enabled": true,
+    "url": "https://gateway.cloud.langfuse.com/openai",
+    "wireProtocol": "openai"
+  }
+}
+```
+
+This is the EU host. In another region, use your region's [gateway host](/docs/gateway/features/rest-api#gateway-hosts). Leave out `/v1`: Antigravity appends `/v1/chat/completions`.
+
+<Callout type="info">
+  With the gateway enabled, Antigravity skips Google sign-in and sends every
+  model call to the gateway.
+</Callout>
+
+### Pick a model and go [#pick-a-model]
+
+List the models your key can call, then run a prompt with one of them:
+
+```sh
+agy models
+agy --model "<connection>:<model>" -p "Reply with: hello gateway"
+```
+
+Each model call appears in Langfuse as one trace.
+
+</Steps>
+
+## Advanced usage [#advanced-usage]
+
+### Model selection [#model-selection]
+
+Antigravity lists every model of the gateway's [`/models`](/docs/gateway/get-started/first-request#list-models) endpoint. To set a default and shorten the model picker, add `models` to `config.json`:
+
+```json
+{
+  "models": {
+    "defaultModelId": "<connection>:<model>",
+    "list": [{ "modelId": "<connection>:<model>", "displayName": "<name>" }]
+  }
+}
+```
+
+### Metadata and trace headers [#metadata-and-trace-headers]
+
+Set `AGY_LLM_GATEWAY_HEADERS` to a JSON object to attach tags, environment, or metadata to every call. See [request headers](/docs/gateway/features/tracing#request-headers).
+
+```sh
+export AGY_LLM_GATEWAY_HEADERS='{"langfuse-tags":"antigravity,<team>","langfuse-environment":"local"}'
+```
+
+## Sessions and turns [#sessions-and-turns]
+
+Antigravity sends no conversation or turn ID, so every model call is its own trace without a session. To group one run into a [session](/docs/observability/features/sessions), set `langfuse-session-id` for that run:
+
+```sh
+AGY_LLM_GATEWAY_HEADERS='{"langfuse-session-id":"<run-id>"}' agy -p "<prompt>"
+```
+
+For one trace per turn with its tool calls, use the [Antigravity integration](/integrations/developer-tools/antigravity).
