@@ -102,6 +102,7 @@ export const registerDocsMcpTools = (
     server.registerTool(
       "submitFeedback",
       {
+        title: "Submit Langfuse feedback",
         description: [
           "Submit explicit user-approved feedback to the Langfuse team.",
           "Before calling, ask permission and show the exact payload.",
@@ -131,6 +132,11 @@ export const registerDocsMcpTools = (
             )
             .optional(),
         }),
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: true,
+          openWorldHint: true,
+        },
       },
       async (input) => {
         try {
@@ -169,11 +175,16 @@ export const registerDocsMcpTools = (
   server.registerTool(
     "searchLangfuseDocs",
     {
+      title: "Search Langfuse docs",
       description: `${SEARCH_LANGFUSE_DOCS_DESCRIPTION} The raw provider response is included in _meta.`,
       inputSchema: z.object({
         query: z.string().describe(SEARCH_LANGFUSE_DOCS_QUERY_DESCRIPTION),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ query }) => {
       try {
@@ -215,11 +226,16 @@ export const registerDocsMcpTools = (
   server.registerTool(
     "getLangfuseDocsPage",
     {
+      title: "Get Langfuse docs page",
       description: GET_LANGFUSE_DOCS_PAGE_DESCRIPTION,
       inputSchema: z.object({
         pathOrUrl: z.string().describe(GET_LANGFUSE_DOCS_PAGE_PATH_DESCRIPTION),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ pathOrUrl }) => {
       try {
@@ -264,9 +280,14 @@ export const registerDocsMcpTools = (
   server.registerTool(
     "getLangfuseOverview",
     {
+      title: "Get Langfuse overview",
       description: GET_LANGFUSE_OVERVIEW_DESCRIPTION,
       inputSchema: z.object({}),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
     },
     async () => {
       try {
