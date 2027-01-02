@@ -1,0 +1,230 @@
+---
+title: "Observation, trace, or session? How to choose the right eval level for your AI agent"
+date: 2027/01/04
+description: "A practical guide to choosing between observation, trace, and session evaluators for multi-turn AI agents, and picking the right evaluation method for each level."
+tag: guide, agents, evaluation
+author: Annabell
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+import { ImagePlaceholder } from "@/components/blog/ImagePlaceholder";
+
+<BlogHeader
+  title="Observation, trace, or session? How to choose the right eval level for your AI agent"
+  description="A practical guide to choosing between observation, trace, and session evaluators for multi-turn AI agents, and picking the right evaluation method for each level."
+  date="January 4, 2027"
+  authors={["annabellschafer"]}
+/>
+
+Teams building multi-turn agents hit the same scoping question as soon as tracing is live: which evals belong on individual calls, which belong on turns, and which belong on the whole session?
+
+Score a multi-turn goal on a single turn and you penalize intermediate steps that had no chance to finish the job. Score a single tool call's output at the session level and you feed thousands of unrelated tokens into a judge, then still have to dig for which step failed.
+
+Use one rule of thumb: **start from the question you are asking, then pick the narrowest scope that has the context needed to answer it.**
+
+## Pick the level by the question you are asking [#pick-the-eval-level]
+
+In Langfuse, managed evaluators ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision models](/docs/evaluation/evaluation-methods/decision-models), and [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators)) run at three scopes: **Session**, **Trace**, and **Observation**.
+
+| Level           | What it sees                                                                     | Questions only this level can answer                                                                       | Evaluator sweet spot                                                                                    | Cost and volume trade-off                                                                 |
+| --------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Session**     | Full multi-turn conversation or multi-step task across all traces                | Was the user's goal resolved? Was a required skill invoked at least once? Did friction build across turns? | LLM-as-a-Judge for overall outcome; code for session-wide facts; decision models for multi-label checks | Lowest volume (once per completed session), largest context per run                       |
+| **Trace**       | One full user turn or agent run (all tool calls, retries, and the final reply)   | Did the agent pick sensible tools and make progress in this turn? Did it loop or hallucinate file paths?   | Decision models (several structured scores in one pass) or LLM-as-a-Judge                               | Medium volume (once per turn)                                                             |
+| **Observation** | One LLM generation, tool call, or retrieval span (its own input and output only) | Did this tool call or generation leak an API key? Did this call return valid structured output?            | Code checks (regex, schema, policy) or narrow LLM checks filtered to one observation type               | Highest potential volume, kept cheap by filtering to specific types and using code checks |
+
+## A 4-turn coding-agent session [#running-example]
+
+To see all three levels on real data, consider a 4-turn session from a coding agent such as [Claude Code](/integrations/developer-tools/claude-code) traced into Langfuse.
+
+The user wants a `status` filter added to an existing API endpoint, along with test coverage. The repo includes a `writing-tests` skill that encodes team test conventions: use shared fixtures, mock external calls, and never hardcode real credentials in tests.
+
+Across four turns inside one [session](/docs/observability/features/sessions):
+
+1. **Turn 1:** The user asks for the `status` filter and tests. The agent reads the route handler and schema, then implements the filter.
+2. **Turn 2:** The user asks to handle invalid status values and cover that edge case. The agent updates validation.
+3. **Turn 3:** The agent writes and runs tests **without ever invoking `writing-tests`**, and hardcodes a test API key inside a fixture edit. Local tests pass.
+4. **Turn 4:** The user asks for a small naming cleanup. The agent edits the helper and reports tests green.
+
+Each failure in this session lives at a different level.
+
+{/* Visual 1 (Hero overview illustration): Full 4-turn coding-agent session showing 4 traces (Turn 1 through Turn 4), each expanded into nested LLM generation and tool observations. Curved brackets label: outer bracket across all 4 traces = Session level (goal_resolved LLM-as-a-Judge, writing_tests_skill_invoked Code); middle bracket around Turn 3 = Trace level (turn_execution / tool_use Decision model); inner bracket around one file-edit tool observation in Turn 3 = Observation level (no_leaked_api_key Code). */}
+
+<ImagePlaceholder label="Hero illustration: 4-turn coding-agent session expanded into traces and observations, with curved brackets labeling Session-level (goal_resolved, writing_tests_skill_invoked), Trace-level (turn_execution / tool_use), and Observation-level (no_leaked_api_key) scopes" />
+
+## Session-level evals: did the whole session succeed? [#session-level-evals]
+
+Session-level evals run after a session stops receiving new traces (once its configured idle window passes). They read the assembled multi-turn transcript across all traces in the session, which makes them the right scope for end-to-end outcomes and invariants that only need to hold once.
+
+### Goal resolution with LLM-as-a-Judge [#session-goal-resolution]
+
+**Why session level:** Turn 4 only shows a helper rename and a "tests green" reply. Confirming that the `status` filter, invalid-status handling, test coverage, and cleanup were all finished requires reading the entire 4-turn arc.
+
+**Why LLM-as-a-Judge:** Synthesizing user intent and final state across free-form turns requires language understanding. A binary **Boolean** score (`true` or `false`) keeps the metric clean on dashboards, and the judge's reasoning explains which requirement went unmet when a session fails.
+
+**Langfuse setup:** Open the [Evaluators page](https://cloud.langfuse.com/project/~/evals), click **New evaluator**, and choose **LLM-as-a-judge**. Set score type to **Boolean** (`goal_resolved`), choose **Sessions** under **Evaluate**, map `{{messages}}` to the session transcript, test on a sample session, and save with a session rule.
+
+```text
+You are reviewing a completed multi-turn coding agent session.
+
+Session transcript:
+{{messages}}
+
+Check whether every requirement the user asked for across the session
+was completed by the end of the final turn, including follow-up requests
+and edge cases. Ignore code style and internal tool choices.
+
+Return true if the user's overall goal was resolved, or false if any
+requirement was left incomplete or unverified. Briefly state why.
+```
+
+### Checking `writing-tests` skill usage with a code evaluator [#session-skill-invoked]
+
+**Why session level:** Once the agent loads `writing-tests` on turn 1, those instructions stay in context for turns 2 through 4. Checking per turn creates false failures on every later turn. You only need to know whether the skill was invoked at least once in the session.
+
+**Why code-based:** Checking whether a skill-loading tool call appeared anywhere in the session transcript is a deterministic yes/no fact. A [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) computes it in milliseconds at zero LLM cost. (See [Link skills to traces](/docs/skill-management/tracing) for how Langfuse records skill loads across harnesses.)
+
+**Langfuse setup:** Click **New evaluator**, choose **Code** (**TypeScript** or **Python**), and set scope under **Evaluate** to **Sessions**. Code evaluators read the session transcript directly from `ctx.session.threads` with no variable mapping. Test on a sample session and attach a session rule.
+
+```ts
+function evaluate(ctx: EvaluationContext<"session">): EvaluationResult {
+  const skillTools = new Set(["Skill", "loadSkill", "skill", "Read", "readFile"]);
+
+  const invoked = ctx.session.threads.some((thread) =>
+    thread.messages.some((message) =>
+      message.parts.some((part) => {
+        if (part.type !== "tool-call" || !skillTools.has(part.toolName)) {
+          return false;
+        }
+        return JSON.stringify(part.input ?? "").includes("writing-tests");
+      }),
+    ),
+  );
+
+  return {
+    scores: [
+      {
+        name: "writing_tests_skill_invoked",
+        dataType: "BOOLEAN",
+        value: invoked,
+        comment: invoked
+          ? "The writing-tests skill was loaded during this session."
+          : "The writing-tests skill was never loaded in this session.",
+      },
+    ],
+  };
+}
+```
+
+{/* Visual 2 (Langfuse UI setup screenshot - Session evaluator): Creating a Session-scoped evaluator in Langfuse showing the Evaluate scope selector set to Sessions, the evaluator config (LLM-as-a-Judge rubric or Code editor reading ctx.session.threads), and the rule dialog with the session idle-time setting. */}
+
+<ImagePlaceholder label="Langfuse UI setup screenshot: creating a Session-scoped evaluator with scope set to Sessions, transcript input, and session idle-time configuration" />
+
+{/* Visual 3 (Per-level result screenshot - Session detail): Langfuse Session detail view for the 4-turn coding-agent session showing all 4 turns and the session-level score chips (goal_resolved: true, writing_tests_skill_invoked: false). */}
+
+<ImagePlaceholder label="Langfuse Session detail screenshot: 4-turn coding-agent session with session score chips (goal_resolved: true, writing_tests_skill_invoked: false)" />
+
+**Other session-level checks:** conversation topic classification with a [decision model](/docs/evaluation/evaluation-methods/decision-models), user frustration or repeated corrections across turns, and multi-turn coherence.
+
+## Trace-level evals: how did each turn behave? [#trace-level-evals]
+
+A [trace](/docs/observability/data-model#observations-traces-and-sessions) captures one full turn: the user prompt, reasoning steps, tool calls and retries, and the assistant reply. Trace evaluators run on that turn's unified [messages](/docs/observability/features/messages) transcript once the trace completes.
+
+### Turn execution and tool use with a decision model [#trace-turn-execution]
+
+**Why trace level:** Spotting bad tool selection, retry loops, or hallucinated file paths requires the full sequence of tool calls and tool outputs inside a turn. A single observation misses the surrounding sequence, while a whole session obscures which turn broke down.
+
+**Why decision model:** [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models) answer several atomic typed questions (**Yes / no**, **Choice**, or **Score**) over the same trace in one pass. Each question writes a separate filterable score without paying generation costs for free-form text, keeping 100% turn coverage affordable.
+
+**Langfuse setup:** Click **New evaluator**, choose **Decision model**, and pick your decision-model connection. Set scope under **Evaluate** to **Traces** (state reads the trace `messages` automatically), filter to your coding agent's `traceName`, and add atomic questions:
+
+- `tool_selection_appropriate` (**Yes / no**): "Did the agent pick appropriate tools and arguments for this turn's request?"
+- `stuck_in_retry_loop` (**Yes / no**): "Did the agent repeat the same failing command or edit without changing its approach?"
+- `hallucinated_file_path` (**Yes / no**): "Did the agent try to read or edit a nonexistent file path without checking the repo first?"
+- `turn_execution_quality` (**Choice**: `clean`, `minor_detour`, `failed`): "How efficiently did the agent execute this turn?"
+
+Test on a sample turn and save with a trace rule.
+
+{/* Visual 4 (Langfuse UI setup screenshot - Trace Decision Model evaluator): Creating a Trace-scoped Decision Model evaluator in Langfuse showing scope set to Traces, trace filters, and the four structured questions (tool_selection_appropriate, stuck_in_retry_loop, hallucinated_file_path, turn_execution_quality). */}
+
+<ImagePlaceholder label="Langfuse UI setup screenshot: creating a Trace-scoped Decision Model evaluator with scope set to Traces, trace filters, and structured questions" />
+
+{/* Visual 5 (Per-level result screenshot - Trace detail): Langfuse Trace detail view for one turn (such as Turn 3), showing the tool-call sequence alongside the decision model's structured score chips. */}
+
+<ImagePlaceholder label="Langfuse Trace detail screenshot: single coding-agent turn showing the tool-call sequence and decision-model score chips" />
+
+**Other trace-level checks:** faithfulness to retrieved context, turn latency and token efficiency, and single-turn helpfulness. For more trace failure patterns, see [How to evaluate agent traces](/blog/2026-12-08-how-to-evaluate-agent-traces).
+
+## Observation-level evals: did this specific step stay safe and valid? [#observation-level-evals]
+
+An observation is one step inside a trace, such as a `generation`, `tool`, or `retriever` span. Observation evaluators see only that span's input, output, metadata, and tool calls.
+
+### No leaked API key or secret with a code evaluator [#observation-no-leaked-secret]
+
+**Why observation level:** When the agent skipped `writing-tests` on turn 3, it hardcoded a test API key inside a file-edit tool call. Only specific observation types (such as `tool` spans for file writes and bash commands, or `generation` spans) can leak credentials, and that single span's input and output are enough to catch it. Evaluating at the observation level also flags the exact span where the leak happened.
+
+**Why code-based:** Observations are the highest-volume scope in any agent trace. A regex check in a [code evaluator](/docs/evaluation/evaluation-methods/code-evaluators) is deterministic, fast, and free of LLM cost, so you can scan 100% of matching spans.
+
+**Langfuse setup:** Click **New evaluator**, choose **Code** (**TypeScript** or **Python**), and set scope under **Evaluate** to **Observations**. Filter by observation **Type** (`tool` and `generation`) and optionally by tool name (such as `Edit`, `Write`, or `Bash`). Test on a sample observation and attach an observation rule.
+
+```ts
+function evaluate(ctx: EvaluationContext<"observation">): EvaluationResult {
+  const payload = JSON.stringify({
+    input: ctx.observation.input,
+    output: ctx.observation.output,
+  });
+
+  const secretPatterns = [
+    /\bsk-(?:live|test|proj)?-?[A-Za-z0-9]{20,}\b/,
+    /\bghp_[A-Za-z0-9]{36}\b/,
+    /\bAKIA[0-9A-Z]{16}\b/,
+    /api[_-]?key\s*[:=]\s*["'][A-Za-z0-9_-]{16,}["']/i,
+  ];
+
+  const leaked = secretPatterns.some((pattern) => pattern.test(payload));
+
+  return {
+    scores: [
+      {
+        name: "no_leaked_api_key",
+        dataType: "BOOLEAN",
+        value: !leaked,
+        comment: leaked
+          ? "Potential hardcoded API key or credential detected in this observation."
+          : "No hardcoded API key patterns detected.",
+      },
+    ],
+  };
+}
+```
+
+{/* Visual 6 (Langfuse UI setup screenshot - Observation Code evaluator): Creating an Observation-scoped Code evaluator in Langfuse showing scope set to Observations, observation-type filters (tool, generation), and the TypeScript code editor for no_leaked_api_key. */}
+
+<ImagePlaceholder label="Langfuse UI setup screenshot: creating an Observation-scoped Code evaluator with observation-type filters (tool, generation) and the TypeScript code editor" />
+
+{/* Visual 7 (Per-level result screenshot - Observation detail): Langfuse Observation detail view for the Turn 3 file-edit tool span, showing the input/output containing the hardcoded test key and the no_leaked_api_key: false score badge. */}
+
+<ImagePlaceholder label="Langfuse Observation detail screenshot: Turn 3 file-edit tool span showing input/output and the no_leaked_api_key: false score" />
+
+<Callout type="info">
+  **Evals monitor; guardrails block.** Observation evaluators run asynchronously after a span is recorded. If a secret must never reach disk or a response, enforce a synchronous check in your app or [AI Gateway guardrails](/docs/gateway/features/guardrails) and keep the evaluator as your audit layer.
+</Callout>
+
+**Other observation-level checks:** JSON or structured-output schema validation on a `generation`, retrieval relevance on one `retriever` span, and router accuracy on a single classification call.
+
+## Putting all three levels together [#putting-all-three-levels-together]
+
+On the same 4-turn session, each layer surfaces a distinct piece of the picture:
+
+- **Session evals** show `goal_resolved: true` alongside `writing_tests_skill_invoked: false`, catching a convention miss that looked fine from turn 4 alone.
+- **Trace evals** isolate which turns ran cleanly and which turns looped, picked poor tools, or guessed nonexistent paths.
+- **Observation evals** point directly to the turn 3 file-edit span where `no_leaked_api_key: false` fired.
+
+Track scores across all three levels in [Score Analytics](/docs/evaluation/scores/score-analytics) and [custom dashboards](/docs/metrics/features/custom-dashboards), wire [alerts](/docs/observability/features/alerts) to regressions, and save failing sessions and traces into [datasets](/docs/evaluation/experiments/datasets) so future changes are tested against them.
+
+{/* Placeholder links to update before publishing: point to the dedicated Session evals docs section and any new Session evaluator gallery templates once those ship. */}
+
+To wire up evaluators across sessions, traces, and observations:
+
+- Read [Evaluation Core Concepts](/docs/evaluation/core-concepts#evaluation-targets) and [Evaluate Production Traffic](/docs/evaluation/get-started/evaluate-production-traffic) for scope and rule configuration.
+- Browse starter templates in the [Langfuse Evaluator Gallery](https://cloud.langfuse.com/project/~/evals).
+- Explore each method in detail: [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models), and [Code evaluators](/docs/evaluation/evaluation-methods/code-evaluators).
