@@ -18,7 +18,7 @@ export type Author = {
   firstName: string;
   name: string;
   title: string;
-  image: string;
+  image?: string;
   twitter?: string;
   github?: string;
   linkedin?: string;
@@ -43,6 +43,47 @@ const findAuthor = (authorName: string): Author => {
     );
   }
   return author;
+};
+
+const AuthorImage = ({
+  author,
+  size,
+  className,
+}: {
+  author: Author;
+  size: number;
+  className?: string;
+}) => {
+  if (author.image) {
+    return (
+      <Image
+        src={author.image}
+        width={size}
+        height={size}
+        className={className}
+        alt={`Picture ${author.name}`}
+      />
+    );
+  }
+  const initials = author.name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return (
+    <span
+      role="img"
+      aria-label={author.name}
+      style={{ width: size, height: size }}
+      className={cn(
+        "flex items-center justify-center bg-muted text-muted-foreground text-xs font-medium",
+        className,
+      )}
+    >
+      {initials}
+    </span>
+  );
 };
 
 export const Authors = (props: { authors: string[]; className?: string }) => {
@@ -90,13 +131,7 @@ export const Author = (props: { author: string; hideLastName?: boolean }) => {
           key={props.author}
           suppressHydrationWarning
         >
-          <Image
-            src={author.image}
-            width={40}
-            height={40}
-            className="rounded-full"
-            alt={`Picture ${author.name}`}
-          />
+          <AuthorImage author={author} size={40} className="rounded-full" />
           <span
             className={cn(
               "text-primary/60 group-hover:text-primary whitespace-nowrap",
@@ -123,12 +158,10 @@ export const AuthorAvatar = (props: { author: string }) => {
           title={author.name}
           suppressHydrationWarning
         >
-          <Image
-            src={author.image}
-            width={40}
-            height={40}
+          <AuthorImage
+            author={author}
+            size={40}
             className="rounded-full border-2 border-background"
-            alt={`Picture ${author.name}`}
           />
         </div>
       </HoverCardTrigger>
@@ -150,12 +183,10 @@ export const AuthorHoverCardContent = ({
     <HoverCardContent className="w-56 p-0 not-prose" side={side} align={align}>
       <div className="flex flex-col text-left w-full relative z-51">
         <div className="flex items-center gap-3 justify-start py-2.5 px-3">
-          <Image
-            src={author.image}
-            width={32}
-            height={32}
+          <AuthorImage
+            author={author}
+            size={32}
             className="rounded-full border border-line-structure shrink-0 my-0"
-            alt={`Picture ${author.name}`}
           />
           <div className="flex flex-col gap-0.5 min-w-0">
             <Text
