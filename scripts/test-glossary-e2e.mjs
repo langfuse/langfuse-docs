@@ -23,19 +23,25 @@ test("glossary related links", async (t) => {
   const observation = page.locator("#observation");
   const link = page.locator('#agent-graph a[href="#observation"]');
 
-  await t.test("reveals a term hidden by search", async () => {
-    await search.fill("Agent Graph");
-    await observation.waitFor({ state: "detached", timeout: 3000 });
-    await link.click();
-    await page.waitForURL("**#observation");
-    await observation.waitFor();
-    assert.ok(
-      await observation.evaluate(
-        (el) => el.getBoundingClientRect().top < innerHeight,
-      ),
-    );
-    assert.equal(await search.inputValue(), "");
-  });
+  await t.test(
+    "scrolls back to the same term after filtering again",
+    async () => {
+      for (let visit = 0; visit < 2; visit++) {
+        await search.fill("Agent Graph");
+        await observation.waitFor({ state: "detached" });
+        await link.click();
+        await page.waitForURL("**#observation");
+        await observation.waitFor();
+        assert.equal(await search.inputValue(), "");
+        await page.waitForFunction(() => {
+          const rect = document
+            .getElementById("observation")
+            ?.getBoundingClientRect();
+          return rect && rect.top < innerHeight && rect.bottom > 0;
+        });
+      }
+    },
+  );
 
   await t.test("reveals a term hidden by category", async () => {
     await page

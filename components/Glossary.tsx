@@ -99,6 +99,10 @@ const RelatedTermLink = ({
         if (!document.getElementById(term.id)) {
           // Restore the anchor before the browser follows the fragment.
           flushSync(clearFilters);
+          if (window.location.hash === event.currentTarget.hash) {
+            event.preventDefault();
+            document.getElementById(term.id)?.scrollIntoView();
+          }
         }
       }}
     >
