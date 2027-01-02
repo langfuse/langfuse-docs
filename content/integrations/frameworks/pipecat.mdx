@@ -205,6 +205,71 @@ patch_trace_name()
 
 You can combine both patches into a single function if you want to set the trace name, input, and output together.
 
+### Attach the call recording (optional) [#attach-the-call-recording]
+
+To listen to a call next to its trace, or to score its audio with a [multi-modal LLM-as-a-Judge evaluator](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-modal-evaluation), record the conversation with Pipecat's `AudioBufferProcessor` and add it to the trace as [Langfuse media](/docs/observability/features/multi-modality). The Langfuse client needs the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` environment variables.
+
+```bash
+pip install langfuse soundfile
+```
+
+```python filename="main.py"
+import asyncio
+import io
+
+import numpy as np
+import soundfile as sf
+from langfuse import Langfuse
+from langfuse.media import LangfuseMedia
+from opentelemetry.sdk.trace import TracerProvider
+from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
+
+# Separate tracer provider, so Pipecat's spans are not exported twice
+langfuse = Langfuse(tracer_provider=TracerProvider())
+
+# Stereo: user on the left channel, bot on the right
+audiobuffer = AudioBufferProcessor(
+    sample_rate=24000, num_channels=2, auto_start_recording=True
+)
+
+# Add audiobuffer to your pipeline after transport.output(),
+# then create the PipelineTask as shown above
+trace_context = {}
+
+
+@task.turn_tracking_observer.event_handler("on_turn_started")
+async def on_turn_started(observer, turn_number):
+    # Remember the trace of the conversation when its first turn starts
+    turn = task.turn_trace_observer.get_current_turn_context()
+    if turn and not trace_context:
+        trace_context["trace_id"] = format(turn.trace_id, "032x")
+        trace_context["parent_span_id"] = format(turn.span_id, "016x")
+
+
+def encode_ogg(audio: bytes, sample_rate: int, num_channels: int) -> bytes:
+    samples = np.frombuffer(audio, dtype=np.int16).reshape(-1, num_channels)
+    ogg = io.BytesIO()
+    sf.write(ogg, samples, sample_rate, format="OGG", subtype="OPUS")
+    return ogg.getvalue()
+
+
+@audiobuffer.event_handler("on_audio_data")
+async def on_audio_data(buffer, audio, sample_rate, num_channels):
+    # Compress to Opus, off the event loop
+    ogg = await asyncio.to_thread(encode_ogg, audio, sample_rate, num_channels)
+
+    langfuse.create_event(
+        trace_context=trace_context,
+        name="conversation-recording",
+        metadata={
+            "recording": LangfuseMedia(content_bytes=ogg, content_type="audio/ogg")
+        },
+    )
+    langfuse.flush()
+```
+
+The recording is added to the first turn of the conversation as a `conversation-recording` observation with an audio player.
+
 </Steps>
 
 ## Understanding the Traces
