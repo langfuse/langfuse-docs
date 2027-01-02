@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Search, X } from "lucide-react";
@@ -69,34 +70,51 @@ const CategoryBadge = ({
 };
 
 // Related term link
-const RelatedTermLink = ({ termId }: { termId: string }) => {
-  const term = termMap.get(termId.toLowerCase().replace(/\s+/g, "-"));
+const RelatedTermLink = ({
+  termId,
+  clearFilters,
+}: {
+  termId: string;
+  clearFilters: () => void;
+}) => {
+  const term =
+    termMap.get(termId.toLowerCase().replace(/\s+/g, "-")) ??
+    GLOSSARY_TERMS.find((t) => t.term.toLowerCase() === termId.toLowerCase());
   if (!term) {
-    // Try to find by term name
-    const foundTerm = GLOSSARY_TERMS.find(
-      (t) => t.term.toLowerCase() === termId.toLowerCase(),
-    );
-    if (foundTerm) {
-      return (
-        <a
-          href={`#${foundTerm.id}`}
-          className="text-primary hover:underline text-sm"
-        >
-          {foundTerm.term}
-        </a>
-      );
-    }
     return <span className="text-sm text-muted-foreground">{termId}</span>;
   }
   return (
-    <a href={`#${term.id}`} className="text-primary hover:underline text-sm">
+    <a
+      href={`#${term.id}`}
+      className="text-primary hover:underline text-sm"
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return;
+        if (!document.getElementById(term.id)) {
+          // Restore the anchor before the browser follows the fragment.
+          flushSync(clearFilters);
+        }
+      }}
+    >
       {term.term}
     </a>
   );
 };
 
 // Single glossary entry component
-const GlossaryEntry = ({ term }: { term: GlossaryTerm }) => {
+const GlossaryEntry = ({
+  term,
+  clearFilters,
+}: {
+  term: GlossaryTerm;
+  clearFilters: () => void;
+}) => {
   return (
     <div
       id={term.id}
@@ -136,7 +154,7 @@ const GlossaryEntry = ({ term }: { term: GlossaryTerm }) => {
             </span>
             {term.relatedTerms.map((rt) => (
               <React.Fragment key={rt}>
-                <RelatedTermLink termId={rt} />
+                <RelatedTermLink termId={rt} clearFilters={clearFilters} />
               </React.Fragment>
             ))}
           </div>
@@ -292,7 +310,7 @@ export const Glossary = () => {
                 .sort((a, b) => a.term.localeCompare(b.term))
                 .map((term) => (
                   <React.Fragment key={term.id}>
-                    <GlossaryEntry term={term} />
+                    <GlossaryEntry term={term} clearFilters={clearFilters} />
                   </React.Fragment>
                 ))}
             </div>
