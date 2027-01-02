@@ -1,0 +1,115 @@
+---
+source: ⚠️ Jupyter Notebook
+title: Trace search fallback without recording document content
+sidebarTitle: Search fallback
+description: Inspect which search providers ran and verify that exported Langfuse spans omit the query and retrieved documents.
+category: Observability
+---
+
+# Trace search fallback without recording document content
+
+A successful search can hide an empty result from an earlier provider. In this example, WebRouter tries two local search providers and a Langfuse retriever observation records the attempted provider IDs and the winner. You can inspect the entire exported span in memory before choosing what to send to a tracing service.
+
+Run this notebook in a fresh Python 3.12 kernel after installing `langfuse==5.2.0` and `webrouter==0.17.0`. The example uses synthetic search results and local placeholder credentials.
+
+## Create two predictable search providers
+
+One provider returns an empty result and the other returns one document. Both implement the WebRouter provider interface so the real router decides whether to fall back.
+
+
+```
+from langfuse import Langfuse
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from web_router import AsyncWebRouter, RouteDecision, registry
+from web_router.providers.base import SearchProvider
+from web_router.types import SearchResponse, SearchResult
+
+query = "example confidential search"
+document = SearchResult(
+    url="https://example.org/internal-reference",
+    title="Example private reference",
+    content="Example document body",
+)
+
+class EmptyIndex(SearchProvider):
+    name = "example-empty"
+
+    def _search(self, request):
+        return SearchResponse(provider=self.name, query=request.query, results=[])
+
+    async def _asearch(self, request):
+        return self._search(request)
+
+class PopulatedIndex(EmptyIndex):
+    name = "example-populated"
+
+    def _search(self, request):
+        return SearchResponse(provider=self.name, query=request.query, results=[document])
+```
+
+## Record the providers that actually ran
+
+The configured chain can include providers that the router never calls. Read the attempt IDs from each completed response. Record only these IDs and the winning provider in observation metadata. The in-memory exporter lets us inspect exactly what Langfuse flushed.
+
+
+```
+exporter = InMemorySpanExporter()
+client = Langfuse(
+    public_key="pk-lf-local",
+    secret_key="sk-lf-local",
+    base_url="http://127.0.0.1:1",
+    tracer_provider=TracerProvider(),
+    span_exporter=exporter,
+)
+
+async def traced_search(chain):
+    def choose_order(request):
+        return RouteDecision(providers={"search": chain})
+
+    async with AsyncWebRouter(
+        use_environment=False, router=choose_order, provider_config={"auto": {"chain": chain}}
+    ) as router:
+        with client.start_as_current_observation(name="web-search", as_type="retriever") as observation:
+            result = await router.search(query)
+            attempt_ids = [attempt.id for attempt in result.decision.attempts]
+            observation.update(metadata={"attempt_ids": attempt_ids, "winner": result.provider})
+            return attempt_ids
+
+registry.register_provider(EmptyIndex.name, EmptyIndex)
+registry.register_provider(PopulatedIndex.name, PopulatedIndex)
+try:
+    fallback = await traced_search([EmptyIndex.name, PopulatedIndex.name])
+    first_hit = await traced_search([PopulatedIndex.name, EmptyIndex.name])
+    client.flush()
+finally:
+    registry.unregister_provider(EmptyIndex.name)
+    registry.unregister_provider(PopulatedIndex.name)
+    client.shutdown()
+
+assert fallback == ["search:example-empty", "search:example-populated"]
+assert first_hit == ["search:example-populated"]
+print("Empty result first:", fallback)
+print("Document found first:", first_hit)
+```
+
+## Check the exported spans
+
+Assert against the serialized spans so the check covers every attribute and event. Synthetic markers make an accidental disclosure detectable even if the SDK stores it under a different field name.
+
+
+```
+spans = exporter.get_finished_spans()
+assert len(spans) == 2
+payloads = [span.to_json() for span in spans]
+for payload in payloads:
+    for private_value in (query, document.title, document.url, document.content):
+        assert private_value not in payload
+    assert "langfuse.observation.input" not in payload
+    assert "langfuse.observation.output" not in payload
+    assert "search:example-populated" in payload
+
+assert "search:example-empty" in payloads[0]
+assert "search:example-empty" not in payloads[1]
+print("Both retriever spans contain the expected attempts and omit the document and query.")
+```
