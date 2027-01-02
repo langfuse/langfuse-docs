@@ -328,8 +328,6 @@ export LANGFUSE_SAMPLE_RATE="0.2"
 </Tab>
 <Tab title="JS/TS SDK">
 
-**In code:**
-
 Langfuse respects OpenTelemetry's sampling decisions. Configure a sampler on your OTEL `NodeSDK` to control which traces reach Langfuse and reduce noise/costs in high-volume workloads.
 
 ```ts filename="instrumentation.ts" /TraceIdRatioBasedSampler/
@@ -345,13 +343,7 @@ const sdk = new NodeSDK({
 sdk.start();
 ```
 
-**Via environment variable:**
-
-You can also set the sample rate using the `LANGFUSE_SAMPLE_RATE` environment variable.
-
-```bash
-export LANGFUSE_SAMPLE_RATE="0.2"
-```
+The `LANGFUSE_SAMPLE_RATE` environment variable has no effect in JS/TS SDK v4 and later.
 
 </Tab>
 </LangTabs>

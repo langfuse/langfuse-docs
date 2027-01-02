@@ -24,7 +24,7 @@ Teams tend to evaluate a Braintrust-to-Langfuse move for a few recurring reasons
 
 - **Open source and full self-hosting.** Langfuse's core is MIT-licensed open source, and [self-hosting](/self-hosting) runs the entire stack (UI, API, and data) in your own infrastructure. Braintrust's customer-cloud option is a hybrid model: with BYOC, an Enterprise feature, Braintrust operates the data plane in your cloud account while it hosts the control plane (web app, auth, and metadata) itself, as described in their [architecture docs](https://www.braintrust.dev/docs/admin/deployment/architecture) (as of December 2026; new BYOC deployments are AWS-only, and the self-hosting guides cover only organizations that already operate a data plane). The hybrid model keeps your event data in your environment, but a fully self-contained or air-gapped deployment is only possible with software you can run end-to-end.
 - **Usage-based pricing.** Each trace, observation, score, and facet result counts as one Langfuse Cloud unit. The [free plan](/pricing) includes 50,000 units per month. Braintrust bills on processed data, measured in GB ingested across logs, experiments, and datasets, plus separately metered scores and credits for AI features, with paid plans starting at $249 per month ([Braintrust pricing](https://www.braintrust.dev/pricing), as of December 2026). Byte-based billing scales with payload size rather than request count, which matters if your traces carry large contexts or attachments, and every autoevals or LLM-judge score adds to the score meter.
-- **Ingestion-level sampling.** Langfuse SDKs include a built-in [sample rate](/docs/observability/features/sampling) (`LANGFUSE_SAMPLE_RATE`) that keeps a configurable fraction of traces at the source, a direct dial for controlling volume and cost on high-traffic applications.
+- **Ingestion-level sampling.** Langfuse SDKs support a [sample rate](/docs/observability/features/sampling) (`LANGFUSE_SAMPLE_RATE` in Python, an OpenTelemetry sampler in JS/TS) that keeps a configurable fraction of traces at the source, a direct dial for controlling volume and cost on high-traffic applications.
 
 Braintrust remains a polished platform with a tight evaluation loop, a capable playground, and a managed hybrid deployment, and if it serves your team well there is no urgency to move. This guide is for teams that have decided to consolidate on Langfuse. For a feature-by-feature comparison, see [Langfuse vs. Braintrust](/compare/braintrust).
 
@@ -191,7 +191,7 @@ OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk-lf-...,langfuse-project-id=<
 
 Langfuse accepts OTLP over HTTP in protobuf and JSON encodings (no gRPC). Running both exporters in parallel during a validation window is a common way to de-risk the cutover.
 
-While you are configuring the SDK, decide on a [sample rate](/docs/observability/features/sampling). `LANGFUSE_SAMPLE_RATE=0.1` keeps 10% of traces, which is often enough for monitoring high-volume endpoints while cutting ingestion cost proportionally. The default is 1.0 (keep everything).
+While you are configuring the SDK, decide on a [sample rate](/docs/observability/features/sampling). In Python, `LANGFUSE_SAMPLE_RATE=0.1` keeps 10% of traces; in JS/TS, use `new TraceIdRatioBasedSampler(0.1)`. This is often enough for monitoring high-volume endpoints while cutting ingestion cost proportionally. The default is 1.0 (keep everything).
 
 ## Step 2: Export and recreate datasets [#datasets]
 
@@ -451,7 +451,7 @@ Yes, and it is optional. The [Langfuse AI Gateway](/docs/gateway/overview) route
 <Details id="sampling">
 <Summary>How do I control ingestion volume and cost in Langfuse?</Summary>
 
-Set a [sample rate](/docs/observability/features/sampling) in the SDK (`LANGFUSE_SAMPLE_RATE=0.1` keeps 10% of traces) to cap volume at the source. Sampling reduces the number of traces and observations you send. If you use Topics, its filters and sampling rate control which traces it analyzes.
+Set a [sample rate](/docs/observability/features/sampling) in the SDK (in Python, `LANGFUSE_SAMPLE_RATE=0.1` keeps 10% of traces) to cap volume at the source. Sampling reduces the number of traces and observations you send. If you use Topics, its filters and sampling rate control which traces it analyzes.
 
 </Details>
 
