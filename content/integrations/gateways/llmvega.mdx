@@ -1,0 +1,105 @@
+---
+title: LLMVega Gateway Integration
+sidebarTitle: LLMVega Gateway
+logo: /images/integrations/llmvega_icon.svg
+description: Send every LLM call that goes through the self-hosted LLMVega Gateway to Langfuse as a trace, with token usage, cost, latency, user and session.
+---
+
+import { SignupCTA } from "@/components/SignupCTA";
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+# LLMVega Gateway Integration
+
+LLMVega Gateway can send every request it handles to Langfuse. Your applications don't change: the gateway exports each call as a trace with one generation, including token usage, cost, latency, the end user, the session and tags.
+
+> **What is LLMVega Gateway?** [LLMVega Gateway](https://gateway.llmvega.com) is an open-source (Apache-2.0), self-hosted LLM gateway written in Rust. It puts one OpenAI-compatible and Anthropic-compatible endpoint in front of OpenAI, Anthropic, Gemini, Bedrock, Azure, Ollama and other providers, with retries, fallbacks, virtual keys, budgets and rate limits.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open source AI engineering platform that helps teams trace LLM calls, monitor performance, and debug issues in their AI applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+<SignupCTA className="my-6" />
+
+<Steps>
+
+## Set the Langfuse keys
+
+Create API keys in your Langfuse project settings and give them to the gateway as environment variables:
+
+```bash
+export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_HOST="https://cloud.langfuse.com"  # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+```
+
+## Add Langfuse as an export destination
+
+Exports need the gateway's PostgreSQL database, because requests are exported once they are recorded. Add a destination to `llmvega.yaml`:
+
+```yaml llmvega.yaml
+database:
+  url: "${env:LV_DATABASE_URL}"
+
+exports:
+  destinations:
+    - name: langfuse
+      kind: langfuse
+      langfuse:
+        host: "${env:LANGFUSE_HOST}"
+        public_key: "${env:LANGFUSE_PUBLIC_KEY}"
+        secret_key: "${env:LANGFUSE_SECRET_KEY}"
+```
+
+Then check the configuration and restart the gateway:
+
+```bash
+llmvega check --config llmvega.yaml
+```
+
+## Send a request
+
+Call the gateway as usual. The optional headers set the Langfuse user, session and tags:
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LLMVEGA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "x-llmvega-end-user-id: user-7" \
+  -H "x-llmvega-session-id: chat-42" \
+  -H "x-llmvega-tags: docs-demo" \
+  -d '{"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+## See the trace in Langfuse
+
+Each request appears as a trace named after the requested model, holding one generation with the upstream model, token usage and cost. Metadata on the trace includes the provider, deployment, attempts, fallbacks and cache hits.
+
+</Steps>
+
+## Include prompts and completions
+
+By default, only usage and metadata are exported. To send prompts and completions as the trace input and output, store bodies and include them in the destination:
+
+```yaml llmvega.yaml
+usage:
+  store_bodies: true
+
+exports:
+  destinations:
+    - name: langfuse
+      kind: langfuse
+      include_bodies: true
+      langfuse:
+        # ...
+```
+
+## Learn more
+
+- [Tracing in Langfuse, in the LLMVega Gateway guide](https://docs.gateway.llmvega.com/langfuse.html)
+- [LLMVega Gateway configuration reference: exports](https://docs.gateway.llmvega.com/reference/configuration.html#exports)
+- [LLMVega Gateway on GitHub](https://github.com/llmvega/llmvega-gateway)
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
