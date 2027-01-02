@@ -118,6 +118,8 @@ AI SDK 7 excludes `runtimeContext` from telemetry events unless each top-level k
 
 To disable telemetry for one call, set `telemetry: { isEnabled: false }`.
 
+For a one-off Node.js script, export `sdk` from `instrumentation.ts` and await `sdk.shutdown()` in a `finally` block to [flush pending spans](/docs/observability/features/queuing-batching#manual-flushing).
+
 ## AI SDK v6 legacy setup
 
 ### TL;DR
