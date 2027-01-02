@@ -405,3 +405,16 @@ It is a drop-in replacement for Redis and is compatible with the Redis protocol.
 According to the maintainers, major version 8.0.0 retains compatibility to Redis v7 in most instances.
 Both are [officially supported](#support) — Valkey is the default in our [Kubernetes (Helm)](/self-hosting/deployment/kubernetes-helm) deployment.
 If you notice diverging behavior between Redis and Valkey, please create a [GitHub issue](/issues).
+
+## Dragonfly [#dragonfly]
+
+[Dragonfly](https://www.dragonflydb.io/) is a Redis-compatible store with [community support](#support).
+Langfuse web and worker ran against Dragonfly v2.1.0 with the standard self-hosting stack, including ingestion through the BullMQ queues, but only with this flag:
+
+```bash
+dragonfly --requirepass myredissecret --default_lua_flags=allow-undeclared-keys
+```
+
+BullMQ's Lua scripts access keys that they do not declare up front, which Dragonfly rejects by default (`script tried accessing undeclared key`). Without the flag, event ingestion fails with an HTTP 500.
+
+Dragonfly reports `maxmemory_policy:noeviction` in `INFO` by default, so the BullMQ eviction check passes. It does not support `CONFIG SET maxmemory-policy` or return a value for `CONFIG GET maxmemory-policy`.
