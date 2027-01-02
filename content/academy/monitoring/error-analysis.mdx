@@ -1,59 +1,203 @@
 ---
 title: Error analysis
 sidebarTitle: Error analysis
-description: A structured way to identify how your LLM application fails by reading traces and grouping the failures into categories you can act on.
+description: "How to systematically read traces, discover how your application fails through open and axial coding, fix obvious gaps, and decide which evaluators to build."
 ---
+
+export const references = [
+  {
+    id: "evals-faq-error-analysis",
+    title:
+      "Why is 'error analysis' so important in AI evals, and how is it performed? (Hamel Husain & Shreya Shankar)",
+    url: "https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html",
+  },
+  {
+    id: "evals-faq",
+    title: "LLM evals FAQ (Hamel Husain & Shreya Shankar)",
+    url: "https://hamel.dev/blog/posts/evals-faq/",
+  },
+  {
+    id: "evals-faq-automation",
+    title:
+      "What parts of evals can be automated with LLMs? (Hamel Husain & Shreya Shankar)",
+    url: "https://hamel.dev/blog/posts/evals-faq/what-parts-of-evals-can-be-automated-with-llms.html",
+  },
+  {
+    id: "shankar-validators",
+    title:
+      "Who validates the validators? Aligning LLM-assisted evaluation of LLM outputs with human preferences (Shankar et al., UIST 2024)",
+    url: "https://arxiv.org/abs/2404.12272",
+  },
+  {
+    id: "glaser-strauss",
+    title:
+      "The discovery of grounded theory: strategies for qualitative research (Glaser & Strauss, 1967)",
+    url: "https://doi.org/10.4324/9780203793206",
+  },
+  {
+    id: "strauss-corbin",
+    title:
+      "Basics of qualitative research: grounded theory procedures and techniques (Strauss & Corbin, 1990)",
+    url: "https://books.google.com/books/about/Basics_of_Qualitative_Research.html?id=nvwOAQAAMAAJ",
+  },
+  {
+    id: "ng-mlyearning",
+    title:
+      "Machine learning yearning, chapters 14-15: Error analysis (Andrew Ng)",
+    url: "https://info.deeplearning.ai/hubfs/andrew-ng-machine-learning-yearning-1.pdf",
+  },
+];
 
 # Error analysis
 
-LLM app failures are usually domain-specific. A RAG system retrieves the wrong section of a document, a support bot misses a follow-up, an agent picks the wrong tool. The tone doesn't match what you expect in your specific context. While evaluator libraries can be a good starting point, you will find the deep insights into failure modes by reading actual traces of your system.
+Once you have [traces](/academy/tracing), the single highest-leverage habit in AI engineering is to **look at your data**.<Ref refs={references} id="evals-faq-error-analysis" />
 
-## What error analysis is
+It is tempting to skip straight to automated evaluation: pick a few off-the-shelf metrics like "helpfulness" or "hallucination", wire up a dashboard, and move on. In practice, LLM applications fail in ways specific to your domain, tools, and product design, and **you cannot decide what is worth evaluating before seeing how your system actually breaks**. Even when teams try to write grading rubrics upfront, reading real traces changes what they consider acceptable, a phenomenon researchers call **criteria drift**.<Ref refs={references} id="shankar-validators" />
 
-Error analysis is a structured way to do that reading. The mechanic is borrowed from qualitative research: you read first, name what's broken in your own words, and let failure categories emerge from those notes rather than checking each trace against a predefined list. The output is a failure taxonomy that fits your application, paired with failure rates that tell you which categories matter most.
+**Error analysis** is a structured way to read your traces, discover specific failure modes, fix what has an obvious cause, and systematically decide which [evaluators](/academy/evaluate) to create.
 
-<ErrorAnalysisProcessDiagram />
+<ErrorAnalysisWorkflowDiagram />
 
-The process is five steps:
+## Where error analysis comes from [#origins]
 
-1. **Gather traces.** Pull a representative sample from production traffic, a dataset, or experiment outputs. Traces with negative [user signals](/academy/monitoring/capturing-signals) are a good place to start.
-2. **Open coding.** Read each trace and write a free-text note about the first thing that went wrong. No predefined categories yet — let the failures define themselves.
-3. **Cluster.** Group similar observations into named failure categories. An LLM can draft a taxonomy from your notes; you refine the names and split anything that conflates two root causes.
-4. **Label and measure.** Tag every trace in the sample against the taxonomy and compute failure rates per category — qualitative reading turns into a chart.
-5. **Decide and act.** For each category, choose between a prompt or code fix, an evaluator that catches it on future traces, or monitoring for now.
+Error analysis in AI engineering draws on two older disciplines:
 
-You walk away with a prioritized list of decisions tied to your actual data: what to change today, what to measure going forward, and what to keep watching.
+- **Classical machine learning**, where Andrew Ng popularized pulling ~100 misclassified validation examples into a spreadsheet and counting error causes by hand, so teams could see the maximum upside ("ceiling") of an idea before spending weeks building the wrong fix.<Ref refs={references} id="ng-mlyearning" />
+- **Grounded theory in qualitative social science**, developed by sociologists Barney Glaser, Anselm Strauss, and Juliet Corbin,<Ref refs={references} id="glaser-strauss" /><Ref refs={references} id="strauss-corbin" /> where researchers let categories emerge from raw field observations through **open coding** and **axial coding** instead of forcing data into predefined buckets.
+
+Because open-ended agent outputs fail in ways no preset label list anticipates, **Hamel Husain and Shreya Shankar** adapted grounded-theory coding into the foundational workflow for evaluating LLM applications.<Ref refs={references} id="evals-faq-error-analysis" /><Ref refs={references} id="evals-faq" /> Much of the approach on this page builds directly on their work.
+
+## How to run error analysis [#how-to-run-it]
+
+### 1. Select a sample of traces [#select-your-sample]
+
+Start by pulling **50 to 100 traces** to review.<Ref refs={references} id="ng-mlyearning" /><Ref refs={references} id="evals-faq-error-analysis" /> Even at a minute or two per trace, going through 100 examples takes less than two hours. If your application is not in production yet, run it against a set of [synthetic or curated scenarios](/academy/datasets/designing-great-datasets) first and sample from those traces.
+
+<Callout type="info">
+Before reviewing, check that your traces capture intermediate LLM calls, tool arguments, and full tool outputs so you can see _where_ a run went wrong, not just the final reply. See [What does a good trace look like?](/docs/observability/best-practices).
+</Callout>
+
+Which traces you put into that sample matters, and the right mix changes as your application matures:
+
+| Sampling method                                                    | What it surfaces                                                                                                                                          | Watch out for                                                                      |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Random sample**                                                  | An unbiased view of real production traffic, including silent failures nobody complains about                                                             | Once obvious bugs are fixed, most random traces have nothing to fix                |
+| **Negative [user signals](/academy/monitoring/capturing-signals)** | Traces where users gave a thumbs down, retried, corrected the agent, or asked for a human                                                                 | Skewed toward vocal or already irritated users; misses mistakes users don't notice |
+| **Operational outliers**                                           | Tool errors, unusually slow or expensive runs, long multi-turn loops, or suspiciously short replies (often refusals)                                      | An extreme latency or token count isn't always a quality failure                   |
+| **Clusters and cohorts**                                           | Slices across features, languages, user segments, or [Topics](/docs/observability/features/topics) so rare workflows aren't drowned out by your top query | Coverage depends on how traces are tagged or grouped                               |
+| **Existing evaluator flags**                                       | Traces where an evaluator you already run scored low                                                                                                      | Only finds failure modes you already knew to check for                             |
+
+**Early on, start with a random sample.** When an agent is new, almost every trace reveals something worth improving, and randomness gives you an honest baseline of what users actually ask.
+
+**As traffic grows and failure rates drop, shift more of your sample toward negative [user signals](/academy/monitoring/capturing-signals) and outliers** so your review time stays productive, while [keeping a slice of random sampling](/academy/monitoring/capturing-signals#keep-random-sampling). Even traces where the user says _"ok thanks"_ often reveal things you want to fix once you read them: for example, an agent pasting an invoice as raw text with unasked-for billing boilerplate instead of returning a PDF download link.
+
+### 2. Read traces and do open coding [#open-coding]
+
+Work through your sample one trace at a time (for example in an [annotation queue](/docs/evaluation/evaluation-methods/annotation-queues) or a spreadsheet) using only two fields:
+
+1. **A binary `Pass` / `Fail` judgment** on whether the trace met your bar.
+2. **A short, plain-language note** describing what went wrong whenever a trace fails (**open coding**).<Ref refs={references} id="glaser-strauss" /><Ref refs={references} id="evals-faq-error-analysis" />
+
+**Do not start with predefined failure categories or a 1-5 rating scale.** Starting from a fixed checklist causes confirmation bias: you check the boxes on your list and miss unexpected failures right in front of you.<Ref refs={references} id="shankar-validators" /> And 1-5 Likert scales slow reviewers down with subjective debates over whether a mediocre answer is a `3` or a `4`; binary `Pass` / `Fail` forces a clear decision and keeps you moving.<Ref refs={references} id="evals-faq" />
+
+**Give one domain-informed owner the final call, and never outsource the first pass to an LLM.** Appointing a single person who understands the users and domain—what Hamel Husain calls a **"benevolent dictator"**—avoids committee gridlock and keeps standards consistent.<Ref refs={references} id="evals-faq" /> Pairing that owner with an engineer on the first handful of traces helps catch both product misses and technical bugs. Read at least the first **30 to 50 traces yourself**: delegating initial open coding to an LLM or external labelers skips the exact step that builds your product intuition.<Ref refs={references} id="evals-faq-automation" />
+
+Three habits make open-coding notes much more useful downstream:
+
+- **Note the first upstream failure.** In multi-step agents, an early mistake (fetching the wrong month's invoice or skipping a policy lookup) cascades into a wrong final answer. Tagging where the run first went off track points to the real fix.<Ref refs={references} id="evals-faq-error-analysis" />
+- **Record problems even when they aren't the model's fault.** Missing tools, stale knowledge-base articles, or clumsy UI controls still break the user experience and belong in your notes.<Ref refs={references} id="evals-faq" />
+- **Write observable specifics, not abstract labels.** Anyone reading the note later should know what broke without reopening the trace.
+
+<SideBySide leftTitle="Too vague to cluster" rightTitle="Specific open codes">
+<Column>
+
+- _"Hallucination"_
+- _"Bad UX / janky"_
+- _"Retrieval issue"_
+
+</Column>
+<Column>
+
+- _"Quoted a 90-day refund window when policy is 30 days (never called `get_policy`)"_
+- _"Pasted October invoice as plain text with SEPA boilerplate instead of linking the PDF"_
+- _"User asked about November's duplicate charge; `get_invoices` queried October"_
+
+</Column>
+</SideBySide>
+
+### 3. Group notes into failure modes (axial coding) [#axial-coding]
+
+Once you have open-coded 30 to 50 traces, you rarely have 40 unrelated problems; you have the same handful of issues described in slightly different words. **Axial coding**<Ref refs={references} id="strauss-corbin" /> turns that pile of raw notes into **5 to 10 distinct failure modes**, each with a clear name and a one-sentence definition.
+
+<OpenToAxialCodingDiagram />
+
+A few rules keep your taxonomy sharp:
+
+- **Group by shared root cause, not surface similarity.** _"Quoted a 90-day refund window from memory"_ and _"Quoted last year's enterprise price from an outdated help doc"_ both look like wrong facts, but one needs a tool-use fix and the other needs content cleanup. Keep them separate so each category maps to a clear action.
+- **Name categories after what broke.** `skipped_policy_lookup` or `wrong_invoice_period` tells everyone what to fix; `accuracy` or `capability_limitation` does not.
+- **Use an LLM to draft clusters, then refine them yourself.** Passing your open-code notes to an LLM or coding agent is a fast way to get a proposed taxonomy,<Ref refs={references} id="evals-faq-automation" /> but always review, split, and rename its buckets—models default to broad, polite umbrella labels that blur distinct bugs together.
+
+Once your failure modes are defined, tag every trace in your sample against them (one boolean `true` / `false` per failure mode; a single trace can trigger more than one category, so shares don't have to sum to 100%<Ref refs={references} id="ng-mlyearning" />) and count how often each occurs.
+
+After your first 30 to 50 manual reviews, a coding agent can help scan the rest of your sample for likely instances of those failure modes for you to verify.<Ref refs={references} id="evals-faq-error-analysis" /> Keep reviewing until roughly 20 new traces in a row stop revealing new failure modes or changing your definitions—the stopping point qualitative researchers call **theoretical saturation**.<Ref refs={references} id="glaser-strauss" /><Ref refs={references} id="evals-faq-error-analysis" />
+
+### 4. Decide what to fix and what to evaluate [#decide-and-act]
+
+Counting each failure mode shows you the ceiling of fixing it: if one category accounts for 35% of failed traces and another accounts for 2%, you immediately know where your engineering time will move quality.<Ref refs={references} id="ng-mlyearning" />
+
+Work down the ranked list. **Do not build an automated evaluator for every failure mode you find.**<Ref refs={references} id="evals-faq" /> Sort each failure mode into one of three actions:
+
+1. **Fix obvious gaps directly.** Many early failures happen because the prompt never stated a constraint, two instructions contradicted each other, a tool description was ambiguous, or the UI lacked a button. Ship that fix right away instead of building an evaluator to track a bug you can just remove.<Ref refs={references} id="evals-faq" />
+2. **Build an evaluator and add examples to your [dataset](/academy/datasets).** Reserve evaluators for persistent generalization problems you will iterate on (and hard compliance or safety guardrails):
+   - Prefer a deterministic **[code evaluator](/docs/evaluation/evaluation-methods/code-evaluators)** whenever structure, tool state, or a rule can check the condition cheaply.
+   - Use a **[decision model](/docs/evaluation/evaluation-methods/decision-models)** or binary **[LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)** when checking requires reading comprehension or domain judgment—one focused binary check per failure mode, validated against the human `Pass` / `Fail` labels you already collected during error analysis.<Ref refs={references} id="shankar-validators" /> See [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) and [Writing good evaluators](/academy/evaluate/writing-evaluators).
+   - Save the failing traces into your [datasets](/academy/datasets) so future [experiments](/academy/experiments) test against real production failures.
+3. **Park rare, low-impact issues.** Leave infrequent, low-severity edge cases noted in your taxonomy and check whether they grow in your next pass before paying ongoing maintenance and token costs for an evaluator.
+
+Continuing the billing support example above, a single round of error analysis turns raw traces into concrete engineering decisions:
+
+| Failure mode                   | Share of failed traces | Action                      | Why                                                                                                                                           |
+| ------------------------------ | ---------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skipped_policy_lookup`        | 35%                    | **Fix + LLM judge**         | Tighten prompt instructions around policy questions, and add a binary judge because quoting invented refund terms carries real financial risk |
+| `wrong_invoice_period`         | 25%                    | **Direct fix + code check** | Pass the current date explicitly in context and validate `billing_month` arguments deterministically                                          |
+| `missing_invoice_pdf_link`     | 18%                    | **Direct fix**              | Update the invoice tool and prompt to return a downloadable PDF URL; no model judge needed                                                    |
+| `unrequested_sepa_boilerplate` | 14%                    | **Direct fix**              | Remove overly broad payment-terms instructions from the system prompt                                                                         |
+| `currency_symbol_mismatch`     | 3%                     | **Watch**                   | Rare, low-stakes formatting slip; revisit only if volume grows                                                                                |
 
 ## When to run it [#when-to-run-it]
 
-- **Before designing evaluators** - so your traces define what's worth measuring, not generic criteria like "helpfulness."
-- **After a prompt rewrite, model swap, or new feature** - failure distributions shift, and new categories show up.
-- **When [monitoring](/academy/monitoring) surfaces a pattern** - a drop in scores, recurring complaints, an unusual cluster of low-confidence responses.
-- **While iterating locally** - a small dataset of representative inputs is enough; you don't need production traffic to start.
-- **As a recurring practice** - the first taxonomy is never the final one. Re-run each round as your app evolves.
+Your failure taxonomy is a snapshot of how your system behaves today, not a one-time setup checklist:
 
-## What you get out of it
+- **Before creating your first evaluators** — so your metrics track real failure modes rather than imagined ones.
+- **After a meaningful change** — model swaps, major prompt rewrites, new tools, or expanded product scope shift how the agent fails and introduce new failure modes.
+- **When [monitoring](/academy/monitoring) or [user signals](/academy/monitoring/capturing-signals) spike** — aggregate charts tell you _that_ something degraded; error analysis on that slice tells you _why_.
+- **On a regular cadence** — review 10 to 20 random and signal-flagged traces weekly, and run a deeper ~100-trace pass every few weeks as user behavior evolves, retiring evaluators that sit at 100% and adding new ones when fresh patterns emerge.<Ref refs={references} id="evals-faq" />
 
-**A taxonomy specific to your app.** Generic metrics rarely match what's actually failing. Categories you find by reading your own traces do.
-
-**A split between fix-once bugs and recurring patterns.** Some failures are obvious prompt issues you fix once and move on. Others need an evaluator to catch the next time they happen. Error analysis sorts each into the right bucket, so you don't build evaluators for problems a prompt change would have solved.
-
-**A measurable baseline.** Once traces are labeled, failure rates per category turn vague intuition ("the bot seems worse since the last prompt update") into something you can chart and watch shift as you ship changes.
-
-## How to run error analysis for your application
+## Apply this to your application
 
 <ManualGuideCallout
   href="/guides/cookbook/error-analysis-llm-applications"
   topic="Error analysis"
-  lede="Select your sample data, build an annotation queue, cluster failure categories, quantify failure rates, and decide what to do."
+  lede="Walk through sampling traces, setting up open coding in an annotation queue, clustering failure modes, and measuring failure rates end to end."
 />
+
+The [Langfuse Agent Skill](/docs/api-and-data-platform/features/agent-skill) can help sample diverse traces, set up annotation queues, propose first-pass axial clusters from your notes, and compute failure rates while you make the domain calls.
 
 <AgentPromptCallout
   prompt={`I want to do a systematic error analysis of my LLM application to understand how it fails.
-Please install the Langfuse skill (https://github.com/langfuse/skills/tree/main/skills/langfuse) and the Langfuse CLI (https://github.com/langfuse/langfuse-cli), then guide me step by step through error analysis.`}
-  lede="Paste this prompt into your coding agent. The Langfuse skill runs every step alongside you - pulling traces, clustering, computing failure rates. You make the domain calls."
+Install the Langfuse skill (https://github.com/langfuse/skills/tree/main/skills/langfuse), then guide me step by step through sampling traces, open coding, and axial coding.`}
+  lede="Paste this prompt into your coding agent. You read and judge the initial traces; the agent handles sampling, clustering drafts, and counting."
 />
 
 ## What comes next
 
-Categories you can fix directly become prompt updates or bug fixes. For the rest, [choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) covers which categories deserve a standing metric and how to structure the set. [Datasets](/academy/datasets) hold the inputs you test against, and [evaluation](/academy/evaluate) is where you pick the method - code evaluators, decision models, LLM-as-a-judge, or human review - for each category.
+Once error analysis gives you a ranked list of failure modes and labeled examples:
+
+- Ship the prompt, tool, and UX fixes that have an obvious cause right away.
+- Use [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate) to decide which remaining failure modes deserve a standing metric.
+- Follow [Writing good evaluators](/academy/evaluate/writing-evaluators) to turn those failure modes into code checks, decision models, or validated binary LLM judges.
+- Add the failing traces to your [datasets](/academy/datasets/designing-great-datasets) so every [experiment](/academy/experiments) tests against real production edge cases.
+
+## References
+
+<FurtherReading numbered resources={references} />

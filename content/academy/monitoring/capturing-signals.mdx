@@ -54,9 +54,9 @@ export const references = [
 
 # Capturing user signals
 
-Once you have [traces](/academy/tracing), you will want to know whether what your agent did was good. You can either [evaluate production traffic](/academy/evaluate) with evaluators that measure specific aspects of a trace, or you can capture [signals of judgment from your users](/docs/observability/features/user-feedback).
+Once you have [traces](/academy/tracing), you will want to know whether what your agent did was good. You can either [evaluate the quality of production traffic](/academy/evaluate), or you can capture [signals of judgment from your users](/docs/observability/features/user-feedback).
 
-Unlike evaluating production traffic with an evaluator, capturing user signals does not directly grade the quality of the agent's work. Instead, it captures things a user did or said that indicate whether the user perceives the agent's work as good or bad: a thumbs down, a retry, a request for a human, etc.
+Unlike evaluating the quality of production traffic, capturing user signals does not directly grade the quality of the agent's work. Instead, it captures things a user did or said that indicate whether the user perceives the agent's work as good or bad: a thumbs down, a retry, a request for a human, etc.
 
 <Callout type="info">
 **Signals measure perceived quality at the moment of use.**
@@ -64,11 +64,26 @@ Unlike evaluating production traffic with an evaluator, capturing user signals d
 
 ## Why this is important [#why-this-is-important]
 
-This is a **cheap and scalable way to get quality judgments on production traffic**, compared to other methods such as experts annotating traces (human time) or LLM-as-a-judge evaluators on production traffic (LLM cost). Your users judge every output anyway, through what they do next, so you just need to instrument your application to catch these signals.
+Looking at your traces yourself (through [error analysis](/academy/monitoring/error-analysis)) is the best thing you can do to understand how your application fails and what to improve next.
 
-While through traditional evaluation you encode what you believe is important, user signals will also **surface behaviors you didn't anticipate but might be worth taking a look at**. This makes them especially valuable in staying on top of how users experience your agent's work.
+User signals **help you find interesting traces to look at**. Reviewing random traces works well early on, but gets less productive as traffic grows, obvious issues become rarer, and your capacity to read traces stays constant.
 
-![Comparison of evaluation methods by scalability and value of discovering new cases](/images/blog/trace-evaluation-methods/scalability-discovery-tradeoff.png)
+<TraceVolumeCapacityDiagram />
+
+Luckily, your users already react to outputs as they are using your product, and by capturing those signals you have a cheap, scalable way to spot where your application didn't meet the user's expectations.
+
+<UserSignalSamplingDiagram />
+
+### Don't fully replace random sampling [#keep-random-sampling]
+
+There's one caveat here: traces with negative user signals are biased toward:
+
+- cases where users notice that something is wrong (for example, an agent confidently quoting the wrong policy while the user says thanks and moves on won't be flagged)
+- use cases where users are already irritated (for example, refunds vs. asking for an invoice)
+
+As your traffic grows, shift more of your review capacity toward traces flagged by user signals, but always keep a slice of random sampling.
+
+<SamplingMixDiagram />
 
 ## Four kinds of signals [#four-kinds]
 
@@ -203,10 +218,10 @@ Install the Langfuse skill (https://github.com/langfuse/skills/tree/main/skills/
 
 Once signals land as scores on your traces, put them to work in four places:
 
-- Set up [alerts](/docs/observability/features/alerts) on the signals that mark a bad experience, so that a spike in them reaches you right away.
-- Create filtered views of negatively labeled traces, so that you can go through them frequently.
-- Add graphs of signal rates to your [dashboards](/docs/metrics/features/custom-dashboards) to track how they develop over time.
 - When reviewing flagged traces, use them: run [error analysis](/academy/monitoring/error-analysis) on them and add them to [datasets](/academy/datasets).
+- Create filtered views of negatively labeled traces, so that you can go through them frequently.
+- Set up [alerts](/docs/observability/features/alerts) on the signals that mark a bad experience, so that a spike in them reaches you right away.
+- Add graphs of signal rates to your [dashboards](/docs/metrics/features/custom-dashboards) to track how they develop over time.
 
 ## References
 
