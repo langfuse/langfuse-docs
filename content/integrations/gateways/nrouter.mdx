@@ -1,0 +1,120 @@
+---
+title: "nRouter Integration"
+sidebarTitle: nRouter
+logo: /images/integrations/nrouter_icon.svg
+description: "Learn how to integrate Langfuse with nRouter using the OpenAI SDK."
+---
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+# nRouter Integration
+
+In this guide, we'll show you how to integrate [Langfuse](/) with [nRouter](https://nrouter.ai).
+
+> **What is nRouter?** [nRouter](https://nrouter.ai) is a managed LLM gateway that serves models from OpenAI, Anthropic, Google, AWS Bedrock, Azure and open-weight providers through one OpenAI-compatible API. It bills at each provider's list price and adds per-key budgets, rate limits, provider fallbacks, guardrails and per-request cost tracking.
+
+> **What is Langfuse?** [Langfuse](/) is an open source AI engineering platform that helps teams trace LLM calls, monitor performance, and debug issues in their AI applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+Since nRouter uses the OpenAI API schema, we can utilize Langfuse's native integration with the OpenAI SDK, available in both [Python](/integrations/model-providers/openai-py) and [TypeScript](/integrations/model-providers/openai-js).
+
+## Get started
+
+```bash
+pip install langfuse openai
+```
+
+```python
+import os
+
+# Set your Langfuse API keys
+LANGFUSE_SECRET_KEY="sk-lf-..."
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
+LANGFUSE_BASE_URL="https://cloud.langfuse.com" # 🇪🇺 EU region
+# Other Langfuse data regions include 🇺🇸 US: https://us.cloud.langfuse.com, 🇯🇵 Japan: https://jp.cloud.langfuse.com and ⚕️ HIPAA: https://hipaa.cloud.langfuse.com
+# Set your nRouter API key (keys start with sk-nrouter-)
+os.environ["NROUTER_API_KEY"] = "<YOUR_NROUTER_API_KEY>"
+```
+
+## Example 1: Simple LLM Call
+
+Since nRouter provides an OpenAI-compatible API, we can use the [Langfuse OpenAI SDK wrapper](/integrations/model-providers/openai-py) to automatically log nRouter calls as generations in Langfuse.
+
+- The `base_url` is set to nRouter's API endpoint.
+- You can replace `"gpt-6-luna"` with any model ID returned by `GET https://api.nrouter.ai/v1/models`.
+- The API key is read from the `NROUTER_API_KEY` environment variable.
+
+```python
+# Import the Langfuse OpenAI SDK wrapper
+from langfuse.openai import openai
+
+# Create an OpenAI client with nRouter's base URL
+client = openai.OpenAI(
+    api_key=os.environ["NROUTER_API_KEY"],
+    base_url="https://api.nrouter.ai/v1"
+)
+
+# Make a chat completion request
+response = client.chat.completions.create(
+    model="gpt-6-luna",
+    messages=[
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": "Tell me a fun fact about space."}
+    ],
+    name="fun-fact-request"  # Optional: Name of the generation in Langfuse
+)
+
+# Print the assistant's reply
+print(response.choices[0].message.content)
+```
+
+## Example 2: Nested LLM Calls
+
+By using the `@observe()` decorator, we can capture execution details of any Python function, including nested LLM calls, inputs, outputs, and execution times.
+
+```python
+from langfuse import observe
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ["NROUTER_API_KEY"],
+    base_url="https://api.nrouter.ai/v1"
+)
+
+@observe()
+def analyze_text(text: str):
+    summary = summarize_text(text).choices[0].message.content
+    sentiment = analyze_sentiment(summary).choices[0].message.content
+    return {"summary": summary, "sentiment": sentiment}
+
+@observe()
+def summarize_text(text: str):
+    return client.chat.completions.create(
+        model="claude-sonnet-5-5",
+        messages=[
+            {"role": "system", "content": "You summarize texts in a concise manner."},
+            {"role": "user", "content": f"Summarize the following text:\n{text}"}
+        ],
+        name="summarize-text"
+    )
+
+@observe()
+def analyze_sentiment(summary: str):
+    return client.chat.completions.create(
+        model="gpt-6-luna",
+        messages=[
+            {"role": "system", "content": "You analyze the sentiment of texts."},
+            {"role": "user", "content": f"Analyze the sentiment of the following summary:\n{summary}"}
+        ],
+        name="analyze-sentiment"
+    )
+
+analyze_text("nRouter routes requests to many LLM providers through one OpenAI-compatible API.")
+```
+
+nRouter also returns the settled cost of each call in the `x-nr-request-cost` response header, which you can compare with the cost Langfuse calculates for the generation.
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
