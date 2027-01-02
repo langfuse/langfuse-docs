@@ -103,9 +103,10 @@ export const codingAgentsHooksIntegrationGroups: IntegrationGroup[] = [
         href: "/integrations/developer-tools/github-copilot",
       },
       {
-        label: "More coding agents",
-        href: "/integrations#developer-tools",
+        label: "Langdock Code",
+        href: "/integrations/developer-tools/langdock-code",
       },
+      { label: "More coding agents", href: "/integrations#developer-tools" },
     ],
   },
 ];

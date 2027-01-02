@@ -81,11 +81,13 @@ Compare sessions to find unused tools, repeated file reads, and prompts that sho
 
 [Optimizing an AI skill](/blog/2026-03-24-optimizing-ai-skill-with-autoresearch)
 
-**Coding agents:** [Claude Code](/integrations/developer-tools/claude-code), [Codex](/integrations/developer-tools/codex), [OpenCode](/integrations/developer-tools/opencode), [Cursor](/integrations/developer-tools/cursor), [GitHub Copilot](/integrations/developer-tools/github-copilot), [more coding agents](/integrations#developer-tools)
+Trace tool calls and token usage with hooks for Claude Code, Codex, and OpenCode or native export from Langdock Code.
+
+**Coding agents:** [Claude Code](/integrations/developer-tools/claude-code), [Codex](/integrations/developer-tools/codex), [OpenCode](/integrations/developer-tools/opencode), [Cursor](/integrations/developer-tools/cursor), [GitHub Copilot](/integrations/developer-tools/github-copilot), [Langdock Code](/integrations/developer-tools/langdock-code), [more coding agents](/integrations#developer-tools)
 
 ## Learn how to trace and govern coding agents
 
-- **Hooks path only:** [Tracing coding agents with Langfuse](/resources/engineering/coding-agent-tracing) — Setup patterns for Claude Code, Codex, Copilot, Cursor, and more — plus cost tracking and team governance.
+- **Hooks path only:** [Tracing coding agents with Langfuse](/resources/engineering/coding-agent-tracing) — Setup patterns for Claude Code, Codex, Copilot, Cursor, Langdock Code, and more — plus cost tracking and team governance.
 - [What is an LLM gateway?](/resources/engineering/llm-gateway) — When a gateway is the right enforcement layer for model access, budgets, and tracing.
 - [Evaluating AI agent skills](/blog/2026-02-26-evaluate-ai-agent-skills) — Measure whether skills actually improve quality and reduce wasted context.
 - [Optimizing an AI skill with Autoresearch](/blog/2026-03-24-optimizing-ai-skill-with-autoresearch) — Iterate on skills with traces and experiments so token spend actually drops.
