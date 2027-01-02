@@ -139,6 +139,24 @@ Messages API token and cost totals in Langfuse can include repeated usage across
 
 </Steps>
 
+## Message Batches
+
+Since December 10, 2026, the Claude Platform emits one `anthropic.messages.create` span for each request in a [Message Batch](https://platform.claude.com/docs/en/api/opentelemetry/spans) when it processes the request ([release notes](https://platform.claude.com/docs/en/release-notes/overview)). The span has no parent, so each request is its own trace in Langfuse. The API can process a request more than once, and each attempt is its own trace. A failed attempt can have status ERROR even when a later attempt succeeds. With Full content, only the attempt that produces the result includes the reply.
+
+Each span has `anthropic.message.batch.id`. Langfuse stores that attribute on the observation under metadata `attributes`. In **Tracing**, filter observations in the [filter search bar](/docs/observability/features/filter-search-bar) with `metadata.attributes.anthropic.message.batch.id:=<batch id>`.
+
+To turn these spans off for a batch, send its create request with a W3C `traceparent` header whose sampled flag is off:
+
+```
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00
+```
+
+In the SDK, the flag follows your sampler. A large batch can emit many spans. If the destination cannot keep up, the API drops these spans before spans for other requests.
+
+<Callout type="info">
+Anthropic bills Message Batch tokens at 50% of standard rates. Langfuse shows standard rates for these requests until [batch pricing](https://github.com/langfuse/langfuse/issues/17907) is available.
+</Callout>
+
 ## Turn traces into better agents
 
 Use [monitoring](/academy/monitoring) to find failures, slow steps, and quality changes in production. Add useful runs to a [dataset](/academy/datasets), define [evaluations](/academy/evaluate), and compare changes with [experiments](/academy/experiments) before you ship. Repeat this loop as new cases appear, so each release has better evidence behind it.
