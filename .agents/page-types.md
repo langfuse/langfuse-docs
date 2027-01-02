@@ -10,10 +10,10 @@ Leave anything that doesn't help the reader see that value, such as request form
 
 ## Concepts page structure + content [#concepts-pages]
 
-1. Sections explaining the main components, at a high level, and how they work together
+1. Sections explaining the main components, at a high level, and how they work together. Put the most common path first, and each concept before the ones that build on it.
 2. Sections on any processes that may not be obvious to the user but are instrumental to understand how to use the feature
 
-Give each major concept a diagram or a table, and answer the questions a newcomer would ask to understand how the feature works at a high level, conceptually. Keep the page conceptual: for configuration, options, and other details, link to the feature page that covers them instead of explaining them here. Leave out implementation details that don't change what the reader does.
+Give each major concept a diagram or a table; a minor concept gets a line in a related section, not its own. Answer the questions a newcomer would ask to understand how the feature works at a high level, conceptually. Keep the page conceptual: for configuration, options, how-to procedures, and other details, link to the feature page that covers them instead of explaining them here. Leave out implementation details that don't change what the reader does.
 
 ## Get started pages [#get-started-pages]
 
