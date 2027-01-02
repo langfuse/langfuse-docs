@@ -1,0 +1,241 @@
+---
+title: Trace Semcache with Langfuse
+sidebarTitle: Semcache
+logo: /images/integrations/semcache_icon.svg
+description: Measure semantic cache hit rates in shadow mode and trace active Semcache hits alongside live LLM calls in Langfuse.
+category: Integrations
+---
+
+# Trace Semcache with Langfuse
+
+Record Semcache lookup outcomes on your Langfuse observations so you can measure hit rates in shadow mode before cutting over, then track active cache hits and token savings next to live model calls.
+
+> **What is Semcache?** [Semcache](https://semcache.io) is a verified semantic and exact caching layer for LLM, RAG, and AI agent responses scoped by versioned document bundle, with optional client-side AES-256-GCM encryption and an observe-only shadow mode.
+
+> **What is Langfuse?** [Langfuse](https://langfuse.com) is an open-source AI engineering platform for tracing, evaluating, and debugging LLM applications. Use [Langfuse Cloud](/cloud) or [self-host Langfuse](/self-hosting).
+
+## Get started [#get-started]
+
+Start in `observe` mode on one route to measure hit rate and compare cached vs. live outputs in Langfuse without serving cached answers to users. Once verified, switch `SEMCACHE_MODE=active` to return cache hits directly and skip repeat model calls.
+
+<Steps>
+
+### Install packages [#install-packages]
+
+<Tabs items={["TypeScript (Vercel AI SDK)", "Python"]}>
+<Tab>
+
+```bash
+npm install @semcache/sdk ai @ai-sdk/openai @langfuse/otel @langfuse/tracing @langfuse/vercel-ai-sdk "@opentelemetry/sdk-node@>=0.202.0 <0.300.0"
+```
+
+</Tab>
+<Tab>
+
+```bash
+pip install semcache-sdk langfuse openai
+```
+
+</Tab>
+</Tabs>
+
+### Set environment variables [#set-environment-variables]
+
+Create API keys in your Langfuse project settings and in the [Semcache Console](https://console.semcache.io).
+
+```bash
+LANGFUSE_PUBLIC_KEY="<your-project-id>"
+LANGFUSE_SECRET_KEY="sk-lf-..."
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+LANGFUSE_BASE_URL="https://cloud.langfuse.com"
+
+SEMCACHE_API_KEY="semc_..."
+SEMCACHE_CACHE_ID="<your-cache-uuid>"
+SEMCACHE_MODE="observe" # Switch to "active" once shadow hit rate and quality are verified
+```
+
+### Attach Semcache events to Langfuse observations [#instrument]
+
+<Tabs items={["TypeScript (Vercel AI SDK)", "Python"]}>
+<Tab>
+
+Initialize OpenTelemetry and the [Vercel AI SDK integration](/integrations/frameworks/vercel-ai-sdk) at startup (`instrumentation.ts`):
+
+```ts filename="instrumentation.ts"
+import { registerTelemetry } from "ai";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { LangfuseVercelAiSdkIntegration } from "@langfuse/vercel-ai-sdk";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+
+const sdk = new NodeSDK({
+  spanProcessors: [new LangfuseSpanProcessor()],
+});
+
+sdk.start();
+registerTelemetry(new LangfuseVercelAiSdkIntegration());
+```
+
+Wrap your model with `semcacheMiddleware` from `@semcache/sdk/ai-sdk` and call `updateActiveObservation` inside `onHit`, `onMiss`, and `onObserve`:
+
+```ts filename="app.ts"
+import "./instrumentation";
+
+import { openai } from "@ai-sdk/openai";
+import { startActiveObservation, updateActiveObservation } from "@langfuse/tracing";
+import { SemcacheClient } from "@semcache/sdk";
+import { semcacheMiddleware } from "@semcache/sdk/ai-sdk";
+import { generateText, wrapLanguageModel } from "ai";
+
+const semcache = new SemcacheClient({ apiKey: process.env.SEMCACHE_API_KEY! });
+const cache = semcache.cache(process.env.SEMCACHE_CACHE_ID!, {
+  defaultExpireInSeconds: 86_400,
+});
+
+const model = wrapLanguageModel({
+  model: openai("gpt-5-mini"),
+  middleware: semcacheMiddleware({
+    cache,
+    bundleId: "customer-handbook",
+    bundleVersion: "v1",
+    mode: process.env.SEMCACHE_MODE === "active" ? "active" : "observe",
+    onHit: (ev) => {
+      updateActiveObservation({
+        metadata: {
+          semcache_mode: "active",
+          semcache_hit: true,
+          semcache_bundle_id: ev.bundleId,
+          semcache_matched_by: ev.matchedBy,
+          semcache_lookup_ms: ev.lookupLatencyMs,
+        },
+      });
+    },
+    onMiss: (ev) => {
+      updateActiveObservation({
+        metadata: {
+          semcache_mode: "active",
+          semcache_hit: false,
+          semcache_bundle_id: ev.bundleId,
+          semcache_lookup_ms: ev.lookupLatencyMs ?? null,
+        },
+      });
+    },
+    onObserve: (ev) => {
+      updateActiveObservation({
+        metadata: {
+          semcache_mode: "observe",
+          semcache_shadow_hit: ev.hit,
+          semcache_bundle_id: ev.bundleId,
+          semcache_matched_by: ev.matchedBy ?? null,
+          semcache_lookup_ms: ev.lookupLatencyMs ?? null,
+        },
+      });
+    },
+  }),
+});
+
+export async function answerQuestion(question: string) {
+  return startActiveObservation("handbook-qa", async () => {
+    const { text } = await generateText({
+      model,
+      prompt: question,
+    });
+    return text;
+  });
+}
+```
+
+<Callout type="info">
+  `semcacheMiddleware` defaults to AI SDK 7 (`specificationVersion: "v4"`). Pass `specificationVersion: "v3"` if your application uses AI SDK v6.
+</Callout>
+
+</Tab>
+<Tab>
+
+Wrap your handler with the Langfuse [`@observe()` decorator](/docs/observability/sdk/instrumentation#observe-wrapper) and record Semcache shadow and active outcomes with `get_client().update_current_span(...)`:
+
+```python filename="app.py"
+import os
+
+from langfuse import get_client, observe
+from openai import OpenAI
+from semcache_sdk import Client, ObserveEvent
+from semcache_sdk.integrations import cached_openai_response
+
+langfuse = get_client()
+openai_client = OpenAI()
+semcache = Client(api_key=os.environ["SEMCACHE_API_KEY"])
+cache = semcache.cache(
+    os.environ["SEMCACHE_CACHE_ID"],
+    default_expire_in_seconds=86_400,
+)
+mode = "active" if os.getenv("SEMCACHE_MODE") == "active" else "observe"
+
+
+def record_shadow(ev: ObserveEvent) -> None:
+    langfuse.update_current_span(
+        metadata={
+            "semcache_mode": "observe",
+            "semcache_shadow_hit": ev.hit,
+            "semcache_bundle_id": ev.bundle_id,
+            "semcache_matched_by": ev.matched_by,
+            "semcache_lookup_ms": ev.lookup_latency_ms,
+        }
+    )
+
+
+@observe(name="handbook-qa")
+def answer_question(question: str) -> str:
+    bundle = cache.bundle("customer-handbook", "v1")
+    result = cached_openai_response(
+        bundle,
+        openai_client,
+        question=question,
+        mode=mode,
+        on_observe=record_shadow,
+        model="gpt-5-mini",
+        input=question,
+    )
+    if mode == "active":
+        langfuse.update_current_span(
+            metadata={
+                "semcache_mode": "active",
+                "semcache_hit": result.hit,
+                "semcache_bundle_id": "customer-handbook",
+                "semcache_matched_by": result.matched_by,
+            }
+        )
+    return result.answer
+
+
+if __name__ == "__main__":
+    print(answer_question("What is the refund window?"))
+    langfuse.flush()
+```
+
+</Tab>
+</Tabs>
+
+### Inspect traces and build dashboards [#inspect-traces]
+
+Open **Tracing** in Langfuse and filter by the metadata keys recorded above. You can chart shadow hit rates and active cache savings over time in [custom dashboards](/docs/metrics/features/custom-dashboards).
+
+</Steps>
+
+## Metadata fields [#metadata-fields]
+
+These keys separate shadow evaluations from active hits when filtering traces or building dashboards:
+
+| Key                   | Type                                   | Meaning                                                                  |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
+| `semcache_mode`       | `"observe"` or `"active"`              | Execution mode for the request                                           |
+| `semcache_hit`        | `boolean`                              | Whether an active request returned a cached answer and skipped the model |
+| `semcache_shadow_hit` | `boolean`                              | Whether an `observe`-mode request would have been a cache hit            |
+| `semcache_bundle_id`  | `string`                               | Document or knowledge-base bundle queried                                |
+| `semcache_matched_by` | `"exact_text"`, `"meaning"`, or `null` | Match type on hit                                                        |
+| `semcache_lookup_ms`  | `number` or `null`                     | Semcache lookup latency in milliseconds                                  |
+
+## Further reading [#further-reading]
+
+- [Semcache observability and shadow-mode guide](https://semcache.io/docs/guides/#observability)
+- [Semcache SDKs and middleware reference](https://semcache.io/docs/sdks/)
+- [Langfuse SDK instrumentation](/docs/observability/sdk/instrumentation)
