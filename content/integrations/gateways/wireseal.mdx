@@ -1,0 +1,288 @@
+---
+title: "Wireseal AI Gateway tracing with Langfuse"
+sidebarTitle: Wireseal
+description: "Trace LLM calls routed through the Wireseal AI Gateway with Langfuse using the OpenAI SDK in Python and TypeScript."
+---
+
+import AiGatewayCallout from "@/components-mdx/ai-gateway-callout.mdx";
+
+# Wireseal AI Gateway tracing with Langfuse
+
+In this guide, we show how to trace requests sent through [Wireseal](https://wireseal.dev) in [Langfuse](/).
+
+> **What is Wireseal?** [Wireseal](https://github.com/arshiaxbt/wireseal) is an open-source AI and MCP gateway that routes across connected free-tier OAuth providers and BYOK keys behind an OpenAI-compatible API, with optional in-RAM secret masking (`:redact`), fail-closed zero-data-retention routing (`:zdr`), and offline-verifiable Ed25519 response receipts.
+
+> **What is Langfuse?** [Langfuse](/) is an open source AI engineering platform that helps teams trace LLM calls, monitor performance, and debug issues in their AI applications. Use [Langfuse Cloud](/cloud) (hosted by Langfuse, free tier, no infrastructure to run) or [self-host](/self-hosting) it.
+
+<AiGatewayCallout />
+
+Because Wireseal exposes an OpenAI-compatible `/v1` API, you can use Langfuse's native OpenAI SDK wrappers in [Python](/integrations/model-providers/openai-py) and [TypeScript](/integrations/model-providers/openai-js) by setting the base URL to `https://api.wireseal.dev/v1` (or your self-hosted Wireseal endpoint).
+
+## Get started
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+
+<Tab>
+
+```bash
+pip install langfuse openai
+```
+
+```python
+import os
+
+# Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+os.environ["LANGFUSE_BASE_URL"] = "https://cloud.langfuse.com"
+os.environ["LANGFUSE_PUBLIC_KEY"] = "<your-project-id>"
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..."
+
+# Create a scoped wsl_live_... key at https://wireseal.dev/keys
+os.environ["WIRESEAL_API_KEY"] = "wsl_live_..."
+```
+
+</Tab>
+
+<Tab>
+
+```bash
+npm install @langfuse/openai @langfuse/otel "@opentelemetry/sdk-node@>=0.202.0 <0.300.0" openai
+```
+
+```typescript
+// Replace cloud.langfuse.com (EU region) for other regions: 🇺🇸 US us.cloud.langfuse.com, 🇯🇵 Japan jp.cloud.langfuse.com, ⚕️ HIPAA hipaa.cloud.langfuse.com, or your self-hosted URL
+process.env.LANGFUSE_BASE_URL = "https://cloud.langfuse.com";
+process.env.LANGFUSE_PUBLIC_KEY = "<your-project-id>";
+process.env.LANGFUSE_SECRET_KEY = "sk-lf-...";
+
+// Create a scoped wsl_live_... key at https://wireseal.dev/keys
+process.env.WIRESEAL_API_KEY = "wsl_live_...";
+```
+
+Initialize OpenTelemetry with `LangfuseSpanProcessor`:
+
+```typescript
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+
+const sdk = new NodeSDK({
+  spanProcessors: [new LangfuseSpanProcessor()],
+});
+
+sdk.start();
+```
+
+</Tab>
+
+</LangTabs>
+
+## Example 1: Simple LLM call
+
+Point the wrapped OpenAI client at `https://api.wireseal.dev/v1` and pass a Wireseal routing alias (such as `wireseal/auto-code` or `wireseal/never-stop`) or any model returned by `/v1/models`.
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+
+<Tab>
+
+```python
+import os
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ["WIRESEAL_API_KEY"],
+    base_url="https://api.wireseal.dev/v1",
+)
+
+response = client.chat.completions.create(
+    model="wireseal/auto-code",
+    messages=[
+        {"role": "system", "content": "You are a concise technical assistant."},
+        {"role": "user", "content": "Explain idempotency keys in two sentences."},
+    ],
+    name="wireseal-chat-request",
+)
+
+print(response.choices[0].message.content)
+```
+
+</Tab>
+
+<Tab>
+
+```typescript
+import OpenAI from "openai";
+import { observeOpenAI } from "@langfuse/openai";
+
+const openaiClient = new OpenAI({
+  apiKey: process.env.WIRESEAL_API_KEY,
+  baseURL: "https://api.wireseal.dev/v1",
+});
+
+const client = observeOpenAI(openaiClient, {
+  generationName: "wireseal-chat-request",
+});
+
+const response = await client.chat.completions.create({
+  model: "wireseal/auto-code",
+  messages: [
+    { role: "system", content: "You are a concise technical assistant." },
+    { role: "user", content: "Explain idempotency keys in two sentences." },
+  ],
+});
+
+console.log(response.choices[0].message.content);
+```
+
+</Tab>
+
+</LangTabs>
+
+## Example 2: Nested LLM calls
+
+Combine the OpenAI wrapper with `@observe()` in Python or `startActiveObservation` in TypeScript to group multi-step workflows into a single Langfuse trace.
+
+<LangTabs items={["Python SDK", "JS/TS SDK"]}>
+
+<Tab>
+
+```python
+import os
+from langfuse import observe
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ["WIRESEAL_API_KEY"],
+    base_url="https://api.wireseal.dev/v1",
+)
+
+
+@observe()
+def review_patch(diff_text: str):
+    summary = summarize_diff(diff_text).choices[0].message.content
+    risk = classify_risk(summary).choices[0].message.content
+    return {"summary": summary, "risk": risk}
+
+
+@observe()
+def summarize_diff(diff_text: str):
+    return client.chat.completions.create(
+        model="wireseal/auto-code",
+        messages=[
+            {"role": "system", "content": "Summarize code diffs concisely."},
+            {"role": "user", "content": diff_text},
+        ],
+        name="summarize-diff",
+    )
+
+
+@observe()
+def classify_risk(summary: str):
+    return client.chat.completions.create(
+        model="wireseal/never-stop",
+        messages=[
+            {"role": "system", "content": "Classify deployment risk as low, medium, or high."},
+            {"role": "user", "content": summary},
+        ],
+        name="classify-risk",
+    )
+
+
+review_patch("diff --git a/retry.py b/retry.py\n+max_attempts = 3")
+```
+
+</Tab>
+
+<Tab>
+
+```typescript
+import OpenAI from "openai";
+import { observeOpenAI } from "@langfuse/openai";
+import { startActiveObservation } from "@langfuse/tracing";
+
+const openaiClient = new OpenAI({
+  apiKey: process.env.WIRESEAL_API_KEY,
+  baseURL: "https://api.wireseal.dev/v1",
+});
+
+async function summarizeDiff(diffText: string) {
+  return await observeOpenAI(openaiClient, {
+    generationName: "summarize-diff",
+  }).chat.completions.create({
+    model: "wireseal/auto-code",
+    messages: [
+      { role: "system", content: "Summarize code diffs concisely." },
+      { role: "user", content: diffText },
+    ],
+  });
+}
+
+async function classifyRisk(summary: string) {
+  return await observeOpenAI(openaiClient, {
+    generationName: "classify-risk",
+  }).chat.completions.create({
+    model: "wireseal/never-stop",
+    messages: [
+      {
+        role: "system",
+        content: "Classify deployment risk as low, medium, or high.",
+      },
+      { role: "user", content: summary },
+    ],
+  });
+}
+
+async function reviewPatch(diffText: string) {
+  return await startActiveObservation("review-patch", async (span) => {
+    span.update({ input: { diffText } });
+
+    const summary =
+      (await summarizeDiff(diffText)).choices[0].message.content ?? "";
+    const risk = (await classifyRisk(summary)).choices[0].message.content ?? "";
+
+    const result = { summary, risk };
+    span.update({ output: result });
+    return result;
+  });
+}
+
+await reviewPatch("diff --git a/retry.ts b/retry.ts\n+const maxAttempts = 3;");
+```
+
+</Tab>
+
+</LangTabs>
+
+## Routing modifiers and Ed25519 receipt verification
+
+Wireseal supports composable suffixes on any model ID:
+
+- `:redact` masks common API keys, bearer tokens, private keys, and email addresses in RAM before upstream egress and restores placeholders in the response.
+- `:zdr` restricts routing to zero-data-retention upstreams and fails closed (`HTTP 422`) when no qualifying route is available.
+
+Every response includes signed Ed25519 receipt headers (`X-Wireseal-Receipt-Id`, `X-Wireseal-Model-Served`, `X-Wireseal-Upstream-Provider`, and `X-Wireseal-Signature`). Send `X-Wireseal-Persist-Receipt: true` when you want deterministic inclusion in Wireseal's RFC 6962 C2SP Merkle transparency log so receipts can be audited alongside Langfuse traces:
+
+```python
+import os
+from langfuse.openai import openai
+
+client = openai.OpenAI(
+    api_key=os.environ["WIRESEAL_API_KEY"],
+    base_url="https://api.wireseal.dev/v1",
+)
+
+response = client.chat.completions.create(
+    model="wireseal/auto-code:redact:zdr",
+    messages=[{"role": "user", "content": "Check token rotation policy."}],
+    extra_headers={"X-Wireseal-Persist-Receipt": "true"},
+    name="verified-zdr-call",
+)
+```
+
+You can verify any persisted `X-Wireseal-Receipt-Id` against Wireseal's published Ed25519 JWKS (`https://api.wireseal.dev/.well-known/wireseal-jwks.json`) and Merkle checkpoint:
+
+```bash
+npx wireseal-verify receipt <receipt_id> --api https://api.wireseal.dev
+```
+
+import LearnMore from "@/components-mdx/integration-learn-more.mdx";
+
+<LearnMore />
