@@ -1,0 +1,51 @@
+---
+title: Why is my session evaluator not running?
+description: If an evaluator attached to a session rule produces no scores, check the idle time, the session ID, the rule filters and sampling, the ingestion path, and the session's messages.
+tags: [evaluation, session-evaluations]
+---
+
+# Why is my session evaluator not running?
+
+You've attached an evaluator to a session rule, but no scores appear on your sessions. Check these causes:
+
+1. [Is the session still receiving observations?](#idle-time)
+2. [Do all observations have the session ID?](#session-id)
+3. [Does the rule match the session?](#rule-filters-and-sampling)
+4. [Are you on a compatible SDK version or ingestion method?](#ingestion)
+5. [Does the session have messages?](#no-messages)
+6. [Does the evaluator read session data?](#scope-mismatch)
+
+## The session is still receiving observations [#idle-time]
+
+A session rule scores a session once it stops receiving observations. By default, Langfuse waits 30 minutes after the last observation arrives. To change the wait, edit **Idle time** in the rule's filter step. The setting applies to all session rules in the project.
+
+## Observations are missing the session ID [#session-id]
+
+A session evaluator reads only the observations that have the `sessionId`. If only the root observation has it, the evaluator doesn't see the LLM calls below. [Propagate the session ID](/docs/observability/features/sessions#set-up-sessions) to all observations.
+
+## The rule does not match the session [#rule-filters-and-sampling]
+
+A session matches a rule if at least one of its observations matches all of the rule's filters. All filters must match the same observation, so attributes such as tags or user IDs need to be [propagated to observations](/faq/all/observation-eval-not-executing#trace-level-attributes-not-propagated-to-observations).
+
+A rule only checks observations that arrive after you create it. Sessions that ended before that are not scored.
+
+The sampling rate is the percentage of matching sessions that are evaluated. At a low rate, most matching sessions receive no score.
+
+## Incompatible SDK version or ingestion method [#ingestion]
+
+Session evaluators need Python SDK v4+, JS/TS SDK v5+, or direct OpenTelemetry ingestion, like trace evaluators. Langfuse doesn't score a session if all its traces come from an older SDK. See [how to check your version and upgrade](/faq/all/trace-evaluation-not-running#ingestion).
+
+## The session has no messages [#no-messages]
+
+Session evaluators read the [messages](/docs/observability/features/messages) of the session's traces. Langfuse skips a session without messages. When you test the evaluator, the sample shows **No messages in this session**. See [Why does my trace have no messages?](/faq/all/trace-has-no-messages) for causes and fixes.
+
+Very large or very long sessions may not be evaluated.
+
+## The evaluator does not read session data [#scope-mismatch]
+
+An evaluator tested on observations reads observation fields, which sessions don't provide.
+
+- **LLM-as-a-Judge and decision models:** the rule dialog shows a warning on the evaluator. Remap each listed variable to the session's messages before you save the rule.
+- **Code evaluators:** the rule dialog shows no warning. The evaluator fails on every session unless the function reads [`ctx.session`](/docs/evaluation/evaluation-methods/code-evaluators#session-context).
+
+Still stuck? Reach out to [support](/support).

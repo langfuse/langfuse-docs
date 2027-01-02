@@ -1,0 +1,50 @@
+---
+date: 2027-01-06
+title: Evaluate whole sessions
+seoTitle: Langfuse session evaluations beta
+description: Score a whole session with one evaluator. LLM-as-a-Judge, decision model, and code evaluators can now read the messages of every trace in a session.
+badge: Beta
+author: Marlies Mayerhofer
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, CircleHelp, MessagesSquare } from "lucide-react";
+
+<ChangelogHeader />
+
+Evaluators can now score a whole [session](/docs/observability/features/sessions). [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), [decision model](/docs/evaluation/evaluation-methods/decision-models), and [code](/docs/evaluation/evaluation-methods/code-evaluators) evaluators read the [messages](/docs/observability/features/messages) of every trace in the session and write one result for all of them.
+
+- **Check if the user reached their goal.** Judge the outcome after the last trace, with all earlier requests in view.
+- **Label what a session was about.** Use a decision model to classify topics across all traces.
+- **Confirm that a step happened at least once.** Use code to check that a tool or skill was used anywhere in the session.
+
+## Get started [#get-started]
+
+To score your sessions, follow [Evaluate production traffic](/docs/evaluation/get-started/evaluate-production-traffic#manual-setup):
+
+1. Create an evaluator.
+2. Under **Evaluate**, choose **Sessions**, then test the evaluator on a matching session.
+3. Attach a rule. Langfuse scores each new matching session after it is idle.
+
+Session evaluations are in open beta.
+
+<Cards num={3}>
+  <Card
+    title="Rules and scopes"
+    href="/docs/evaluation/core-concepts#rules"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Sessions"
+    href="/docs/observability/features/sessions"
+    icon={<MessagesSquare />}
+    arrow
+  />
+  <Card
+    title="Why is my session evaluator not running?"
+    href="/faq/all/session-evaluation-not-running"
+    icon={<CircleHelp />}
+    arrow
+  />
+</Cards>

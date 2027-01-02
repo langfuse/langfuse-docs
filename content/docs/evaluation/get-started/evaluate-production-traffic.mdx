@@ -1,14 +1,14 @@
 ---
 title: Evaluate Production Traffic
 sidebarTitle: Evaluate Production Traffic
-description: Evaluate production traffic in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations or traces.
+description: Evaluate production traffic in Langfuse. Set up an evaluator and a rule to run LLM-as-a-Judge or code checks on incoming observations, traces, or sessions.
 ---
 
 import { SignupCTA } from "@/components/SignupCTA";
 
 # Evaluate Production Traffic
 
-This guide walks you through evaluating production traffic in Langfuse (also called online evaluation). You can score [single observations or whole traces](/docs/evaluation/core-concepts#evaluation-targets): an LLM call or a tool call, or the trace messages of a whole trace. If you don't yet know what to evaluate, start with [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate). For how evaluators, scores, and rules fit together, see [Core Concepts](/docs/evaluation/core-concepts).
+This guide walks you through evaluating production traffic in Langfuse (also called online evaluation). You can score [single observations, whole traces, or whole sessions](/docs/evaluation/core-concepts#evaluation-targets): an LLM call or a tool call, the trace messages of a whole trace, or the messages of every trace in a session. If you don't yet know what to evaluate, start with [Choosing what to evaluate](/academy/evaluate/choosing-what-to-evaluate). For how evaluators, scores, and rules fit together, see [Core Concepts](/docs/evaluation/core-concepts).
 
 <SignupCTA className="my-6" />
 
@@ -124,7 +124,7 @@ Evaluate production traffic for this application with Langfuse.
 
 ## Manual setup [#manual-setup]
 
-This path sets up evaluators for production traffic in the Langfuse UI. You create an evaluator (how to score), test it on sample tracing data, then attach a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) (which incoming observations or traces to score).
+This path sets up evaluators for production traffic in the Langfuse UI. You create an evaluator (how to score), test it on sample tracing data, then attach a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) (which incoming observations, traces, or sessions to score).
 
 <Video
   src="https://static.langfuse.com/docs-videos/2026-08-22-new-eval-experience.mp4"
@@ -152,11 +152,15 @@ Open the [Evaluators page](https://cloud.langfuse.com/project/~/evals) and click
 
 <span id="test-on-sample-observations" />
 
-On the right, under **Evaluate**, choose **Observations** to score one operation, or **Traces** to score a whole trace. Filter to representative production data, select a sample, and run the evaluator to test and iterate until the result matches what you would expect.
+On the right, under **Evaluate**, choose **Observations** to score one operation, **Traces** to score a whole trace, or **Sessions** to score a whole session. Filter to representative production data, select a sample, and run the evaluator to test and iterate until the result matches what you would expect.
 
 <Frame fullWidth>
   ![Testing an LLM-as-a-Judge evaluator with sample observations](/images/docs/evaluation/test-llm-evaluator.png)
 </Frame>
+
+<Callout type="info">
+  Session evaluations are in beta and only available on Langfuse Cloud.
+</Callout>
 
 ### Attach a rule to incoming traces
 
@@ -166,17 +170,19 @@ After you save the evaluator, create a [rule](/docs/evaluation/core-concepts#eva
   ![Evaluator saved dialog that reuses the testing filters as a rule, with sampling and the estimated weekly cost](/images/docs/evaluation/attach-evaluator-rule.png)
 </Frame>
 
-A rule defines **which** incoming observations or traces are scored: filters, sampling rate, and one or more evaluators. Review the matching volume from the past seven days. For LLM-as-a-Judge, also review the estimated cost and lower the sampling rate if needed.
+A rule defines **which** incoming observations, traces, or sessions are scored: filters, sampling rate, and one or more evaluators. Review the matching volume from the past seven days. For LLM-as-a-Judge, also review the estimated cost and lower the sampling rate if needed.
 
-A trace rule scores a trace once it stops receiving observations, after 10 minutes of inactivity by default. The wait is [configurable per project](/faq/all/trace-evaluation-not-running#idle-time).
+A trace or session rule waits until the trace or session stops receiving observations. By default, this is after 10 minutes of inactivity for traces and 30 minutes for sessions. The wait is configurable per project for [traces](/faq/all/trace-evaluation-not-running#idle-time) and [sessions](/faq/all/session-evaluation-not-running#idle-time).
 
 ### See scores on production traces
 
-New matching observations and traces receive scores. Open a scored observation or trace to inspect the value and the judge's reasoning, then use [score analytics](/docs/evaluation/scores/score-analytics) or a [custom dashboard](/docs/metrics/features/custom-dashboards) to watch the metric over time.
+New matching observations, traces, and sessions receive scores. Open a scored observation, trace, or session to inspect the value and the judge's reasoning, then use [score analytics](/docs/evaluation/scores/score-analytics) or a [custom dashboard](/docs/metrics/features/custom-dashboards) to watch the metric over time.
 
 _[Why is my observation-level evaluator not executing?](/faq/all/observation-eval-not-executing)_
 
 _[Why is my trace evaluator not running?](/faq/all/trace-evaluation-not-running)_
+
+_[Why is my session evaluator not running?](/faq/all/session-evaluation-not-running)_
 
 </Steps>
 

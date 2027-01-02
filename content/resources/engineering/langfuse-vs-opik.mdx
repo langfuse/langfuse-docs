@@ -99,7 +99,7 @@ Both platforms run the same loop: datasets, experiments, LLM-as-a-judge and code
 
 Opik's [online evaluation rules](https://www.comet.com/docs/opik/production/online-evaluation/rules) score traces, spans, and threads; the code evaluator only appears when Python evaluators are enabled on the deployment. Opik also ships an Agent Optimizer SDK for automatic prompt optimization and a PyTest integration. Its [prompt library](https://www.comet.com/docs/opik/development/prompt-library/overview) versions prompts and deploys a version to an environment such as `production`.
 
-Langfuse LLM-as-a-judge scores [observations or whole traces](/docs/evaluation/core-concepts#evaluation-targets); trace evaluations are in beta, and session evaluations are on the [roadmap](/docs/roadmap). For a multi-turn conversation today, evaluate the observation that holds the history, as described in [evaluating sessions](/resources/engineering/evaluating-sessions-conversations).
+Langfuse LLM-as-a-judge scores [observations, whole traces, or whole sessions](/docs/evaluation/core-concepts#evaluation-targets). Trace evaluations are in beta, and session evaluations are in beta on Langfuse Cloud only. [Evaluating sessions](/resources/engineering/evaluating-sessions-conversations) covers other ways to score a multi-turn conversation.
 
 | Feature             | Langfuse                                                                                                          | Opik                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------- |

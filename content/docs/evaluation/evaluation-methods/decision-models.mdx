@@ -1,7 +1,7 @@
 ---
 title: Decision model evaluators
 sidebarTitle: Decision model evaluators
-description: Use decision models to ask typed questions about observations or traces and write structured evaluation scores.
+description: Use decision models to ask typed questions about observations, traces, or sessions and write structured evaluation scores.
 ---
 
 import { FaqPreview } from "@/components/faq/FaqPreview";
@@ -10,7 +10,7 @@ import EvaluationMultiThreadedIntro from "@/components-mdx/evaluation-multi-thre
 
 # Decision model evaluators
 
-Decision models answer **typed questions** about an observation or trace instead of generating free-form text. Each Choice, Score, or Yes / no question writes one [score](/docs/evaluation/scores/overview).
+Decision models answer **typed questions** about an observation, trace, or session instead of generating free-form text. Each Choice, Score, or Yes / no question writes one [score](/docs/evaluation/scores/overview).
 
 They are often cheaper to run than [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), which is why you would use them when you do not need written reasoning. Use an LLM judge when you do, or [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic checks.
 
@@ -72,7 +72,7 @@ Add one question per criterion. For each question, pick the type, write the inst
 
 The state is the input the decision model evaluates. How you map it depends on the provider; see [provider-specific guidance](#provider-specific-guidance).
 
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tabs items={["Observations", "Traces", "Sessions"]} storageKey="evaluation-scope">
 <Tab>
 
 Map the observation data the model should evaluate, such as its input and output.
@@ -83,13 +83,18 @@ Map the observation data the model should evaluate, such as its input and output
 The state has a single `messages` key that reads the trace's messages. If the trace has several threads, see [Multi-threaded agents](#multi-threaded-agents).
 
 </Tab>
+<Tab>
+
+The state has a single `messages` key that reads the messages of every trace in the session.
+
+</Tab>
 </Tabs>
 
 ### Test the evaluator
 
 Select a sample and run the evaluator. The test panel shows one row per question with its probability distribution and confidence where available, along with the estimated cost. Use **Raw output** to inspect the provider request.
 
-<Tabs items={["Observations", "Traces"]} storageKey="evaluation-scope">
+<Tabs items={["Observations", "Traces", "Sessions"]} storageKey="evaluation-scope">
 <Tab>
 
 The sample shows the observation's input, output, and metadata.
@@ -102,13 +107,18 @@ The sample shows the trace's messages, the same data the evaluator reads. A trac
 {/* Screenshot: decision-model test panel with a single-thread trace sample */}
 
 </Tab>
+<Tab>
+
+The sample shows the session's messages, the same data the evaluator reads. If it shows **No messages in this session**, see [Why is my session evaluator not running?](/faq/all/session-evaluation-not-running#no-messages)
+
+</Tab>
 </Tabs>
 
 ### Save the evaluator
 
 After saving, you can:
 
-- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations or traces. The rule uses the scope you tested with, and the scope is fixed after creation.
+- Create a [rule](/docs/evaluation/core-concepts#evaluators-and-rules) from the filters you used to select test samples, or attach the evaluator to an existing rule to run it on incoming observations, traces, or sessions. The rule uses the scope you tested with, and the scope is fixed after creation.
 - Continue without a rule. Observation evaluators also work in [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation) and [prompt experiments](/docs/evaluation/experiments/experiments-via-ui).
 
 </Steps>
@@ -121,7 +131,7 @@ After saving, you can:
 
 <EvaluationMultiThreadedIntro />
 
-The `messages` key reads the first thread by default. To evaluate another thread, map the key to that thread's messages, for example `$[1].messages` for the second thread. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents) for how each entry under **Threads** maps to a thread in the trace preview.
+By default, the `messages` key reads the first thread of a trace and all threads of a session. To evaluate another thread, map the key to that thread's messages, for example `$[1].messages` for the second thread. See the [`trip-planner` example](/docs/evaluation/evaluation-methods/llm-as-a-judge#multi-threaded-agents) for how each entry under **Threads** maps to a thread in the trace preview.
 
 See [Multi-threaded applications](/docs/observability/features/messages#multi-threaded) for how threads are built.
 
@@ -141,14 +151,14 @@ Decision models return the probability that the statement is true, not a hard la
 <Details>
 <Summary>Can I use decision-model evaluators in experiments and batch evaluation?</Summary>
 
-Yes. They run on incoming observations and traces through rules, on historical observations through [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and on [experiments](/docs/evaluation/experiments/experiments-via-ui). Map the experiment fields your questions need into the provider input.
+Yes. They run on incoming observations, traces, and sessions through rules, on historical observations through [batch evaluation](/docs/evaluation/get-started/evaluate-production-traffic#batch-evaluation), and on [experiments](/docs/evaluation/experiments/experiments-via-ui). Map the experiment fields your questions need into the provider input.
 
 </Details>
 
 <Details id="create-via-api">
 <Summary>Can I create decision-model evaluators via API?</Summary>
 
-Yes. The stable public evaluator endpoints accept `type: "decision_model"`, and evaluation rules can reference these evaluators. In the API, Yes / no questions use the type `boolean`, and on [trace rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api) the `messages` key maps to the `threads` source. See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
+Yes. The stable public evaluator endpoints accept `type: "decision_model"`, and evaluation rules can reference these evaluators. In the API, Yes / no questions use the type `boolean`, and on [trace rules](/docs/evaluation/evaluation-methods/llm-as-a-judge#api) the `messages` key maps to the `threads` source. Session rules can only be [created in the UI](/docs/evaluation/evaluation-methods/llm-as-a-judge#api). See the [Evaluators API reference](https://api.reference.langfuse.com/#tag/evaluators).
 
 </Details>
 
