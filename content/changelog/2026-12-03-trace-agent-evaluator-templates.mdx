@@ -1,0 +1,47 @@
+---
+date: 2026-12-03
+title: Evaluate agent traces with prebuilt templates
+description: Start from new trace-level templates in the evaluator gallery to catch agent execution issues, verify required tools and call order, and check groundedness against tool outputs.
+author: Annabell
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book, Code, Scale } from "lucide-react";
+
+<ChangelogHeader />
+
+You can now start from prebuilt trace-level templates in the [evaluator template gallery](/docs/evaluation/get-started/online#manual-setup) to evaluate multi-step agents across full traces. Open **Evaluators → New evaluator** to load a template, test it on sample traces, and attach it to a rule:
+
+- **Assess agent execution quality** ([decision model](/docs/evaluation/evaluation-methods/decision-models)): flags common agent failures across a full trace in one call, including ungrounded claims, tool loops, unresolved tool errors, wrong tool use, and missing handoffs.
+- **Required tool usage** ([code](/docs/evaluation/evaluation-methods/code-evaluators)): verifies that an agent called every required tool at least once during a trace.
+- **Tool call order** ([code](/docs/evaluation/evaluation-methods/code-evaluators)): verifies that an agent called tools in an expected sequence, while allowing consecutive retries.
+- **Groundedness** ([LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge)): checks whether the assistant's final response is grounded in the trace's tool outputs.
+
+All managed code evaluator templates in the gallery now ship in both **TypeScript** and **Python**, so switching languages keeps the selected template.
+
+<Cards num={4}>
+  <Card
+    title="Evaluate production traffic"
+    href="/docs/evaluation/get-started/online"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Decision model evaluators"
+    href="/docs/evaluation/evaluation-methods/decision-models"
+    icon={<Scale />}
+    arrow
+  />
+  <Card
+    title="Code evaluators"
+    href="/docs/evaluation/evaluation-methods/code-evaluators"
+    icon={<Code />}
+    arrow
+  />
+  <Card
+    title="LLM-as-a-Judge"
+    href="/docs/evaluation/evaluation-methods/llm-as-a-judge"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
