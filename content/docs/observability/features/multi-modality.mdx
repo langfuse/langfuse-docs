@@ -245,6 +245,7 @@ with langfuse.start_as_current_observation(as_type="span", name="analyze-documen
 ```typescript
 import fs from "fs";
 import { LangfuseMedia } from "@langfuse/core";
+import { startObservation } from "@langfuse/tracing";
 
 // Wrap media in LangfuseMedia class
 const wrappedMedia = new LangfuseMedia({
@@ -252,9 +253,6 @@ const wrappedMedia = new LangfuseMedia({
   contentBytes: fs.readFileSync(new URL("./bitcoin.pdf", import.meta.url)),
   contentType: "application/pdf",
 });
-
-// Optionally, access media via wrappedMedia.obj
-console.log(wrappedMedia.obj);
 
 // Include media in any trace or observation
 const span3 = startObservation("media-pdf-generation");

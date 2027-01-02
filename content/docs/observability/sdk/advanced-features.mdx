@@ -780,11 +780,15 @@ You can use the `completionStartTime` attribute to manually set the time to firs
 ```ts
 import { startActiveObservation } from "@langfuse/tracing";
 
-startActiveObservation("llm-call", async (span) => {
-  span.update({
-    completionStartTime: new Date().toISOString(),
-  });
-});
+startActiveObservation(
+  "llm-call",
+  async (generation) => {
+    generation.update({
+      completionStartTime: new Date(),
+    });
+  },
+  { asType: "generation" },
+);
 ```
 
 </Tab>
