@@ -42,7 +42,7 @@ os.environ["OPENAI_API_KEY"] = "sk-proj-..."
 
 ### Initialize the Langfuse client
 
-Create the client before you construct the agent. The client's default filter exports only spans with `gen_ai.*` attributes, which would drop the `locus.iteration` span that sits between a run and its model and tool calls. Add the Locus instrumentation scope so the full tree is exported:
+Create the client before you construct the agent. The client's default filter drops the `locus.iteration` span that sits between a run and its model and tool calls. Add the Locus instrumentation scope so the full tree is exported:
 
 ```python
 from langfuse import Langfuse
@@ -87,7 +87,7 @@ print(result.message)
 langfuse.flush()
 ```
 
-`langfuse.flush()` sends buffered spans before a short script exits. A long-running server doesn't need it.
+`langfuse.flush()` sends buffered spans before a short script exits. A long-running server doesn't need it. If no traces appear, check OpenTelemetry sampling. For this local example, set `OTEL_TRACES_SAMPLER=always_on` before creating the client.
 
 ### View the trace in Langfuse
 
@@ -104,7 +104,7 @@ Open [Tracing](https://cloud.langfuse.com/project/~/traces) in your Langfuse pro
 - One trace per `agent.run_sync(...)`, `agent.arun(...)` or `agent.run(...)` call, rooted at `invoke_agent <agent name>`.
 - Pass `thread_id=` to `run_sync` or `arun` to group runs into one Langfuse [session](/docs/observability/features/sessions): the hook sets it as `gen_ai.conversation.id`. Without a `thread_id`, a run has no session.
 - A sub-agent exposed with `agent.as_tool()` appears as its own `invoke_agent` observation under the tool call that invoked it, so a multi-agent run is one trace.
-- Locus doesn't record prompts or completions on spans. Generations show the model, token usage and latency, not the message text.
+- Locus doesn't record prompts or completions by default. Generations show the model, token usage and latency, not the message text. In SDK versions that support `TelemetryHook(record_messages=True)`, you can opt in to capturing the run's prompt and final answer on the `invoke_agent` span.
 
 ## Export without the Langfuse SDK
 
