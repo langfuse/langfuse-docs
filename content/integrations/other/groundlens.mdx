@@ -1,0 +1,73 @@
+---
+title: "Trace GroundLens checks in Langfuse"
+sidebarTitle: GroundLens
+logo: /images/integrations/groundlens_icon.svg
+description: "Trace which AI answers GroundLens passes, flags for review or rejects. Compare each decision with the evidence in a signed record."
+category: Integrations
+---
+
+# Trace GroundLens checks in Langfuse
+
+A support agent says a ticket is open and payment has been authorized. The ticket only confirms the status. How do you find answers like this in a trace?
+
+[GroundLens](https://github.com/groundlens-dev/groundlens) checks claims against sources using deterministic rules. Its Langfuse integration records a `groundlens.decision` score on the trace. In this example, the score is `REVIEW` even though one claim has support.
+
+## Install the integration
+
+Use Python 3.10 or later. This example uses the field policy introduced in GroundLens 7.
+
+```bash
+pip install "groundlens[langfuse]>=7,<8"
+```
+
+Set `LANGFUSE_PUBLIC_KEY` to your project ID. Use the secret key and instance URL from your project settings. This example uses the EU region.
+
+```bash
+export LANGFUSE_PUBLIC_KEY="<your-project-id>"
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
+```
+
+## Check an answer inside its trace
+
+Use a JSON record as the source. The field policy compares the status with the value at `/status`. GroundLens writes the signed record locally and reports the decision to Langfuse.
+
+```python
+from langfuse import get_client
+import groundlens as gl
+
+langfuse = get_client()
+verifier = gl.Verifier(
+    "groundlens_fields_v1",
+    sink=gl.sinks.jsonl("records/"),
+    observers=[gl.integrations.langfuse(langfuse)],
+)
+
+with langfuse.start_as_current_observation(name="ticket-answer"):
+    record = verifier.check(
+        answer="Status: Open and payment has been authorized.",
+        passages=['{"status":"Open"}'],
+    )
+
+langfuse.flush()
+print(record.decision, record.has_support)  # REVIEW True
+```
+
+## Compare the results
+
+Change the answer and rerun the example with the same ticket. In Langfuse, filter traces by the categorical score `groundlens.decision` and open the `groundlens.check` observation.
+
+| Answer                                        | Decision | `has_support` |
+| --------------------------------------------- | -------- | ------------- |
+| Status: Open.                                 | PASS     | true          |
+| Status: Closed.                               | FAIL     | false         |
+| Status: Open and payment has been authorized. | REVIEW   | true          |
+
+The `has_support` metadata field tells you whether at least one claim has supporting evidence. To see which claim the source supports, match the observation's `record_id` and `record_hash` to the local record and inspect `record.evidence`.
+
+The score comment contains reason codes. The observation's status message can include values or excerpts from answers and sources. Review what your traces capture before using sensitive data.
+
+## Learn more
+
+- [GroundLens observability guide](https://groundlens.readthedocs.io/en/latest/guides/observability.html)
+- [Credit assistant example](https://github.com/groundlens-dev/groundlens/tree/main/examples/observability)
