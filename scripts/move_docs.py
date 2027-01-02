@@ -76,6 +76,53 @@ def separate_standalone_mdx_closing_tags(content):
     return "\n".join(separated_lines) + trailing_newline
 
 
+def fence_cell_outputs(content):
+    """Turn the indented text outputs of code cells into fenced code blocks.
+
+    nbconvert writes the text output of a code cell as a 4-space indented block
+    right after the cell's code fence. MDX has no indented code blocks, so that
+    text would be parsed as prose: line breaks collapse and `{` or `<` break the
+    page. Only blocks that directly follow a top-level code fence are converted.
+    """
+    lines = content.split("\n")
+    result = []
+    in_code_fence = False
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        result.append(line)
+        index += 1
+        if not re.match(r"^(```|~~~)", line):
+            continue
+        in_code_fence = not in_code_fence
+        if in_code_fence:
+            continue
+
+        block_start = index
+        while block_start < len(lines) and not lines[block_start].strip():
+            block_start += 1
+        if block_start == index or block_start >= len(lines):
+            continue
+        if not lines[block_start].startswith("    "):
+            continue
+
+        block_end = block_start
+        while block_end < len(lines) and (
+            lines[block_end].startswith("    ") or not lines[block_end].strip()
+        ):
+            block_end += 1
+        while not lines[block_end - 1].strip():
+            block_end -= 1
+
+        result.extend(lines[index:block_start])
+        result.append("```text")
+        result.extend(output_line[4:] for output_line in lines[block_start:block_end])
+        result.append("```")
+        index = block_end
+
+    return "\n".join(result)
+
+
 # Function to transform custom metadata, tabs, callouts, steps, and components
 def transform_content_to_mdx(markdown_content):
     was_transformed_overall = False
@@ -232,6 +279,10 @@ def transform_content_to_mdx(markdown_content):
     content_for_processing = component_comment_pattern.sub(
         replace_component_comment, content_for_processing
     )
+
+    if metadata_was_processed:
+        # Files with notebook metadata are written as .mdx
+        content_for_processing = fence_cell_outputs(content_for_processing)
 
     final_assembled_content = generated_yaml_frontmatter + content_for_processing
     lines = final_assembled_content.splitlines(keepends=True)
