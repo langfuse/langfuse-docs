@@ -151,6 +151,10 @@ Choose your framework, SDK, or OpenTelemetry setup to get started. If your
 application already emits OTEL spans, start with the OpenTelemetry guide.
 (Langfuse calls spans [observations](/docs/observability/data-model#observations-traces-and-sessions); `span` is also a specific observation type.)
 
+<Callout type="info">
+Scripts, batch jobs, and workers can exit while spans are still queued. Python runs `shutdown()` on a normal exit. Call it from a `SIGTERM` handler, call `flush()` while the process stays up, and end a JS/TS process with `await sdk.shutdown()`. See [client lifecycle and flushing](/docs/observability/sdk/instrumentation#client-lifecycle--flushing).
+</Callout>
+
 <LangTabs items={["OpenAI SDK (Python)", "OpenAI SDK (JS/TS)", "Vercel AI SDK", "LangChain (Python)", "LangChain (JS/TS)", "Python SDK", "JS/TS SDK", "OpenTelemetry (API)", "More integrations"]}>
 
 <Tab>

@@ -11,7 +11,7 @@ The Python and JS/TS SDKs use the OpenTelemetry batch span processor. By default
 
 To change the batch size or interval, set `flush_at` / `flush_interval` (Python) or `flushAt` / `flushInterval` (JS/TS), or the `LANGFUSE_FLUSH_AT` and `LANGFUSE_FLUSH_INTERVAL` environment variables. See [Queuing and batching](/docs/observability/features/queuing-batching#configuration) for the full configuration and code examples.
 
-In short-lived processes such as scripts, serverless functions, or notebooks, flush queued spans before the process exits or the function returns. See [Queuing and batching](/docs/observability/features/queuing-batching#manual-flushing) and [AWS Lambda and serverless functions](/faq/all/aws-lambda-and-serverless-functions).
+Python calls `shutdown()` on a normal exit. Flush when that hook does not run, including serverless functions and notebooks, and before a JS/TS process ends. See [client lifecycle and flushing](/docs/observability/sdk/instrumentation#client-lifecycle--flushing) and [AWS Lambda and serverless functions](/faq/all/aws-lambda-and-serverless-functions).
 
 <Callout type="info">
   In JS/TS, `LangfuseClient.flush()` sends only pending scores, not tracing spans. Call `await langfuseSpanProcessor.forceFlush()` (or `await sdk.shutdown()`) to export spans. The JS/TS span processor can also export every span right away with `exportMode: "immediate"`.
