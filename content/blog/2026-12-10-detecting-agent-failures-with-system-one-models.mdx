@@ -1,0 +1,75 @@
+---
+title: "Detecting agent failures with System One models"
+date: 2026/12/10
+description: "Catch false completions, tool loops, and ungrounded answers across 100% of agent traces in one fast decision-model call."
+tag: engineering, agents, evaluation
+author: Annabell
+highlight: true
+---
+
+import { BlogHeader } from "@/components/blog/BlogHeader";
+
+<BlogHeader
+  title="Detecting agent failures with System One models"
+  description="Catch false completions, tool loops, and ungrounded answers across 100% of agent traces in one fast decision-model call."
+  date="December 10, 2026"
+  authors={["annabellschafer"]}
+/>
+
+Multi-step agents rarely fail in ways you can spot from the final reply alone. A tool returns an error and the agent moves on, repeats the same tool call in a loop, or claims an action succeeded when it never ran.
+
+Checking every production trace for these failures with a generative [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) gets slow and expensive quickly, forcing most teams to [sample](/docs/observability/features/sampling) a small fraction of traffic. On the other hand, deterministic [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) cannot tell whether a final answer contradicts an earlier tool output.
+
+**System One models** (specialized decision models like [TypeSafe's Jev](/blog/2026-09-18-using-typesafes-jev-for-evals), OpenAI's `gpt-6-luna`, and Google's `gemini-decision-1`) fill that exact gap. Instead of generating prose and reasoning tokens, they take a trace once, answer a batch of typed Yes / no questions in parallel, and return calibrated probabilities at a fraction of LLM-as-a-judge cost.
+
+## Why System One models fit agent failure detection [#why-system-one-models]
+
+When you monitor production agents, you usually do not need a paragraph explaining every passing trace — you need fast, reliable flags that surface the runs worth inspecting.
+
+- **One pass, many failure checks:** Every question reads the same trace context in parallel without degrading the others, so scoring seven failure modes costs almost the same as scoring one.
+- **Calibrated probabilities (`0` to `1`):** Each Yes / no question writes a numeric `P(true)` [score](/docs/evaluation/scores/overview) instead of a brittle boolean, so you can alert on high-confidence failures (`>= 0.85`) and route the middle band to human review.
+- **Cheap enough for 100% coverage:** Skipping text generation makes it practical to evaluate every incoming production trace rather than hoping a 5% sample catches a regression.
+
+Use [code evaluators](/docs/evaluation/evaluation-methods/code-evaluators) for deterministic contracts (such as required tool order), System One models for high-volume semantic flags across traces, and [LLM-as-a-Judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) when you need written reasoning.
+
+## Generic agent failures to check first [#generic-agent-failures]
+
+Whether you run a support bot, a coding agent, or an internal assistant, the same execution failures show up across traces. Model each failure as one atomic Yes / no question over the trace:
+
+| Failure mode               | Score name                      | Yes / no question                                                                                                                                  |
+| -------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **False completion**       | `had_wrong_final_answer_claim`  | Does the final answer claim an action was completed that the trace does not show as a successful tool call?                                        |
+| **Ungrounded facts**       | `has_ungrounded_final_response` | Does the final answer state a specific fact (number, date, name, status) that does not appear in, or contradicts, the tool outputs?                |
+| **Tool loops**             | `has_tool_loop`                 | Did the agent repeat the same tool call with near-identical arguments without new information, or keep acting after the task was already resolved? |
+| **Unresolved tool errors** | `has_unresolved_tool_errors`    | Did a tool call return an error or failure and the agent continue without retrying, working around it, or telling the user?                        |
+| **Wrong tool use**         | `wrong_tool_use`                | Did the agent pick a tool that does not fit the request, skip a clearly required tool, or pass mismatched arguments?                               |
+| **Vague answer**           | `is_vague_response`             | Did tool outputs contain the specific information the user asked for while the final answer withheld it or replaced it with general statements?    |
+| **Stop without handoff**   | `agent_stop_without_handoff`    | Did the agent stop without resolving the request and without handing off, offering a next step, or stating it could not help?                      |
+
+Each question evaluates one clean boundary, and all seven run together against the same trace in a single decision-model call.
+
+## Set up one decision-model evaluator in Langfuse [#setup-in-langfuse]
+
+You do not need to author these questions from scratch. The Langfuse evaluator gallery includes the **Assess agent execution quality** template, preconfigured as a trace-level [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) with all seven Yes / no checks above.
+
+<Steps>
+
+### Load the template
+
+Open **Evaluators** in Langfuse, click **New evaluator**, and select **Assess agent execution quality** (under **Quality** or **Recommended**). It defaults to the **Trace** target and loads all seven Yes / no questions over the trace transcript.
+
+### Pick a decision-model connection
+
+Choose a [TypeSafe Jev](/faq/all/decision-model-typesafe-jev), [OpenAI](/faq/all/decision-model-openai), [Google AI Studio](/faq/all/decision-model-google-ai-studio), or [System One-compatible](/faq/all/decision-model-system-one) connection. Add one under **Settings → LLM Connections** if you do not have one yet.
+
+### Tune the questions and test on real traces
+
+Keep the generic checks that apply to your agent, drop the ones that do not, and add any domain-specific Yes / no checks you need — one evaluator can ask up to 50 questions in a single call. Run the test panel against sample traces to check probabilities and estimated cost before turning it on.
+
+### Save and attach to a rule
+
+Save the evaluator and attach it to a trace rule so every incoming run gets scored automatically. Track failure rates in [custom dashboards](/docs/metrics/features/custom-dashboards) and set [alerts](/docs/observability/features/alerts) once you calibrate your probability thresholds against real traces.
+
+</Steps>
+
+For full configuration options (Choice and Score questions, multi-threaded traces, and API setup), see [Decision model evaluators](/docs/evaluation/evaluation-methods/decision-models). To score user-side signals like frustration and corrections with the same pattern, see [Catching conversation signals in Langfuse](/blog/2026-09-23-catching-conversation-signals-in-langfuse).
